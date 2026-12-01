@@ -2,3 +2,4 @@ VERIFY-VECTOR-NORM-ERRORS: implement l2_norm, rel_l2_error, rel_max_error, max_a
 Plan: read AGENTS/PLAN/specs/metric model; write tests/vector.rs first (must fail); implement; set spec status; gate.sh; commit.
 - 2026-12-01T18:14:25Z launcher: no commit for 61 s; 121 s elapsed. Files changed so far: docs/worker-notes/demand-68e547dbaedc4aee9c841d1bc19b49f7.md, tests/vector.rs.
 - 2026-12-01T18:15:25Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-68e547dbaedc4aee9c841d1bc19b49f7.md, tests/vector.rs.
+- tests failed before code (E0432), 11 pass now; a stray cat stalled one command (edits redone with a second one); next: gate

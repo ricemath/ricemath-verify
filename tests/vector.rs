@@ -10,7 +10,9 @@ use ricemath_verify::{Error, Float};
 
 /// The two vectors of the argument text `<expected list>|<got list>`.
 fn pair<T: Float>(s: &str) -> (Vec<T>, Vec<T>) {
-    let (e, g) = s.split_once('|').unwrap_or_else(|| panic!("bad pair {s:?}"));
+    let (e, g) = s
+        .split_once('|')
+        .unwrap_or_else(|| panic!("bad pair {s:?}"));
     (common::floats::<T>(e), common::floats::<T>(g))
 }
 
