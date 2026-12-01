@@ -28,6 +28,22 @@
 //! assert!(rel_error(expected, got).unwrap() < 4.0 * f64::EPSILON);
 //! assert!(!class_match(0.0_f64, -0.0)); // the sign of an expected zero counts
 //! ```
+//!
+//! The items are also at the root:
+//!
+//! ```
+//! use ricemath_verify::{
+//!     Axis, Expect, Histogram, Score, Table, Tolerance, XBin, abs_error, check, class,
+//!     class_match, error_bin, first_passing, l2_norm, list, max_abs_error, parse_expect,
+//!     parse_f32, parse_f64, parse_table, rel_error, rel_l2_error, rel_max_error,
+//!     ulp_distance, ulp_error, ulp_size, write_markdown, write_repr_f64, write_summary, x_bin,
+//! };
+//! // `read_file` exists with the feature `std` only.
+//! #[cfg(feature = "std")]
+//! use ricemath_verify::read_file;
+//! assert_eq!(ulp_distance(1.0_f64, 1.0), Some(0));
+//! assert_eq!(parse_f64("1.5"), Ok(1.5));
+//! ```
 #![forbid(unsafe_code)]
 #![cfg_attr(not(feature = "std"), no_std)]
 
