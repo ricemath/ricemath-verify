@@ -19,12 +19,17 @@ fn parse_table_replays_every_row() {
                 let fields: Vec<_> = (0..table.column_count())
                     .filter_map(|i| first.field(i))
                     .collect();
-                (format!("{},{}", first.line(), last.line()), fields.join("|"))
+                (
+                    format!("{},{}", first.line(), last.line()),
+                    fields.join("|"),
+                )
             },
         );
         Ok(format!(
             "columns={};header={};records={};lines={lines};first={first}",
-            table.column_count(), table.header_lines(), table.record_count()
+            table.column_count(),
+            table.header_lines(),
+            table.record_count()
         ))
     });
     assert_eq!(report.counts(), (20, 11, 0));
@@ -35,7 +40,11 @@ fn parse_table_replays_every_row() {
 fn read_file_replays_every_row() {
     let report = common::replay_exact("read_file", "-", |args| {
         let text = read_file(&common::repo_path(args))?;
-        Ok(format!("bytes={};lines={}", text.len(), text.matches('\n').count()))
+        Ok(format!(
+            "bytes={};lines={}",
+            text.len(),
+            text.matches('\n').count()
+        ))
     });
     assert_eq!(report.counts(), (4, 2, 0));
 }
@@ -57,7 +66,8 @@ fn exact_file_records_have_column_width_and_match_helper_count() -> Result<(), E
         );
         for i in 0..table.column_count() {
             let name = table.column_name(i).ok_or(Error::Format {
-                line: record.line(), reason: "missing column",
+                line: record.line(),
+                reason: "missing column",
             })?;
             assert_eq!(table.column(name), Some(i));
             assert_eq!(record.get(&table, name), record.field(i));
@@ -74,9 +84,15 @@ fn crlf_and_lf_preserve_headers_records_and_line_numbers() -> Result<(), Error> 
     let crlf = text.replace('\n', "\r\n");
     let lf = parse_table(text)?;
     let crlf = parse_table(&crlf)?;
-    assert_eq!(lf.header().collect::<Vec<_>>(), crlf.header().collect::<Vec<_>>());
+    assert_eq!(
+        lf.header().collect::<Vec<_>>(),
+        crlf.header().collect::<Vec<_>>()
+    );
     assert_eq!(lf.header().count(), lf.header_lines());
-    assert_eq!(lf.records().collect::<Vec<_>>(), crlf.records().collect::<Vec<_>>());
+    assert_eq!(
+        lf.records().collect::<Vec<_>>(),
+        crlf.records().collect::<Vec<_>>()
+    );
     assert_eq!(lf.records().clone().count(), lf.record_count());
     Ok(())
 }

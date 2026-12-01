@@ -1,9 +1,8 @@
 //! A reader for the tab-separated fixture files of the ricemath crates: header lines, the
 //! column line and the records, with no allocation; a file reader with the feature `std`.
 //!
-//! Status: planned. Row `FIXTURE-TABLE-READER` writes this module and its test file
-//! `tests/table.rs`, and sets `status: implemented` in `spec/table.yaml`. Nothing else is in
-//! this file yet.
+//! Status: implemented. Row `FIXTURE-TABLE-READER` writes this module and its test file
+//! `tests/table.rs`, and sets `status: implemented` in `spec/table.yaml`.
 //!
 //! Items to write (keep the signatures exactly; design point G7 of `PLAN.md`):
 //!
@@ -63,3 +62,202 @@
 //! }`. The fixture argument is a path relative to the repository root; the test closure
 //! writes `bytes=<n>;lines=<number of '\n'>`. Gate the tests of `read_file` with
 //! `#[cfg(feature = "std")]` (the gate also runs `cargo test --no-default-features`).
+
+use crate::error::Error;
+
+/// A fully checked table borrowing its UTF-8 input; see [`parse_table`] for format rules.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Table<'a> {
+    text: &'a str,
+    columns: &'a str,
+    column_line: usize,
+    width: usize,
+    count: usize,
+}
+
+/// A borrowing iterator over validated records, skipping header and comment lines.
+#[derive(Clone, Debug)]
+pub struct Records<'a> {
+    lines: core::iter::Enumerate<core::str::SplitTerminator<'a, char>>,
+}
+
+/// A record borrowing its fields, with its physical line number (the first line is 1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Record<'a> {
+    line: usize,
+    text: &'a str,
+}
+
+fn strip_cr(line: &str) -> &str {
+    line.strip_suffix('\r').unwrap_or(line)
+}
+
+/// Checks every line of any UTF-8 text before returning a borrowing table.
+///
+/// Lines split at `\n`, with one trailing `\r` removed. Initial `#` lines form the
+/// header; the next line names nonempty, unique tab-separated columns. Later `#` lines
+/// are comments. Other lines must be nonempty records with exactly that many fields;
+/// individual fields may be empty. A final newline does not create an extra record.
+///
+/// # Errors
+///
+/// [`Error::Format`] at the first bad line, or one past the last line if columns are absent.
+///
+/// # Examples
+///
+/// ```
+/// let table = ricemath_verify::table::parse_table("name\tvalue\ncase\t7\n")?;
+/// assert_eq!(table.column("value"), Some(1));
+/// assert_eq!(table.records().next().and_then(|r| r.field(1)), Some("7"));
+/// # Ok::<(), ricemath_verify::Error>(())
+/// ```
+pub fn parse_table(text: &str) -> Result<Table<'_>, Error> {
+    let mut lines = text.split_terminator('\n').enumerate();
+    let mut column_line = 0;
+    let columns = loop {
+        let Some((index, raw)) = lines.next() else {
+            return Err(Error::Format {
+                line: column_line + 1,
+                reason: "missing column line",
+            });
+        };
+        column_line = index + 1;
+        let line = strip_cr(raw);
+        if !line.starts_with('#') {
+            break line;
+        }
+    };
+    let mut width = 0;
+    for (index, name) in columns.split('\t').enumerate() {
+        if name.is_empty() || columns.split('\t').take(index).any(|prior| prior == name) {
+            return Err(Error::Format {
+                line: column_line,
+                reason: "empty or repeated column name",
+            });
+        }
+        width += 1;
+    }
+    let mut count = 0;
+    for (index, raw) in lines {
+        let line = strip_cr(raw);
+        if line.starts_with('#') {
+            continue;
+        }
+        if line.is_empty() || line.split('\t').count() != width {
+            return Err(Error::Format {
+                line: index + 1,
+                reason: "empty record or wrong field count",
+            });
+        }
+        count += 1;
+    }
+    Ok(Table {
+        text,
+        columns,
+        column_line,
+        width,
+        count,
+    })
+}
+
+impl<'a> Table<'a> {
+    /// Counts `#` header lines before the columns; accepts any validated table.
+    #[must_use]
+    pub const fn header_lines(&self) -> usize {
+        self.column_line - 1
+    }
+
+    /// Borrows the initial `#` lines, removing one trailing `\r` from each.
+    pub fn header(&self) -> impl Iterator<Item = &'a str> {
+        self.text
+            .split_terminator('\n')
+            .take(self.header_lines())
+            .map(strip_cr)
+    }
+
+    /// Counts tab-separated column names in this validated table.
+    #[must_use]
+    pub fn column_count(&self) -> usize {
+        self.width
+    }
+
+    /// Finds the exact column name; any unmatched name returns `None`.
+    #[must_use]
+    pub fn column(&self, name: &str) -> Option<usize> {
+        self.columns.split('\t').position(|column| column == name)
+    }
+
+    /// Borrows the column name at a zero-based index, or `None` beyond the columns.
+    #[must_use]
+    pub fn column_name(&self, index: usize) -> Option<&'a str> {
+        self.columns.split('\t').nth(index)
+    }
+
+    /// Counts validated records, excluding all `#` comments.
+    #[must_use]
+    pub const fn record_count(&self) -> usize {
+        self.count
+    }
+
+    /// Iterates all records without allocation or errors; input was checked by parsing.
+    #[must_use]
+    pub fn records(&self) -> Records<'a> {
+        let mut lines = self.text.split_terminator('\n').enumerate();
+        lines.nth(self.column_line - 1);
+        Records { lines }
+    }
+}
+
+impl<'a> Iterator for Records<'a> {
+    type Item = Record<'a>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        for (index, raw) in self.lines.by_ref() {
+            let text = strip_cr(raw);
+            if !text.starts_with('#') {
+                return Some(Record {
+                    line: index + 1,
+                    text,
+                });
+            }
+        }
+        None
+    }
+}
+
+impl<'a> Record<'a> {
+    /// Returns the physical line number, starting at 1 and counting comments.
+    #[must_use]
+    pub const fn line(&self) -> usize {
+        self.line
+    }
+
+    /// Borrows a tab-separated field (possibly empty); out-of-range indices give `None`.
+    #[must_use]
+    pub fn field(&self, index: usize) -> Option<&'a str> {
+        self.text.split('\t').nth(index)
+    }
+
+    /// Looks up a column in `table` and borrows that field; missing names give `None`.
+    #[must_use]
+    pub fn get(&self, table: &Table<'a>, name: &str) -> Option<&'a str> {
+        self.field(table.column(name)?)
+    }
+}
+
+/// Reads the whole file at any path into a UTF-8 `String`, without parsing its table.
+///
+/// # Errors
+///
+/// [`Error::Io`] with reason `"the file is not UTF-8"` for invalid UTF-8; otherwise
+/// `"the file could not be read"` when reading fails, including missing files and folders.
+#[cfg(feature = "std")]
+pub fn read_file(path: &std::path::Path) -> Result<String, Error> {
+    std::fs::read_to_string(path).map_err(|error| Error::Io {
+        reason: if error.kind() == std::io::ErrorKind::InvalidData {
+            "the file is not UTF-8"
+        } else {
+            "the file could not be read"
+        },
+    })
+}
