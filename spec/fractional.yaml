@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: fractional
 module: fractional
-status: planned
+status: implemented
 row: FRACTIONAL-ULP-ERROR
 functions: [ulp_error]
 signatures: |
