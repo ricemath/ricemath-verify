@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: report
 module: report
-status: planned
+status: implemented
 row: MARKDOWN-REPORT
 functions: [write_markdown]
 signatures: |
