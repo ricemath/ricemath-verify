@@ -51,6 +51,28 @@ fn read_file_replays_every_row() {
 
 #[cfg(feature = "std")]
 #[test]
+fn fixture_record_counts_match_manifest() -> Result<(), Box<dyn core::error::Error>> {
+    let manifest = include_str!("fixtures/MANIFEST");
+    let mut tables = 0;
+    for line in manifest.lines().filter(|line| !line.starts_with('#')) {
+        let mut fields = line.split_whitespace();
+        let (_, Some(count), Some(path)) = (fields.next(), fields.next(), fields.next()) else {
+            continue;
+        };
+        if path.starts_with("tests/fixtures/") {
+            let text = read_file(&common::repo_path(path))?;
+            let table = parse_table(&text)?;
+            assert_eq!(table.record_count(), count.parse::<usize>()?, "{path}");
+            assert_eq!(table.records().count(), table.record_count());
+            tables += 1;
+        }
+    }
+    assert_eq!(tables, 3);
+    Ok(())
+}
+
+#[cfg(feature = "std")]
+#[test]
 fn exact_file_records_have_column_width_and_match_helper_count() -> Result<(), Error> {
     let text = read_file(&common::repo_path("tests/fixtures/exact.tsv"))?;
     let table = parse_table(&text)?;
