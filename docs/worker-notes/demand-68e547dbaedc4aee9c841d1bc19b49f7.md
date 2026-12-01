@@ -12,3 +12,4 @@ Plan: read AGENTS/PLAN/specs/metric model; write tests/vector.rs first (must fai
 - 2026-12-01T18:22:29Z launcher: no commit for 60 s; 605 s elapsed. Files changed so far: docs/worker-notes/demand-68e547dbaedc4aee9c841d1bc19b49f7.md, spec/vector.yaml, spec/vector_max.yaml, src/vector.rs, tests/vector.rs.
 - 2026-12-01T18:23:29Z launcher: no commit for 60 s; 666 s elapsed. Files changed so far: docs/worker-notes/demand-68e547dbaedc4aee9c841d1bc19b49f7.md, spec/vector.yaml, spec/vector_max.yaml, src/vector.rs, tests/vector.rs.
 - 2026-12-01T18:24:29Z launcher: no commit for 60 s; 726 s elapsed. Files changed so far: docs/worker-notes/demand-68e547dbaedc4aee9c841d1bc19b49f7.md, spec/vector.yaml, spec/vector_max.yaml, src/vector.rs, tests/vector.rs.
+- 2026-12-01T18:25:30Z launcher: no commit for 60 s; 786 s elapsed. Files changed so far: docs/worker-notes/demand-68e547dbaedc4aee9c841d1bc19b49f7.md, spec/vector.yaml, spec/vector_max.yaml, src/vector.rs, tests/vector.rs.
