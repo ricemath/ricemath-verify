@@ -90,8 +90,8 @@ mod replays {
         let tiers = if tiers == "-" || tiers.is_empty() {
             Vec::new()
         } else {
-            common::tiers::<T>(tiers)
-                .into_iter()
+            let tiers = common::tiers::<T>(tiers).into_iter();
+            tiers
                 .map(|tier| match tier {
                     common::Tier::AbsRel(a, r) => Tolerance::abs_rel(a, r),
                     common::Tier::Ulps(n) => Ok(Tolerance::ulps(n)),
