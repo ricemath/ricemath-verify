@@ -1,11 +1,10 @@
 //! Norm errors of vectors (for example the output of a transform): the l2 norm, the relative
 //! l2 and max errors, and the largest absolute error with its index.
 //!
-//! Status: planned. Row `VECTOR-NORM-ERRORS` writes this module and its test file
-//! `tests/vector.rs`, and sets `status: implemented` in `spec/vector.yaml`. Nothing else is in
-//! this file yet.
+//! Status: implemented (row `VECTOR-NORM-ERRORS`; tests in `tests/vector.rs`, specs
+//! `spec/vector.yaml` and `spec/vector_max.yaml`).
 //!
-//! Functions to write (keep the signatures exactly; design point G12 of `PLAN.md`):
+//! Functions (keep the signatures exactly; design point G12 of `PLAN.md`):
 //!
 //! ```text
 //! pub fn l2_norm<T: Float>(x: &[T]) -> Result<T, Error>
@@ -39,3 +38,163 @@
 //!
 //! `max_abs_error` rows: the value text is `<bit pattern of the max>@<index>`. The argument
 //! text of a row with two vectors is `<expected list>|<got list>`.
+
+use crate::error::{Error, finite_value, invalid};
+use crate::float::Float;
+
+/// The input rule of the entries of one vector: every entry finite.
+fn check_finite<T: Float>(name: &'static str, v: &[T]) -> Result<(), Error> {
+    if v.iter().all(|x| x.is_finite()) {
+        Ok(())
+    } else {
+        Err(invalid(name, "must be finite"))
+    }
+}
+
+/// The input rules of one vector: not empty and every entry finite.
+fn check_vector<T: Float>(name: &'static str, v: &[T]) -> Result<(), Error> {
+    if v.is_empty() {
+        return Err(invalid(name, "must not be empty"));
+    }
+    check_finite(name, v)
+}
+
+/// The input rules of two vectors: `expected`, then the length and the entries of `got`.
+fn check_pair<T: Float>(expected: &[T], got: &[T]) -> Result<(), Error> {
+    check_vector("expected", expected)?;
+    if got.len() != expected.len() {
+        return Err(invalid("got", "must have the length of expected"));
+    }
+    check_finite("got", got)
+}
+
+/// The differences `got_i - expected_i`, each rounded once; [`Error::NoValue`] when one of
+/// them is not finite.
+fn differences<'a, T: Float>(
+    expected: &'a [T],
+    got: &'a [T],
+) -> Result<impl Iterator<Item = T> + Clone + 'a, Error> {
+    let d = expected.iter().zip(got).map(|(&e, &g)| g - e);
+    for x in d.clone() {
+        finite_value(x)?;
+    }
+    Ok(d)
+}
+
+/// The largest `|v_i|` (0 for no entry); the entries are finite.
+fn max_abs<T: Float>(v: impl Iterator<Item = T>) -> T {
+    v.map(T::abs)
+        .fold(T::ZERO, |m, a| if a > m { a } else { m })
+}
+
+/// The scaled l2 norm `m sqrt(sum (|v_i| / m)^2)` of finite entries.
+fn scaled_norm<T: Float>(v: impl Iterator<Item = T> + Clone) -> Result<T, Error> {
+    let m = max_abs(v.clone());
+    if m > T::ZERO {
+        let s = v.fold(T::ZERO, |s, x| {
+            let q = x.abs() / m;
+            s + q * q
+        });
+        finite_value(m * s.sqrt())
+    } else {
+        Ok(T::ZERO)
+    }
+}
+
+/// The input rules of a relative error: those of two vectors, then `expected` not all 0.
+fn check_relative<T: Float>(expected: &[T], got: &[T]) -> Result<(), Error> {
+    check_pair(expected, got)?;
+    if max_abs(expected.iter().copied()) > T::ZERO {
+        Ok(())
+    } else {
+        Err(invalid(
+            "expected",
+            "must not be all 0 for a relative error",
+        ))
+    }
+}
+
+/// The l2 norm of `x`: `m sqrt(sum (|x_i| / m)^2)` with `m` the largest `|x_i|`, and 0 when
+/// every entry is 0. The squares do not overflow or underflow. A complex vector is given as
+/// its interleaved real and imaginary parts.
+///
+/// Input rules: `x` is not empty and every entry is finite.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] (name `x`) when `x` is empty or an entry is NaN or infinite;
+/// [`Error::NoValue`] when the norm is not a finite value of the type.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::vector::l2_norm;
+/// assert_eq!(l2_norm(&[3.0_f64, -4.0]), Ok(5.0));
+/// assert!(l2_norm(&[f32::MAX, f32::MAX]).is_err());
+/// ```
+pub fn l2_norm<T: Float>(x: &[T]) -> Result<T, Error> {
+    check_vector("x", x)?;
+    scaled_norm(x.iter().copied())
+}
+
+/// The relative l2 error `norm(got - expected) / norm(expected)`, with the norm of
+/// [`l2_norm`] and each difference rounded once.
+///
+/// Input rules, in this order: `expected` is not empty and finite; `got` has the same length
+/// and is finite; `expected` is not all 0.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] (name `expected` or `got`) when an input rule fails;
+/// [`Error::NoValue`] when a difference, a norm or the quotient is not a finite value of the
+/// type.
+pub fn rel_l2_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
+    check_relative(expected, got)?;
+    let numerator = scaled_norm(differences(expected, got)?)?;
+    let denominator = scaled_norm(expected.iter().copied())?;
+    finite_value(numerator / denominator)
+}
+
+/// The relative max error `max |got_i - expected_i| / max |expected_i|`, each difference
+/// rounded once.
+///
+/// Input rules, in this order: `expected` is not empty and finite; `got` has the same length
+/// and is finite; `expected` is not all 0.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] (name `expected` or `got`) when an input rule fails;
+/// [`Error::NoValue`] when a difference or the quotient is not a finite value of the type.
+pub fn rel_max_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
+    check_relative(expected, got)?;
+    let numerator = max_abs(differences(expected, got)?);
+    finite_value(numerator / max_abs(expected.iter().copied()))
+}
+
+/// The largest absolute error `max |got_i - expected_i|` and the first index where it
+/// occurs. The only rounding is that of each difference.
+///
+/// Input rules, in this order: `expected` is not empty and finite; `got` has the same length
+/// and is finite. An `expected` of only 0 is allowed.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] (name `expected` or `got`) when an input rule fails;
+/// [`Error::NoValue`] when a difference is not a finite value of the type.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::vector::max_abs_error;
+/// assert_eq!(max_abs_error(&[1.0_f64, 2.0, 3.0], &[1.5, 2.0, 2.5]), Ok((0.5, 0)));
+/// ```
+pub fn max_abs_error<T: Float>(expected: &[T], got: &[T]) -> Result<(T, usize), Error> {
+    check_pair(expected, got)?;
+    let d = differences(expected, got)?;
+    Ok(d.map(T::abs).enumerate().fold(
+        (T::ZERO, 0),
+        |best, (i, a)| {
+            if a > best.0 { (a, i) } else { best }
+        },
+    ))
+}
