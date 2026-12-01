@@ -1,10 +1,7 @@
 # PLAN: ricemath-verify
 
-Status: seeded. The seed holds the shared API (float trait, error type and input checks), the modules
-`ulp` and `metric`, the oracle fixtures of every planned function, the specs, the stubs, the report
-harness `tools/verify/` (milestone V0) with the first report `docs/reports/v1-fft.md` (milestone V1) and
-the gate. The SkyBuild factory writes the other modules row by row (section "Rows"). Nothing is
-published; the crate has `publish = false`.
+Status: all rows of release 0.1 are done (version 0.1.0). The owner decides, and then publishes
+(`docs/release-checklist-0.1.md`). Nothing is published; the crate has `publish = false`.
 
 Plan row: shelf `verify` (`ricemathplan/domains/verify-scoreboard.md`, milestones V0 and V1; it grows from
 `projects/P00-spectral-testkit.md`). File 27 section 5 names `ricemath-verify` the seed of the verify shelf:
@@ -135,7 +132,50 @@ Tier tokens: `absrel:<abs bits>:<rel bits>` or `ulps:<n>`. Cases: `index:input:e
 
 ## Accuracy table
 
-ACCURACY: the release row fills this table from `docs/validation-report.json`.
+Rows and largest error (`worst`) of each function and type, from `docs/validation-report.json`. `0` is a
+measured largest error of 0 in the unit of the function; a function with no float type has type `-`.
+
+| Function | Type | Rows | Error rows | Largest error |
+|---|---|---|---|---|
+| `ulp_distance` | f64 | 864 | 0 | 0 |
+| `ulp_distance` | f32 | 864 | 0 | 0 |
+| `ulp_size` | f64 | 68 | 8 | 0 |
+| `ulp_size` | f32 | 68 | 8 | 0 |
+| `class` | f64 | 68 | 0 | 0 |
+| `class` | f32 | 68 | 0 | 0 |
+| `class_match` | f64 | 794 | 0 | 0 |
+| `class_match` | f32 | 794 | 0 | 0 |
+| `abs_error` | f64 | 173 | 71 | 0 |
+| `abs_error` | f32 | 173 | 71 | 0 |
+| `rel_error` | f64 | 133 | 45 | 5.000e-1 |
+| `rel_error` | f32 | 133 | 45 | 5.000e-1 |
+| `check` | f64 | 653 | 9 | 0 |
+| `check` | f32 | 653 | 9 | 0 |
+| `first_passing` | f64 | 120 | 26 | 0 |
+| `first_passing` | f32 | 120 | 26 | 0 |
+| `x_bin` | - | 848 | 9 | 0 |
+| `error_bin` | - | 98 | 28 | 0 |
+| `parse_table` | - | 20 | 11 | 0 |
+| `read_file` | - | 4 | 2 | 0 |
+| `parse_f64` | f64 | 82 | 28 | 0 |
+| `parse_f32` | f32 | 82 | 28 | 0 |
+| `parse_expect` | - | 17 | 11 | 0 |
+| `list` | - | 11 | 5 | 0 |
+| `write_repr_f64` | f64 | 63 | 0 | 0 |
+| `l2_norm` | f64 | 26 | 3 | 8.657e-1 |
+| `l2_norm` | f32 | 26 | 3 | 8.153e-1 |
+| `rel_l2_error` | f64 | 47 | 6 | 4.755e14 |
+| `rel_l2_error` | f32 | 47 | 6 | 5.285e5 |
+| `rel_max_error` | f64 | 47 | 6 | 0 |
+| `rel_max_error` | f32 | 47 | 6 | 4.072e-1 |
+| `max_abs_error` | f64 | 47 | 4 | 0 |
+| `max_abs_error` | f32 | 47 | 4 | 0 |
+| `ulp_error` | f64 | 51 | 4 | 0 |
+| `ulp_error` | f32 | 51 | 3 | 0 |
+| `write_summary` | f64 | 8 | 0 | 0 |
+| `write_summary` | f32 | 8 | 0 | 0 |
+| `write_markdown` | f64 | 8 | 0 | 0 |
+| `write_markdown` | f32 | 8 | 0 | 0 |
 
 ## Fixture rule for the rows
 

@@ -65,7 +65,7 @@ of the function. A function with no float type has one count, in the `f64` colum
 | `rel_l2_error` | relative l2 error of a vector | l2 norm of the difference over the l2 norm of the expected vector | 47, 4.755e14 | 47, 5.285e5 |
 | `rel_max_error` | relative max error of a vector | largest element error over the largest expected element | 47, 0 | 47, 4.072e-1 |
 | `max_abs_error` | largest absolute error and its first index | element-wise absolute error | 47, exact | 47, exact |
-| `ulp_error` | error in fractions of an ULP of an oracle | `|got - oracle| / u`, `u` the ULP of the type at `|oracle|` | 51, 0 | 51, 0 |
+| `ulp_error` | error in fractions of an ULP of an oracle | `abs(got - oracle) / u`, `u` the ULP of the type at `abs(oracle)` | 51, 0 | 51, 0 |
 | `write_summary` | one-line summary of a score | counts per tier, failures, largest errors | 8, exact | 8, exact |
 | `write_markdown` | markdown report of a score | counts table and heat map of the histogram | 8, exact | 8, exact |
 
