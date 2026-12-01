@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: score
 module: score
-status: planned
+status: implemented
 row: SCORE-ACCUMULATOR
 functions: [write_summary]
 signatures: |
