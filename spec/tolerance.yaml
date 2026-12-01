@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: tolerance
 module: tolerance
-status: planned
+status: implemented
 row: TOLERANCE-MODEL
 functions: [check, first_passing]
 signatures: |
