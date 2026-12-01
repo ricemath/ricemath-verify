@@ -1,11 +1,11 @@
 //! Score fixture replays (route O) and route P properties.
 mod common;
 
-use ricemath_verify::Float;
 use ricemath_verify::histogram::{Axis, Histogram};
 use ricemath_verify::score::{Score, write_summary};
 use ricemath_verify::tolerance::Tolerance;
 use ricemath_verify::ulp::ulp_distance;
+use ricemath_verify::{Error, Float};
 
 type Fixed<T> = Score<T, 3, 4, 8>;
 
@@ -79,7 +79,6 @@ fn properties<T: Float>() {
             .filter_map(|c| Some((ulp_distance(c.expected, c.got)?, c.index)))
             .reduce(|max, next| if next.0 > max.0 { next } else { max });
         assert_eq!(score.max_ulps(), largest);
-
         let (mut reversed, _) = decode::<T>(&row.args);
         for c in cases.iter().rev() {
             reversed.add(c.index, c.input, c.expected, c.got);
@@ -124,12 +123,7 @@ fn empty_score_writes_dashes() {
 fn new_rejects_empty_and_invalid_tiers() {
     let axis = Axis::Linear { lo: 0.0, hi: 1.0 };
     let histogram = Histogram::<4, 8>::new(axis).unwrap();
-    let invalid = |r| {
-        matches!(
-            r,
-            Err(ricemath_verify::Error::InvalidInput { name: "tiers", .. })
-        )
-    };
+    let invalid = |r| matches!(r, Err(Error::InvalidInput { name: "tiers", .. }));
     assert!(invalid(
         Score::<f64, 0, 4, 8>::new([], histogram.clone()).map(drop)
     ));
