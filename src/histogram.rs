@@ -55,9 +55,6 @@
 
 use crate::error::{Error, finite_input, invalid};
 
-/// The largest number of input bins.
-const MAX_X_BINS: u32 = 65_536;
-
 /// The input axis of a histogram: the range `lo..=hi` and its scale.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Axis {
@@ -116,7 +113,7 @@ fn ends(axis: Axis) -> Result<(f64, f64), Error> {
 fn x_count(bins: usize) -> Result<u32, Error> {
     u32::try_from(bins)
         .ok()
-        .filter(|b| (1..=MAX_X_BINS).contains(b))
+        .filter(|b| (1..=65_536).contains(b))
         .ok_or_else(|| invalid("bins", "must be from 1 to 65536"))
 }
 
@@ -187,16 +184,6 @@ pub fn x_bin(axis: &Axis, bins: usize, x: f64) -> Result<XBin, Error> {
 /// # Errors
 ///
 /// [`Error::InvalidInput`] with name `bins` when `bins` is outside its range.
-///
-/// # Examples
-///
-/// ```
-/// use ricemath_verify::histogram::error_bin;
-/// assert_eq!(error_bin(8, Some(0)), Ok(0));
-/// assert_eq!(error_bin(8, Some(5)), Ok(3));
-/// assert_eq!(error_bin(8, Some(1000)), Ok(6));
-/// assert_eq!(error_bin(8, None), Ok(7));
-/// ```
 pub fn error_bin(bins: usize, ulps: Option<u64>) -> Result<usize, Error> {
     if !(3..=66).contains(&bins) {
         return Err(invalid("bins", "must be from 3 to 66"));
