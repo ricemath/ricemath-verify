@@ -99,7 +99,10 @@ fn f32_error_uses_f64_arithmetic_and_f32_spacing() {
         for oracle in [f64::from(x), -f64::from(x)] {
             let u = f64::from(ulp_size(x).unwrap_or_default());
             for got in [0.0_f32, x, -x, 1.5, -f32::MAX, f32::MAX] {
-                assert_eq!(ulp_error(oracle, got), Ok((f64::from(got) - oracle).abs() / u));
+                assert_eq!(
+                    ulp_error(oracle, got),
+                    Ok((f64::from(got) - oracle).abs() / u)
+                );
             }
         }
     }
@@ -144,6 +147,12 @@ fn input_checks_follow_signature_order_and_overflow_is_reported() {
             Err(Error::InvalidInput { name: "got", .. })
         ));
     }
-    assert!(matches!(ulp_error(f64::MAX, -f64::MAX), Err(Error::NoValue { .. })));
-    assert!(matches!(ulp_error(0.0, f64::MAX), Err(Error::NoValue { .. })));
+    assert!(matches!(
+        ulp_error(f64::MAX, -f64::MAX),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(matches!(
+        ulp_error(0.0, f64::MAX),
+        Err(Error::NoValue { .. })
+    ));
 }
