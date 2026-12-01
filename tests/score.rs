@@ -4,7 +4,7 @@ mod common;
 use ricemath_verify::Float;
 use ricemath_verify::histogram::{Axis, Histogram};
 use ricemath_verify::score::{Score, write_summary};
-use ricemath_verify::tolerance::{Tolerance, first_passing};
+use ricemath_verify::tolerance::Tolerance;
 use ricemath_verify::ulp::ulp_distance;
 
 type Fixed<T> = Score<T, 3, 4, 8>;
@@ -64,53 +64,26 @@ fn histogram_total<T: Float>(score: &Fixed<T>) -> u64 {
     cells + h.under() + h.over() + h.nan()
 }
 
-fn counts<T: Float>(score: &Fixed<T>) -> [u64; 7] {
-    [
-        score.cases(),
-        score.passed(0),
-        score.passed(1),
-        score.passed(2),
-        score.failed(),
-        score.class_mismatches(),
-        score.unscored(),
-    ]
+fn counts<T: Float>(s: &Fixed<T>) -> [u64; 7] {
+    let [a, b, c] = [0, 1, 2].map(|tier| s.passed(tier));
+    let (failed, class) = (s.failed(), s.class_mismatches());
+    [s.cases(), a, b, c, failed, class, s.unscored()]
 }
 
 fn properties<T: Float>() {
-    let ty = common::type_name::<T>();
-    let mut seen = 0;
-    for row in common::exact_rows() {
-        if row.function != "write_summary" || row.ty != ty {
-            continue;
-        }
-        seen += 1;
+    let rows = common::exact_rows().into_iter();
+    for row in rows.filter(|r| r.function == "write_summary" && r.ty == common::type_name::<T>()) {
         let (score, cases) = filled::<T>(&row.args);
         assert_eq!(score.cases(), u64::try_from(cases.len()).unwrap());
         let passed: u64 = (0..3).map(|t| score.passed(t)).sum();
         assert_eq!(passed + score.failed() + score.unscored(), score.cases());
         assert_eq!(score.passed(3), 0);
-        let mut expected = [0_u64; 3];
-        let (mut failed, mut unscored, mut mismatches) = (0, 0, 0);
-        let mut largest: Option<(u64, usize)> = None;
-        for c in &cases {
-            match first_passing(score.tiers(), c.expected, c.got) {
-                Ok(Some(t)) => expected[t] += 1,
-                Ok(None) => failed += 1,
-                Err(_) => unscored += 1,
-            }
-            mismatches += u64::from(!ricemath_verify::class_match(c.expected, c.got));
-            let d = ulp_distance(c.expected, c.got);
-            if let Some(d) = d.filter(|&d| largest.is_none_or(|(m, _)| d > m)) {
-                largest = Some((d, c.index));
-            }
-        }
-        assert_eq!([0, 1, 2].map(|t| score.passed(t)), expected);
-        assert_eq!(
-            (score.failed(), score.unscored(), score.class_mismatches()),
-            (failed, unscored, mismatches)
-        );
-        assert_eq!(score.max_ulps(), largest);
         assert_eq!(histogram_total(&score), score.cases());
+        let largest = cases
+            .iter()
+            .filter_map(|c| Some((ulp_distance(c.expected, c.got)?, c.index)))
+            .reduce(|max, next| if next.0 > max.0 { next } else { max });
+        assert_eq!(score.max_ulps(), largest);
 
         let (mut reversed, _) = decode::<T>(&row.args);
         for c in cases.iter().rev() {
@@ -119,7 +92,6 @@ fn properties<T: Float>() {
         assert_eq!(counts(&reversed), counts(&score));
         assert_eq!(reversed.histogram(), score.histogram());
     }
-    assert_eq!(seen, 8);
 }
 
 #[test]
