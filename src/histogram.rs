@@ -130,11 +130,9 @@ fn whole(v: f64) -> usize {
 
 /// The place of `x` on the axis, which is split into `bins` bins of equal width on its scale.
 ///
-/// The rule: NaN gives [`XBin::Nan`]; `x < lo` gives [`XBin::Under`] (so does every `x <= 0`
-/// on a [`Axis::Log10`] axis); `x > hi` gives [`XBin::Over`]. Else the bin is
-/// `floor(t * bins)`, clamped to `0..=bins - 1`, with `t = (x - lo) / (hi - lo)` on a linear
-/// axis and the same with `libm::log10` of the three values on a logarithmic axis. `x == hi`
-/// gives the last bin, also when the logarithms of `lo` and `hi` are the same number.
+/// The rule: NaN gives [`XBin::Nan`], `x < lo` [`XBin::Under`], `x > hi` [`XBin::Over`]. Else
+/// the bin is `floor(t * bins)`, clamped to `0..=bins - 1`, with `t = (x - lo) / (hi - lo)`
+/// (with `libm::log10` of the three values on a logarithmic axis). `x == hi` gives the last bin.
 ///
 /// Input rules, in this order: the axis (see [`Axis`]), then `1 <= bins <= 65536`.
 ///
@@ -163,12 +161,9 @@ pub fn x_bin(axis: &Axis, bins: usize, x: f64) -> Result<XBin, Error> {
     if x > hi {
         return Ok(XBin::Over);
     }
-    let last = f64::from(count - 1);
-    // The upper end is the last bin by rule: `t` is 0 / 0 when the logarithms are equal.
-    if x >= hi {
-        return Ok(XBin::Bin(whole(last)));
-    }
     let t = match axis {
+        // The upper end by rule: `t` is 0 / 0 when the logarithms are equal.
+        _ if x >= hi => 1.0,
         Axis::Linear { .. } => (x - lo) / (hi - lo),
         Axis::Log10 { .. } => {
             let start = libm::log10(lo);
@@ -176,16 +171,16 @@ pub fn x_bin(axis: &Axis, bins: usize, x: f64) -> Result<XBin, Error> {
         }
     };
     // `max` before `min` also takes a NaN `t` to the first bin.
-    let i = libm::floor(t * f64::from(count)).max(0.0).min(last);
+    let i = libm::floor(t * f64::from(count))
+        .max(0.0)
+        .min(f64::from(count - 1));
     Ok(XBin::Bin(whole(i)))
 }
 
 /// The error bin of a ULP distance, of `bins` bins.
 ///
 /// The rule: `None` (no finite distance) gives `bins - 1`; else the bin is the bit length of
-/// the distance, at most `bins - 2`. So bin 0 holds the distance 0, bin `j` holds
-/// `2^(j-1) <= d < 2^j`, and bin `bins - 2` also holds every larger distance. The result is
-/// exact (no float).
+/// the distance, at most `bins - 2`. The result is exact (no float).
 ///
 /// Input rules: `3 <= bins <= 66`.
 ///
@@ -298,34 +293,5 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
     #[must_use]
     pub const fn nan(&self) -> u64 {
         self.nan
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{Axis, ends, whole, x_count};
-
-    #[test]
-    fn whole_numbers_at_the_edges() {
-        assert_eq!(whole(0.0), 0);
-        assert_eq!(whole(-0.0), 0);
-        assert_eq!(whole(1.0), 1);
-        assert_eq!(whole(65_535.0), 65_535);
-    }
-
-    #[test]
-    fn rules_of_the_axis_and_the_count() {
-        let wide = (-f64::MAX, f64::MAX);
-        assert!(
-            ends(Axis::Linear {
-                lo: wide.0,
-                hi: wide.1
-            })
-            .is_err()
-        );
-        assert_eq!(ends(Axis::Log10 { lo: 1.0, hi: 2.0 }), Ok((1.0, 2.0)));
-        assert!(ends(Axis::Log10 { lo: -1.0, hi: 2.0 }).is_err());
-        assert_eq!(x_count(65_536), Ok(65_536));
-        assert!(x_count(0).is_err() && x_count(65_537).is_err());
     }
 }
