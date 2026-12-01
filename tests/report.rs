@@ -61,6 +61,26 @@ fn replays_every_row() {
     replay::<f32>();
 }
 
+fn check_heatmap<T: Float>(lines: &[&str], score: &Fixed<T>) {
+    let heat = lines
+        .iter()
+        .position(|l| l.starts_with("| input bin |"))
+        .unwrap();
+    assert_eq!(lines[heat].split('|').count(), 11);
+    assert_eq!(lines[heat + 1].matches("---").count(), 9);
+    for i in 0..4 {
+        let cells: Vec<_> = lines[heat + 2 + i].split('|').map(str::trim).collect();
+        assert_eq!(cells.len(), 11);
+        assert_eq!(cells[1], i.to_string());
+        for j in 0..8 {
+            assert_eq!(
+                cells[j + 2].parse::<u64>().unwrap(),
+                score.histogram().cell(i, j)
+            );
+        }
+    }
+}
+
 fn properties<T: Float>() {
     for row in common::exact_rows()
         .into_iter()
@@ -81,23 +101,7 @@ fn properties<T: Float>() {
             assert!(line.starts_with(&format!("| tier {}: ", tier + 1)));
             assert!(line.ends_with(&format!("| {} |", score.passed(tier))));
         }
-        let heat = lines
-            .iter()
-            .position(|l| l.starts_with("| input bin |"))
-            .unwrap();
-        assert_eq!(lines[heat].split('|').count(), 11);
-        assert_eq!(lines[heat + 1].matches("---").count(), 9);
-        for i in 0..4 {
-            let cells: Vec<_> = lines[heat + 2 + i].split('|').map(str::trim).collect();
-            assert_eq!(cells.len(), 11);
-            assert_eq!(cells[1], i.to_string());
-            for j in 0..8 {
-                assert_eq!(
-                    cells[j + 2].parse::<u64>().unwrap(),
-                    score.histogram().cell(i, j)
-                );
-            }
-        }
+        check_heatmap(&lines, &score);
         if let Some((value, index)) = score.max_abs() {
             let line = lines
                 .iter()
