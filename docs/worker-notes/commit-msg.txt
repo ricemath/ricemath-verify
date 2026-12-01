@@ -1,6 +1,0 @@
-VERIFY-DOCS-HOW-TO-GUIDES-PART-2-AND-INDEX: two guide pages, guide index, link tests
-
-Pages: read-fixture-tsv-files, write-markdown-accuracy-report. docs/guide/index.md has the
-"Which function do I need?" map. No pages still to write.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
