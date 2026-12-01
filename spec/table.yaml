@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: table
 module: table
-status: planned
+status: implemented
 row: FIXTURE-TABLE-READER
 functions: [parse_table, read_file]
 signatures: |
