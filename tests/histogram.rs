@@ -146,7 +146,10 @@ fn histogram_counts_sum_to_the_number_of_adds() {
     assert_eq!(cells + h.under() + h.over() + h.nan(), n);
     assert_eq!((h.under(), h.over(), h.nan()), (5, 10, 5));
     assert_eq!((h.cell(0, 0), h.cell(3, 6), h.cell(3, 7)), (1, 1, 1));
-    assert_eq!((h.cell(4, 0), h.cell(0, 8), h.cell(usize::MAX, 0)), (0, 0, 0));
+    assert_eq!(
+        (h.cell(4, 0), h.cell(0, 8), h.cell(usize::MAX, 0)),
+        (0, 0, 0)
+    );
 }
 
 /// The argument name of an invalid input.
