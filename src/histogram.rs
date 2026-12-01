@@ -1,11 +1,9 @@
 //! A fixed-bin histogram of the error (in ULP) against the input value: the data of a heat
 //! map.
 //!
-//! Status: planned. Row `ERROR-HISTOGRAM` writes this module and its test file
-//! `tests/histogram.rs`, and sets `status: implemented` in `spec/histogram.yaml`. Nothing else
-//! is in this file yet.
+//! Status: implemented (row `ERROR-HISTOGRAM`). Design point G8 of `PLAN.md`.
 //!
-//! Items to write (keep the signatures exactly; design point G8 of `PLAN.md`):
+//! Items (design point G8 of `PLAN.md`):
 //!
 //! ```text
 //! #[derive(Clone, Copy, Debug, PartialEq)]
@@ -54,3 +52,233 @@
 //! Fixture rows near a bin edge of a Log10 axis are left out (the exact edge and `libm` can
 //! differ there; the header of `exact.tsv` gives the count). Linear rows follow the stated
 //! float formula exactly.
+
+use crate::error::{Error, finite_input, invalid};
+
+/// The input axis of a histogram: the range `lo..=hi` and its scale.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Axis {
+    /// Bins of equal width. `lo` is finite; `hi` is finite, greater than `lo`, and `hi - lo`
+    /// is finite.
+    Linear {
+        /// The lower end.
+        lo: f64,
+        /// The upper end.
+        hi: f64,
+    },
+    /// Bins of equal width in the base 10 logarithm. `lo` is finite and greater than 0; `hi`
+    /// is finite and greater than `lo`.
+    Log10 {
+        /// The lower end.
+        lo: f64,
+        /// The upper end.
+        hi: f64,
+    },
+}
+
+/// The place of an input value on an [`Axis`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum XBin {
+    /// The bin with this index (the first bin is 0).
+    Bin(usize),
+    /// Less than the lower end of the axis.
+    Under,
+    /// Greater than the upper end of the axis.
+    Over,
+    /// Not a number.
+    Nan,
+}
+
+/// The ends of a valid axis, or the error of the first rule that fails.
+fn ends(axis: Axis) -> Result<(f64, f64), Error> {
+    let (lo, hi) = match axis {
+        Axis::Linear { lo, hi } => (finite_input("lo", lo)?, finite_input("hi", hi)?),
+        Axis::Log10 { lo, hi } => {
+            if finite_input("lo", lo)? <= 0.0 {
+                return Err(invalid("lo", "must be greater than 0"));
+            }
+            (lo, finite_input("hi", hi)?)
+        }
+    };
+    if hi <= lo {
+        return Err(invalid("hi", "must be greater than lo"));
+    }
+    if matches!(axis, Axis::Linear { .. }) && !(hi - lo).is_finite() {
+        return Err(invalid("hi", "hi - lo must be finite"));
+    }
+    Ok((lo, hi))
+}
+
+/// The number of input bins, when `1 <= bins <= 65536`.
+fn x_count(bins: usize) -> Result<u32, Error> {
+    u32::try_from(bins)
+        .ok()
+        .filter(|b| (1..=65_536).contains(b))
+        .ok_or_else(|| invalid("bins", "must be from 1 to 65536"))
+}
+
+/// The integer value of `v`, which is a whole number from 0 to 65535, read from the bit
+/// pattern of `2^52 + v` (exact, no float to integer cast).
+fn whole(v: f64) -> usize {
+    const TWO_POW_52: f64 = 4_503_599_627_370_496.0;
+    let fraction = (v + TWO_POW_52).to_bits() - TWO_POW_52.to_bits();
+    usize::try_from(fraction).unwrap_or(usize::MAX)
+}
+
+/// The place of `x` on the axis, which is split into `bins` bins of equal width on its scale.
+///
+/// The rule: NaN gives [`XBin::Nan`], `x < lo` [`XBin::Under`], `x > hi` [`XBin::Over`]. Else
+/// the bin is `floor(t * bins)`, clamped to `0..=bins - 1`, with `t = (x - lo) / (hi - lo)`
+/// (with `libm::log10` of the three values on a logarithmic axis). `x == hi` gives the last bin.
+///
+/// Input rules, in this order: the axis (see [`Axis`]), then `1 <= bins <= 65536`.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] with name `lo`, `hi` or `bins` for the first rule that fails.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::histogram::{Axis, XBin, x_bin};
+/// let axis = Axis::Linear { lo: 0.0, hi: 8.0 };
+/// assert_eq!(x_bin(&axis, 4, 5.0), Ok(XBin::Bin(2)));
+/// assert_eq!(x_bin(&axis, 4, 8.0), Ok(XBin::Bin(3)));
+/// assert_eq!(x_bin(&axis, 4, -1.0), Ok(XBin::Under));
+/// ```
+pub fn x_bin(axis: &Axis, bins: usize, x: f64) -> Result<XBin, Error> {
+    let (lo, hi) = ends(*axis)?;
+    let count = x_count(bins)?;
+    if x.is_nan() {
+        return Ok(XBin::Nan);
+    }
+    if x < lo {
+        return Ok(XBin::Under);
+    }
+    if x > hi {
+        return Ok(XBin::Over);
+    }
+    let t = match axis {
+        // The upper end by rule: `t` is 0 / 0 when the logarithms are equal.
+        _ if x >= hi => 1.0,
+        Axis::Linear { .. } => (x - lo) / (hi - lo),
+        Axis::Log10 { .. } => {
+            let start = libm::log10(lo);
+            (libm::log10(x) - start) / (libm::log10(hi) - start)
+        }
+    };
+    // `max` before `min` also takes a NaN `t` to the first bin.
+    let i = libm::floor(t * f64::from(count))
+        .max(0.0)
+        .min(f64::from(count - 1));
+    Ok(XBin::Bin(whole(i)))
+}
+
+/// The error bin of a ULP distance, of `bins` bins.
+///
+/// The rule: `None` (no finite distance) gives `bins - 1`; else the bin is the bit length of
+/// the distance, at most `bins - 2`. The result is exact (no float).
+///
+/// Input rules: `3 <= bins <= 66`.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] with name `bins` when `bins` is outside its range.
+pub fn error_bin(bins: usize, ulps: Option<u64>) -> Result<usize, Error> {
+    if !(3..=66).contains(&bins) {
+        return Err(invalid("bins", "must be from 3 to 66"));
+    }
+    Ok(ulps.map_or(bins - 1, |d| {
+        let length = u64::BITS - d.leading_zeros();
+        usize::try_from(length).map_or(bins - 2, |n| n.min(bins - 2))
+    }))
+}
+
+/// The counts of a heat map: `X` input bins on an [`Axis`] by `Y` error bins, and the inputs
+/// that are in no input bin. The size is fixed by the type; nothing is allocated. A count
+/// stays at `u64::MAX` when it gets there.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Histogram<const X: usize, const Y: usize> {
+    axis: Axis,
+    cells: [[u64; Y]; X],
+    under: u64,
+    over: u64,
+    nan: u64,
+}
+
+impl<const X: usize, const Y: usize> Histogram<X, Y> {
+    /// An empty histogram on `axis`.
+    ///
+    /// Input rules, in this order: the axis (see [`Axis`]), then `1 <= X <= 65536`, then
+    /// `3 <= Y <= 66`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidInput`] with name `lo` or `hi` for the axis, and name `bins` for `X`
+    /// or `Y`.
+    pub fn new(axis: Axis) -> Result<Self, Error> {
+        ends(axis)?;
+        x_count(X)?;
+        error_bin(Y, None)?;
+        Ok(Self {
+            axis,
+            cells: [[0; Y]; X],
+            under: 0,
+            over: 0,
+            nan: 0,
+        })
+    }
+
+    /// Counts one case: the input `x` and its ULP distance. An `x` on the axis adds 1 to the
+    /// cell of [`x_bin`] and [`error_bin`]; else it adds 1 to [`Self::under`],
+    /// [`Self::over`] or [`Self::nan`], and the distance is not used.
+    pub fn add(&mut self, x: f64, ulps: Option<u64>) {
+        // `new` checked the axis, `X` and `Y`, so neither function gives an error here.
+        let count = match x_bin(&self.axis, X, x) {
+            Ok(XBin::Bin(i)) => error_bin(Y, ulps)
+                .ok()
+                .and_then(|j| self.cells.get_mut(i)?.get_mut(j)),
+            Ok(XBin::Under) => Some(&mut self.under),
+            Ok(XBin::Over) => Some(&mut self.over),
+            Ok(XBin::Nan) => Some(&mut self.nan),
+            Err(_) => None,
+        };
+        if let Some(count) = count {
+            *count = count.saturating_add(1);
+        }
+    }
+
+    /// The input axis.
+    #[must_use]
+    pub const fn axis(&self) -> Axis {
+        self.axis
+    }
+
+    /// The count of the input bin `i` and the error bin `j`; 0 outside the grid.
+    #[must_use]
+    pub fn cell(&self, i: usize, j: usize) -> u64 {
+        self.cells
+            .get(i)
+            .and_then(|row| row.get(j))
+            .copied()
+            .unwrap_or(0)
+    }
+
+    /// The count of the inputs below the axis.
+    #[must_use]
+    pub const fn under(&self) -> u64 {
+        self.under
+    }
+
+    /// The count of the inputs above the axis.
+    #[must_use]
+    pub const fn over(&self) -> u64 {
+        self.over
+    }
+
+    /// The count of the NaN inputs.
+    #[must_use]
+    pub const fn nan(&self) -> u64 {
+        self.nan
+    }
+}
