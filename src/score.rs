@@ -2,11 +2,10 @@
 //! cases, the class mismatches, the largest errors with their case index, and the
 //! error-versus-input histogram. No allocation.
 //!
-//! Status: planned. Row `SCORE-ACCUMULATOR` writes this module and its test file
-//! `tests/score.rs`, and sets `status: implemented` in `spec/score.yaml`. Nothing else is in
-//! this file yet. It needs the modules `tolerance` and `histogram`.
+//! Status: implemented (row `SCORE-ACCUMULATOR`; test file `tests/score.rs`). It uses the
+//! modules `tolerance` and `histogram`.
 //!
-//! Items to write (keep the signatures exactly; design point G9 of `PLAN.md`):
+//! Items (design point G9 of `PLAN.md`):
 //!
 //! ```text
 //! #[derive(Clone, Debug, PartialEq)]
@@ -64,3 +63,257 @@
 //! The fixture rows use `N = 3`, `X = 4`, `Y = 8`. Argument text:
 //! `<tier>,<tier>,<tier>|<axis kind>,<lo>,<hi>|<case>,<case>,...` with the tier tokens of
 //! `tests/common/mod.rs` and cases `index:input:expected:got` (`-`: no case).
+
+use crate::error::{Error, invalid};
+use crate::float::Float;
+use crate::histogram::Histogram;
+use crate::tolerance::{Tolerance, first_passing};
+
+/// The streaming score of a test set: `N` tolerance tiers and an `X` by `Y` histogram of the
+/// error against the input. The size is fixed by the type; nothing is allocated. A count of
+/// the score stays at `u64::MAX` when it gets there.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Score<T, const N: usize, const X: usize, const Y: usize> {
+    tiers: [Tolerance<T>; N],
+    histogram: Histogram<X, Y>,
+    cases: u64,
+    passed: [u64; N],
+    failed: u64,
+    class_mismatches: u64,
+    unscored: u64,
+    max_ulps: Option<(u64, usize)>,
+    max_abs: Option<(T, usize)>,
+}
+
+/// Adds 1 to a count, which stays at `u64::MAX`.
+const fn count_one(count: &mut u64) {
+    *count = count.saturating_add(1);
+}
+
+impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y> {
+    /// An empty score with the ordered `tiers`, which counts into `histogram` (counts that it
+    /// already holds are kept).
+    ///
+    /// Input rules: `N >= 1`, and each [`Tolerance::AbsRel`] tier has finite bounds that are
+    /// not below 0.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidInput`] with name `tiers` when a rule fails.
+    pub fn new(tiers: [Tolerance<T>; N], histogram: Histogram<X, Y>) -> Result<Self, Error> {
+        if N == 0 {
+            return Err(invalid("tiers", "must not be empty"));
+        }
+        let valid = tiers.iter().all(|tier| match *tier {
+            Tolerance::AbsRel { abs, rel } => Tolerance::abs_rel(abs, rel).is_ok(),
+            Tolerance::Ulps(_) => true,
+        });
+        if !valid {
+            return Err(invalid("tiers", "bounds must be finite and not below 0"));
+        }
+        Ok(Self {
+            tiers,
+            histogram,
+            cases: 0,
+            passed: [0; N],
+            failed: 0,
+            class_mismatches: 0,
+            unscored: 0,
+            max_ulps: None,
+            max_abs: None,
+        })
+    }
+
+    /// Counts one case: its `index`, the `input` value, the `expected` and the `got` value.
+    ///
+    /// The case counts as passed in the first tier that passes, as failed when no tier passes,
+    /// or as unscored when [`first_passing`] gives an error. A class mismatch, the largest ULP
+    /// distance and the largest absolute error (each keeps the first index of a tie) and the
+    /// histogram are updated as well. Every input is accepted.
+    /// # Errors
+    /// None: it cannot fail.
+    pub fn add(&mut self, index: usize, input: f64, expected: T, got: T) {
+        count_one(&mut self.cases);
+        if !crate::metric::class_match(expected, got) {
+            count_one(&mut self.class_mismatches);
+        }
+        match first_passing(&self.tiers, expected, got) {
+            Ok(Some(tier)) => {
+                if let Some(count) = self.passed.get_mut(tier) {
+                    count_one(count);
+                }
+            }
+            Ok(None) => count_one(&mut self.failed),
+            Err(_) => count_one(&mut self.unscored),
+        }
+        let distance = crate::ulp::ulp_distance(expected, got);
+        if let Some(d) = distance.filter(|&d| self.max_ulps.is_none_or(|(max, _)| d > max)) {
+            self.max_ulps = Some((d, index));
+        }
+        let error = crate::metric::abs_error(expected, got).ok();
+        if let Some(a) = error.filter(|&a| self.max_abs.is_none_or(|(max, _)| a > max)) {
+            self.max_abs = Some((a, index));
+        }
+        self.histogram.add(input, distance);
+    }
+
+    /// The number of cases added.
+    /// # Errors
+    /// None: it cannot fail.
+    #[must_use]
+    pub const fn cases(&self) -> u64 {
+        self.cases
+    }
+
+    /// The number of cases whose first passing tier is `tier`; 0 outside `0..N` (every
+    /// `tier` is accepted).
+    /// # Errors
+    /// None: it cannot fail.
+    #[must_use]
+    pub fn passed(&self, tier: usize) -> u64 {
+        self.passed.get(tier).copied().unwrap_or(0)
+    }
+
+    /// The number of cases that pass no tier.
+    /// # Errors
+    /// None: it cannot fail.
+    #[must_use]
+    pub const fn failed(&self) -> u64 {
+        self.failed
+    }
+
+    /// The number of cases where [`crate::metric::class_match`] is false.
+    /// # Errors
+    /// None: it cannot fail.
+    #[must_use]
+    pub const fn class_mismatches(&self) -> u64 {
+        self.class_mismatches
+    }
+
+    /// The number of cases with no verdict (for example an expected 0 with a relative-only tier).
+    /// # Errors
+    /// None: it cannot fail.
+    #[must_use]
+    pub const fn unscored(&self) -> u64 {
+        self.unscored
+    }
+
+    /// The largest ULP distance and the first index that has it; `None` when no case has a finite
+    /// distance.
+    /// # Errors
+    /// None: it cannot fail.
+    #[must_use]
+    pub const fn max_ulps(&self) -> Option<(u64, usize)> {
+        self.max_ulps
+    }
+
+    /// The largest absolute error and the first index that has it; `None` when no case has one.
+    /// # Errors
+    /// None: it cannot fail.
+    #[must_use]
+    pub const fn max_abs(&self) -> Option<(T, usize)> {
+        self.max_abs
+    }
+
+    /// The tiers, in the order of the checks.
+    /// # Errors
+    /// None: it cannot fail.
+    #[must_use]
+    pub const fn tiers(&self) -> &[Tolerance<T>; N] {
+        &self.tiers
+    }
+
+    /// The histogram of the ULP distance against the input.
+    /// # Errors
+    /// None: it cannot fail.
+    #[must_use]
+    pub const fn histogram(&self) -> &Histogram<X, Y> {
+        &self.histogram
+    }
+}
+
+/// Writes the summary of a score as one line with no line end, in the layout of the module
+/// doc. A maximum that is not set, and an empty list of cells, is written `-`. It allocates
+/// nothing. Every score is accepted.
+///
+/// # Errors
+///
+/// [`core::fmt::Error`] when the writer `w` gives it.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::histogram::{Axis, Histogram};
+/// use ricemath_verify::score::{Score, write_summary};
+/// use ricemath_verify::tolerance::Tolerance;
+/// let histogram = Histogram::<2, 3>::new(Axis::Linear { lo: 0.0, hi: 1.0 })?;
+/// let mut score = Score::new([Tolerance::<f32>::ulps(0)], histogram)?;
+/// score.add(5, 0.75, 1.0, 1.5);
+/// let mut line = String::new();
+/// write_summary(&mut line, &score).unwrap();
+/// assert_eq!(
+///     line,
+///     "cases=1;passed=0;failed=1;class=0;unscored=0;max_ulps=4194304@5;\
+///      max_abs=0x3f000000@5;cells=1:1:1;under=0;over=0;nan=0"
+/// );
+/// # Ok::<(), ricemath_verify::Error>(())
+/// ```
+pub fn write_summary<
+    W: core::fmt::Write,
+    T: Float,
+    const N: usize,
+    const X: usize,
+    const Y: usize,
+>(
+    w: &mut W,
+    score: &Score<T, N, X, Y>,
+) -> core::fmt::Result {
+    write!(w, "cases={};passed=", score.cases)?;
+    let mut separator = "";
+    for count in score.passed {
+        write!(w, "{separator}{count}")?;
+        separator = ",";
+    }
+    write!(
+        w,
+        ";failed={};class={};unscored={};max_ulps=",
+        score.failed, score.class_mismatches, score.unscored
+    )?;
+    match score.max_ulps {
+        Some((d, index)) => write!(w, "{d}@{index}")?,
+        None => w.write_str("-")?,
+    }
+    w.write_str(";max_abs=")?;
+    match score.max_abs {
+        Some((a, index)) => {
+            let width = if T::BITS == 32 { 8 } else { 16 };
+            write!(w, "0x{:0width$x}@{index}", a.to_bits_u64())?;
+        }
+        None => w.write_str("-")?,
+    }
+    w.write_str(";cells=")?;
+    write_cells(w, &score.histogram)?;
+    let h = &score.histogram;
+    write!(w, ";under={};over={};nan={}", h.under(), h.over(), h.nan())
+}
+
+/// Writes the cells with a count above 0 as `i:j:n`, `i` first, then `j`; `-` for none.
+fn write_cells<W: core::fmt::Write, const X: usize, const Y: usize>(
+    w: &mut W,
+    histogram: &Histogram<X, Y>,
+) -> core::fmt::Result {
+    let mut separator = "";
+    for i in 0..X {
+        for j in 0..Y {
+            let count = histogram.cell(i, j);
+            if count > 0 {
+                write!(w, "{separator}{i}:{j}:{count}")?;
+                separator = ",";
+            }
+        }
+    }
+    if separator.is_empty() {
+        w.write_str("-")?;
+    }
+    Ok(())
+}
