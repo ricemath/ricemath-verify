@@ -12,13 +12,25 @@ let text = "# fixture\nname\tvalue\ncase_a\t0.5\ncase_b\t2\n";
 let table = parse_table(text)?;
 let mut total = 0.0_f64;
 for record in table.records() {
-    let field = record.get(&table, "value").ok_or(Error::NoValue { reason: "no value column" })?;
+    let field = record.get(&table, "value").ok_or(Error::NoValue {
+        reason: "no value column",
+    })?;
     total += parse_f64(field)?;
 }
-println!("columns={} records={} total={total}", table.column_count(), table.record_count());
-assert_eq!((table.header_lines(), table.record_count(), total), (1, 2, 2.5));
+println!(
+    "columns={} records={} total={total}",
+    table.column_count(),
+    table.record_count()
+);
+assert_eq!(
+    (table.header_lines(), table.record_count(), total),
+    (1, 2, 2.5)
+);
 assert_eq!(table.column("value"), Some(1));
-assert!(matches!(parse_table("a\ta\n"), Err(Error::Format { line: 1, .. })));
+assert!(matches!(
+    parse_table("a\ta\n"),
+    Err(Error::Format { line: 1, .. })
+));
 assert!(parse_f64("not a number").is_err());
 Ok(())
 ```
