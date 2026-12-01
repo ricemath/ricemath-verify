@@ -51,7 +51,8 @@ fn read_file_replays_every_row() {
 
 #[cfg(feature = "std")]
 #[test]
-fn fixture_record_counts_match_manifest() -> Result<(), Box<dyn core::error::Error>> {
+fn fixture_records_match_manifest_columns_and_helper_count()
+-> Result<(), Box<dyn core::error::Error>> {
     let manifest = include_str!("fixtures/MANIFEST");
     let mut tables = 0;
     for line in manifest.lines().filter(|line| !line.starts_with('#')) {
@@ -68,12 +69,6 @@ fn fixture_record_counts_match_manifest() -> Result<(), Box<dyn core::error::Err
         }
     }
     assert_eq!(tables, 3);
-    Ok(())
-}
-
-#[cfg(feature = "std")]
-#[test]
-fn exact_file_records_have_column_width_and_match_helper_count() -> Result<(), Error> {
     let text = read_file(&common::repo_path("tests/fixtures/exact.tsv"))?;
     let table = parse_table(&text)?;
     assert_eq!(table.record_count(), common::exact_rows().len());
@@ -116,6 +111,12 @@ fn crlf_and_lf_preserve_headers_records_and_line_numbers() -> Result<(), Error> 
         crlf.records().collect::<Vec<_>>()
     );
     assert_eq!(lf.records().clone().count(), lf.record_count());
+
+    let table = parse_table("#\r\r\n名\t値\r\n雪\t\r\r\n")?;
+    assert_eq!(table.header().next(), Some("#\r"));
+    let first = table.records().next();
+    assert_eq!(first.and_then(|r| r.get(&table, "名")), Some("雪"));
+    assert_eq!(first.and_then(|r| r.field(1)), Some("\r"));
     Ok(())
 }
 
@@ -125,14 +126,4 @@ fn extra_field_reports_its_physical_line() {
         parse_table("# header\na\tb\n1\t2\n# comment\n3\t4\t5"),
         Err(Error::Format { line: 5, .. })
     ));
-}
-
-#[test]
-fn only_one_carriage_return_is_removed_and_unicode_is_preserved() -> Result<(), Error> {
-    let table = parse_table("#\r\r\n名\t値\r\n雪\t\r\r\n")?;
-    assert_eq!(table.header().next(), Some("#\r"));
-    let first = table.records().next();
-    assert_eq!(first.and_then(|r| r.get(&table, "名")), Some("雪"));
-    assert_eq!(first.and_then(|r| r.field(1)), Some("\r"));
-    Ok(())
 }
