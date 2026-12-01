@@ -10,10 +10,9 @@
 //! writer. Every float function is generic over the sealed trait [`Float`] and returns a value
 //! or an [`Error`].
 //!
-//! This crate is at its start: `PLAN.md` in the repository lists the rows that build it.
-//! Today the modules [`ulp`] and [`metric`] are written. Each other module holds the
-//! description of the items that a row writes; functions are called by their module path, for
-//! example `ricemath_verify::ulp::ulp_distance`.
+//! `PLAN.md` in the repository lists the rows that built it. Every public item of the modules
+//! is re-exported at the crate root, so `ricemath_verify::ulp_distance` and
+//! `ricemath_verify::ulp::ulp_distance` are the same function.
 //!
 //! The crate is `no_std` without the default feature `std` (the feature adds only the file
 //! reader of the module `table`). It allocates nothing. All float math that is not plain IEEE
@@ -28,6 +27,22 @@
 //! assert_eq!(ulp_distance(expected, got), Some(2));
 //! assert!(rel_error(expected, got).unwrap() < 4.0 * f64::EPSILON);
 //! assert!(!class_match(0.0_f64, -0.0)); // the sign of an expected zero counts
+//! ```
+//!
+//! The items are also at the root:
+//!
+//! ```
+//! use ricemath_verify::{
+//!     Axis, Expect, Histogram, Score, Table, Tolerance, XBin, abs_error, check, class,
+//!     class_match, error_bin, first_passing, l2_norm, list, max_abs_error, parse_expect,
+//!     parse_f32, parse_f64, parse_table, rel_error, rel_l2_error, rel_max_error,
+//!     ulp_distance, ulp_error, ulp_size, write_markdown, write_repr_f64, write_summary, x_bin,
+//! };
+//! // `read_file` exists with the feature `std` only.
+//! #[cfg(feature = "std")]
+//! use ricemath_verify::read_file;
+//! assert_eq!(ulp_distance(1.0_f64, 1.0), Some(0));
+//! assert_eq!(parse_f64("1.5"), Ok(1.5));
 //! ```
 #![forbid(unsafe_code)]
 #![cfg_attr(not(feature = "std"), no_std)]
@@ -51,10 +66,19 @@ pub use error::Error;
 pub use float::Float;
 pub use metric::Class;
 
-// Root-level re-exports of the functions. A function row adds nothing here: the report row of
-// release 0.1 adds the re-exports of the items that the other rows wrote.
+// Root-level re-exports of the public items of the modules.
+pub use field::{Expect, List, list, parse_expect, parse_f32, parse_f64, write_repr_f64};
+pub use fractional::ulp_error;
+pub use histogram::{Axis, Histogram, XBin, error_bin, x_bin};
 pub use metric::{abs_error, class, class_match, rel_error};
+pub use report::write_markdown;
+pub use score::{Score, write_summary};
+#[cfg(feature = "std")]
+pub use table::read_file;
+pub use table::{Record, Records, Table, parse_table};
+pub use tolerance::{Tolerance, check, first_passing};
 pub use ulp::{ulp_distance, ulp_size};
+pub use vector::{l2_norm, max_abs_error, rel_l2_error, rel_max_error};
 
 /// The crate version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
