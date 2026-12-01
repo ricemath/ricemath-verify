@@ -5,7 +5,6 @@
 
 #[path = "../tests/common/mod.rs"]
 #[expect(
-    clippy::unwrap_used,
     clippy::indexing_slicing,
     clippy::panic,
     reason = "the fixture helpers of the tests panic on a bad fixture; tests/common/ is not changed"
@@ -15,17 +14,6 @@ mod common;
 use core::fmt::Write as _;
 
 use common::Report;
-use ricemath_verify::field::{Expect, list, parse_expect, parse_f32, parse_f64, write_repr_f64};
-use ricemath_verify::fractional::ulp_error;
-use ricemath_verify::histogram::{Axis, Histogram, XBin, error_bin, x_bin};
-use ricemath_verify::metric::{abs_error, class, class_match, rel_error};
-use ricemath_verify::report::write_markdown;
-use ricemath_verify::score::{Score, write_summary};
-use ricemath_verify::table::parse_table;
-use ricemath_verify::tolerance::{Tolerance, check, first_passing};
-use ricemath_verify::ulp::{ulp_distance, ulp_size};
-use ricemath_verify::vector::{l2_norm, max_abs_error, rel_l2_error, rel_max_error};
-use ricemath_verify::{Error, Float};
 
 /// One entry of the report: function, type, counts.
 type Entry = (&'static str, &'static str, Report);
@@ -38,7 +26,21 @@ type Entry = (&'static str, &'static str, Report);
     reason = "these closures are the ones of the test files, which may unwrap, index and panic"
 )]
 mod replays {
-    use super::*;
+    use super::{Entry, common};
+    use common::Report;
+    use ricemath_verify::field::{
+        Expect, list, parse_expect, parse_f32, parse_f64, write_repr_f64,
+    };
+    use ricemath_verify::fractional::ulp_error;
+    use ricemath_verify::histogram::{Axis, Histogram, XBin, error_bin, x_bin};
+    use ricemath_verify::metric::{abs_error, class, class_match, rel_error};
+    use ricemath_verify::report::write_markdown;
+    use ricemath_verify::score::{Score, write_summary};
+    use ricemath_verify::table::parse_table;
+    use ricemath_verify::tolerance::{Tolerance, check, first_passing};
+    use ricemath_verify::ulp::{ulp_distance, ulp_size};
+    use ricemath_verify::vector::{l2_norm, max_abs_error, rel_l2_error, rel_max_error};
+    use ricemath_verify::{Error, Float};
 
     type Fixed<T> = Score<T, 3, 4, 8>;
 
@@ -119,8 +121,7 @@ mod replays {
         Ok((tiers, common::float::<T>(expected), common::float::<T>(got)))
     }
 
-    fn tolerance_pair<T: Float>(ty: &'static str, out: &mut Vec<Entry>) -> [Report; 2] {
-        let _ = out;
+    fn tolerance_pair<T: Float>(ty: &'static str) -> [Report; 2] {
         let c = common::replay_exact("check", ty, |text| {
             let (tiers, expected, got) = decode::<T>(text)?;
             check(tiers.first().unwrap(), expected, got).map(|pass| pass.to_string())
@@ -134,8 +135,8 @@ mod replays {
     }
 
     pub(super) fn tolerance(out: &mut Vec<Entry>) {
-        let [c64, f64_] = tolerance_pair::<f64>("f64", out);
-        let [c32, f32_] = tolerance_pair::<f32>("f32", out);
+        let [c64, f64_] = tolerance_pair::<f64>("f64");
+        let [c32, f32_] = tolerance_pair::<f32>("f32");
         out.push(("check", "f64", c64));
         out.push(("check", "f32", c32));
         out.push(("first_passing", "f64", f64_));
