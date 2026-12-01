@@ -101,9 +101,8 @@ fn properties<T: Float>() {
                 Err(_) => unscored += 1,
             }
             mismatches += u64::from(!ricemath_verify::class_match(c.expected, c.got));
-            if let Some(d) = ulp_distance(c.expected, c.got)
-                && largest.is_none_or(|(m, _)| d > m)
-            {
+            let d = ulp_distance(c.expected, c.got);
+            if let Some(d) = d.filter(|&d| largest.is_none_or(|(m, _)| d > m)) {
                 largest = Some((d, c.index));
             }
         }
