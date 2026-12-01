@@ -66,11 +66,6 @@ mod replays {
         ulp_size(common::float::<T>(s)).map(common::hex)
     }
 
-    pub(super) fn ulp(out: &mut Vec<Entry>) {
-        both!(out, "ulp_distance", distance_text);
-        both!(out, "ulp_size", size_text);
-    }
-
     fn class_text<T: Float>(s: &str) -> Result<String, Error> {
         Ok(class(common::float::<T>(s)).name().to_string())
     }
@@ -88,13 +83,6 @@ mod replays {
     fn rel<T: Float>(s: &str) -> Result<T, Error> {
         let a = common::floats::<T>(s);
         rel_error(a[0], a[1])
-    }
-
-    pub(super) fn metric(out: &mut Vec<Entry>) {
-        both!(out, "class", class_text);
-        both!(out, "class_match", match_text);
-        both!(out, "abs_error", abs_text);
-        both_values!(out, "rel_error", rel);
     }
 
     type Decoded<T> = (Vec<Tolerance<T>>, T, T);
@@ -125,11 +113,6 @@ mod replays {
         let (tiers, expected, got) = decode::<T>(text)?;
         first_passing(&tiers, expected, got)
             .map(|tier| tier.map_or_else(|| "none".to_string(), |i| i.to_string()))
-    }
-
-    pub(super) fn tolerance(out: &mut Vec<Entry>) {
-        both!(out, "check", check_text);
-        both!(out, "first_passing", first_text);
     }
 
     fn number(text: &str) -> usize {
@@ -163,13 +146,6 @@ mod replays {
         error_bin(number(bins), d).map(|j| j.to_string())
     }
 
-    pub(super) fn histogram(out: &mut Vec<Entry>) {
-        let r = common::replay_exact("x_bin", "-", x_bin_text);
-        out.push(("x_bin", "-", r));
-        let r = common::replay_exact("error_bin", "-", error_bin_text);
-        out.push(("error_bin", "-", r));
-    }
-
     fn table_text(args: &str) -> Result<String, Error> {
         let text = common::unescape(args);
         let table = parse_table(&text)?;
@@ -195,21 +171,33 @@ mod replays {
         ))
     }
 
-    pub(super) fn table(out: &mut Vec<Entry>) {
-        let r = common::replay_exact("parse_table", "-", table_text);
-        out.push(("parse_table", "-", r));
-        #[cfg(feature = "std")]
-        {
-            let r = common::replay_exact("read_file", "-", |args| {
-                let text = ricemath_verify::table::read_file(&common::repo_path(args))?;
-                Ok(format!(
-                    "bytes={};lines={}",
-                    text.len(),
-                    text.matches('\n').count()
-                ))
-            });
-            out.push(("read_file", "-", r));
-        }
+    #[cfg(feature = "std")]
+    fn file_text(args: &str) -> Result<String, Error> {
+        let text = ricemath_verify::read_file(&common::repo_path(args))?;
+        Ok(format!("bytes={};lines={}", text.len(), text.matches('\n').count()))
+    }
+
+    fn expect_text(s: &str) -> Result<String, Error> {
+        parse_expect(&common::unescape(s)).map(|e| match e {
+            Expect::Value => "value".to_string(),
+            Expect::NoValue => "NoValue".to_string(),
+            Expect::Io => "Io".to_string(),
+            Expect::InvalidInput(name) => format!("InvalidInput:{name}"),
+            Expect::Format(line) => format!("Format:{line}"),
+        })
+    }
+
+    fn list_text(s: &str) -> Result<String, Error> {
+        let text = common::unescape(s);
+        let (separator, text) = text.split_once('|').unwrap();
+        let items: Vec<_> = list(text, separator.chars().next().unwrap())?.collect();
+        Ok(format!("{}:{}", items.len(), items.join("|")))
+    }
+
+    fn repr_text(s: &str) -> Result<String, Error> {
+        let mut text = String::new();
+        write_repr_f64(&mut text, common::float::<f64>(s)).unwrap();
+        Ok(text)
     }
 
     fn number_text<T: Float>(parsed: Result<T, Error>) -> Result<String, Error> {
@@ -220,36 +208,6 @@ mod replays {
                 common::hex(x)
             }
         })
-    }
-
-    pub(super) fn field(out: &mut Vec<Entry>) {
-        let r = common::replay_exact("parse_f64", "f64", |s| number_text(parse_f64(&common::unescape(s))));
-        out.push(("parse_f64", "f64", r));
-        let r = common::replay_exact("parse_f32", "f32", |s| number_text(parse_f32(&common::unescape(s))));
-        out.push(("parse_f32", "f32", r));
-        let r = common::replay_exact("parse_expect", "-", |s| {
-            parse_expect(&common::unescape(s)).map(|e| match e {
-                Expect::Value => "value".to_string(),
-                Expect::NoValue => "NoValue".to_string(),
-                Expect::Io => "Io".to_string(),
-                Expect::InvalidInput(name) => format!("InvalidInput:{name}"),
-                Expect::Format(line) => format!("Format:{line}"),
-            })
-        });
-        out.push(("parse_expect", "-", r));
-        let r = common::replay_exact("list", "-", |s| {
-            let text = common::unescape(s);
-            let (separator, text) = text.split_once('|').unwrap();
-            let items: Vec<_> = list(text, separator.chars().next().unwrap())?.collect();
-            Ok(format!("{}:{}", items.len(), items.join("|")))
-        });
-        out.push(("list", "-", r));
-        let r = common::replay_exact("write_repr_f64", "-", |s| {
-            let mut text = String::new();
-            write_repr_f64(&mut text, common::float::<f64>(s)).unwrap();
-            Ok(text)
-        });
-        out.push(("write_repr_f64", "-", r));
     }
 
     /// The two vectors of the argument text `<expected list>|<got list>`.
@@ -279,23 +237,9 @@ mod replays {
         max_abs_error(&e, &g).map(|(m, i)| format!("{}@{i}", common::hex(m)))
     }
 
-    pub(super) fn vector(out: &mut Vec<Entry>) {
-        both_values!(out, "l2_norm", norm);
-        both_values!(out, "rel_l2_error", rel_l2);
-        both_values!(out, "rel_max_error", rel_max);
-        both!(out, "max_abs_error", max_abs);
-    }
-
     fn ulp_error_of<T: Float>(args: &str) -> Result<f64, Error> {
         let (oracle, got) = args.split_once(',').unwrap_or_default();
         ulp_error(common::float::<f64>(oracle), common::float::<T>(got))
-    }
-
-    pub(super) fn fractional(out: &mut Vec<Entry>) {
-        let r = common::replay_values::<f64, _>("ulp_error", ulp_error_of::<f64>);
-        out.push(("ulp_error", "f64", r));
-        let r = common::replay_values_in::<f64, _>("ulp_error", "f32", ulp_error_of::<f32>);
-        out.push(("ulp_error", "f32", r));
     }
 
     /// The empty score and the filled score of one argument text.
