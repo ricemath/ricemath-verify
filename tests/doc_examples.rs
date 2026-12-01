@@ -86,9 +86,106 @@ fn error_in_ulps_of_an_oracle_block_1() -> Result<(), ricemath_verify::Error> {
 }
 
 #[test]
+fn read_fixture_tsv_files_block_1() -> Result<(), ricemath_verify::Error> {
+    use ricemath_verify::{Error, parse_f64, parse_table};
+
+    let text = "# fixture\nname\tvalue\ncase_a\t0.5\ncase_b\t2\n";
+    let table = parse_table(text)?;
+    let mut total = 0.0_f64;
+    for record in table.records() {
+        let field = record.get(&table, "value").ok_or(Error::NoValue {
+            reason: "no value column",
+        })?;
+        total += parse_f64(field)?;
+    }
+    println!(
+        "columns={} records={} total={total}",
+        table.column_count(),
+        table.record_count()
+    );
+    assert_eq!(
+        (table.header_lines(), table.record_count(), total),
+        (1, 2, 2.5)
+    );
+    assert_eq!(table.column("value"), Some(1));
+    assert!(matches!(
+        parse_table("a\ta\n"),
+        Err(Error::Format { line: 1, .. })
+    ));
+    assert!(parse_f64("not a number").is_err());
+    Ok(())
+}
+
+#[test]
+fn write_markdown_accuracy_report_block_1() -> Result<(), ricemath_verify::Error> {
+    use ricemath_verify::histogram::{Axis, Histogram};
+    use ricemath_verify::report::write_markdown;
+    use ricemath_verify::score::{Score, write_summary};
+    use ricemath_verify::tolerance::Tolerance;
+
+    let histogram = Histogram::<1, 3>::new(Axis::Linear { lo: 0.0, hi: 1.0 })?;
+    let mut score = Score::new([Tolerance::<f64>::ulps(0)], histogram)?;
+    score.add(7, 0.5, 1.0, 1.5); // case 7, input 0.5, expected 1.0, got 1.5 (dimensionless)
+    let mut text = String::new();
+    write_markdown(&mut text, "sample", &score).unwrap();
+    let mut line = String::new();
+    write_summary(&mut line, &score).unwrap();
+    println!("{text}{line}");
+    assert!(text.starts_with("## sample\n\n| measure | value |\n"));
+    assert!(text.contains("| largest absolute error | 0.5 (case 7) |\n"));
+    assert!(Histogram::<1, 3>::new(Axis::Linear { lo: 1.0, hi: 0.0 }).is_err());
+    Ok(())
+}
+
+#[test]
+fn every_readme_and_guide_link_resolves() {
+    // Given README.md and docs/guide pages, when links are read, then each target file exists.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files = vec![root.join("README.md")];
+    for entry in std::fs::read_dir(root.join("docs/guide")).unwrap() {
+        files.push(entry.unwrap().path());
+    }
+    let mut checked = 0;
+    for file in files {
+        let text = std::fs::read_to_string(&file).unwrap();
+        for part in text.split("](").skip(1) {
+            let target = part.split(')').next().unwrap_or_default();
+            if target.starts_with("http") || target.starts_with('#') {
+                continue;
+            }
+            let path = target.split('#').next().unwrap_or_default();
+            let base = file.parent().unwrap();
+            assert!(
+                base.join(path).exists(),
+                "{} links to missing {target}",
+                file.display()
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked > 20);
+}
+
+#[test]
+fn index_lists_every_guide_page() {
+    let index = include_str!("../docs/guide/index.md");
+    let readme = include_str!("../README.md");
+    for entry in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/guide")).unwrap() {
+        let name = entry.unwrap().file_name().into_string().unwrap();
+        if name != "index.md" {
+            assert!(index.contains(&name), "index misses {name}");
+            assert!(readme.contains(&name), "README misses {name}");
+        }
+    }
+    assert!(index.contains("## Which function do I need?"));
+}
+
+#[test]
 fn guide_pages_have_sections_and_tested_rust_blocks() {
-    // Given the first five README tasks, when read, then each guide has a tested block.
+    // Given the README tasks, when read, then each guide has a tested block.
     let pages = [
+        include_str!("../docs/guide/read-fixture-tsv-files.md"),
+        include_str!("../docs/guide/write-markdown-accuracy-report.md"),
         include_str!("../docs/guide/absolute-and-relative-error-of-a-computed-value.md"),
         include_str!("../docs/guide/ulp-distance-of-two-floats.md"),
         include_str!("../docs/guide/check-result-against-tolerance-tiers.md"),
