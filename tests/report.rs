@@ -22,11 +22,16 @@ fn decode<T: Float>(text: &str) -> (String, Fixed<T>) {
         })
         .collect();
     let (log, lo, hi) = common::axis(parts.next().unwrap());
-    let axis = if log { Axis::Log10 { lo, hi } } else { Axis::Linear { lo, hi } };
+    let axis = if log {
+        Axis::Log10 { lo, hi }
+    } else {
+        Axis::Linear { lo, hi }
+    };
     let mut score = Score::new(
         <[Tolerance<T>; 3]>::try_from(tiers).unwrap(),
         Histogram::new(axis).unwrap(),
-    ).unwrap();
+    )
+    .unwrap();
     for c in common::cases::<T>(parts.next().unwrap()) {
         score.add(c.index, c.input, c.expected, c.got);
     }
@@ -34,7 +39,8 @@ fn decode<T: Float>(text: &str) -> (String, Fixed<T>) {
 }
 
 fn markdown<T: Float, const N: usize, const X: usize, const Y: usize>(
-    title: &str, score: &Score<T, N, X, Y>,
+    title: &str,
+    score: &Score<T, N, X, Y>,
 ) -> String {
     let mut text = String::new();
     write_markdown(&mut text, title, score).unwrap();
@@ -56,9 +62,10 @@ fn replays_every_row() {
 }
 
 fn properties<T: Float>() {
-    for row in common::exact_rows().into_iter().filter(|r| {
-        r.function == "write_markdown" && r.ty == common::type_name::<T>()
-    }) {
+    for row in common::exact_rows()
+        .into_iter()
+        .filter(|r| r.function == "write_markdown" && r.ty == common::type_name::<T>())
+    {
         let (title, score) = decode::<T>(&row.args);
         let text = markdown(&title, &score);
         assert_eq!(text, markdown(&title, &score));
@@ -74,7 +81,10 @@ fn properties<T: Float>() {
             assert!(line.starts_with(&format!("| tier {}: ", tier + 1)));
             assert!(line.ends_with(&format!("| {} |", score.passed(tier))));
         }
-        let heat = lines.iter().position(|l| l.starts_with("| input bin |")).unwrap();
+        let heat = lines
+            .iter()
+            .position(|l| l.starts_with("| input bin |"))
+            .unwrap();
         assert_eq!(lines[heat].split('|').count(), 11);
         assert_eq!(lines[heat + 1].matches("---").count(), 9);
         for i in 0..4 {
@@ -82,14 +92,23 @@ fn properties<T: Float>() {
             assert_eq!(cells.len(), 11);
             assert_eq!(cells[1], i.to_string());
             for j in 0..8 {
-                assert_eq!(cells[j + 2].parse::<u64>().unwrap(), score.histogram().cell(i, j));
+                assert_eq!(
+                    cells[j + 2].parse::<u64>().unwrap(),
+                    score.histogram().cell(i, j)
+                );
             }
         }
         if let Some((value, index)) = score.max_abs() {
-            let line = lines.iter().find(|l| l.starts_with("| largest absolute error |")).unwrap();
+            let line = lines
+                .iter()
+                .find(|l| l.starts_with("| largest absolute error |"))
+                .unwrap();
             let value_text = line.strip_prefix("| largest absolute error | ").unwrap();
             let (number, suffix) = value_text.split_once(" (case ").unwrap();
-            assert_eq!(parse_f64(number).unwrap().to_bits(), value.to_f64().to_bits());
+            assert_eq!(
+                parse_f64(number).unwrap().to_bits(),
+                value.to_f64().to_bits()
+            );
             assert_eq!(suffix, format!("{index}) |"));
         }
     }
@@ -107,7 +126,13 @@ fn empty_score_has_zero_counts_and_no_maxima() {
     let score = Score::new([Tolerance::<f32>::ulps(0)], histogram).unwrap();
     let text = markdown("empty", &score);
     assert_eq!(text.lines().count(), 17);
-    for measure in ["cases", "tier 1: 0 ULP", "failed", "class mismatch", "no verdict"] {
+    for measure in [
+        "cases",
+        "tier 1: 0 ULP",
+        "failed",
+        "class mismatch",
+        "no verdict",
+    ] {
         assert!(text.contains(&format!("| {measure} | 0 |\n")));
     }
     assert!(text.contains("| largest ULP distance | - |\n"));
@@ -136,12 +161,28 @@ impl core::fmt::Write for Limited {
 #[test]
 fn writer_errors_stop_at_every_output_boundary() {
     let histogram = Histogram::<2, 3>::new(Axis::Linear { lo: 0.0, hi: 1.0 }).unwrap();
-    let mut score = Score::new([Tolerance::AbsRel { abs: 0.25, rel: 0.5 }, Tolerance::ulps(2)], histogram).unwrap();
+    let mut score = Score::new(
+        [
+            Tolerance::AbsRel {
+                abs: 0.25,
+                rel: 0.5,
+            },
+            Tolerance::ulps(2),
+        ],
+        histogram,
+    )
+    .unwrap();
     score.add(7, 0.5, 1.0_f64, 1.5);
     let len = markdown("limits", &score).len();
     for remaining in 0..=len {
-        let mut writer = Limited { remaining, refused: false };
-        assert_eq!(write_markdown(&mut writer, "limits", &score).is_ok(), remaining == len);
+        let mut writer = Limited {
+            remaining,
+            refused: false,
+        };
+        assert_eq!(
+            write_markdown(&mut writer, "limits", &score).is_ok(),
+            remaining == len
+        );
     }
 }
 
