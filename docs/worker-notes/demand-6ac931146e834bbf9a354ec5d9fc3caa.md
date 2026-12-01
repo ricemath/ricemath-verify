@@ -1,1 +1,0 @@
-Gate failed on cargo fmt --check in tests/doc_examples.rs. Applied rustfmt layout by hand (no cargo fmt allowed), mirrored the block in docs/guide/read-fixture-tsv-files.md so the guide-vs-test check passes. Gate now GREEN.
