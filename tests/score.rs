@@ -60,9 +60,7 @@ fn replays_every_row() {
 
 fn histogram_total<T: Float>(score: &Fixed<T>) -> u64 {
     let h = score.histogram();
-    let cells: u64 = (0..4)
-        .flat_map(|i| (0..8).map(move |j| h.cell(i, j)))
-        .sum();
+    let cells: u64 = (0..4).flat_map(|i| (0..8).map(move |j| h.cell(i, j))).sum();
     cells + h.under() + h.over() + h.nan()
 }
 
@@ -163,7 +161,12 @@ fn empty_score_writes_dashes() {
 fn new_rejects_empty_and_invalid_tiers() {
     let axis = Axis::Linear { lo: 0.0, hi: 1.0 };
     let histogram = Histogram::<4, 8>::new(axis).unwrap();
-    let invalid = |r| matches!(r, Err(ricemath_verify::Error::InvalidInput { name: "tiers", .. }));
+    let invalid = |r| {
+        matches!(
+            r,
+            Err(ricemath_verify::Error::InvalidInput { name: "tiers", .. })
+        )
+    };
     assert!(invalid(
         Score::<f64, 0, 4, 8>::new([], histogram.clone()).map(drop)
     ));
