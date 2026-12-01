@@ -64,8 +64,6 @@
 //! `<tier>,<tier>,<tier>|<axis kind>,<lo>,<hi>|<case>,<case>,...` with the tier tokens of
 //! `tests/common/mod.rs` and cases `index:input:expected:got` (`-`: no case).
 
-use core::fmt;
-
 use crate::error::{Error, invalid};
 use crate::float::Float;
 use crate::histogram::Histogram;
@@ -134,8 +132,7 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     /// histogram are updated as well. Every input is accepted.
     ///
     /// # Errors
-    ///
-    /// This method cannot fail.
+    /// None: it cannot fail.
     pub fn add(&mut self, index: usize, input: f64, expected: T, got: T) {
         count_one(&mut self.cases);
         if !crate::metric::class_match(expected, got) {
@@ -164,8 +161,7 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     /// The number of cases added.
     ///
     /// # Errors
-    ///
-    /// This method cannot fail.
+    /// None: it cannot fail.
     #[must_use]
     pub const fn cases(&self) -> u64 {
         self.cases
@@ -175,8 +171,7 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     /// `tier` is accepted).
     ///
     /// # Errors
-    ///
-    /// This method cannot fail.
+    /// None: it cannot fail.
     #[must_use]
     pub fn passed(&self, tier: usize) -> u64 {
         self.passed.get(tier).copied().unwrap_or(0)
@@ -185,8 +180,7 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     /// The number of cases that pass no tier.
     ///
     /// # Errors
-    ///
-    /// This method cannot fail.
+    /// None: it cannot fail.
     #[must_use]
     pub const fn failed(&self) -> u64 {
         self.failed
@@ -195,8 +189,7 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     /// The number of cases where [`crate::metric::class_match`] is false.
     ///
     /// # Errors
-    ///
-    /// This method cannot fail.
+    /// None: it cannot fail.
     #[must_use]
     pub const fn class_mismatches(&self) -> u64 {
         self.class_mismatches
@@ -205,8 +198,7 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     /// The number of cases with no verdict (for example an expected 0 with a relative-only tier).
     ///
     /// # Errors
-    ///
-    /// This method cannot fail.
+    /// None: it cannot fail.
     #[must_use]
     pub const fn unscored(&self) -> u64 {
         self.unscored
@@ -216,8 +208,7 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     /// distance.
     ///
     /// # Errors
-    ///
-    /// This method cannot fail.
+    /// None: it cannot fail.
     #[must_use]
     pub const fn max_ulps(&self) -> Option<(u64, usize)> {
         self.max_ulps
@@ -226,8 +217,7 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     /// The largest absolute error and the first index that has it; `None` when no case has one.
     ///
     /// # Errors
-    ///
-    /// This method cannot fail.
+    /// None: it cannot fail.
     #[must_use]
     pub const fn max_abs(&self) -> Option<(T, usize)> {
         self.max_abs
@@ -236,8 +226,7 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     /// The tiers, in the order of the checks.
     ///
     /// # Errors
-    ///
-    /// This method cannot fail.
+    /// None: it cannot fail.
     #[must_use]
     pub const fn tiers(&self) -> &[Tolerance<T>; N] {
         &self.tiers
@@ -246,8 +235,7 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     /// The histogram of the ULP distance against the input.
     ///
     /// # Errors
-    ///
-    /// This method cannot fail.
+    /// None: it cannot fail.
     #[must_use]
     pub const fn histogram(&self) -> &Histogram<X, Y> {
         &self.histogram
@@ -320,10 +308,10 @@ pub fn write_summary<
 }
 
 /// Writes the cells with a count above 0 as `i:j:n`, `i` first, then `j`; `-` for none.
-fn write_cells<W: fmt::Write, const X: usize, const Y: usize>(
+fn write_cells<W: core::fmt::Write, const X: usize, const Y: usize>(
     w: &mut W,
     histogram: &Histogram<X, Y>,
-) -> fmt::Result {
+) -> core::fmt::Result {
     let mut separator = "";
     for i in 0..X {
         for j in 0..Y {
