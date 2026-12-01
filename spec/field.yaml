@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: field
 module: field
-status: planned
+status: implemented
 row: FIELD-DECODERS
 functions: [parse_f64, parse_f32, parse_expect, list, write_repr_f64]
 signatures: |

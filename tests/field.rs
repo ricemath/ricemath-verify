@@ -7,13 +7,21 @@ use ricemath_verify::field::{Expect, list, parse_expect, parse_f32, parse_f64, w
 fn numbers_replay_every_row() {
     let r = common::replay_exact("parse_f64", "f64", |s| {
         parse_f64(&common::unescape(s)).map(|x| {
-            if x.is_nan() { "nan".to_string() } else { common::hex(x) }
+            if x.is_nan() {
+                "nan".to_string()
+            } else {
+                common::hex(x)
+            }
         })
     });
     assert_eq!(r.counts(), (82, 28, 54));
     let r = common::replay_exact("parse_f32", "f32", |s| {
         parse_f32(&common::unescape(s)).map(|x| {
-            if x.is_nan() { "nan".to_string() } else { common::hex(x) }
+            if x.is_nan() {
+                "nan".to_string()
+            } else {
+                common::hex(x)
+            }
         })
     });
     assert_eq!(r.counts(), (82, 28, 54));
@@ -56,8 +64,13 @@ fn representations_replay_every_row() {
 
 #[test]
 fn finite_f64_representations_round_trip() {
-    for start in [0, 1, 0x000F_FFFF_FFFF_FFF0, 0x3FEF_FFFF_FFFF_FFF0,
-        0x7FEF_FFFF_FFFF_FFF0] {
+    for start in [
+        0,
+        1,
+        0x000F_FFFF_FFFF_FFF0,
+        0x3FEF_FFFF_FFFF_FFF0,
+        0x7FEF_FFFF_FFFF_FFF0,
+    ] {
         for offset in 0..16 {
             for sign in [0, 1_u64 << 63] {
                 let bits = (start + offset) | sign;
@@ -95,7 +108,11 @@ fn joined_lists_preserve_items() {
     for separator in [',', ';'] {
         for k in 0..32 {
             let items: Vec<_> = (0..k).map(|i| format!("item{i}")).collect();
-            let text = if k == 0 { "-".to_string() } else { items.join(&separator.to_string()) };
+            let text = if k == 0 {
+                "-".to_string()
+            } else {
+                items.join(&separator.to_string())
+            };
             let parsed = list(&text, separator).unwrap();
             assert_eq!(parsed.clone().count(), k);
             assert_eq!(parsed.collect::<Vec<_>>(), items);
@@ -106,12 +123,25 @@ fn joined_lists_preserve_items() {
 #[test]
 fn invalid_input_tokens_borrow_the_name() {
     for name in ["x", "a_0", "Z9", "123"] {
-        assert_eq!(parse_expect(&format!("InvalidInput:{name}")), Ok(Expect::InvalidInput(name)));
+        assert_eq!(
+            parse_expect(&format!("InvalidInput:{name}")),
+            Ok(Expect::InvalidInput(name))
+        );
     }
-    for text in ["InvalidInput:", "InvalidInput:é", "InvalidInput:a-b", "Format:0", "Format:+1", "Format:01"] {
+    for text in [
+        "InvalidInput:",
+        "InvalidInput:é",
+        "InvalidInput:a-b",
+        "Format:0",
+        "Format:+1",
+        "Format:01",
+    ] {
         assert!(parse_expect(text).is_err(), "{text}");
     }
-    assert_eq!(parse_expect(&format!("Format:{}", usize::MAX)), Ok(Expect::Format(usize::MAX)));
+    assert_eq!(
+        parse_expect(&format!("Format:{}", usize::MAX)),
+        Ok(Expect::Format(usize::MAX))
+    );
     assert!(parse_expect(&format!("Format:{}0", usize::MAX)).is_err());
 }
 
@@ -119,7 +149,9 @@ fn invalid_input_tokens_borrow_the_name() {
 fn representation_propagates_writer_errors() {
     struct Refuse;
     impl core::fmt::Write for Refuse {
-        fn write_str(&mut self, _: &str) -> core::fmt::Result { Err(core::fmt::Error) }
+        fn write_str(&mut self, _: &str) -> core::fmt::Result {
+            Err(core::fmt::Error)
+        }
     }
     for x in [0.0, -0.0, 1.25, 1e100, f64::INFINITY, f64::NAN] {
         assert!(write_repr_f64(&mut Refuse, x).is_err());
