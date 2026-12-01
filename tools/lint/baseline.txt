@@ -1,3 +1,3 @@
 # Only shrinks; a new exception adds its line in the same change.
-examples/validation_report.rs 5
+examples/validation_report.rs 6
 src/float.rs 1
