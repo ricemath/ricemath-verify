@@ -130,7 +130,6 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     /// or as unscored when [`first_passing`] gives an error. A class mismatch, the largest ULP
     /// distance and the largest absolute error (each keeps the first index of a tie) and the
     /// histogram are updated as well. Every input is accepted.
-    ///
     /// # Errors
     /// None: it cannot fail.
     pub fn add(&mut self, index: usize, input: f64, expected: T, got: T) {
@@ -159,7 +158,6 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     }
 
     /// The number of cases added.
-    ///
     /// # Errors
     /// None: it cannot fail.
     #[must_use]
@@ -169,7 +167,6 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
 
     /// The number of cases whose first passing tier is `tier`; 0 outside `0..N` (every
     /// `tier` is accepted).
-    ///
     /// # Errors
     /// None: it cannot fail.
     #[must_use]
@@ -178,7 +175,6 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     }
 
     /// The number of cases that pass no tier.
-    ///
     /// # Errors
     /// None: it cannot fail.
     #[must_use]
@@ -187,7 +183,6 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     }
 
     /// The number of cases where [`crate::metric::class_match`] is false.
-    ///
     /// # Errors
     /// None: it cannot fail.
     #[must_use]
@@ -196,7 +191,6 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     }
 
     /// The number of cases with no verdict (for example an expected 0 with a relative-only tier).
-    ///
     /// # Errors
     /// None: it cannot fail.
     #[must_use]
@@ -206,7 +200,6 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
 
     /// The largest ULP distance and the first index that has it; `None` when no case has a finite
     /// distance.
-    ///
     /// # Errors
     /// None: it cannot fail.
     #[must_use]
@@ -215,7 +208,6 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     }
 
     /// The largest absolute error and the first index that has it; `None` when no case has one.
-    ///
     /// # Errors
     /// None: it cannot fail.
     #[must_use]
@@ -224,7 +216,6 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     }
 
     /// The tiers, in the order of the checks.
-    ///
     /// # Errors
     /// None: it cannot fail.
     #[must_use]
@@ -233,7 +224,6 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     }
 
     /// The histogram of the ULP distance against the input.
-    ///
     /// # Errors
     /// None: it cannot fail.
     #[must_use]
