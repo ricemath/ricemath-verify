@@ -1,7 +1,4 @@
 //! Writes the validation report (one JSON line for each function and type of the fixture plan) to the path of the first argument.
-//!
-//! Every row of `tests/fixtures/` is replayed with the closures of the test files in `tests/`;
-//! the replay helper panics on a failed row, so a written report means that every row passed.
 
 #[path = "../tests/common/mod.rs"]
 #[expect(
@@ -12,15 +9,12 @@
 mod common;
 
 use common::Report;
-
-/// One entry of the report: function, type, counts.
 type Entry = (&'static str, &'static str, Report);
-
-/// The closures of the test files, in the order of the table `PLAN` of `tests/fixtures.rs`.
 #[expect(
     clippy::unwrap_used,
     clippy::indexing_slicing,
     clippy::panic,
+    clippy::unnecessary_wraps,
     reason = "these closures are the ones of the test files, which may unwrap, index and panic"
 )]
 mod replays {
@@ -31,10 +25,7 @@ mod replays {
         parse_f32, parse_f64, parse_table, rel_error, rel_l2_error, rel_max_error, ulp_distance,
         ulp_error, ulp_size, write_markdown, write_repr_f64, write_summary, x_bin,
     };
-
     type Fixed<T> = Score<T, 3, 4, 8>;
-
-    /// Replays an exact function for `f64` and `f32` and adds both entries.
     macro_rules! both {
         ($out:expr, $name:literal, $f:ident) => {
             for (ty, r) in [
@@ -45,81 +36,71 @@ mod replays {
             }
         };
     }
-
-    /// The same for a function of the file `values.tsv`.
     macro_rules! both_values {
         ($out:expr, $name:literal, $f:ident) => {
-            $out.push(($name, "f64", common::replay_values::<f64, _>($name, $f::<f64>)));
-            $out.push(($name, "f32", common::replay_values::<f32, _>($name, $f::<f32>)));
+            $out.push((
+                $name,
+                "f64",
+                common::replay_values::<f64, _>($name, $f::<f64>),
+            ));
+            $out.push((
+                $name,
+                "f32",
+                common::replay_values::<f32, _>($name, $f::<f32>),
+            ));
         };
     }
-
     fn distance_text<T: Float>(s: &str) -> Result<String, Error> {
         let a = common::floats::<T>(s);
         Ok(ulp_distance(a[0], a[1]).map_or_else(|| "none".to_string(), |d| d.to_string()))
     }
-
     fn size_text<T: Float>(s: &str) -> Result<String, Error> {
         ulp_size(common::float::<T>(s)).map(common::hex)
     }
-
     fn class_text<T: Float>(s: &str) -> Result<String, Error> {
         Ok(class(common::float::<T>(s)).name().to_string())
     }
-
     fn match_text<T: Float>(s: &str) -> Result<String, Error> {
         let a = common::floats::<T>(s);
         Ok(class_match(a[0], a[1]).to_string())
     }
-
     fn abs_text<T: Float>(s: &str) -> Result<String, Error> {
         let a = common::floats::<T>(s);
         abs_error(a[0], a[1]).map(common::hex)
     }
-
     fn rel<T: Float>(s: &str) -> Result<T, Error> {
         let a = common::floats::<T>(s);
         rel_error(a[0], a[1])
     }
-
-    type Decoded<T> = (Vec<Tolerance<T>>, T, T);
-
-    fn decode<T: Float>(text: &str) -> Result<Decoded<T>, Error> {
+    fn decode<T: Float>(text: &str) -> Result<(Vec<Tolerance<T>>, T, T), Error> {
         let (prefix, got) = text.rsplit_once(',').unwrap();
         let (tiers, expected) = prefix.rsplit_once(',').unwrap();
         let tiers = if tiers == "-" || tiers.is_empty() {
             Vec::new()
         } else {
-            let tiers = common::tiers::<T>(tiers).into_iter();
-            tiers
-                .map(|tier| match tier {
-                    common::Tier::AbsRel(a, r) => Tolerance::abs_rel(a, r),
-                    common::Tier::Ulps(n) => Ok(Tolerance::ulps(n)),
-                })
-                .collect::<Result<_, _>>()?
+            tiers_of::<T>(tiers)?
         };
         Ok((tiers, common::float::<T>(expected), common::float::<T>(got)))
     }
-
     fn check_text<T: Float>(text: &str) -> Result<String, Error> {
         let (tiers, expected, got) = decode::<T>(text)?;
         check(tiers.first().unwrap(), expected, got).map(|pass| pass.to_string())
     }
-
     fn first_text<T: Float>(text: &str) -> Result<String, Error> {
         let (tiers, expected, got) = decode::<T>(text)?;
         first_passing(&tiers, expected, got)
             .map(|tier| tier.map_or_else(|| "none".to_string(), |i| i.to_string()))
     }
-
     fn number(text: &str) -> usize {
         text.parse().unwrap_or_else(|e| panic!("{text}: {e}"))
     }
-
     fn axis_of((log, lo, hi): (bool, f64, f64)) -> Axis {
-        if log { Axis::Log10 { lo, hi } } else { Axis::Linear { lo, hi } }
+        if log {
+            Axis::Log10 { lo, hi }
+        } else {
+            Axis::Linear { lo, hi }
+        }
     }
-
     fn x_bin_text(args: &str) -> Result<String, Error> {
         let p: Vec<&str> = args.split(',').collect();
         assert_eq!(p.len(), 5, "bad args {args:?}");
@@ -132,13 +113,11 @@ mod replays {
             XBin::Nan => "nan".to_string(),
         })
     }
-
     fn error_bin_text(args: &str) -> Result<String, Error> {
         let (bins, d) = args.split_once(',').unwrap_or((args, ""));
         let d = (d != "none").then(|| d.parse::<u64>().unwrap_or_else(|e| panic!("{args}: {e}")));
         error_bin(number(bins), d).map(|j| j.to_string())
     }
-
     fn table_text(args: &str) -> Result<String, Error> {
         let text = common::unescape(args);
         let table = parse_table(&text)?;
@@ -163,13 +142,15 @@ mod replays {
             table.record_count()
         ))
     }
-
     #[cfg(feature = "std")]
     fn file_text(args: &str) -> Result<String, Error> {
         let text = ricemath_verify::read_file(&common::repo_path(args))?;
-        Ok(format!("bytes={};lines={}", text.len(), text.matches('\n').count()))
+        Ok(format!(
+            "bytes={};lines={}",
+            text.len(),
+            text.matches('\n').count()
+        ))
     }
-
     fn expect_text(s: &str) -> Result<String, Error> {
         parse_expect(&common::unescape(s)).map(|e| match e {
             Expect::Value => "value".to_string(),
@@ -179,20 +160,17 @@ mod replays {
             Expect::Format(line) => format!("Format:{line}"),
         })
     }
-
     fn list_text(s: &str) -> Result<String, Error> {
         let text = common::unescape(s);
         let (separator, text) = text.split_once('|').unwrap();
         let items: Vec<_> = list(text, separator.chars().next().unwrap())?.collect();
         Ok(format!("{}:{}", items.len(), items.join("|")))
     }
-
     fn repr_text(s: &str) -> Result<String, Error> {
         let mut text = String::new();
         write_repr_f64(&mut text, common::float::<f64>(s)).unwrap();
         Ok(text)
     }
-
     fn number_text<T: Float>(parsed: Result<T, Error>) -> Result<String, Error> {
         parsed.map(|x| {
             if x.is_nan() {
@@ -202,43 +180,35 @@ mod replays {
             }
         })
     }
-
-    /// The two vectors of the argument text `<expected list>|<got list>`.
     fn pair<T: Float>(s: &str) -> (Vec<T>, Vec<T>) {
         let (e, g) = s
             .split_once('|')
             .unwrap_or_else(|| panic!("bad pair {s:?}"));
         (common::floats::<T>(e), common::floats::<T>(g))
     }
-
     fn norm<T: Float>(s: &str) -> Result<T, Error> {
         l2_norm(&common::floats::<T>(s))
     }
-
     fn rel_l2<T: Float>(s: &str) -> Result<T, Error> {
         let (e, g) = pair::<T>(s);
         rel_l2_error(&e, &g)
     }
-
     fn rel_max<T: Float>(s: &str) -> Result<T, Error> {
         let (e, g) = pair::<T>(s);
         rel_max_error(&e, &g)
     }
-
     fn max_abs<T: Float>(s: &str) -> Result<String, Error> {
         let (e, g) = pair::<T>(s);
         max_abs_error(&e, &g).map(|(m, i)| format!("{}@{i}", common::hex(m)))
     }
-
     fn ulp_error_of<T: Float>(args: &str) -> Result<f64, Error> {
         let (oracle, got) = args.split_once(',').unwrap_or_default();
         ulp_error(common::float::<f64>(oracle), common::float::<T>(got))
     }
-
-    /// The empty score and the filled score of one argument text.
     fn filled<T: Float>(text: &str) -> Fixed<T> {
         let mut parts = text.split('|');
-        let tiers = tolerances::<T>(parts.next().unwrap());
+        let tiers =
+            <[Tolerance<T>; 3]>::try_from(tiers_of::<T>(parts.next().unwrap()).unwrap()).unwrap();
         let axis = axis_of(common::axis(parts.next().unwrap()));
         let mut score = Score::new(tiers, Histogram::new(axis).unwrap()).unwrap();
         for c in common::cases::<T>(parts.next().unwrap()) {
@@ -246,24 +216,20 @@ mod replays {
         }
         score
     }
-
-    fn tolerances<T: Float>(list: &str) -> [Tolerance<T>; 3] {
-        let tiers: Vec<Tolerance<T>> = common::tiers::<T>(list)
-            .into_iter()
+    fn tiers_of<T: Float>(list: &str) -> Result<Vec<Tolerance<T>>, Error> {
+        let tiers = common::tiers::<T>(list).into_iter();
+        tiers
             .map(|tier| match tier {
-                common::Tier::AbsRel(a, r) => Tolerance::abs_rel(a, r).unwrap(),
-                common::Tier::Ulps(n) => Tolerance::ulps(n),
+                common::Tier::AbsRel(a, r) => Tolerance::abs_rel(a, r),
+                common::Tier::Ulps(n) => Ok(Tolerance::ulps(n)),
             })
-            .collect();
-        <[Tolerance<T>; 3]>::try_from(tiers).unwrap()
+            .collect()
     }
-
     fn summary<T: Float>(text: &str) -> Result<String, Error> {
         let mut line = String::new();
         write_summary(&mut line, &filled::<T>(text)).unwrap();
         Ok(line)
     }
-
     fn markdown<T: Float>(text: &str) -> Result<String, Error> {
         let text = common::unescape(text);
         let (title, rest) = text.split_once('|').unwrap();
@@ -271,15 +237,11 @@ mod replays {
         write_markdown(&mut out, title, &filled::<T>(rest)).unwrap();
         Ok(out)
     }
-
-    /// Replays one function that has no type (or one type) and adds its entry.
     macro_rules! one {
         ($out:expr, $name:literal, $ty:literal, $f:expr) => {
             $out.push(($name, $ty, common::replay_exact($name, $ty, $f)));
         };
     }
-
-    /// Every entry of the report, in the order of the table `PLAN` of `tests/fixtures.rs`.
     pub(super) fn all() -> Vec<Entry> {
         let out = &mut Vec::new();
         both!(out, "ulp_distance", distance_text);
@@ -295,8 +257,12 @@ mod replays {
         one!(out, "parse_table", "-", table_text);
         #[cfg(feature = "std")]
         one!(out, "read_file", "-", file_text);
-        one!(out, "parse_f64", "f64", |s| number_text(parse_f64(&common::unescape(s))));
-        one!(out, "parse_f32", "f32", |s| number_text(parse_f32(&common::unescape(s))));
+        one!(out, "parse_f64", "f64", |s| number_text(parse_f64(
+            &common::unescape(s)
+        )));
+        one!(out, "parse_f32", "f32", |s| number_text(parse_f32(
+            &common::unescape(s)
+        )));
         one!(out, "parse_expect", "-", expect_text);
         one!(out, "list", "-", list_text);
         one!(out, "write_repr_f64", "-", repr_text);
@@ -321,9 +287,9 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
     let mut lines = Vec::new();
     for (function, ty, r) in replays::all() {
         let (rows, error_rows, x_rows) = r.counts();
-        let worst = r.worst;
         lines.push(format!(
-            "  {{\"function\":\"{function}\",\"type\":\"{ty}\",\"rows\":{rows},\"error_rows\":{error_rows},\"x_rows\":{x_rows},\"worst\":{worst:.3e}}}"
+            "  {{\"function\":\"{function}\",\"type\":\"{ty}\",\"rows\":{rows},\"error_rows\":{error_rows},\"x_rows\":{x_rows},\"worst\":{:.3e}}}",
+            r.worst
         ));
     }
     std::fs::write(path, format!("[\n{}\n]\n", lines.join(",\n")))?;
