@@ -1,0 +1,27 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: report
+module: report
+status: planned
+row: MARKDOWN-REPORT
+functions: [write_markdown]
+signatures: |
+  pub fn write_markdown<W: core::fmt::Write, T: Float, const N: usize, const X: usize, const Y: usize>(w: &mut W, title: &str, score: &Score<T, N, X, Y>) -> core::fmt::Result
+summary: "a markdown report of a score: the table of counts and largest errors and the heat map of the histogram"
+fixture: exact.tsv write_markdown
+formula: "the line layout of the module doc; floats in the Python repr form of field::write_repr_f64"
+range_note: "the score rows of score.yaml with a title"
+citations:
+  - source: "The report of the verify shelf (ricemathplan domains/verify-scoreboard.md); plan file of this project"
+    locator: "domains/verify-scoreboard.md section What"
+    read: direct
+validation:
+  - route: O
+    what: "route O of the exact.tsv header: the layout written by Python (gen_fixtures.py, markdown_text); the text compared exactly"
+    test: tests/report.rs
+  - route: X
+    what: "no independent package writes this report: the rows have no x; the floats come from write_repr_f64 (x column in field.yaml)"
+    test: tests/report.rs
+  - route: P
+    what: "the report has 13 + N + X lines; each table line starts and ends with '|'; a writer that refuses (core::fmt::Error) stops the report with that error"
+    test: tests/report.rs
+types: [f32, f64]

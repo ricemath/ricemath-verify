@@ -1,0 +1,29 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: metric
+module: metric
+status: implemented
+row: seed
+functions: [class, class_match, abs_error]
+signatures: |
+  pub fn class<T: Float>(x: T) -> Class
+  pub fn class_match<T: Float>(expected: T, got: T) -> bool
+  pub fn abs_error<T: Float>(expected: T, got: T) -> Result<T, Error>
+summary: "the class of a value (NaN, signed infinities, zeros, subnormal and normal values), the class match of an expected and a computed value, and the absolute and relative error"
+fixture: exact.tsv class
+formula: "class from the bit pattern; class_match: NaN needs NaN, an infinity or a zero needs the same bit pattern, a finite nonzero value needs a finite value; abs_error = |got - expected| (one rounding); rel_error = |got - expected| / |expected|, with |got/2 - expected/2| / |expected| * 2 when the difference overflows"
+range_note: "expected and got finite for abs_error and rel_error (InvalidInput expected, then got); rel_error: expected not 0 (InvalidInput expected); NoValue for an error above MAX; fixtures: the hard values of ulp.yaml in pairs, close pairs, wide pairs, +-MAX pairs (the overflow path)"
+citations:
+  - source: "IEEE Std 754-2019, classes of values and the rounding of a subtraction; written from the standard as recalled; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "route O of the headers: exact Python Fraction values rounded by an exact model of IEEE rounding (abs_error and class in exact.tsv, compared as text; rel_error in values.tsv with the bound k (eps |o| + tiny), k = 4); route S: mpmath at the precision of the type for abs_error"
+    test: tests/metric.rs
+  - route: X
+    what: "the x column: numpy isnan, signbit, isinf and finfo (class, class_match), numpy float32 and float64 subtraction (abs_error), numpy float64 division (rel_error)"
+    test: tests/metric.rs
+  - route: P
+    what: "abs_error is symmetric and 0 for equal values; rel_error does not change when both values are scaled by a power of two; every value matches its own class; a finite nonzero expected value matches every finite value; the relative error without the overflow path fails the fixtures (tests/replay_guard.rs)"
+    test: tests/metric.rs
+types: [f32, f64]

@@ -1,0 +1,27 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: vector_max
+module: vector
+status: planned
+row: VECTOR-NORM-ERRORS
+functions: [max_abs_error]
+signatures: |
+  pub fn max_abs_error<T: Float>(expected: &[T], got: &[T]) -> Result<(T, usize), Error>
+summary: "the largest absolute error of a computed vector and the first index where it occurs"
+fixture: exact.tsv max_abs_error
+formula: "max over i of |got_i - expected_i| (one rounding per difference), the first index of the max"
+range_note: "the input rules of vector.yaml; fixtures: the vector pairs of vector.yaml"
+citations:
+  - source: "The largest absolute error (textbook numerical analysis); written from the definition; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "route O of the exact.tsv header: the rounded differences in Python Fraction with an exact IEEE model; the value <bits>@<index> compared as text"
+    test: tests/vector.rs
+  - route: X
+    what: "no x column in these rows; route X of the module is the x column of vector.yaml (numpy), and the test compares max_abs_error with numpy-free brute force over abs_error"
+    test: tests/vector.rs
+  - route: P
+    what: "the result equals the largest abs_error(expected_i, got_i) over i, with the first index of a tie"
+    test: tests/vector.rs
+types: [f32, f64]

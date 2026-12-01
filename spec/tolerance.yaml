@@ -1,0 +1,28 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: tolerance
+module: tolerance
+status: planned
+row: TOLERANCE-MODEL
+functions: [check, first_passing]
+signatures: |
+  pub fn check<T: Float>(tolerance: &Tolerance<T>, expected: T, got: T) -> Result<bool, Error>
+  pub fn first_passing<T: Float>(tiers: &[Tolerance<T>], expected: T, got: T) -> Result<Option<usize>, Error>
+summary: "the verdict of one tolerance (abs + rel |expected|, or a bound in ULP) on one case, and the first tier of an ordered list that passes"
+fixture: exact.tsv check
+formula: "AbsRel: (got - expected).abs() <= abs + rel * expected.abs() in the type (one rounding per operation); Ulps(n): ulp_distance <= n; a NaN or infinite value: class_match; expected 0 with abs 0 and rel > 0: InvalidInput expected (typed rule)"
+range_note: "abs and rel finite and not below 0 (InvalidInput abs, rel); tiers not empty (InvalidInput tiers); fixtures: 9 tolerances (absolute, relative, mixed, exact, huge, 0 to 2^63 ULP) on cases at, below and above the bound, signed zeros, NaN, infinities, MAX; 5 invalid tolerances; 5 tier lists"
+citations:
+  - source: "The tolerance model of ricemathplan 03-quality-and-testing (accuracy metrics) and P00 spectral-testkit (tolerance models); plan files of this project, written from the plan text"
+    locator: "03-quality-and-testing.md section Accuracy metrics; projects/P00-spectral-testkit.md section Scope"
+    read: direct
+validation:
+  - route: O
+    what: "route O of the exact.tsv header: the stated float formula with an exact model of the IEEE rounding of each operation (Python Fraction); the verdict text true or false, the first tier index or none, and the error rows"
+    test: tests/tolerance.rs
+  - route: X
+    what: "the x column: the stated formula in numpy float32 or float64 scalars (AbsRel rows with finite values)"
+    test: tests/tolerance.rs
+  - route: P
+    what: "a tier list with a looser tier later never gives a later index than the tighter tier that passes; check is the same when expected and got are both negated; Ulps(0) passes exactly the equal bit patterns and the two zeros"
+    test: tests/tolerance.rs
+types: [f32, f64]

@@ -1,0 +1,28 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: ulp
+module: ulp
+status: implemented
+row: seed
+functions: [ulp_distance, ulp_size]
+signatures: |
+  pub fn ulp_distance<T: Float>(a: T, b: T) -> Option<u64>
+  pub fn ulp_size<T: Float>(x: T) -> Result<T, Error>
+summary: "the ULP distance of two values on the ordered line of their type (+0 and -0 one point), and the size of one ULP of a value"
+fixture: exact.tsv ulp_distance
+formula: "ulp_distance: |ordinal(a) - ordinal(b)| with ordinal(x) = +-(bits of |x|), None for NaN, for one infinity or for infinities of opposite sign, 0 for equal infinities; ulp_size: 2^(max(e, emin) - p + 1) for |x| in [2^e, 2^(e+1)), from the exponent field"
+range_note: "every bit pattern of f32 and f64; ulp_size: x finite (InvalidInput x); fixtures: +-0, subnormals, the normal edge, 1 and its neighbours, +-MAX, +-inf, quiet, signaling and payload NaNs (all pairs), random near and wide pairs"
+citations:
+  - source: "IEEE Std 754-2019, binary floating-point formats and the order of values; written from the format as recalled; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "route O of the exact.tsv header (the count of values between 0 and |x| from the value in Python Fraction; route S, the signed ordinal of the bit pattern, agrees in every row); every row compared as exact text; the error rows (InvalidInput x)"
+    test: tests/ulp.rs
+  - route: X
+    what: "the x column: the count of math.nextafter (f64) or numpy.nextafter (f32) steps for distances up to 64; math.ulp (f64) or numpy.spacing (f32) for ulp_size"
+    test: tests/ulp.rs
+  - route: P
+    what: "the distance is symmetric; it is 0 only for equal bit patterns or two zeros; it grows by 1 along each next-up step across the zeros, the subnormal edge, a binade edge and MAX; ulp_size is the step to the next value"
+    test: tests/ulp.rs
+types: [f32, f64]

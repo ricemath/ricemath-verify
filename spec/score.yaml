@@ -1,0 +1,27 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: score
+module: score
+status: planned
+row: SCORE-ACCUMULATOR
+functions: [write_summary]
+signatures: |
+  pub fn write_summary<W: core::fmt::Write, T: Float, const N: usize, const X: usize, const Y: usize>(w: &mut W, score: &Score<T, N, X, Y>) -> core::fmt::Result
+summary: "the streaming score of a test set (cases per tier, failed, class mismatches, no verdict, largest ULP and absolute errors with the case index, the histogram) and its one-line summary"
+fixture: exact.tsv write_summary
+formula: "per case: class_match, first_passing, ulp_distance, abs_error, histogram add; the maxima keep the first index of a tie"
+range_note: "N = 3 tiers, X = 4 input bins, Y = 8 error bins in the fixtures; 0 to 40 cases with NaN, infinities, signed zeros, relative-only tiers at an expected 0, inputs outside the axis and NaN inputs"
+citations:
+  - source: "The score of the verify shelf (ricemathplan domains/verify-scoreboard.md: pass rate per tolerance, max error, heat map, edge-case behaviour); plan file of this project"
+    locator: "domains/verify-scoreboard.md section What"
+    read: direct
+validation:
+  - route: O
+    what: "route O of the exact.tsv header: the rules of add in Python over the exact models of the seed functions (gen_fixtures.py, score_model); the summary line compared as text"
+    test: tests/score.rs
+  - route: X
+    what: "no independent package keeps this score: the rows have no x; route X of the parts is in metric.yaml, ulp.yaml, tolerance.yaml and histogram.yaml"
+    test: tests/score.rs
+  - route: P
+    what: "passed, failed and unscored sum to cases; the histogram cells, under, over and nan sum to cases; the score of the cases in any order has the same counts"
+    test: tests/score.rs
+types: [f32, f64]
