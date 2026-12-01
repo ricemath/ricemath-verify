@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: histogram
 module: histogram
-status: planned
+status: implemented
 row: ERROR-HISTOGRAM
 functions: [x_bin, error_bin]
 signatures: |

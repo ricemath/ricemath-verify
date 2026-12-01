@@ -79,10 +79,14 @@ fn linear_bin_never_goes_down_when_x_grows() {
         if !matches!(axis, Axis::Linear { .. }) {
             continue;
         }
+        // Rounding can put the points of the walk out of order, so sort them.
+        let mut walk: Vec<f64> = (0..=1000_u32)
+            .map(|k| f64::from(k) / 1000.0)
+            .map(|s| (lo * (1.0 - s) + hi * s).clamp(lo, hi))
+            .collect();
+        walk.sort_by(f64::total_cmp);
         let mut last = 0;
-        for k in 0..=1000_u32 {
-            let s = f64::from(k) / 1000.0;
-            let x = (lo * (1.0 - s) + hi * s).clamp(lo, hi);
+        for x in walk {
             let Ok(XBin::Bin(i)) = x_bin(&axis, 10, x) else {
                 panic!("no bin: {axis:?} {x:e}");
             };
