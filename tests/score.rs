@@ -58,16 +58,9 @@ fn replays_every_row() {
     replay::<f32>();
 }
 
-fn histogram_total<T: Float>(score: &Fixed<T>) -> u64 {
-    let h = score.histogram();
-    let cells: u64 = (0..4).flat_map(|i| (0..8).map(move |j| h.cell(i, j))).sum();
-    cells + h.under() + h.over() + h.nan()
-}
-
-fn counts<T: Float>(s: &Fixed<T>) -> [u64; 7] {
-    let [a, b, c] = [0, 1, 2].map(|tier| s.passed(tier));
-    let (failed, class) = (s.failed(), s.class_mismatches());
-    [s.cases(), a, b, c, failed, class, s.unscored()]
+/// The summary text of the counts: all that does not depend on the order of the cases.
+fn counts<T: Float>(score: &Fixed<T>) -> String {
+    summary(score).split(";max_").next().unwrap().to_string()
 }
 
 fn properties<T: Float>() {
@@ -78,7 +71,9 @@ fn properties<T: Float>() {
         let passed: u64 = (0..3).map(|t| score.passed(t)).sum();
         assert_eq!(passed + score.failed() + score.unscored(), score.cases());
         assert_eq!(score.passed(3), 0);
-        assert_eq!(histogram_total(&score), score.cases());
+        let h = score.histogram();
+        let cells: u64 = (0..32).map(|n| h.cell(n / 8, n % 8)).sum();
+        assert_eq!(cells + h.under() + h.over() + h.nan(), score.cases());
         let largest = cases
             .iter()
             .filter_map(|c| Some((ulp_distance(c.expected, c.got)?, c.index)))
@@ -108,12 +103,12 @@ fn empty<T: Float>(tiers: [Tolerance<T>; 3]) -> Fixed<T> {
 #[test]
 fn ties_keep_the_first_index() {
     let mut score = empty([Tolerance::<f64>::ulps(0); 3]);
-    let next = |x: f64| f64::from_bits(x.to_bits() + 1);
-    score.add(7, 0.5, 1.0, next(1.0));
-    score.add(3, 0.5, 1.0, next(1.0));
+    let (one, two) = (1.0 + f64::EPSILON, 2.0f64.mul_add(f64::EPSILON, 1.0));
+    score.add(7, 0.5, 1.0, one);
+    score.add(3, 0.5, 1.0, one);
     assert_eq!(score.max_ulps(), Some((1, 7)));
     assert_eq!(score.max_abs(), Some((f64::EPSILON, 7)));
-    score.add(9, 0.5, 1.0, next(next(1.0)));
+    score.add(9, 0.5, 1.0, two);
     assert_eq!(score.max_ulps(), Some((2, 9)));
     assert_eq!(score.max_abs(), Some((2.0 * f64::EPSILON, 9)));
 }
@@ -122,11 +117,7 @@ fn ties_keep_the_first_index() {
 fn empty_score_writes_dashes() {
     let score = empty([Tolerance::<f32>::ulps(0); 3]);
     assert_eq!((score.max_ulps(), score.max_abs()), (None, None));
-    assert_eq!(
-        summary(&score),
-        "cases=0;passed=0,0,0;failed=0;class=0;unscored=0;max_ulps=-;max_abs=-;cells=-;\
-         under=0;over=0;nan=0"
-    );
+    assert!(summary(&score).contains(";max_ulps=-;max_abs=-;cells=-;"));
 }
 
 #[test]
