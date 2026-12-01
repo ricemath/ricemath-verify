@@ -96,7 +96,7 @@ fn fixture_records_match_manifest_columns_and_helper_count()
 }
 
 #[test]
-fn crlf_and_lf_preserve_headers_records_and_line_numbers() -> Result<(), Error> {
+fn line_endings_and_format_errors_preserve_physical_lines() -> Result<(), Error> {
     let text = "# header\nleft\tright\nalpha\t\n# comment\n\tbeta\n";
     let crlf = text.replace('\n', "\r\n");
     let lf = parse_table(text)?;
@@ -117,13 +117,9 @@ fn crlf_and_lf_preserve_headers_records_and_line_numbers() -> Result<(), Error> 
     let first = table.records().next();
     assert_eq!(first.and_then(|r| r.get(&table, "名")), Some("雪"));
     assert_eq!(first.and_then(|r| r.field(1)), Some("\r"));
-    Ok(())
-}
-
-#[test]
-fn extra_field_reports_its_physical_line() {
     assert!(matches!(
         parse_table("# header\na\tb\n1\t2\n# comment\n3\t4\t5"),
         Err(Error::Format { line: 5, .. })
     ));
+    Ok(())
 }
