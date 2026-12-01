@@ -2,9 +2,8 @@
 //! separated lists, and the shortest round-trip text of an `f64` in the form of Python
 //! `repr`.
 //!
-//! Status: planned. Row `FIELD-DECODERS` writes this module and its test file
-//! `tests/field.rs`, and sets `status: implemented` in `spec/field.yaml`. Nothing else is in
-//! this file yet.
+//! Status: implemented. Row `FIELD-DECODERS`; tests in `tests/field.rs` and
+//! specification in `spec/field.yaml`.
 //!
 //! Items to write (keep the signatures exactly; design point G11 of `PLAN.md`):
 //!
@@ -48,3 +47,164 @@
 //!   more digits>" ("1e-05", "1e+16", "1.5e+300", no ".0"); "-" for a set sign bit (also
 //!   "-0.0"); "nan", "inf", "-inf". No allocation: format into a fixed stack buffer.
 //! ```
+
+use core::fmt::Write as _;
+
+use crate::error::{Error, invalid};
+use crate::float::Float;
+
+/// Parse a number with core's grammar and rounding, including infinities and NaNs.
+///
+/// # Errors
+/// Returns `InvalidInput` (name `text`) when core refuses the text.
+///
+/// # Examples
+/// ```
+/// assert_eq!(ricemath_verify::field::parse_f64("1.25"), Ok(1.25));
+/// ```
+pub fn parse_f64(text: &str) -> Result<f64, Error> {
+    text.parse()
+        .map_err(|_| invalid("text", "invalid f64 text"))
+}
+
+/// Parse a number directly to f32 with core's grammar and rounding.
+/// Infinities and NaNs are accepted.
+///
+/// # Errors
+/// Returns `InvalidInput` (name `text`) when core refuses the text.
+pub fn parse_f32(text: &str) -> Result<f32, Error> {
+    text.parse()
+        .map_err(|_| invalid("text", "invalid f32 text"))
+}
+
+/// A fixture's expected value or error; names borrow the input text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Expect<'a> {
+    /// An ordinary value (`-`).
+    Value,
+    /// No finite result (`NoValue`).
+    NoValue,
+    /// An invalid argument with an ASCII alphanumeric or underscore name.
+    InvalidInput(&'a str),
+    /// A format error at a positive line number.
+    Format(usize),
+    /// An input/output error (`Io`).
+    Io,
+}
+
+/// Decode an exact error token, without whitespace or leading zeros in line numbers.
+///
+/// # Errors
+/// Returns `InvalidInput` (name `text`) for unknown or malformed tokens.
+pub fn parse_expect(text: &str) -> Result<Expect<'_>, Error> {
+    match text {
+        "-" => return Ok(Expect::Value),
+        "NoValue" => return Ok(Expect::NoValue),
+        "Io" => return Ok(Expect::Io),
+        _ => {}
+    }
+    if let Some(name) = text.strip_prefix("InvalidInput:") {
+        if !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+            return Ok(Expect::InvalidInput(name));
+        }
+    }
+    if let Some(line) = text.strip_prefix("Format:") {
+        if !line.is_empty() && !line.starts_with('0') && line.bytes().all(|b| b.is_ascii_digit()) {
+            if let Ok(line) = line.parse() {
+                return Ok(Expect::Format(line));
+            }
+        }
+    }
+    Err(invalid("text", "invalid expectation token"))
+}
+
+/// Borrowed nonempty list items; `-` represents an empty list.
+#[derive(Clone, Debug)]
+pub struct List<'a> {
+    items: Option<core::str::Split<'a, char>>,
+}
+
+impl<'a> Iterator for List<'a> {
+    type Item = &'a str;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.items.as_mut()?.next()
+    }
+}
+
+/// Split a text at commas or semicolons, preserving each borrowed item verbatim.
+/// The exact text `-` is the empty list.
+///
+/// # Errors
+/// Returns `InvalidInput` (name `separator`) for any other separator, then
+/// `InvalidInput` (name `text`) when any item is empty.
+pub fn list(text: &str, separator: char) -> Result<List<'_>, Error> {
+    if separator != ',' && separator != ';' {
+        return Err(invalid("separator", "must be comma or semicolon"));
+    }
+    if text == "-" {
+        return Ok(List { items: None });
+    }
+    let items = text.split(separator);
+    if items.clone().any(str::is_empty) {
+        return Err(invalid("text", "list items must not be empty"));
+    }
+    Ok(List { items: Some(items) })
+}
+
+/// A stack buffer for core's shortest scientific representation (at most 24 bytes).
+struct Buffer {
+    bytes: [u8; 32],
+    len: usize,
+}
+
+impl core::fmt::Write for Buffer {
+    fn write_str(&mut self, text: &str) -> core::fmt::Result {
+        let end = self.len + text.len();
+        self.bytes
+            .get_mut(self.len..end)
+            .ok_or(core::fmt::Error)?
+            .copy_from_slice(text.as_bytes());
+        self.len = end;
+        Ok(())
+    }
+}
+
+/// Write Python repr form, using core's shortest round-trip digits without allocation.
+/// Fixed notation is used for decimal point positions `-4 < p <= 16`, with `.0`
+/// for integers; scientific exponents have a sign and at least two digits.
+/// All inputs are accepted, including signed zero, infinities and NaNs.
+///
+/// # Errors
+/// Propagates an error from the output writer.
+pub fn write_repr_f64<W: core::fmt::Write>(w: &mut W, x: f64) -> core::fmt::Result {
+    if Float::is_nan(x) {
+        return w.write_str("nan");
+    }
+    if !Float::is_finite(x) {
+        return w.write_str(if Float::is_sign_negative(x) {
+            "-inf"
+        } else {
+            "inf"
+        });
+    }
+    let mut buffer = Buffer {
+        bytes: [0; 32],
+        len: 0,
+    };
+    write!(buffer, "{x:e}")?;
+    let bytes = buffer.bytes.get(..buffer.len).ok_or(core::fmt::Error)?;
+    let text = core::str::from_utf8(bytes).map_err(|_| core::fmt::Error)?;
+    let (mantissa, exponent) = text.split_once('e').ok_or(core::fmt::Error)?;
+    let exponent: i32 = exponent.parse().map_err(|_| core::fmt::Error)?;
+    if (-4..16).contains(&exponent) {
+        write!(w, "{x}")?;
+        let fraction_digits = mantissa.split_once('.').map_or(0, |(_, f)| f.len());
+        if usize::try_from(exponent).is_ok_and(|e| e >= fraction_digits) {
+            w.write_str(".0")?;
+        }
+        Ok(())
+    } else {
+        write!(w, "{mantissa}e{exponent:+03}")
+    }
+}
