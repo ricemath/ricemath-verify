@@ -11,8 +11,6 @@
 )]
 mod common;
 
-use core::fmt::Write as _;
-
 use common::Report;
 
 /// One entry of the report: function, type, counts.
@@ -27,7 +25,6 @@ type Entry = (&'static str, &'static str, Report);
 )]
 mod replays {
     use super::{Entry, common};
-    use common::Report;
     use ricemath_verify::{
         Axis, Error, Expect, Float, Histogram, Score, Tolerance, XBin, abs_error, check, class,
         class_match, error_bin, first_passing, l2_norm, list, max_abs_error, parse_expect,
@@ -120,11 +117,7 @@ mod replays {
     }
 
     fn axis_of((log, lo, hi): (bool, f64, f64)) -> Axis {
-        if log {
-            Axis::Log10 { lo, hi }
-        } else {
-            Axis::Linear { lo, hi }
-        }
+        if log { Axis::Log10 { lo, hi } } else { Axis::Linear { lo, hi } }
     }
 
     fn x_bin_text(args: &str) -> Result<String, Error> {
@@ -279,42 +272,60 @@ mod replays {
         Ok(out)
     }
 
-    pub(super) fn score(out: &mut Vec<Entry>) {
+    /// Replays one function that has no type (or one type) and adds its entry.
+    macro_rules! one {
+        ($out:expr, $name:literal, $ty:literal, $f:expr) => {
+            $out.push(($name, $ty, common::replay_exact($name, $ty, $f)));
+        };
+    }
+
+    /// Every entry of the report, in the order of the table `PLAN` of `tests/fixtures.rs`.
+    pub(super) fn all() -> Vec<Entry> {
+        let out = &mut Vec::new();
+        both!(out, "ulp_distance", distance_text);
+        both!(out, "ulp_size", size_text);
+        both!(out, "class", class_text);
+        both!(out, "class_match", match_text);
+        both!(out, "abs_error", abs_text);
+        both_values!(out, "rel_error", rel);
+        both!(out, "check", check_text);
+        both!(out, "first_passing", first_text);
+        one!(out, "x_bin", "-", x_bin_text);
+        one!(out, "error_bin", "-", error_bin_text);
+        one!(out, "parse_table", "-", table_text);
+        #[cfg(feature = "std")]
+        one!(out, "read_file", "-", file_text);
+        one!(out, "parse_f64", "f64", |s| number_text(parse_f64(&common::unescape(s))));
+        one!(out, "parse_f32", "f32", |s| number_text(parse_f32(&common::unescape(s))));
+        one!(out, "parse_expect", "-", expect_text);
+        one!(out, "list", "-", list_text);
+        one!(out, "write_repr_f64", "-", repr_text);
+        both_values!(out, "l2_norm", norm);
+        both_values!(out, "rel_l2_error", rel_l2);
+        both_values!(out, "rel_max_error", rel_max);
+        both!(out, "max_abs_error", max_abs);
+        let f64_row = common::replay_values::<f64, _>("ulp_error", ulp_error_of::<f64>);
+        out.push(("ulp_error", "f64", f64_row));
+        let f32_row = common::replay_values_in::<f64, _>("ulp_error", "f32", ulp_error_of::<f32>);
+        out.push(("ulp_error", "f32", f32_row));
         both!(out, "write_summary", summary);
         both!(out, "write_markdown", markdown);
+        core::mem::take(out)
     }
-}
-
-/// Adds the line of one `(function, type)` pair.
-fn line(out: &mut String, (function, ty, r): &Entry) -> core::fmt::Result {
-    let (rows, error_rows, x_rows) = r.counts();
-    writeln!(
-        out,
-        "  {{\"function\":\"{function}\",\"type\":\"{ty}\",\"rows\":{rows},\"error_rows\":{error_rows},\"x_rows\":{x_rows},\"worst\":{:.3e}}},",
-        r.worst
-    )
 }
 
 fn main() -> Result<(), Box<dyn core::error::Error>> {
     let path = std::env::args()
         .nth(1)
         .ok_or("usage: validation_report <output path>")?;
-    let mut entries = Vec::new();
-    replays::ulp(&mut entries);
-    replays::metric(&mut entries);
-    replays::tolerance(&mut entries);
-    replays::histogram(&mut entries);
-    replays::table(&mut entries);
-    replays::field(&mut entries);
-    replays::vector(&mut entries);
-    replays::fractional(&mut entries);
-    replays::score(&mut entries);
-    let mut body = String::new();
-    for entry in &entries {
-        line(&mut body, entry)?;
+    let mut lines = Vec::new();
+    for (function, ty, r) in replays::all() {
+        let (rows, error_rows, x_rows) = r.counts();
+        let worst = r.worst;
+        lines.push(format!(
+            "  {{\"function\":\"{function}\",\"type\":\"{ty}\",\"rows\":{rows},\"error_rows\":{error_rows},\"x_rows\":{x_rows},\"worst\":{worst:.3e}}}"
+        ));
     }
-    // The last entry has no comma.
-    let body = body.trim_end().trim_end_matches(',');
-    std::fs::write(path, format!("[\n{body}\n]\n"))?;
+    std::fs::write(path, format!("[\n{}\n]\n", lines.join(",\n")))?;
     Ok(())
 }
