@@ -1,0 +1,28 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: histogram
+module: histogram
+status: planned
+row: ERROR-HISTOGRAM
+functions: [x_bin, error_bin]
+signatures: |
+  pub fn x_bin(axis: &Axis, bins: usize, x: f64) -> Result<XBin, Error>
+  pub fn error_bin(bins: usize, ulps: Option<u64>) -> Result<usize, Error>
+summary: "the input bin of a value on a linear or log10 axis and the error bin of a ULP distance, and the fixed-bin histogram that counts the cases of a heat map"
+fixture: exact.tsv x_bin
+formula: "x_bin: floor(t * bins), t = (x - lo) / (hi - lo) or the same with libm log10, clamped to 0..=bins-1; Under, Over, Nan outside; error_bin: 0 for 0, min(bit length of d, bins - 2), bins - 1 for None"
+range_note: "Linear: lo, hi finite, lo < hi, hi - lo finite; Log10: 0 < lo < hi finite; 1 <= bins <= 65536; error_bin: 3 <= bins <= 66; fixtures: 7 axes (unit, shifted, +-1e300, 1e-3 to 1e3, 5e-324 to 1e308) with 1, 4 and 10 bins on edges, interiors, zeros, NaN and infinities; invalid axes and bin counts"
+citations:
+  - source: "Fixed-bin histograms (textbook statistics); written from the definition; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "route O of the exact.tsv header: the stated float formula with exact rounding (Linear) or mpmath at 50 digits (Log10; inputs within 1e-9 of a bin edge left out); error_bin from Python int.bit_length"
+    test: tests/histogram.rs
+  - route: X
+    what: "the x column: numpy float64 arithmetic, numpy log10 and floor (x_bin); math.frexp (error_bin, d < 2^53)"
+    test: tests/histogram.rs
+  - route: P
+    what: "the bin does not go down when x goes up; the counts of a Histogram after n adds sum to n; x = hi gives the last bin; every ULP distance has exactly one error bin"
+    test: tests/histogram.rs
+types: [f64]

@@ -1,0 +1,21 @@
+# Provenance
+
+Sources an agent may read for this repository. Add a row here first, after a licence check.
+
+| Source | Version | Licence | May read | Use |
+|---|---|---|---|---|
+| mpmath | 1.4.1 | BSD-3-Clause | documentation | log10 bins and the FFT oracle (50 and 60 digits), route S of the absolute error |
+| numpy | 2.5.5 | BSD-3-Clause | documentation | route X (nextafter, spacing, float32 and float64 arithmetic, linalg.norm); `numpy.fft` is a target of report V1 |
+| scipy | 1.18.1 | BSD-3-Clause | documentation | `scipy.fft` (fft, rfft, dct type 2) is a target of report V1 |
+| Python standard library | 3.14.4 | PSF | documentation | `fractions.Fraction`, `math.ulp`, `math.nextafter`, `float`, `repr`; the generator, the harness and the gate checks |
+| IEEE 754 | 2019 | copyright | not read | the binary formats and rounding as recalled (`read: none`) |
+| ricemath fixture files (`special`, `graphinv`) | - | MIT OR Apache-2.0 | yes | the table format of `src/table.rs` (`read: direct`) |
+| ricemathplan (plan files of the verify shelf and P00) | - | private | yes | scope, report rules D8, D9, R4-9, C12 |
+| rustfft, oxifft, scirs2-fft, apollo-fft | - | - | not read | named as report targets; not run (not in the offline cache) |
+| GPL libraries (for example FFTW, GSL) | - | GPL | not read | not read, not run (D9) |
+
+Values: mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1 (Python 3.14.4, the oracle environment of the owner).
+The generator and the harness call these packages. Their source code was not read.
+
+Statement: the authors did not read, translate or run the source or tests of any accuracy, testing or FFT
+library while writing this repository. Nothing was downloaded.

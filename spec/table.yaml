@@ -1,0 +1,28 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: table
+module: table
+status: planned
+row: FIXTURE-TABLE-READER
+functions: [parse_table, read_file]
+signatures: |
+  pub fn parse_table(text: &str) -> Result<Table<'_>, Error>
+  pub fn read_file(path: &std::path::Path) -> Result<std::string::String, Error>
+summary: "a reader for the tab-separated ricemath fixture files: header lines, the column line, records with line numbers, fields by index or column name; read_file with the feature std"
+fixture: exact.tsv parse_table
+formula: "lines at '\\n' (one '\\r' removed), '#' lines before the column line are the header, later '#' lines are comments, each record has the field count of the column line; errors Format with the line number"
+range_note: "any UTF-8 text; fixtures: the ricemath layouts (header, column line, records), CRLF lines, no final line end, comments after the column line, empty fields, the empty text, only header lines, empty or repeated column names, short and long records, empty lines; read_file: two fixture files, a missing file and a folder (Io)"
+citations:
+  - source: "The fixture file layout of the ricemath crates (tests/fixtures/*.tsv of this repository and of the crates special and graphinv, read on 2026-12-01); written from those files"
+    locator: "special/tests/fixtures/values.tsv and graphinv/tests/fixtures/exact.tsv: the header lines and the column lines"
+    read: direct
+validation:
+  - route: O
+    what: "route O of the exact.tsv header: the format rules in Python (gen_fixtures.py, table_summary); the summary text columns, header, records, lines, first; the error rows Format:<line> and Io"
+    test: tests/table.rs
+  - route: X
+    what: "no independent package reads this format: the rows have no x; the test reads the three fixture files of this repository with parse_table and compares the record counts with tests/fixtures/MANIFEST"
+    test: tests/table.rs
+  - route: P
+    what: "every record has the field count of the column line; get(name) equals field(column(name)); the line numbers of the records rise; a CRLF copy of a text gives the same records"
+    test: tests/table.rs
+types: [text]

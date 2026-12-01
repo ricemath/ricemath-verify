@@ -1,0 +1,29 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: vector
+module: vector
+status: planned
+row: VECTOR-NORM-ERRORS
+functions: [l2_norm, rel_l2_error, rel_max_error]
+signatures: |
+  pub fn l2_norm<T: Float>(x: &[T]) -> Result<T, Error>
+  pub fn rel_l2_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error>
+  pub fn rel_max_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error>
+summary: "the l2 norm of a vector without overflow or underflow of the squares, and the relative l2 and max errors of a computed vector"
+fixture: values.tsv l2_norm
+formula: "norm = m sqrt(sum (|v_i| / m)^2), m = max |v_i|; rel_l2_error = norm(got - expected) / norm(expected); rel_max_error = max |got_i - expected_i| / max |expected_i|"
+range_note: "non-empty, finite entries, equal lengths (InvalidInput x, expected, got); expected not all 0; NoValue for an overflow; fixtures: lengths 1, 2, 3, 7, 64 at scales 1, 1e300 (1e36 in f32), 1e-300 and subnormal, mixed scales, zeros, [MAX, MAX]"
+citations:
+  - source: "The scaled two-pass l2 norm (textbook numerical linear algebra); written from the method; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "route O of the values.tsv header: exact Python Fraction sums and an exactly rounded square root; the bound k (eps |o| + tiny) with k from the float mirror of the stated method"
+    test: tests/vector.rs
+  - route: X
+    what: "the x column: numpy.linalg.norm and numpy max and abs in float64 (rows where numpy does not overflow)"
+    test: tests/vector.rs
+  - route: P
+    what: "l2_norm does not change under a permutation and scales exactly with a power of two; rel_l2_error is 0 for got = expected; rel_max_error <= rel_l2_error * sqrt(n) within the bound"
+    test: tests/vector.rs
+types: [f32, f64]

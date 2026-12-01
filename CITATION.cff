@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ricemath-verify"
+version: 0.0.0
+license: "MIT OR Apache-2.0"
+authors:
+  - family-names: "Rice"
+    given-names: "Kevin J."
+abstract: "The scoring core of accuracy reports for Rust: ULP distance, class match of special values, absolute and relative errors, tolerance tiers, a streaming score with an error histogram, vector norm errors, a fixture table reader and a markdown report writer, for f32 and f64. no_std and no allocation."

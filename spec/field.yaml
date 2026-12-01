@@ -1,0 +1,34 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: field
+module: field
+status: planned
+row: FIELD-DECODERS
+functions: [parse_f64, parse_f32, parse_expect, list, write_repr_f64]
+signatures: |
+  pub fn parse_f64(text: &str) -> Result<f64, Error>
+  pub fn parse_f32(text: &str) -> Result<f32, Error>
+  pub fn parse_expect(text: &str) -> Result<Expect<'_>, Error>
+  pub fn list(text: &str, separator: char) -> Result<List<'_>, Error>
+  pub fn write_repr_f64<W: core::fmt::Write>(w: &mut W, x: f64) -> core::fmt::Result
+summary: "the decoders of fixture fields: decimal numbers in the core grammar, expected-error tokens, separated lists, and the Python repr text of an f64"
+fixture: exact.tsv parse_f64
+formula: "parse: core str::parse (correct rounding, ties to even); parse_expect: '-', NoValue, Io, InvalidInput:<name>, Format:<line>; list: split at ',' or ';', '-' is empty; write_repr_f64: shortest round-trip digits, fixed notation for -4 < p <= 16, else d.ddde+XX"
+range_note: "any text; fixtures: signs, zeros, subnormal and overflow edges, ties of f32 and f64, inf, infinity and nan in any case, long digit strings, 34 refused texts; the expectation tokens; lists with empty items; 63 repr values (specials, the notation edges 1e-05, 1e16, 2^53, random values of every size)"
+citations:
+  - source: "Python repr of float (the 'r' format, shortest round trip); the behaviour of CPython 3.14.4 is the oracle, its source was not read"
+    locator: "missing"
+    read: none
+  - source: "The grammar of core str::parse for f32 and f64 (Rust standard library documentation as recalled; checked on 164 texts by a probe on 2026-12-01); no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "route O of the exact.tsv header: Python Fraction rounding of the decimal with an exact IEEE model and the core grammar as a regular expression (parse), CPython repr (write_repr_f64), the token rules in Python (parse_expect, list); every row compared as text"
+    test: tests/field.rs
+  - route: X
+    what: "the x column: Python float() (parse_f64), numpy float32 where it has no double rounding (parse_f32), str(numpy.float64) (write_repr_f64), independent implementations"
+    test: tests/field.rs
+  - route: P
+    what: "parse_f64 of write_repr_f64 of x gives the bits of x for every finite x of the rows; write_repr_f64 never writes more digits than core `{:e}`; a list has count + 1 items text when joined again"
+    test: tests/field.rs
+types: [f32, f64, text]

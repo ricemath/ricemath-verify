@@ -1,0 +1,27 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: fractional
+module: fractional
+status: planned
+row: FRACTIONAL-ULP-ERROR
+functions: [ulp_error]
+signatures: |
+  pub fn ulp_error<T: Float>(oracle: f64, got: T) -> Result<f64, Error>
+summary: "the error of a computed value of type T in units of the ULP of T at a high-precision oracle value given as f64"
+fixture: values.tsv ulp_error
+formula: "|got - oracle| / u, u = 2^(max(e, emin) - p + 1) of T at |oracle| (the smallest subnormal of T at 0)"
+range_note: "oracle finite, |oracle| <= T::MAX (InvalidInput oracle); got finite (InvalidInput got); NoValue for a result above f64 MAX; fixtures: random oracles from 1e-30 to 1e30 with results up to 20 ULP away, zeros, subnormals, MAX"
+citations:
+  - source: "ULP error against an exact reference (the measure of libm tests, as recalled); written from the definition; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "route O of the values.tsv header: the exact quotient in Python Fraction; the bound k (eps |o| + tiny) of f64"
+    test: tests/fractional.rs
+  - route: X
+    what: "the x column: |got - oracle| / math.ulp(oracle) (f64) or / numpy.spacing of the f32 value (f32, rows where the f32 rounding keeps the binade)"
+    test: tests/fractional.rs
+  - route: P
+    what: "the error of got = the rounded oracle is at most 1/2 for T = f32; it is an integer for T = f64 and an f64 oracle in one binade; it is 0 only for got = oracle"
+    test: tests/fractional.rs
+types: [f32, f64]
