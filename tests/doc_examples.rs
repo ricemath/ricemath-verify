@@ -112,7 +112,7 @@ fn guide_pages_have_sections_and_tested_rust_blocks() {
         let mut blocks = 0;
         for rest in page.split("```rust\n").skip(1) {
             let (block, _) = rest.split_once("```").unwrap_or_default();
-            assert!(!block.is_empty());
+            assert_ne!(block, "");
             assert!(
                 tests.contains(&normalize(block)),
                 "guide block differs from test"
