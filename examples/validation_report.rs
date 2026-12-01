@@ -28,19 +28,12 @@ type Entry = (&'static str, &'static str, Report);
 mod replays {
     use super::{Entry, common};
     use common::Report;
-    use ricemath_verify::field::{
-        Expect, list, parse_expect, parse_f32, parse_f64, write_repr_f64,
+    use ricemath_verify::{
+        Axis, Error, Expect, Float, Histogram, Score, Tolerance, XBin, abs_error, check, class,
+        class_match, error_bin, first_passing, l2_norm, list, max_abs_error, parse_expect,
+        parse_f32, parse_f64, parse_table, rel_error, rel_l2_error, rel_max_error, ulp_distance,
+        ulp_error, ulp_size, write_markdown, write_repr_f64, write_summary, x_bin,
     };
-    use ricemath_verify::fractional::ulp_error;
-    use ricemath_verify::histogram::{Axis, Histogram, XBin, error_bin, x_bin};
-    use ricemath_verify::metric::{abs_error, class, class_match, rel_error};
-    use ricemath_verify::report::write_markdown;
-    use ricemath_verify::score::{Score, write_summary};
-    use ricemath_verify::table::parse_table;
-    use ricemath_verify::tolerance::{Tolerance, check, first_passing};
-    use ricemath_verify::ulp::{ulp_distance, ulp_size};
-    use ricemath_verify::vector::{l2_norm, max_abs_error, rel_l2_error, rel_max_error};
-    use ricemath_verify::{Error, Float};
 
     type Fixed<T> = Score<T, 3, 4, 8>;
 
