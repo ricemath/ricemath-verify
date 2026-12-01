@@ -1,0 +1,37 @@
+# Repository metadata for the day the repository becomes public.
+description = "Rust crate that scores the accuracy of numerical code: ULP distance, absolute and relative error of f32 and f64, tolerance tiers, vector norm errors, error histograms and markdown accuracy reports. no_std, no allocation."
+topics = [
+  "rust",
+  "no-std",
+  "floating-point",
+  "ulp",
+  "ulp-distance",
+  "accuracy",
+  "numerical-accuracy",
+  "testing",
+  "relative-error",
+  "absolute-error",
+  "tolerance",
+  "f32",
+  "f64",
+  "norm-error",
+  "histogram",
+  "validation",
+]
+search_phrases = [
+  "rust ulp distance f64",
+  "rust ulp distance f32",
+  "rust compare floating point numbers ulp",
+  "rust relative error of floating point result",
+  "rust absolute error f64",
+  "rust floating point accuracy testing",
+  "rust test numerical accuracy",
+  "rust tolerance abs rel floating point comparison",
+  "rust relative l2 error of vectors",
+  "rust ulp size of a float",
+  "rust error in ulps against oracle",
+  "rust no_std floating point error metrics",
+  "rust accuracy report markdown",
+  "rust signed zero nan class match",
+  "rust read tsv test fixtures",
+]
