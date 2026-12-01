@@ -1,5 +1,0 @@
-VERIFY-RELEASE-0-1-DRY-RUN: version 0.1.0, README function table, PLAN accuracy table, release checklist
-
-cargo package --list was not run (needs approval); the checklist says so and lists tracked files instead.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
