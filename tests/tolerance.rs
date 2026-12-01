@@ -63,7 +63,10 @@ fn properties<T: Float>() {
     let bounds = [T::ZERO, T::EPSILON, T::ONE, T::MAX];
     for expected in grid::<T>() {
         for got in grid::<T>() {
-            assert_eq!(check(&zero, expected, got), Ok(ulp_distance(expected, got) == Some(0)));
+            assert_eq!(
+                check(&zero, expected, got),
+                Ok(ulp_distance(expected, got) == Some(0))
+            );
             for abs in bounds {
                 for rel in bounds {
                     let tight = Tolerance::abs_rel(abs, rel).unwrap();
@@ -79,7 +82,10 @@ fn properties<T: Float>() {
                             assert_eq!(check(&loose, expected, got), Ok(true));
                             assert_eq!(first_passing(&[tight, loose], expected, got), Ok(Some(0)));
                         }
-                        for larger in bounds.into_iter().filter(|&b| b >= rel) {
+                        // A relative-only bound at expected zero is outside the valid domain.
+                        for larger in bounds.into_iter().filter(|&b| {
+                            b >= rel && !(expected == T::ZERO && abs == T::ZERO && b > T::ZERO)
+                        }) {
                             let loose = Tolerance::abs_rel(abs, larger).unwrap();
                             assert_eq!(check(&loose, expected, got), Ok(true));
                         }
@@ -105,23 +111,53 @@ fn relative_only_zero_needs_an_absolute_scale() {
     let relative = Tolerance::abs_rel(0.0_f64, 1e-6).unwrap();
     let mixed = Tolerance::abs_rel(1e-300_f64, 1e-6).unwrap();
     for expected in [0.0, -0.0] {
-        assert!(matches!(check(&relative, expected, 1e-301), Err(Error::InvalidInput { name: "expected", .. })));
+        assert!(matches!(
+            check(&relative, expected, 1e-301),
+            Err(Error::InvalidInput {
+                name: "expected",
+                ..
+            })
+        ));
         assert_eq!(check(&mixed, expected, 1e-301), Ok(true));
     }
 }
 
 #[test]
 fn validation_and_tier_order() {
-    let bad_abs = Tolerance::AbsRel { abs: -1.0_f64, rel: f64::NAN };
-    let bad_rel = Tolerance::AbsRel { abs: 0.0_f64, rel: f64::INFINITY };
-    assert!(matches!(Tolerance::abs_rel(-1.0_f64, f64::NAN), Err(Error::InvalidInput { name: "abs", .. })));
-    assert!(matches!(check(&bad_abs, f64::NAN, f64::NAN), Err(Error::InvalidInput { name: "abs", .. })));
-    assert!(matches!(check(&bad_rel, f64::NAN, f64::NAN), Err(Error::InvalidInput { name: "rel", .. })));
-    assert!(matches!(first_passing::<f64>(&[], 1.0, 1.0), Err(Error::InvalidInput { name: "tiers", .. })));
+    let bad_abs = Tolerance::AbsRel {
+        abs: -1.0_f64,
+        rel: f64::NAN,
+    };
+    let bad_rel = Tolerance::AbsRel {
+        abs: 0.0_f64,
+        rel: f64::INFINITY,
+    };
+    assert!(matches!(
+        Tolerance::abs_rel(-1.0_f64, f64::NAN),
+        Err(Error::InvalidInput { name: "abs", .. })
+    ));
+    assert!(matches!(
+        check(&bad_abs, f64::NAN, f64::NAN),
+        Err(Error::InvalidInput { name: "abs", .. })
+    ));
+    assert!(matches!(
+        check(&bad_rel, f64::NAN, f64::NAN),
+        Err(Error::InvalidInput { name: "rel", .. })
+    ));
+    assert!(matches!(
+        first_passing::<f64>(&[], 1.0, 1.0),
+        Err(Error::InvalidInput { name: "tiers", .. })
+    ));
     let exact = Tolerance::ulps(0);
     assert_eq!(first_passing(&[exact, bad_abs], 1.0, 1.0), Ok(Some(0)));
-    assert!(matches!(first_passing(&[exact, bad_abs, Tolerance::ulps(u64::MAX)], 1.0, 2.0), Err(Error::InvalidInput { name: "abs", .. })));
-    assert_eq!(first_passing(&[exact, Tolerance::ulps(u64::MAX)], 1.0, 2.0), Ok(Some(1)));
+    assert!(matches!(
+        first_passing(&[exact, bad_abs, Tolerance::ulps(u64::MAX)], 1.0, 2.0),
+        Err(Error::InvalidInput { name: "abs", .. })
+    ));
+    assert_eq!(
+        first_passing(&[exact, Tolerance::ulps(u64::MAX)], 1.0, 2.0),
+        Ok(Some(1))
+    );
     assert_eq!(first_passing(&[exact], 1.0, 2.0), Ok(None));
     assert!(Tolerance::abs_rel(-0.0_f32, -0.0).is_ok());
 }
