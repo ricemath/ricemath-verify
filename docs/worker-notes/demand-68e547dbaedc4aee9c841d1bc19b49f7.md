@@ -5,3 +5,4 @@ Plan: read AGENTS/PLAN/specs/metric model; write tests/vector.rs first (must fai
 - tests failed before code (E0432), 11 pass now; a stray cat stalled one command (edits redone with a second one); next: gate
 - last: gate.sh exit 0, GATE GREEN; done
 - 2026-12-01T18:17:25Z launcher: no commit for 60 s; 302 s elapsed. Files changed so far: docs/worker-notes/demand-68e547dbaedc4aee9c841d1bc19b49f7.md, spec/vector.yaml, spec/vector_max.yaml, src/vector.rs, tests/vector.rs.
+- 2026-12-01T18:18:25Z launcher: no commit for 60 s; 362 s elapsed. Files changed so far: docs/worker-notes/demand-68e547dbaedc4aee9c841d1bc19b49f7.md, spec/vector.yaml, spec/vector_max.yaml, src/vector.rs, tests/vector.rs.
