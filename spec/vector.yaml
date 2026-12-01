@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: vector
 module: vector
-status: planned
+status: implemented
 row: VECTOR-NORM-ERRORS
 functions: [l2_norm, rel_l2_error, rel_max_error]
 signatures: |
