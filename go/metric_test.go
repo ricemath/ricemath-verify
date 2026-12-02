@@ -53,6 +53,14 @@ func TestClassMatchRules(t *testing.T) {
 
 func TestNewClassEdges(t *testing.T) {
 	assertTest(t, !(NewClass(math.Float64frombits(0x0010000000000000)) != ClassPosNormal || NewClass(-math.Float32frombits(0x007fffff)) != ClassNegSubnormal || NewClass(float32(math.Inf(-1))) != ClassNegInfinite || NewClass(math.Float64frombits(0x7ff0000000000001)) != ClassNan || ClassPosZero.String() != "+zero" || ClassNegInfinite.String() != "-inf"), "edge classes")
+	assertTest(t, unescape("a\\tb\\n\\\\\\r") == "a\tb\n\\\r", "escapes")
+	assertTest(t, reflect.DeepEqual(tiers[float32]("absrel:"+hex(float32(0))+":"+hex(float32(1))+",ulps:4"), []replayTier[float32]{{Rel: 1}, {Ulps: 4, IsUlps: true}}), "tiers")
+	assertTest(t, fmt.Sprint(axis("log10,"+hex(1.)+","+hex(2.))) == "true 1 2", "axis")
+	assertTest(t, fmt.Sprint(cases[float64]("3:"+hex(1.)+":"+hex(0.)+":"+hex(math.Copysign(0, -1)))) == "[{3 1 0 -0}]", "cases")
+	assertTest(t, len(cases[float32]("-")) == 0 && len(floats[float32]("-")) == 0, "empty lists")
+	m, e := frexp(float32(-.375))
+	assertTest(t, m == -.75 && e == -1 && sqrt(float32(2.25)) == 1.5 && bits(ldexp(float32(.5), -148)) == 1, "float32 helpers")
+	assertTest(t, bits(fromBits[float32](0x13f800000)) == bits(float32(1)) && epsilon[float32]() == 0x1p-23 && epsilon[float64]() == 0x1p-52, "constants and bits")
 }
 
 func TestAbsErrorRelErrorOverflowPaths(t *testing.T) {
@@ -84,15 +92,4 @@ func TestReplayRejectsWrongResultsAndMissingRows(t *testing.T) {
 	c := &replayCapture{}
 	replayExact(c, "absent", "f64", func(string) (string, error) { return "", nil })
 	assertTest(t, len(c.messages) == 1, "missing rows accepted")
-}
-
-func TestReplayDecodersAndFloatHelpers(t *testing.T) {
-	assertTest(t, unescape("a\\tb\\n\\\\\\r") == "a\tb\n\\\r", "escapes")
-	assertTest(t, reflect.DeepEqual(tiers[float32]("absrel:"+hex(float32(0))+":"+hex(float32(1))+",ulps:4"), []replayTier[float32]{{Rel: 1}, {Ulps: 4, IsUlps: true}}), "tiers")
-	assertTest(t, fmt.Sprint(axis("log10,"+hex(1.)+","+hex(2.))) == "true 1 2", "axis")
-	assertTest(t, fmt.Sprint(cases[float64]("3:"+hex(1.)+":"+hex(0.)+":"+hex(math.Copysign(0, -1)))) == "[{3 1 0 -0}]", "cases")
-	assertTest(t, len(cases[float32]("-")) == 0 && len(floats[float32]("-")) == 0, "empty lists")
-	m, e := frexp(float32(-.375))
-	assertTest(t, m == -.75 && e == -1 && sqrt(float32(2.25)) == 1.5 && bits(ldexp(float32(.5), -148)) == 1, "float32 helpers")
-	assertTest(t, bits(fromBits[float32](0x13f800000)) == bits(float32(1)) && epsilon[float32]() == 0x1p-23 && epsilon[float64]() == 0x1p-52, "constants and bits")
 }

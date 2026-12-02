@@ -156,20 +156,18 @@ func replayExact(t replayTester, function, ty string, f func(string) (string, er
 	})
 }
 
-// replayValuesIn uses the RESULT type's eps and minimum NORMAL tiny:
+// compareValues uses the RESULT type's eps and minimum NORMAL tiny:
 // unit=eps*|o|+tiny; bound=k*unit; X permits bound+|x-o|; worst=|y-o|/unit.
-func replayValuesIn[R Float](t replayTester, function, ty string, f func(string) (R, error)) replayReport {
-	return runReplay(t, function, ty, valueRows(), f, func(row []string, v R) (bool, float64) {
-		y, o := toF64(v), must(strconv.ParseFloat(row[4], 64))
-		unit := toF64(epsilon[R]())*math.Abs(o) + toF64(minPositive[R]())
-		bound := must(strconv.ParseFloat(row[5], 64)) * unit
-		delta := math.Abs(y - o)
-		x := o
-		if row[6] != "-" {
-			x = must(strconv.ParseFloat(row[6], 64))
-		}
-		return delta <= bound && math.Abs(y-x) <= bound+math.Abs(x-o), delta / unit
-	})
+func compareValues[R Float](row []string, v R) (bool, float64) {
+	y, o := toF64(v), must(strconv.ParseFloat(row[4], 64))
+	unit := toF64(epsilon[R]())*math.Abs(o) + toF64(minPositive[R]())
+	bound := must(strconv.ParseFloat(row[5], 64)) * unit
+	delta := math.Abs(y - o)
+	x := o
+	if row[6] != "-" {
+		x = must(strconv.ParseFloat(row[6], 64))
+	}
+	return delta <= bound && math.Abs(y-x) <= bound+math.Abs(x-o), delta / unit
 }
 
 func replayUnary[T Float, R any](t replayTester, name string, f func(T) R) replayReport {
@@ -181,7 +179,7 @@ func replayPair[T Float, R any](t replayTester, name string, f func(T, T) (R, er
 }
 
 func replayPairValues[T Float](t replayTester, name string, f func(T, T) (T, error)) replayReport {
-	return replayValuesIn(t, name, typeName[T](), func(s string) (T, error) { a := floats[T](s); return f(a[0], a[1]) })
+	return runReplay(t, name, typeName[T](), valueRows(), func(s string) (T, error) { a := floats[T](s); return f(a[0], a[1]) }, compareValues[T])
 }
 
 type replayCapture struct{ messages []string }
