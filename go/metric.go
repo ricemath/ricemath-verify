@@ -41,17 +41,13 @@ func ClassMatch[T Float](expected, got T) bool {
 	if isNan(expected) {
 		return isNan(got)
 	}
-	if !isFinite(expected) || bits(abs(expected)) == 0 {
-		return bits(expected) == bits(got)
-	}
-	return isFinite(got)
+	return (isFinite(expected) && expected != 0 && isFinite(got)) || bits(expected) == bits(got)
 }
 
 // AbsError returns |got-expected| rounded once, in input units; InvalidInputError for nonfinite expected then got; NoValueError for overflow.
 func AbsError[T Float](expected, got T) (T, error) { return metricError(expected, got, false) }
 
-// RelError returns dimensionless |got-expected|/|expected|, using halves when the difference overflows.
-// InvalidInputError checks nonfinite expected then got, then zero expected; NoValueError means result overflow.
+// RelError returns dimensionless |got-expected|/|expected| (halves on overflow); InvalidInputError checks nonfinite expected then got, then zero expected; NoValueError means result overflow.
 func RelError[T Float](expected, got T) (T, error) { return metricError(expected, got, true) }
 
 func metricError[T Float](expected, got T, relative bool) (T, error) {
