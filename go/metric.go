@@ -65,7 +65,6 @@ func AbsError[T Float](expected, got T) (T, error) { return metricError(expected
 // difference overflows. InvalidInputError checks expected then got, then rejects
 // zero expected. NoValueError means the result overflows its type.
 func RelError[T Float](expected, got T) (T, error) { return metricError(expected, got, true) }
-
 func metricError[T Float](expected, got T, relative bool) (T, error) {
 	for i, x := range []T{expected, got} {
 		if !isFinite(x) {
@@ -85,7 +84,6 @@ func metricError[T Float](expected, got T, relative bool) (T, error) {
 	half := T(1) / T(2)
 	return finiteValue(T(abs(T(T(got*half)-T(expected*half)))/abs(expected)) * T(2))
 }
-
 func finiteValue[T Float](v T) (T, error) {
 	if !isFinite(v) {
 		return 0, &NoValueError{Reason: "the result is not a finite value of the type"}
