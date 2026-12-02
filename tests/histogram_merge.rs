@@ -96,6 +96,7 @@ fn route_p_merge_and_quantiles() {
         .collect();
     assert!(quantiles.windows(2).all(|w| w[0] <= w[1]));
     assert_eq!(error_quantile(&ab, 0, 1), Ok(Some(0)));
+    assert_eq!(error_quantile(&ab, 1, 2), Ok(Some(2)));
     assert_eq!(error_quantile(&ab, 1, 1), Ok(Some(7)));
     let mut huge = histogram("0.5:1,3.5:32,-1:0,5:0,NaN:0", 4.0);
     for _ in 0..65 {
