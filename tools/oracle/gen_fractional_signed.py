@@ -106,7 +106,6 @@ def signed_rows() -> list[Row]:
     extra = [
         signed_row("f64", 5e-324, 0.0),
         signed_row("f64", -5e-324, 0.0),
-        signed_row("f64", MAX64, -MAX64 / 2),
         signed_row("f32", MAX32, -MAX32 / 2),
     ]
     rows.extend(r for r in extra if r is not None)

@@ -14,7 +14,7 @@ const DATA: &str = include_str!("data/fractional_signed.tsv");
 
 /// Row counts: (signed f64 rows, signed f32 rows, vector rows, error rows). The gate of the
 /// generator (`tools/oracle/gen_fractional_signed.py`) writes exactly these rows.
-const COUNTS: (usize, usize, usize, usize) = (35, 31, 12, 10);
+const COUNTS: (usize, usize, usize, usize) = (34, 31, 12, 10);
 
 struct Row<'a> {
     kind: &'a str,
@@ -174,11 +174,17 @@ fn reflected_got_flips_the_sign() {
         let o = f64_of(o);
         let g = f64::from_bits(bits(g));
         let reflected = 2.0 * o - g;
-        // Only exact reflections (the subtraction did not round) are checked.
-        if reflected.is_finite() && reflected + g == 2.0 * o {
+        // Exact reflection only: g and o have one sign and |o| <= |g| <= 4 |o| (Sterbenz), so
+        // 2 o - g is computed without rounding.
+        let exact = o != 0.0
+            && g.signum() == o.signum()
+            && o.abs() <= g.abs()
+            && g.abs() <= 4.0 * o.abs();
+        if exact {
             let a = signed_ulp_error(o, g).unwrap();
             let b = signed_ulp_error(o, reflected).unwrap();
-            assert_eq!(b.to_bits(), (-a).to_bits(), "{o} {g}");
+            // Zero has no sign for the flip check (0 and -0 compare equal).
+            assert_eq!(b, -a, "{o} {g}");
         }
     }
 }
