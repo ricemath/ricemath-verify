@@ -3,13 +3,16 @@ package verify
 // Class identifies one of nine IEEE classes; it has no unit and cannot error.
 type Class int
 
-// The nine IEEE classes are ordered from NaN through negative to positive values.
 const (
-	ClassNan                             Class = 0    // ClassNan is any NaN, regardless of payload or sign.
-	ClassNegInfinite, ClassPosInfinite   Class = 1, 8 // Negative and positive infinity.
-	ClassNegNormal, ClassPosNormal       Class = 2, 7 // Negative and positive normal values.
-	ClassNegSubnormal, ClassPosSubnormal Class = 3, 6 // Negative and positive subnormal values.
-	ClassNegZero, ClassPosZero           Class = 4, 5 // Negative and positive zero.
+	ClassNan          Class = iota // ClassNan is any NaN, regardless of payload or sign.
+	ClassNegInfinite               // ClassNegInfinite is negative infinity.
+	ClassNegNormal                 // ClassNegNormal is a negative normal value.
+	ClassNegSubnormal              // ClassNegSubnormal is a negative subnormal value.
+	ClassNegZero                   // ClassNegZero is negative zero.
+	ClassPosZero                   // ClassPosZero is positive zero.
+	ClassPosSubnormal              // ClassPosSubnormal is a positive subnormal value.
+	ClassPosNormal                 // ClassPosNormal is a positive normal value.
+	ClassPosInfinite               // ClassPosInfinite is positive infinity.
 )
 
 // String returns the unitless fixture name of a valid Class.

@@ -1,6 +1,7 @@
 package verify
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -47,16 +48,18 @@ func exactRows() [][]string { return readRows("exact.tsv", "function\ttype\targs
 func valueRows() [][]string     { return readRows("values.tsv", "function\ttype\targs\terror\to\tk\tx") }
 func typeName[T Float]() string { return "f" + strconv.Itoa(bitWidth[T]()) }
 func token(err error) string {
-	switch e := err.(type) {
-	case nil:
+	var invalid *InvalidInputError
+	var format *FormatError
+	switch {
+	case err == nil:
 		return "-"
-	case *InvalidInputError:
-		return "InvalidInput:" + e.Name
-	case *FormatError:
-		return fmt.Sprintf("Format:%d", e.Line)
-	case *NoValueError:
+	case errors.As(err, &invalid):
+		return "InvalidInput:" + invalid.Name
+	case errors.As(err, &format):
+		return fmt.Sprintf("Format:%d", format.Line)
+	case errors.Is(err, ErrNoValue):
 		return "NoValue"
-	case *IoError:
+	case errors.Is(err, ErrIo):
 		return "Io"
 	}
 	return err.Error()
@@ -156,8 +159,7 @@ func replayExact(t replayTester, function, ty string, f func(string) (string, er
 	})
 }
 
-// compareValues uses the RESULT type's eps and minimum NORMAL tiny:
-// unit=eps*|o|+tiny; bound=k*unit; X permits bound+|x-o|; worst=|y-o|/unit.
+// compareValues uses result-type eps and minimum normal tiny: unit=eps*|o|+tiny; bound=k*unit; X permits bound+|x-o|; worst=|y-o|/unit.
 func compareValues[R Float](row []string, v R) (bool, float64) {
 	y, o := toF64(v), must(strconv.ParseFloat(row[4], 64))
 	unit := float64(toF64(epsilon[R]())*math.Abs(o)) + toF64(minPositive[R]())

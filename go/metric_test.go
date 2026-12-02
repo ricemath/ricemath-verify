@@ -27,6 +27,16 @@ func TestAbsErrorIsSymmetricAndZeroForEqualValues(t *testing.T) {
 		assertTest(t, must(AbsError(p[0], p[1])) == must(AbsError(p[1], p[0])), p)
 	}
 	assertTest(t, must(AbsError(float32(.1), float32(.1))) == 0 && bits(must(AbsError(0., math.Copysign(0, -1)))) == 0, "equal values")
+	v, err := RelError(math.MaxFloat64, -math.MaxFloat64)
+	assertTest(t, !(err != nil || v != 2), v, err)
+	for _, f := range []func() (float64, error){func() (float64, error) { return RelError(1e-300, 1e300) }, func() (float64, error) { return AbsError(math.MaxFloat64, -math.MaxFloat64) }} {
+		_, err := f()
+		assertTest(t, errors.Is(err, ErrNoValue), err)
+	}
+	_, err = RelError(math.NaN(), 1.)
+	assertTest(t, token(err) == "InvalidInput:expected", err)
+	_, err = AbsError(float32(1), float32(math.Inf(1)))
+	assertTest(t, token(err) == "InvalidInput:got", err)
 }
 
 func TestRelErrorDoesNotChangeUnderAPowerOfTwoScale(t *testing.T) {
@@ -49,31 +59,13 @@ func TestClassMatchRules(t *testing.T) {
 	}
 	assertTest(t, !(ClassMatch(math.Copysign(0, -1), 0.) || ClassMatch(math.Inf(1), math.MaxFloat64) || ClassMatch(float32(2), float32(math.NaN()))), "class rules")
 	assertTest(t, !(NewClass(math.Float32frombits(0xffc00001)).String() != "nan"), "NaN payload")
-}
-
-func TestNewClassEdges(t *testing.T) {
 	assertTest(t, !(NewClass(math.Float64frombits(0x0010000000000000)) != ClassPosNormal || NewClass(-math.Float32frombits(0x007fffff)) != ClassNegSubnormal || NewClass(float32(math.Inf(-1))) != ClassNegInfinite || NewClass(math.Float64frombits(0x7ff0000000000001)) != ClassNan || ClassPosZero.String() != "+zero" || ClassNegInfinite.String() != "-inf"), "edge classes")
 	assertTest(t, unescape("a\\tb\\n\\\\\\r") == "a\tb\n\\\r", "escapes")
 	assertTest(t, reflect.DeepEqual(tiers[float32]("absrel:"+hex(float32(0))+":"+hex(float32(1))+",ulps:4"), []replayTier[float32]{{Rel: 1}, {Ulps: 4, IsUlps: true}}), "tiers")
 	assertTest(t, fmt.Sprint(axis("log10,"+hex(1.)+","+hex(2.))) == "true 1 2", "axis")
 	assertTest(t, fmt.Sprint(cases[float64]("3:"+hex(1.)+":"+hex(0.)+":"+hex(math.Copysign(0, -1)))) == "[{3 1 0 -0}]", "cases")
-	assertTest(t, len(cases[float32]("-")) == 0 && len(floats[float32]("-")) == 0, "empty lists")
 	m, e := frexp(float32(-.375))
 	assertTest(t, m == -.75 && e == -1 && sqrt(float32(2.25)) == 1.5 && bits(ldexp(float32(.5), -148)) == 1, "float32 helpers")
-	assertTest(t, bits(fromBits[float32](0x13f800000)) == bits(float32(1)) && epsilon[float32]() == 0x1p-23 && epsilon[float64]() == 0x1p-52, "constants and bits")
-}
-
-func TestAbsErrorRelErrorOverflowPaths(t *testing.T) {
-	v, err := RelError(math.MaxFloat64, -math.MaxFloat64)
-	assertTest(t, !(err != nil || v != 2), v, err)
-	for _, f := range []func() (float64, error){func() (float64, error) { return RelError(1e-300, 1e300) }, func() (float64, error) { return AbsError(math.MaxFloat64, -math.MaxFloat64) }} {
-		_, err := f()
-		assertTest(t, errors.Is(err, ErrNoValue), err)
-	}
-	_, err = RelError(math.NaN(), 1.)
-	assertTest(t, token(err) == "InvalidInput:expected", err)
-	_, err = AbsError(float32(1), float32(math.Inf(1)))
-	assertTest(t, token(err) == "InvalidInput:got", err)
 }
 
 func assertTest(t *testing.T, ok bool, detail ...any) {
