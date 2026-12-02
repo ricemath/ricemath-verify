@@ -32,7 +32,7 @@ func demand(ok bool, message string) {
 		panic(message)
 	}
 }
-func num(s string) float64                 { return must(strconv.ParseFloat(s, 64)) }
+func num(s string) float64                 { v, _, err := fixture.Float(s); return must(v, err) }
 func uintNumber(s string, base int) uint64 { return must(strconv.ParseUint(s, base, 64)) }
 
 // unescape accepts only the four escapes defined by the fixture format.
