@@ -165,12 +165,11 @@ func replayValuesIn[R Float](t replayTester, function, ty string, f func(string)
 		unit := toF64(epsilon[R]())*math.Abs(o) + toF64(minPositive[R]())
 		bound := num(row[5]) * unit
 		delta := math.Abs(y - o)
-		ok := !math.IsNaN(delta) && delta <= bound
+		x := o
 		if row[6] != "-" {
-			x := num(row[6])
-			ok = ok && math.Abs(y-x) <= bound+math.Abs(x-o)
+			x = num(row[6])
 		}
-		return ok, delta / unit
+		return delta <= bound && math.Abs(y-x) <= bound+math.Abs(x-o), delta / unit
 	})
 }
 func replayValues[T Float](t replayTester, function string, f func(string) (T, error)) replayReport {
