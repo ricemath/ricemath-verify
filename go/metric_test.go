@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -16,8 +17,8 @@ func metricReplays[T Float](t *testing.T) {
 		assertTest(t, r.Rows == rows && r.ErrorRows == errs && r.XRows == xs && r.Worst <= 2, r)
 	}
 	check(replayUnary(t, "class", NewClass[T]), 68, 0, 68)
-	check(replayBinary(t, "class_match", ClassMatch[T]), 794, 0, 794)
-	check(replayPair(t, "abs_error", AbsError[T]), 173, 71, 102)
+	check(replayPair(t, "class_match", func(e, g T) (bool, error) { return ClassMatch(e, g), nil }, strconv.FormatBool), 794, 0, 794)
+	check(replayPair(t, "abs_error", AbsError[T], hex[T]), 173, 71, 102)
 	check(replayPairValues(t, "rel_error", RelError[T]), 133, 45, map[bool]int{false: 86, true: 88}[is32[T]()])
 }
 
@@ -77,7 +78,7 @@ func assertTest(t *testing.T, ok bool, detail ...any) {
 func TestReplayRejectsWrongResultsAndMissingRows(t *testing.T) {
 	for _, factor := range []float64{1 + 1e-6, 1 + 0x1p-40} {
 		c := &replayCapture{}
-		replayPair(c, "abs_error", func(e, g float64) (float64, error) { v, err := AbsError(e, g); return v * factor, err })
+		replayPair(c, "abs_error", func(e, g float64) (float64, error) { v, err := AbsError(e, g); return v * factor, err }, hex[float64])
 		assertTest(t, len(c.messages) == 1 && strings.HasPrefix(c.messages[0], "failed rows"), c.messages)
 	}
 	c := &replayCapture{}

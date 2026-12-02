@@ -28,8 +28,6 @@ func demand(ok bool, message string) {
 		panic(message)
 	}
 }
-func num(s string) float64                 { v, _, err := fixture.Float(s); return must(v, err) }
-func uintNumber(s string, base int) uint64 { return must(strconv.ParseUint(s, base, 64)) }
 
 // unescape accepts only the four escapes defined by the fixture format.
 func unescape(s string) string {
@@ -66,7 +64,7 @@ func token(err error) string {
 
 func float[T Float](s string) T {
 	demand(strings.HasPrefix(s, "0x") && len(s) == bitWidth[T]()/4+2, "bad bits "+s)
-	return fromBits[T](uintNumber(s[2:], 16))
+	return fromBits[T](must(strconv.ParseUint(s[2:], 16, 64)))
 }
 
 func decodeList[V any](s string, decode func(string) V) []V {
@@ -95,7 +93,7 @@ func tier[T Float](s string) replayTier[T] {
 		return replayTier[T]{Abs: float[T](p[1]), Rel: float[T](p[2])}
 	}
 	if len(p) == 2 && p[0] == "ulps" {
-		return replayTier[T]{Ulps: uintNumber(p[1], 10), IsUlps: true}
+		return replayTier[T]{Ulps: must(strconv.ParseUint(p[1], 10, 64)), IsUlps: true}
 	}
 	panic("bad tier " + s)
 }
@@ -116,7 +114,7 @@ func cases[T Float](s string) []replayCase[T] {
 	return decodeList(s, func(v string) replayCase[T] {
 		f := strings.Split(v, ":")
 		demand(len(f) == 4, "bad case "+v)
-		return replayCase[T]{uintNumber(f[0], 10), float[float64](f[1]), float[T](f[2]), float[T](f[3])}
+		return replayCase[T]{must(strconv.ParseUint(f[0], 10, 64)), float[float64](f[1]), float[T](f[2]), float[T](f[3])}
 	})
 }
 
@@ -162,13 +160,13 @@ func replayExact(t replayTester, function, ty string, f func(string) (string, er
 // unit=eps*|o|+tiny; bound=k*unit; X permits bound+|x-o|; worst=|y-o|/unit.
 func replayValuesIn[R Float](t replayTester, function, ty string, f func(string) (R, error)) replayReport {
 	return runReplay(t, function, ty, valueRows(), f, func(row []string, v R) (bool, float64) {
-		y, o := toF64(v), num(row[4])
+		y, o := toF64(v), must(strconv.ParseFloat(row[4], 64))
 		unit := toF64(epsilon[R]())*math.Abs(o) + toF64(minPositive[R]())
-		bound := num(row[5]) * unit
+		bound := must(strconv.ParseFloat(row[5], 64)) * unit
 		delta := math.Abs(y - o)
 		x := o
 		if row[6] != "-" {
-			x = num(row[6])
+			x = must(strconv.ParseFloat(row[6], 64))
 		}
 		return delta <= bound && math.Abs(y-x) <= bound+math.Abs(x-o), delta / unit
 	})
@@ -178,12 +176,8 @@ func replayUnary[T Float, R any](t replayTester, name string, f func(T) R) repla
 	return replayExact(t, name, typeName[T](), func(s string) (string, error) { return fmt.Sprint(f(float[T](s))), nil })
 }
 
-func replayBinary[T Float](t replayTester, name string, f func(T, T) bool) replayReport {
-	return replayExact(t, name, typeName[T](), func(s string) (string, error) { a := floats[T](s); return fmt.Sprint(f(a[0], a[1])), nil })
-}
-
-func replayPair[T Float](t replayTester, name string, f func(T, T) (T, error)) replayReport {
-	return replayExact(t, name, typeName[T](), func(s string) (string, error) { a := floats[T](s); v, err := f(a[0], a[1]); return hex(v), err })
+func replayPair[T Float, R any](t replayTester, name string, f func(T, T) (R, error), text func(R) string) replayReport {
+	return replayExact(t, name, typeName[T](), func(s string) (string, error) { a := floats[T](s); v, err := f(a[0], a[1]); return text(v), err })
 }
 
 func replayPairValues[T Float](t replayTester, name string, f func(T, T) (T, error)) replayReport {
