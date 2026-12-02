@@ -45,8 +45,7 @@ func NewClass[T Float](x T) Class {
 	return pos
 }
 
-// ClassMatch requires NaN for NaN, identical bits for infinity or zero, and a
-// finite got for finite nonzero expected. It has no unit and returns no errors.
+// ClassMatch requires NaN for NaN, identical bits for infinity or zero, and finite got for finite nonzero expected; no unit or errors.
 func ClassMatch[T Float](expected, got T) bool {
 	if isNan(expected) {
 		return isNan(got)
@@ -57,13 +56,11 @@ func ClassMatch[T Float](expected, got T) bool {
 	return isFinite(got)
 }
 
-// AbsError returns |got-expected| rounded once, in input units. Nonfinite inputs
-// give InvalidInputError (expected before got); overflow gives NoValueError.
+// AbsError returns |got-expected| rounded once, in input units; InvalidInputError for nonfinite expected then got; NoValueError for overflow.
 func AbsError[T Float](expected, got T) (T, error) { return metricError(expected, got, false) }
 
-// RelError returns dimensionless |got-expected|/|expected|, using halves when the
-// difference overflows. InvalidInputError checks expected then got, then rejects
-// zero expected. NoValueError means the result overflows its type.
+// RelError returns dimensionless |got-expected|/|expected|, using halves when the difference overflows.
+// InvalidInputError checks nonfinite expected then got, then zero expected; NoValueError means result overflow.
 func RelError[T Float](expected, got T) (T, error) { return metricError(expected, got, true) }
 func metricError[T Float](expected, got T, relative bool) (T, error) {
 	for i, x := range []T{expected, got} {

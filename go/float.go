@@ -5,10 +5,8 @@ import (
 	"reflect"
 )
 
-// Abs, bit conversions, frexp and finite/sign predicates are exact, as in libm.
-// Sqrt is correctly rounded for both widths (float32 inputs widen exactly).
-// Go math uses other algorithms than libm; float32 ldexp is computed in float64
-// then narrowed. Scaling is exact except at overflow or subnormal rounding.
+// Abs, bit conversions, frexp and finite/sign predicates are exact, as in libm; sqrt is correctly rounded for both widths.
+// Go math uses other algorithms than libm; float32 sqrt and ldexp widen to float64, then narrow. Scaling is exact except at overflow or subnormal rounding.
 func bitWidth[T Float]() int { return reflect.TypeFor[T]().Bits() }
 func is32[T Float]() bool    { return bitWidth[T]() == 32 }
 func epsilon[T Float]() T {
