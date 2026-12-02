@@ -1,0 +1,82 @@
+package verify
+
+// Class identifies one of nine IEEE classes; it has no unit and cannot error.
+type Class int
+
+// The nine IEEE classes are ordered from NaN through negative to positive values.
+const (
+	ClassNan          Class = iota // ClassNan is any NaN, regardless of payload or sign.
+	ClassNegInfinite               // ClassNegInfinite is negative infinity.
+	ClassNegNormal                 // ClassNegNormal is a negative normal value.
+	ClassNegSubnormal              // ClassNegSubnormal is a negative subnormal value.
+	ClassNegZero                   // ClassNegZero is negative zero.
+	ClassPosZero                   // ClassPosZero is positive zero.
+	ClassPosSubnormal              // ClassPosSubnormal is a positive subnormal value.
+	ClassPosNormal                 // ClassPosNormal is a positive normal value.
+	ClassPosInfinite               // ClassPosInfinite is positive infinity.
+)
+
+// String returns the unitless fixture name of a valid Class.
+func (c Class) String() string {
+	return [...]string{"nan", "-inf", "-normal", "-subnormal", "-zero", "+zero", "+subnormal", "+normal", "+inf"}[c]
+}
+
+// NewClass classifies x by sign, magnitude and finiteness; no unit or errors.
+func NewClass[T Float](x T) Class {
+	c := ClassPosNormal
+	switch {
+	case isNan(x):
+		return ClassNan
+	case !isFinite(x):
+		c = ClassPosInfinite
+	case bits(abs(x)) == 0:
+		c = ClassPosZero
+	case abs(x) < minPositive[T]():
+		c = ClassPosSubnormal
+	}
+	if isSignNegative(x) {
+		return ClassNegZero + ClassPosZero - c
+	}
+	return c
+}
+
+// ClassMatch requires NaN for NaN, identical bits for infinity or zero, and finite got for finite nonzero expected; no unit or errors.
+func ClassMatch[T Float](expected, got T) bool {
+	if isNan(expected) {
+		return isNan(got)
+	}
+	return (isFinite(expected) && expected != 0 && isFinite(got)) || bits(expected) == bits(got)
+}
+
+// AbsError returns |got-expected| rounded once, in input units; InvalidInputError for nonfinite expected then got; NoValueError for overflow.
+func AbsError[T Float](expected, got T) (T, error) { return metricError(expected, got, false) }
+
+// RelError returns dimensionless |got-expected|/|expected| (halves on overflow); InvalidInputError checks nonfinite expected then got, then zero expected; NoValueError means result overflow.
+func RelError[T Float](expected, got T) (T, error) { return metricError(expected, got, true) }
+
+func metricError[T Float](expected, got T, relative bool) (T, error) {
+	for i, x := range []T{expected, got} {
+		if !isFinite(x) {
+			return 0, &InvalidInputError{Name: []string{"expected", "got"}[i], Reason: "must be finite"}
+		}
+	}
+	if relative && bits(abs(expected)) == 0 {
+		return 0, &InvalidInputError{Name: "expected", Reason: "must not be 0 for a relative error; use abs_error"}
+	}
+	d := abs(T(got - expected))
+	if !relative {
+		return finiteValue(d)
+	}
+	if isFinite(d) {
+		return finiteValue(T(d / abs(expected)))
+	}
+	half := T(1) / T(2)
+	return finiteValue(T(abs(T(T(got*half)-T(expected*half)))/abs(expected)) * T(2))
+}
+
+func finiteValue[T Float](v T) (T, error) {
+	if !isFinite(v) {
+		return 0, &NoValueError{Reason: "the result is not a finite value of the type"}
+	}
+	return v, nil
+}
