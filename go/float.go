@@ -9,13 +9,11 @@ import (
 // Go math uses other algorithms than libm; float32 sqrt and ldexp widen to float64, then narrow. Scaling is exact except at overflow or subnormal rounding.
 func bitWidth[T Float]() int { return reflect.TypeFor[T]().Bits() }
 func is32[T Float]() bool    { return bitWidth[T]() == 32 }
-func epsilon[T Float]() T {
-	return fromF64[T](map[bool]float64{true: 0x1p-23, false: 0x1p-52}[is32[T]()])
-}
 
-func minPositive[T Float]() T {
-	return fromF64[T](map[bool]float64{true: 0x1p-126, false: 0x1p-1022}[is32[T]()])
-}
+var floatConstants = map[bool][2]float64{true: {0x1p-23, 0x1p-126}, false: {0x1p-52, 0x1p-1022}}
+
+func epsilon[T Float]() T          { return fromF64[T](floatConstants[is32[T]()][0]) }
+func minPositive[T Float]() T      { return fromF64[T](floatConstants[is32[T]()][1]) }
 func fromF64[T Float](v float64) T { return T(v) }
 func toF64[T Float](x T) float64   { return float64(x) }
 func bits[T Float](x T) uint64 {
