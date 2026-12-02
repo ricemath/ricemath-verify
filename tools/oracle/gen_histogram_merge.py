@@ -48,7 +48,8 @@ def row(fn: str, arg: str, *, error: str = "-") -> str:
         cumulative = [sum(columns[:j + 1]) for j in range(8)]
         value = str(next((j for j, v in enumerate(cumulative) if v >= rank), "none"))
         projected = np.sum(x[:32].reshape(4, 8), axis=0)
-        cross = str(np.searchsorted(np.cumsum(projected), rank)) if np.sum(projected) else "none"
+        rank_x = max(1, (num * int(np.sum(projected)) + den - 1) // den)
+        cross = str(np.searchsorted(np.cumsum(projected), rank_x)) if np.sum(projected) else "none"
     assert value == cross, (fn, arg, value, cross)
     return f"{fn}\t-\t{arg}\t-\t{value}\t{cross}"
 
@@ -65,13 +66,14 @@ def main() -> None:
             (f'# Python {platform.python_version()}; mpmath {version("mpmath")}; '
             f'numpy {np.__version__}; scipy {version("scipy")}'),
             "# Histogram<4,8>; Linear 0..4 (from 0..8 on axis error); cases x:ulps.",
-            "# O: Python integers; X: numpy add, sum, searchsorted(cumsum); outside excluded from quantiles.",
+            "# O: Python ints; X: numpy add, sum, searchsorted(cumsum); outside excluded.",
             "function\ttype\targs\terror\tvalue\tx"]
     rows += [row("merge_histograms", f"{grids[i % 8]}|{grids[(i + 3) % 8]}") for i in range(9)]
     rows += [row("merge_histograms", "0.5:1|1.5:2", error="InvalidInput:from")]
     rows += [row("histogram_total", cases) for cases in grids]
     fractions = ["0/1", "1/2", "99/100", "1/1"]
-    rows += [row("error_quantile", f"{grids[i % 8]}|{fractions[i % 4]}") for i in range(16)]
+    rows += [row("error_quantile", f"{grids[g]}|{fraction}")
+             for g in (0, 3, 6, 7) for fraction in fractions]
     rows += [row("error_quantile", f"{grids[7]}|18446744073709551614/18446744073709551615")]
     rows += [row("error_quantile", f"-|{fraction}", error=f"InvalidInput:{name}")
              for fraction, name in [("0/0", "den"), ("2/1", "num"), ("1/0", "den")]]
