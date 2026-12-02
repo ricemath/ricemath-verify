@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -21,7 +20,7 @@ type replayTester interface {
 	Errorf(string, ...any)
 }
 
-func repoPath(relative string) string { return filepath.Join("..", filepath.FromSlash(relative)) }
+func repoPath(relative string) string { return "../" + relative }
 func must[V any](v V, err error) V {
 	if err != nil {
 		panic(err)
@@ -39,19 +38,15 @@ func uintNumber(s string, base int) uint64 { return must(strconv.ParseUint(s, ba
 
 // unescape accepts only the four escapes defined by the fixture format.
 func unescape(s string) string {
-	var out strings.Builder
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if c == '\\' {
-			i++
-			demand(i < len(s), "bad escape")
-			v, ok := map[byte]byte{'t': '\t', 'n': '\n', 'r': '\r', '\\': '\\'}[s[i]]
-			demand(ok, "bad escape")
-			c = v
-		}
-		out.WriteByte(c)
+	parts := strings.Split(s, "\\")
+	out := parts[0]
+	for i := 1; i < len(parts); i++ {
+		p := parts[i]
+		if p == "" && i+1 < len(parts) { out += "\\"; i++; out += parts[i]; continue }
+		demand(len(p) > 0 && strings.ContainsAny(p[:1], "tnr"), "bad escape")
+		out += string(map[byte]byte{'t': '\t', 'n': '\n', 'r': '\r'}[p[0]]) + p[1:]
 	}
-	return out.String()
+	return out
 }
 
 func readRows(name, columns string) [][]string {
