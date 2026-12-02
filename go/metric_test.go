@@ -16,7 +16,7 @@ func metricReplays[T Float](t *testing.T) {
 			t.Errorf("unexpected report: %+v", r)
 		}
 	}
-	check(replayUnary(t, "class", NewClass[T], func(c Class) string { return c.String() }), 68, 0, 68)
+	check(replayUnary(t, "class", NewClass[T]), 68, 0, 68)
 	check(replayBinary(t, "class_match", ClassMatch[T]), 794, 0, 794)
 	check(replayPair(t, "abs_error", AbsError[T]), 173, 71, 102)
 	xs := map[bool]int{false: 86, true: 88}[is32[T]()]
