@@ -25,24 +25,17 @@ func metricReplays[T Float](t *testing.T) {
 
 func TestAbsErrorIsSymmetricAndZeroForEqualValues(t *testing.T) {
 	for _, p := range [][2]float64{{1, 3.5}, {-1e300, 1e300}, {math.SmallestNonzeroFloat64, -math.SmallestNonzeroFloat64}, {.1, .1}} {
-		a, ae := AbsError(p[0], p[1])
-		b, be := AbsError(p[1], p[0])
-		assertTest(t, !(ae != nil || be != nil || a != b), a, ae, b, be)
+		assertTest(t, must(AbsError(p[0], p[1])) == must(AbsError(p[1], p[0])), p)
 	}
-	a, err := AbsError(float32(.1), float32(.1))
-	assertTest(t, !(err != nil || a != 0), a, err)
-	b, err := AbsError(0., math.Copysign(0, -1))
-	assertTest(t, !(err != nil || math.Float64bits(b) != 0), b, err)
+	assertTest(t, must(AbsError(float32(.1), float32(.1))) == 0 && bits(must(AbsError(0., math.Copysign(0, -1)))) == 0, "equal values")
 }
 
 func TestRelErrorDoesNotChangeUnderAPowerOfTwoScale(t *testing.T) {
 	for _, p := range [][2]float64{{3, 3.3}, {-7.25, 1}, {1e-3, 1.1e-3}} {
-		base, err := RelError(p[0], p[1])
-		assertTest(t, err == nil, err)
+		base := must(RelError(p[0], p[1]))
 		for _, power := range []int{-40, -3, 5, 60} {
 			s := ldexp(1., power)
-			got, err := RelError(p[0]*s, p[1]*s)
-			assertTest(t, !(err != nil || got != base), p, power, got, err)
+			assertTest(t, must(RelError(p[0]*s, p[1]*s)) == base, p, power)
 		}
 	}
 }
@@ -70,15 +63,13 @@ func TestAbsErrorRelErrorOverflowPaths(t *testing.T) {
 		_, err := f()
 		assertTest(t, errors.Is(err, ErrNoValue), err)
 	}
-	for _, p := range [][2]float64{{math.NaN(), math.Inf(1)}, {1, math.Inf(1)}, {0, math.Inf(1)}, {0, 1}} {
-		_, err := RelError(p[0], p[1])
+	for _, p := range []struct {
+		e, g float64
+		name string
+	}{{math.NaN(), math.Inf(1), "expected"}, {1, math.Inf(1), "got"}, {0, math.Inf(1), "got"}, {0, 1, "expected"}} {
+		_, err := RelError(p.e, p.g)
 		var invalid *InvalidInputError
-		assertTest(t, errors.As(err, &invalid), err)
-		want := "got"
-		if math.IsNaN(p[0]) || p[1] == 1 {
-			want = "expected"
-		}
-		assertTest(t, invalid.Name == want, invalid)
+		assertTest(t, errors.As(err, &invalid) && invalid.Name == p.name, err)
 	}
 	_, err = AbsError(float32(1), float32(math.Inf(1)))
 	assertTest(t, token(err) == "InvalidInput:got", err)
