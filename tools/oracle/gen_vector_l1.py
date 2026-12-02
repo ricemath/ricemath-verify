@@ -22,7 +22,7 @@ def vectors(t: fo.Kind) -> list[list[fo.Val]]:
     scale = 1e300 if t is fo.F64 else 1e36
     grids = [[fo.round_to(Fraction((-1) ** i * (i + 1), 7), t) for i in range(n)]
              for n in (1, 2, 3, 7, 64)]
-    return grids + [[fo.round_to(Fraction(scale), t), fo.num(-t.tiny)],
+    return [*grids, [fo.round_to(Fraction(scale), t), fo.num(-t.tiny)],
                    [fo.num(t.tiny), fo.num(-2 * t.tiny)], [fo.ZERO, fo.NEG_ZERO],
                    [fo.num(t.max)], [fo.num(t.max)] * 2,
                    [fo.num(Fraction(1)), fo.num(t.eps / 2), fo.num(t.eps / 2)],
@@ -33,6 +33,22 @@ def ordinal(x: np.floating) -> int:
     """Return route X's signed magnitude ordinal from numpy's signed integer view."""
     bits = int(x.view(np.int64 if x.dtype.itemsize == 8 else np.int32))
     return bits if bits >= 0 else -(bits + (1 << (x.dtype.itemsize * 8 - 1)))
+
+
+def text(v: list[fo.Val], t: fo.Kind) -> str:
+    """Encode a vector as a bit-pattern list."""
+    return ",".join(fo.hexbits(fo.to_bits(x, t), t) for x in v) or "-"
+
+
+def bound(mirror: float, exact: Fraction, t: fo.Kind) -> tuple:
+    """Return the rounded oracle and the values.tsv mirror bound."""
+    o = float(exact)
+    units = abs(Fraction(float(mirror)) - Fraction(o)) / (
+        t.eps * abs(Fraction(o)) + Fraction(2) ** t.emin)
+    k = 4
+    while k < 4 * units:
+        k *= 2
+    return repr(o), k
 
 
 def measure(fn: str, e: list[fo.Val], g: list[fo.Val] | None, t: fo.Kind) -> tuple:
@@ -68,13 +84,8 @@ def measure(fn: str, e: list[fo.Val], g: list[fo.Val] | None, t: fo.Kind) -> tup
         x = float(np.linalg.norm(ga.astype(np.float64) - ea.astype(np.float64), 1) / x)
     if not math.isfinite(float(mirror)):
         return "NoValue", "-", 0, "-"
-    o = float(exact)
-    units = abs(Fraction(float(mirror)) - Fraction(o)) / (
-        t.eps * abs(Fraction(o)) + Fraction(2) ** t.emin)
-    k = 4
-    while k < 4 * units:
-        k *= 2
-    return "-", repr(o), k, repr(x) if math.isfinite(x) else "-"
+    o, k = bound(mirror, exact, t)
+    return "-", o, k, repr(x) if math.isfinite(x) else "-"
 
 
 def main() -> None:
@@ -83,24 +94,24 @@ def main() -> None:
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
     rows = [f"# generator: tools/oracle/gen_vector_l1.py 1.0; date: {args.date}",
-            f"# Python {platform.python_version()}; mpmath {mpmath.__version__}; "
-            f"numpy {np.__version__}; scipy {scipy.__version__}",
-            "# O: exact Fraction sums of typed differences, rounded to f64; ordered-line distances.",
+            (f"# Python {platform.python_version()}; mpmath {mpmath.__version__}; "
+            f"numpy {np.__version__}; scipy {scipy.__version__}"),
+            "# O: Fraction sums of typed differences rounded to f64; ordered-line distances.",
             "# k: power of two >= 4 mirror error / (eps |o| + tiny), minimum 4; tiny=MIN_POSITIVE.",
             "# X: numpy.linalg.norm(..., 1) in f64; signed integer bit views for distances.",
             "function\ttype\targs\terror\to\tk\tx"]
     for t in (fo.F64, fo.F32):
         vs = vectors(t)
-        pairs = [(v, [fo.negate(x) for x in v]) for v in vs]
+        pairs = [(v, [fo.round_to(x.value() * (1 + (i + 1) * t.eps), t)
+                      for i, x in enumerate(v)]) for v in vs[:8]]
+        pairs += [(v, [fo.negate(x) for x in v]) for v in vs[8:12]]
         pairs += [([fo.ZERO], [fo.INF]), ([fo.NAN], []), ([fo.ZERO], []),
                   ([fo.num(t.tiny)], [fo.num(t.max)]),
-                  ([fo.num(t.max)] * 2, [fo.num(t.max)] * 2),
                   ([fo.ZERO, fo.NEG_ZERO], [fo.NEG_ZERO, fo.ZERO])]
         cases = [("l1_norm", v, None) for v in vs]
         cases += [(fn, e, g) for fn in ("rel_l1_error", "max_ulp_distance") for e, g in pairs]
         for fn, e, g in cases:
-            text = lambda v: ",".join(fo.hexbits(fo.to_bits(x, t), t) for x in v) or "-"
-            arg = text(e) if g is None else f"{text(e)}|{text(g)}"
+            arg = text(e, t) if g is None else f"{text(e, t)}|{text(g, t)}"
             with np.errstate(all="ignore"):
                 result = measure(fn, e, g, t)
             rows.append("\t".join(map(str, (fn, t.name, arg, *result))))
