@@ -124,7 +124,7 @@ fn data_has_the_counted_rows() {
         count("signed", "f64"),
         count("signed", "f32"),
         all.iter()
-            .filter(|r| r.kind == "vector" && r.expect == "ok")
+            .filter(|r| r.kind == "max_ulp_error" && r.expect == "ok")
             .count(),
         all.iter().filter(|r| r.expect != "ok").count(),
     );
@@ -135,7 +135,7 @@ fn data_has_the_counted_rows() {
 fn signed_rows_match_route_o_and_route_x() {
     for row in rows()
         .iter()
-        .filter(|r| r.kind == "signed" && r.expect == "ok")
+        .filter(|r| r.kind == "signed_ulp_error" && r.expect == "ok")
     {
         let y = signed_of(row).unwrap_or(f64::NAN);
         let o = f64_of(row.o);
@@ -161,7 +161,7 @@ fn signed_error_rows_give_the_named_variant() {
     let mut seen = 0;
     for row in rows()
         .iter()
-        .filter(|r| r.kind == "signed" && r.expect != "ok")
+        .filter(|r| r.kind == "signed_ulp_error" && r.expect != "ok")
     {
         let e = signed_of(row).expect_err(row.args);
         assert_eq!(name_of(&e), expected_name(row).unwrap(), "{}", row.args);
@@ -174,7 +174,7 @@ fn signed_error_rows_give_the_named_variant() {
 fn signed_is_the_ulp_error_bit_for_bit() {
     for row in rows()
         .iter()
-        .filter(|r| r.kind == "signed" && r.expect == "ok")
+        .filter(|r| r.kind == "signed_ulp_error" && r.expect == "ok")
     {
         let (o, g) = row.args.split_once(',').unwrap();
         let s = signed_of(row).unwrap();
@@ -187,7 +187,7 @@ fn signed_is_the_ulp_error_bit_for_bit() {
 fn reflected_got_flips_the_sign() {
     for row in rows()
         .iter()
-        .filter(|r| r.kind == "signed" && r.ty == "f64" && r.expect == "ok")
+        .filter(|r| r.kind == "signed_ulp_error" && r.ty == "f64" && r.expect == "ok")
     {
         let (o, g) = row.args.split_once(',').unwrap();
         let o = f64_of(o);
@@ -209,7 +209,7 @@ fn reflected_got_flips_the_sign() {
 #[test]
 fn vector_rows_give_the_largest_error_and_its_first_index() {
     let mut seen = 0;
-    for row in rows().iter().filter(|r| r.kind == "vector") {
+    for row in rows().iter().filter(|r| r.kind == "max_ulp_error") {
         let result = max_of(row);
         if row.expect != "ok" {
             assert_eq!(name_of(&result.unwrap_err()), row.expect, "{}", row.args);
@@ -238,7 +238,7 @@ fn vector_rows_give_the_largest_error_and_its_first_index() {
 fn vector_maximum_is_the_largest_entry_error() {
     for row in rows()
         .iter()
-        .filter(|r| r.kind == "vector" && r.expect == "ok")
+        .filter(|r| r.kind == "max_ulp_error" && r.expect == "ok")
     {
         let (os, gs) = row.args.split_once('|').unwrap();
         let errors: Vec<f64> = list(os)
