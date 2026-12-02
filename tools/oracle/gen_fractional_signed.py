@@ -161,6 +161,7 @@ def main() -> None:
     parser.add_argument("--date", required=True, help="YYYY-MM-DD of the generation")
     opts = parser.parse_args()
     rows = signed_rows() + error_rows() + vector_rows()
+    rows = [("signed_ulp_error" if r[0] == "signed" else "max_ulp_error", *r[1:]) for r in rows]
     lines = [
         f"# generator: tools/oracle/gen_fractional_signed.py; date {opts.date}; python {'.'.join(map(str, __import__('sys').version_info[:3]))}; numpy {np.__version__}",
         "# columns: kind, type (of got), args (bit patterns; oracle,got | oracles|gots; - empty), o (route O, f64 bits), x (route X, f64 bits; - none), k (bound multiplier, f64 bits), index (first index of the maximum), expect (ok or error name)",
@@ -170,9 +171,9 @@ def main() -> None:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     counts = {
-        "signed f64": sum(1 for r in rows if r[0] == "signed" and r[1] == "f64" and r[7] == "ok"),
-        "signed f32": sum(1 for r in rows if r[0] == "signed" and r[1] == "f32" and r[7] == "ok"),
-        "vector": sum(1 for r in rows if r[0] == "vector" and r[7] == "ok"),
+        "signed f64": sum(1 for r in rows if r[0] == "signed_ulp_error" and r[1] == "f64" and r[7] == "ok"),
+        "signed f32": sum(1 for r in rows if r[0] == "signed_ulp_error" and r[1] == "f32" and r[7] == "ok"),
+        "vector": sum(1 for r in rows if r[0] == "max_ulp_error" and r[7] == "ok"),
         "error": sum(1 for r in rows if r[7] != "ok"),
     }
     print(f"wrote {OUT} {counts}")
