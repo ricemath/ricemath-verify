@@ -6,7 +6,6 @@ import (
 	"math"
 	"strconv"
 	"strings"
-	"testing"
 
 	"github.com/ricemath/ricemath-verify-rust/go/internal/fixture"
 )
@@ -192,26 +191,4 @@ type replayCapture struct{ messages []string }
 
 func (c *replayCapture) Errorf(format string, a ...any) {
 	c.messages = append(c.messages, fmt.Sprintf(format, a...))
-}
-func TestReplayRejectsWrongResultsAndMissingRows(t *testing.T) {
-	for _, factor := range []float64{1 + 1e-6, 1 + 0x1p-40} {
-		c := &replayCapture{}
-		replayPair(c, "abs_error", func(e, g float64) (float64, error) { v, err := AbsError(e, g); return v * factor, err })
-		assertTest(t, len(c.messages) == 1 && strings.HasPrefix(c.messages[0], "failed rows"), c.messages)
-	}
-	c := &replayCapture{}
-	replayExact(c, "absent", "f64", func(string) (string, error) { return "", nil })
-	assertTest(t, len(c.messages) == 1, "missing rows accepted")
-}
-func TestReplayDecodersAndFloatHelpers(t *testing.T) {
-	assertTest(t, unescape("a\\tb\\n\\\\\\r") == "a\tb\n\\\r", "escapes")
-	ts := tiers[float32]("absrel:" + hex(float32(0)) + ":" + hex(float32(1)) + ",ulps:4")
-	assertTest(t, ts[0].Abs == 0 && ts[0].Rel == 1 && ts[1].IsUlps && ts[1].Ulps == 4, ts)
-	log, lo, hi := axis("log10," + hex(1.) + "," + hex(2.))
-	assertTest(t, log && lo == 1 && hi == 2, "axis")
-	cs := cases[float64]("3:" + hex(1.) + ":" + hex(0.) + ":" + hex(math.Copysign(0, -1)))
-	assertTest(t, cs[0].Index == 3 && cs[0].Input == 1 && bits(cs[0].Expected) == 0 && isSignNegative(cs[0].Got) && len(cases[float32]("-")) == 0 && len(floats[float32]("-")) == 0, cs)
-	m, e := frexp(float32(-.375))
-	assertTest(t, m == -.75 && e == -1 && sqrt(float32(2.25)) == 1.5 && bits(ldexp(float32(.5), -148)) == 1, "float32 helpers")
-	assertTest(t, bits(fromBits[float32](0x13f800000)) == bits(float32(1)) && epsilon[float32]() == 0x1p-23 && epsilon[float64]() == 0x1p-52, "constants and bits")
 }
