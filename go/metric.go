@@ -85,11 +85,13 @@ func RelError[T Float](expected, got T) (T, error) {
 }
 
 func metricInputs[T Float](expected, got T) error {
-	if !isFinite(expected) {
-		return &InvalidInputError{Name: "expected", Reason: "must be finite"}
-	}
-	if !isFinite(got) {
-		return &InvalidInputError{Name: "got", Reason: "must be finite"}
+	for _, arg := range []struct {
+		name  string
+		value T
+	}{{"expected", expected}, {"got", got}} {
+		if !isFinite(arg.value) {
+			return &InvalidInputError{Name: arg.name, Reason: "must be finite"}
+		}
 	}
 	return nil
 }
