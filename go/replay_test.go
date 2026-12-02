@@ -160,7 +160,7 @@ func replayExact(t replayTester, function, ty string, f func(string) (string, er
 // unit=eps*|o|+tiny; bound=k*unit; X permits bound+|x-o|; worst=|y-o|/unit.
 func compareValues[R Float](row []string, v R) (bool, float64) {
 	y, o := toF64(v), must(strconv.ParseFloat(row[4], 64))
-	unit := toF64(epsilon[R]())*math.Abs(o) + toF64(minPositive[R]())
+	unit := float64(toF64(epsilon[R]())*math.Abs(o)) + toF64(minPositive[R]())
 	bound := must(strconv.ParseFloat(row[5], 64)) * unit
 	delta := math.Abs(y - o)
 	x := o
