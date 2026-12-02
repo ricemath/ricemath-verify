@@ -1,3 +1,6 @@
+//! Minimum passing bounds [`min_abs`] and [`min_rel`] use the rounded verdict of [`check`].
+//! Both require finite inputs; relative bounds require a nonzero expected value.
+//!
 //! The tolerance model: `abs + rel * |expected|`, or a bound in ULP, and ordered tiers.
 //!
 //! Status: implemented. Row `TOLERANCE-MODEL` writes this module and its test file
@@ -52,7 +55,7 @@
 //! The fixture rows give the verdict of the stated float formula (rule 6); the header of
 //! `exact.tsv` counts the rows where exact real arithmetic would give another verdict.
 
-use crate::error::{Error, invalid};
+use crate::error::{Error, finite_input, finite_value, invalid};
 use crate::float::Float;
 
 /// An absolute and relative bound, or a maximum ULP distance.
@@ -168,4 +171,90 @@ pub fn first_passing<T: Float>(
         }
     }
     Ok(None)
+}
+
+/// Return the smallest absolute bound that passes [`check`] with relative bound zero.
+/// The difference is rounded in `T`; equal inputs return positive zero.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for nonfinite `expected`, then `got`.
+/// [`Error::NoValue`] if the difference overflows.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::tolerance::min_abs;
+/// assert_eq!(min_abs(1.0_f64, 1.25), Ok(0.25));
+/// ```
+pub fn min_abs<T: Float>(expected: T, got: T) -> Result<T, Error> {
+    finite_input("expected", expected)?;
+    finite_input("got", got)?;
+    finite_value((got - expected).abs())
+}
+
+/// Return the smallest relative bound that passes [`check`] with absolute bound zero.
+/// Each operation is rounded in `T`, including the product in the verdict.
+/// Equal inputs return positive zero. Subnormal product plateaus are searched by bits.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for nonfinite `expected`, then `got`, or zero `expected`
+/// with the reason of the relative-only rule in [`check`]. [`Error::NoValue`] if
+/// the difference overflows or no finite relative bound passes.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::tolerance::min_rel;
+/// assert_eq!(min_rel(2.0_f64, 3.0), Ok(0.5));
+/// ```
+pub fn min_rel<T: Float>(expected: T, got: T) -> Result<T, Error> {
+    finite_input("expected", expected)?;
+    finite_input("got", got)?;
+    if expected == T::ZERO {
+        return Err(invalid(
+            "expected",
+            "is 0 and the tolerance is relative only",
+        ));
+    }
+    let d = finite_value((got - expected).abs())?;
+    if d == T::ZERO {
+        return Ok(T::ZERO);
+    }
+    let scale = expected.abs();
+    let quotient = d / scale;
+    let mut r = if quotient.is_finite() {
+        quotient
+    } else {
+        T::MAX
+    };
+    while r * scale < d {
+        r = finite_value(next(r))?;
+    }
+    // Rounded subnormal products can have enormous plateaus. Locate their lower
+    // edge in at most BITS bisections, retaining a failing low and passing high.
+    let mut low = 0;
+    let mut high = r.to_bits_u64();
+    while high - low > 1 {
+        let mid = low + (high - low) / 2;
+        if T::from_bits_u64(mid) * scale < d {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    r = T::from_bits_u64(high);
+    while r > T::ZERO && pred(r) * scale >= d {
+        r = pred(r);
+    }
+    Ok(r)
+}
+
+fn next<T: Float>(value: T) -> T {
+    T::from_bits_u64(value.to_bits_u64() + 1)
+}
+
+fn pred<T: Float>(value: T) -> T {
+    T::from_bits_u64(value.to_bits_u64() - 1)
 }

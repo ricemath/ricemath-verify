@@ -1,0 +1,27 @@
+name: tolerance_min
+module: tolerance
+status: implemented
+row: VERIFY-TOLERANCE-SMALLEST-PASSING-BOUNDS
+functions: [min_abs, min_rel]
+signatures: |
+  pub fn min_abs<T: Float>(expected: T, got: T) -> Result<T, Error>
+  pub fn min_rel<T: Float>(expected: T, got: T) -> Result<T, Error>
+summary: "Smallest absolute or relative bound that passes the rounded check verdict"
+fixture: ../data/tolerance_min.tsv min_abs
+formula: "d = |got - expected| in T; min_abs = d; min_rel = first finite r >= 0 with rounded r * |expected| >= d"
+range_note: "Finite expected then got; relative expected nonzero; NoValue for overflowing difference or no finite passing relative bound; equal inputs return positive zero. Bit bisection skips rounded-product plateaus before predecessor verification."
+citations:
+  - source: "Definitions supplied in the work packet; no source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Given generated Fraction rows, when replayed, then result bits and error names match (generated_rows_routes_o_and_x)."
+    test: tests/tolerance_min.rs
+  - route: X
+    what: "Given numpy typed arithmetic and nextafter rows, when replayed, then exact bits agree (generated_rows_routes_o_and_x)."
+    test: tests/tolerance_min.rs
+  - route: P
+    what: "Given finite pairs, when minima are computed, then check passes and predecessors fail, absolute bounds are symmetric, and relative bounds preserve joint sign flips (route_p_both_types). Given invalid inputs and signed zeros, when measured, then ordered errors and the zero rule hold (validation_order_and_zero_rule)."
+    test: tests/tolerance_min.rs
+types: [f32, f64]
