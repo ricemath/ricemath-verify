@@ -1,0 +1,29 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: fractional_signed
+module: fractional
+status: implemented
+row: VERIFY-FRACTIONAL-SIGNED-AND-VECTOR-ULP-ERROR
+functions: [signed_ulp_error, max_ulp_error]
+signatures: |
+  pub fn signed_ulp_error<T: Float>(oracle: f64, got: T) -> Result<f64, Error>
+  pub fn max_ulp_error<T: Float>(oracle: &[f64], got: &[T]) -> Result<(f64, usize), Error>
+summary: "the signed fractional ULP error of a value (its sign gives the bias) and the largest fractional ULP error of a vector with the first index where it occurs"
+fixture: ../data/fractional_signed.tsv signed_ulp_error
+formula: "signed = (got - oracle) / u, u = 2^(max(e, emin) - p + 1) of T at |oracle| (the smallest subnormal of T at 0); max = the largest ulp_error of the pairs, first index"
+range_note: "oracle finite, |oracle| <= T::MAX (InvalidInput oracle); got finite (InvalidInput got); NoValue when the subtraction or the result is not finite in f64; max: oracle not empty (InvalidInput oracle), got of the same length (InvalidInput got); fixtures: 34 f64 and 31 f32 signed rows (both signs, 0, subnormals, MAX), 12 vectors of 1 to 32 entries, 10 error rows"
+citations:
+  - source: "ULP error against an exact reference (the measure of libm tests, as recalled); written from the definition; no source text was read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "route O of the fixture: the exact quotient in Python Fraction, rounded to f64; the bound k (eps |o| + tiny) with k = 4"
+    test: tests/fractional_signed.rs
+  - route: X
+    what: "the x column: (got - oracle) / math.ulp(oracle) (f64) or / the f32 spacing of the oracle where the f32 rounding keeps the binade"
+    test: tests/fractional_signed.rs
+  - route: P
+    what: "|signed| is ulp_error bit for bit; an exact reflection got' = 2 oracle - got flips the sign; max_ulp_error is the largest ulp_error of the entries, first index"
+    test: tests/fractional_signed.rs
+types: [f32, f64]
+tests:

@@ -123,7 +123,9 @@ fn data_has_the_counted_rows() {
     let got = (
         count("signed", "f64"),
         count("signed", "f32"),
-        all.iter().filter(|r| r.kind == "vector" && r.expect == "ok").count(),
+        all.iter()
+            .filter(|r| r.kind == "vector" && r.expect == "ok")
+            .count(),
         all.iter().filter(|r| r.expect != "ok").count(),
     );
     assert_eq!(got, COUNTS);
@@ -131,22 +133,36 @@ fn data_has_the_counted_rows() {
 
 #[test]
 fn signed_rows_match_route_o_and_route_x() {
-    for row in rows().iter().filter(|r| r.kind == "signed" && r.expect == "ok") {
+    for row in rows()
+        .iter()
+        .filter(|r| r.kind == "signed" && r.expect == "ok")
+    {
         let y = signed_of(row).unwrap_or(f64::NAN);
         let o = f64_of(row.o);
         let x = f64_of(row.x);
         let k = f64_of(row.k);
-        let eps = if row.ty == "f64" { 2f64.powi(-52) } else { 2f64.powi(-23) };
+        let eps = if row.ty == "f64" {
+            2f64.powi(-52)
+        } else {
+            2f64.powi(-23)
+        };
         let bound = k * (eps * o.abs() + f64::MIN_POSITIVE);
         assert!((y - o).abs() <= bound, "route O {}: {y} vs {o}", row.args);
-        assert!((y - x).abs() <= bound + (x - o).abs(), "route X {}", row.args);
+        assert!(
+            (y - x).abs() <= bound + (x - o).abs(),
+            "route X {}",
+            row.args
+        );
     }
 }
 
 #[test]
 fn signed_error_rows_give_the_named_variant() {
     let mut seen = 0;
-    for row in rows().iter().filter(|r| r.kind == "signed" && r.expect != "ok") {
+    for row in rows()
+        .iter()
+        .filter(|r| r.kind == "signed" && r.expect != "ok")
+    {
         let e = signed_of(row).expect_err(row.args);
         assert_eq!(name_of(&e), expected_name(row).unwrap(), "{}", row.args);
         seen += 1;
@@ -156,7 +172,10 @@ fn signed_error_rows_give_the_named_variant() {
 
 #[test]
 fn signed_is_the_ulp_error_bit_for_bit() {
-    for row in rows().iter().filter(|r| r.kind == "signed" && r.expect == "ok") {
+    for row in rows()
+        .iter()
+        .filter(|r| r.kind == "signed" && r.expect == "ok")
+    {
         let (o, g) = row.args.split_once(',').unwrap();
         let s = signed_of(row).unwrap();
         let u = ulp_of(row, f64_of(o), g).unwrap();
@@ -176,10 +195,8 @@ fn reflected_got_flips_the_sign() {
         let reflected = 2.0 * o - g;
         // Exact reflection only: g and o have one sign and |o| <= |g| <= 4 |o| (Sterbenz), so
         // 2 o - g is computed without rounding.
-        let exact = o != 0.0
-            && g.signum() == o.signum()
-            && o.abs() <= g.abs()
-            && g.abs() <= 4.0 * o.abs();
+        let exact =
+            o != 0.0 && g.signum() == o.signum() && o.abs() <= g.abs() && g.abs() <= 4.0 * o.abs();
         if exact {
             let a = signed_ulp_error(o, g).unwrap();
             let b = signed_ulp_error(o, reflected).unwrap();
@@ -200,9 +217,17 @@ fn vector_rows_give_the_largest_error_and_its_first_index() {
         }
         let (value, index) = result.unwrap();
         // Route O is exact; the float mirror is within one rounding of it (bound of route O).
-        let eps = if row.ty == "f64" { 2f64.powi(-52) } else { 2f64.powi(-23) };
+        let eps = if row.ty == "f64" {
+            2f64.powi(-52)
+        } else {
+            2f64.powi(-23)
+        };
         let o = f64_of(row.o);
-        assert!((value - o).abs() <= 4.0 * (eps * o.abs() + f64::MIN_POSITIVE), "{}", row.args);
+        assert!(
+            (value - o).abs() <= 4.0 * (eps * o.abs() + f64::MIN_POSITIVE),
+            "{}",
+            row.args
+        );
         assert_eq!(index.to_string(), row.index, "{}", row.args);
         seen += 1;
     }
@@ -211,7 +236,10 @@ fn vector_rows_give_the_largest_error_and_its_first_index() {
 
 #[test]
 fn vector_maximum_is_the_largest_entry_error() {
-    for row in rows().iter().filter(|r| r.kind == "vector" && r.expect == "ok") {
+    for row in rows()
+        .iter()
+        .filter(|r| r.kind == "vector" && r.expect == "ok")
+    {
         let (os, gs) = row.args.split_once('|').unwrap();
         let errors: Vec<f64> = list(os)
             .into_iter()
