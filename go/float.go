@@ -10,16 +10,36 @@ import (
 // Go math uses other algorithms than libm; float32 ldexp is computed in float64
 // then narrowed. Scaling is exact except at overflow or subnormal rounding.
 func is32[T Float]() bool { return reflect.TypeFor[T]().Bits() == 32 }
-func epsilon[T Float]() T { if is32[T]() { return fromF64[T](0x1p-23) }; return fromF64[T](0x1p-52) }
-func minPositive[T Float]() T { if is32[T]() { return fromF64[T](0x1p-126) }; return fromF64[T](0x1p-1022) }
+func epsilon[T Float]() T {
+	if is32[T]() {
+		return fromF64[T](0x1p-23)
+	}
+	return fromF64[T](0x1p-52)
+}
+func minPositive[T Float]() T {
+	if is32[T]() {
+		return fromF64[T](0x1p-126)
+	}
+	return fromF64[T](0x1p-1022)
+}
 func fromF64[T Float](v float64) T { return T(v) }
-func toF64[T Float](x T) float64 { return float64(x) }
-func bits[T Float](x T) uint64 { if is32[T]() { return uint64(math.Float32bits(float32(x))) }; return math.Float64bits(float64(x)) }
-func fromBits[T Float](b uint64) T { if is32[T]() { return T(math.Float32frombits(uint32(b))) }; return T(math.Float64frombits(b)) }
-func abs[T Float](x T) T { return T(math.Abs(float64(x))) }
-func sqrt[T Float](x T) T { return T(math.Sqrt(float64(x))) }
-func frexp[T Float](x T) (T, int) { m, e := math.Frexp(float64(x)); return T(m), e }
-func ldexp[T Float](x T, e int) T { return T(math.Ldexp(float64(x), e)) }
-func isFinite[T Float](x T) bool { return !isNan(x) && !math.IsInf(float64(x), 0) }
-func isNan[T Float](x T) bool { return math.IsNaN(float64(x)) }
+func toF64[T Float](x T) float64   { return float64(x) }
+func bits[T Float](x T) uint64 {
+	if is32[T]() {
+		return uint64(math.Float32bits(float32(x)))
+	}
+	return math.Float64bits(float64(x))
+}
+func fromBits[T Float](b uint64) T {
+	if is32[T]() {
+		return T(math.Float32frombits(uint32(b)))
+	}
+	return T(math.Float64frombits(b))
+}
+func abs[T Float](x T) T               { return T(math.Abs(float64(x))) }
+func sqrt[T Float](x T) T              { return T(math.Sqrt(float64(x))) }
+func frexp[T Float](x T) (T, int)      { m, e := math.Frexp(float64(x)); return T(m), e }
+func ldexp[T Float](x T, e int) T      { return T(math.Ldexp(float64(x), e)) }
+func isFinite[T Float](x T) bool       { return !isNan(x) && !math.IsInf(float64(x), 0) }
+func isNan[T Float](x T) bool          { return math.IsNaN(float64(x)) }
 func isSignNegative[T Float](x T) bool { return math.Signbit(float64(x)) }
