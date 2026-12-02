@@ -10,12 +10,14 @@ import (
 // Go math uses other algorithms than libm; float32 ldexp is computed in float64
 // then narrowed. Scaling is exact except at overflow or subnormal rounding.
 func is32[T Float]() bool { return reflect.TypeFor[T]().Bits() == 32 }
+
 func epsilon[T Float]() T {
 	if is32[T]() {
 		return fromF64[T](0x1p-23)
 	}
 	return fromF64[T](0x1p-52)
 }
+
 func minPositive[T Float]() T {
 	if is32[T]() {
 		return fromF64[T](0x1p-126)
@@ -30,6 +32,7 @@ func bits[T Float](x T) uint64 {
 	}
 	return math.Float64bits(float64(x))
 }
+
 func fromBits[T Float](b uint64) T {
 	if is32[T]() {
 		return T(math.Float32frombits(uint32(b)))

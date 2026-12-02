@@ -20,12 +20,14 @@ type replayTester interface {
 	Helper()
 	Errorf(string, ...any)
 }
-type exactRow struct{ function, ty, args, err, value, x string }
-type valueRow struct {
-	function, ty, args, err string
-	o, k                    float64
-	x                       *float64
-}
+type (
+	exactRow struct{ function, ty, args, err, value, x string }
+	valueRow struct {
+		function, ty, args, err string
+		o, k                    float64
+		x                       *float64
+	}
+)
 
 func repoPath(relative string) string { return filepath.Join("..", filepath.FromSlash(relative)) }
 func num(s string) float64 {
@@ -35,6 +37,7 @@ func num(s string) float64 {
 	}
 	return v
 }
+
 func uintNumber(s string, base int) uint64 {
 	v, err := strconv.ParseUint(s, base, 64)
 	if err != nil {
@@ -63,6 +66,7 @@ func unescape(s string) string {
 	}
 	return out.String()
 }
+
 func readRows(name, columns string) [][]string {
 	table, err := fixture.Read(repoPath("tests/fixtures/" + name))
 	if err != nil {
@@ -73,6 +77,7 @@ func readRows(name, columns string) [][]string {
 	}
 	return table.Rows
 }
+
 func exactRows() []exactRow {
 	rows := readRows("exact.tsv", "function\ttype\targs\terror\tvalue\tx")
 	out := make([]exactRow, 0, len(rows))
@@ -81,6 +86,7 @@ func exactRows() []exactRow {
 	}
 	return out
 }
+
 func valueRows() []valueRow {
 	rows := readRows("values.tsv", "function\ttype\targs\terror\to\tk\tx")
 	out := make([]valueRow, 0, len(rows))
@@ -97,12 +103,14 @@ func valueRows() []valueRow {
 	}
 	return out
 }
+
 func typeName[T Float]() string {
 	if is32[T]() {
 		return "f32"
 	}
 	return "f64"
 }
+
 func token(err error) string {
 	if err == nil {
 		return "-"
@@ -121,6 +129,7 @@ func token(err error) string {
 	}
 	return err.Error()
 }
+
 func float[T Float](s string) T {
 	width := 16
 	if is32[T]() {
@@ -131,6 +140,7 @@ func float[T Float](s string) T {
 	}
 	return fromBits[T](uintNumber(s[2:], 16))
 }
+
 func floats[T Float](s string) []T {
 	if s == "-" {
 		return nil
@@ -142,6 +152,7 @@ func floats[T Float](s string) []T {
 	}
 	return out
 }
+
 func hex[T Float](x T) string {
 	width := 16
 	if is32[T]() {
@@ -166,6 +177,7 @@ func tier[T Float](s string) replayTier[T] {
 	}
 	panic("bad tier " + s)
 }
+
 func tiers[T Float](s string) []replayTier[T] {
 	p := strings.Split(s, ",")
 	out := make([]replayTier[T], len(p))
@@ -174,6 +186,7 @@ func tiers[T Float](s string) []replayTier[T] {
 	}
 	return out
 }
+
 func axis(s string) (bool, float64, float64) {
 	p := strings.Split(s, ",")
 	if len(p) != 3 || (p[0] != "linear" && p[0] != "log10") {
@@ -203,6 +216,7 @@ func cases[T Float](s string) []replayCase[T] {
 	}
 	return out
 }
+
 func finishReplay(t replayTester, function, ty string, r replayReport, failed []string) replayReport {
 	t.Helper()
 	if r.Rows == 0 {
@@ -281,18 +295,23 @@ func replayValuesIn[R Float](t replayTester, function, ty string, f func(string)
 	}
 	return finishReplay(t, function, ty, r, failed)
 }
+
 func replayValues[T Float](t replayTester, function string, f func(string) (T, error)) replayReport {
 	return replayValuesIn(t, function, typeName[T](), f)
 }
+
 func replayUnary[T Float, R any](t replayTester, name string, f func(T) R, text func(R) string) replayReport {
 	return replayExact(t, name, typeName[T](), func(s string) (string, error) { return text(f(float[T](s))), nil })
 }
+
 func replayBinary[T Float](t replayTester, name string, f func(T, T) bool) replayReport {
 	return replayExact(t, name, typeName[T](), func(s string) (string, error) { a := floats[T](s); return strconv.FormatBool(f(a[0], a[1])), nil })
 }
+
 func replayPair[T Float](t replayTester, name string, f func(T, T) (T, error)) replayReport {
 	return replayExact(t, name, typeName[T](), func(s string) (string, error) { a := floats[T](s); v, err := f(a[0], a[1]); return hex(v), err })
 }
+
 func replayPairValues[T Float](t replayTester, name string, f func(T, T) (T, error)) replayReport {
 	return replayValues(t, name, func(s string) (T, error) { a := floats[T](s); return f(a[0], a[1]) })
 }
@@ -303,6 +322,7 @@ func (*replayCapture) Helper() {}
 func (c *replayCapture) Errorf(format string, a ...any) {
 	c.messages = append(c.messages, fmt.Sprintf(format, a...))
 }
+
 func TestReplayRejectsWrongResultsAndMissingRows(t *testing.T) {
 	for _, factor := range []float64{1 + 1e-6, 1 + 0x1p-40} {
 		c := &replayCapture{}

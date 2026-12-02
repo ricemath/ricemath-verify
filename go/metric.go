@@ -92,6 +92,7 @@ func metricInputs[T Float](expected, got T) error {
 	}
 	return nil
 }
+
 func finiteValue[T Float](v T) (T, error) {
 	if !isFinite(v) {
 		return 0, &NoValueError{Reason: "the result is not a finite value of the type"}
