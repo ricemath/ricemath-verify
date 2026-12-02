@@ -1,5 +1,6 @@
 //! A fixed-bin histogram of the error (in ULP) against the input value: the data of a heat
-//! map.
+//! map. Merge histograms on equal axes, total all counts with saturation, or find
+//! a quantile of the error bins (excluding inputs outside the axis).
 //!
 //! Status: implemented (row `ERROR-HISTOGRAM`). Design point G8 of `PLAN.md`.
 //!
@@ -281,4 +282,106 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
     pub const fn nan(&self) -> u64 {
         self.nan
     }
+}
+
+/// Add every count from `from` into `into`, saturating each at `u64::MAX`.
+///
+/// # Errors
+/// Returns [`Error::InvalidInput`] named `from` for unequal axes, before changing `into`.
+///
+/// # Examples
+/// ```
+/// use ricemath_verify::histogram::{Axis, Histogram, merge_histograms};
+/// let mut h = Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 4.0 })?;
+/// let mut other = h.clone();
+/// other.add(0.5, Some(0));
+/// merge_histograms(&mut h, &other)?;
+/// assert_eq!(h.cell(0, 0), 1);
+/// # Ok::<(), ricemath_verify::Error>(())
+/// ```
+pub fn merge_histograms<const X: usize, const Y: usize>(
+    into: &mut Histogram<X, Y>,
+    from: &Histogram<X, Y>,
+) -> Result<(), Error> {
+    if into.axis != from.axis {
+        return Err(invalid("from", "must have the same axis"));
+    }
+    for (a, b) in into
+        .cells
+        .iter_mut()
+        .flatten()
+        .zip(from.cells.iter().flatten())
+    {
+        *a = a.saturating_add(*b);
+    }
+    into.under = into.under.saturating_add(from.under);
+    into.over = into.over.saturating_add(from.over);
+    into.nan = into.nan.saturating_add(from.nan);
+    Ok(())
+}
+
+/// The saturating sum of cells and under, over and NaN counts.
+///
+/// # Errors
+/// None; the sum saturates at `u64::MAX`.
+///
+/// # Examples
+/// ```
+/// use ricemath_verify::histogram::{Axis, Histogram, histogram_total};
+/// let h = Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 4.0 })?;
+/// assert_eq!(histogram_total(&h), 0);
+/// # Ok::<(), ricemath_verify::Error>(())
+/// ```
+#[must_use]
+pub fn histogram_total<const X: usize, const Y: usize>(h: &Histogram<X, Y>) -> u64 {
+    h.cells
+        .iter()
+        .flatten()
+        .copied()
+        .chain([h.under, h.over, h.nan])
+        .fold(0, u64::saturating_add)
+}
+
+/// The first error bin reaching rank `max(1, ceil(num * n / den))` among the `n`
+/// cases inside the axis. Empty cells give `None`; outside counts are excluded.
+///
+/// # Errors
+/// Returns [`Error::InvalidInput`] named `den` if zero, then `num` if greater than `den`.
+///
+/// # Examples
+/// ```
+/// use ricemath_verify::histogram::{Axis, Histogram, error_quantile};
+/// let mut h = Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 4.0 })?;
+/// h.add(0.5, Some(2));
+/// assert_eq!(error_quantile(&h, 1, 2)?, Some(2));
+/// # Ok::<(), ricemath_verify::Error>(())
+/// ```
+pub fn error_quantile<const X: usize, const Y: usize>(
+    h: &Histogram<X, Y>,
+    num: u64,
+    den: u64,
+) -> Result<Option<usize>, Error> {
+    if den == 0 {
+        return Err(invalid("den", "must be nonzero"));
+    }
+    if num > den {
+        return Err(invalid("num", "must not exceed den"));
+    }
+    let n: u128 = h.cells.iter().flatten().map(|&v| u128::from(v)).sum();
+    let (num, den) = (u128::from(num), u128::from(den));
+    // Split before multiplication: n can exceed u64, but n % den and num cannot.
+    let rank = ((n / den) * num + ((n % den) * num).div_ceil(den)).max(1);
+    let mut cumulative = 0_u128;
+    for j in 0..Y {
+        cumulative += h
+            .cells
+            .iter()
+            .filter_map(|row| row.get(j))
+            .map(|&v| u128::from(v))
+            .sum::<u128>();
+        if cumulative >= rank {
+            return Ok(Some(j));
+        }
+    }
+    Ok(None)
 }

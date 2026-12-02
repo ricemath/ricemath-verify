@@ -1,0 +1,28 @@
+name: histogram_merge
+module: histogram
+status: implemented
+row: VERIFY-HISTOGRAM-MERGE-AND-ERROR-QUANTILE
+functions: [merge_histograms, histogram_total, error_quantile]
+signatures: |
+  pub fn merge_histograms<const X: usize, const Y: usize>(into: &mut Histogram<X, Y>, from: &Histogram<X, Y>) -> Result<(), Error>
+  pub fn histogram_total<const X: usize, const Y: usize>(h: &Histogram<X, Y>) -> u64
+  pub fn error_quantile<const X: usize, const Y: usize>(h: &Histogram<X, Y>, num: u64, den: u64) -> Result<Option<usize>, Error>
+summary: "Merge equal-axis histograms, total counts, and find an error quantile"
+fixture: ../data/histogram_merge.tsv merge_histograms
+formula: "Merge and total saturate at u64::MAX; c_j = sum_i cell(i,j), n = sum_j c_j; first cumulative bin >= max(1, ceil(num*n/den))"
+range_note: "Merge rejects unequal axes as from before mutation; quantile rejects den=0 then num>den, excludes outside counts, returns None for empty cells; exact u128 arithmetic"
+citations:
+  - source: "Definitions supplied in the work packet; no source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "generated_rows_routes_o_and_x: Python integer counts, sums, and quantile ranks; exact errors"
+    test: tests/histogram_merge.rs
+  - route: X
+    what: "generated_rows_routes_o_and_x: numpy add, sum, searchsorted and cumsum"
+    test: tests/histogram_merge.rs
+  - route: P
+    what: "route_p_merge_and_quantiles: commutativity, additive total, monotonicity, endpoints, saturation and wide ranks"
+    test: tests/histogram_merge.rs
+types: [-]
