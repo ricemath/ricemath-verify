@@ -13,6 +13,7 @@
 //! | Spec | Functions | Fixture |
 //! |---|---|---|
 //! | `spec/fractional.yaml` | `ulp_error` | `values.tsv ulp_error` |
+//! | `spec/fractional_signed.yaml` | `signed_ulp_error`, `max_ulp_error` | `fractional_signed.tsv signed_ulp_error` |
 //!
 //! Input rules, in this order: `oracle` finite and `|oracle| <= T::MAX` (name `oracle`);
 //! `got` finite (name `got`).
@@ -56,6 +57,67 @@ use crate::float::Float;
 /// assert_eq!(ulp_error(1.0 + f64::from(f32::EPSILON) / 4.0, 1.0_f32), Ok(0.25));
 /// ```
 pub fn ulp_error<T: Float>(oracle: f64, got: T) -> Result<f64, Error> {
+    let (oracle, got, u) = checked_spacing(oracle, got)?;
+    finite_value(Float::abs(got - oracle) / u)
+}
+
+/// The signed error `(got.to_f64() - oracle) / u`, where `u` is the ULP of `T` at `|oracle|`.
+///
+/// Same input rules and spacing as [`ulp_error`]; the sign tells whether `got` is above
+/// (positive) or below (negative) the oracle.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] (name `oracle`) when the oracle is not finite or its magnitude
+/// exceeds `T::MAX`; then (name `got`) when `got` is not finite. [`Error::NoValue`] when
+/// the subtraction or the final result is not finite in `f64`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::fractional::signed_ulp_error;
+/// assert_eq!(signed_ulp_error(1.0, 1.0_f64 - f64::EPSILON / 2.0), Ok(-0.5));
+/// assert_eq!(signed_ulp_error(1.0, 1.0_f64 + f64::EPSILON), Ok(1.0));
+/// ```
+pub fn signed_ulp_error<T: Float>(oracle: f64, got: T) -> Result<f64, Error> {
+    let (oracle, got, u) = checked_spacing(oracle, got)?;
+    finite_value((got - oracle) / u)
+}
+
+/// The largest [`ulp_error`] of a vector, with the first index where it occurs.
+///
+/// `oracle` must not be empty (name `oracle`), and `got` must have the same length (name
+/// `got`). Each pair is measured by [`ulp_error`] in index order; its errors pass through.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] as above; the first error of an entry, as [`ulp_error`] gives it.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::fractional::max_ulp_error;
+/// assert_eq!(max_ulp_error(&[1.0, 1.0], &[1.0_f64, 1.0 + f64::EPSILON]), Ok((1.0, 1)));
+/// ```
+pub fn max_ulp_error<T: Float>(oracle: &[f64], got: &[T]) -> Result<(f64, usize), Error> {
+    if oracle.is_empty() {
+        return Err(invalid("oracle", "must not be empty"));
+    }
+    if got.len() != oracle.len() {
+        return Err(invalid("got", "length must equal the length of oracle"));
+    }
+    let mut best: Option<(f64, usize)> = None;
+    for (index, (&o, &g)) in oracle.iter().zip(got).enumerate() {
+        let error = ulp_error(o, g)?;
+        if best.is_none_or(|(largest, _)| error > largest) {
+            best = Some((error, index));
+        }
+    }
+    best.ok_or_else(|| invalid("oracle", "must not be empty"))
+}
+
+/// Checks the inputs (rules of [`ulp_error`]) and returns `(oracle, got as f64, u)`.
+fn checked_spacing<T: Float>(oracle: f64, got: T) -> Result<(f64, f64, f64), Error> {
     let oracle = finite_input("oracle", oracle)?;
     let magnitude = Float::abs(oracle);
     if magnitude > T::MAX.to_f64() {
@@ -76,5 +138,5 @@ pub fn ulp_error<T: Float>(oracle: f64, got: T) -> Result<f64, Error> {
         (Float::frexp(magnitude).1 - 1).max(emin)
     };
     let u = Float::ldexp(1.0_f64, exponent - precision + 1);
-    finite_value(Float::abs(got.to_f64() - oracle) / u)
+    Ok((oracle, got.to_f64(), u))
 }
