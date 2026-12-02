@@ -144,7 +144,10 @@ def vector_row(index: int) -> Row:
     """Build one vector fixture row."""
     ty = "f64" if index % 2 == 0 else "f32"
     n = NS[index]
-    oracles = [((j + 1) * 0.731 - n / 2) * 2.0 ** (((j * 7 + index * 3) % 41) - 20) for j in range(n)]
+    oracles = [
+        ((j + 1) * 0.731 - n / 2) * 2.0 ** (((j * 7 + index * 3) % 41) - 20)
+        for j in range(n)
+    ]
     if ty == "f32":
         oracles = [float(np.float32(o)) for o in oracles]
     steps = [-20, -7, -1, 0, 2, 11, 20]
@@ -160,7 +163,10 @@ def vector_rows() -> list[Row]:
     rows = [vector_row(i) for i in range(len(NS))]
     rows.append(("vector", "f64", "-|-", "-", "-", hexk(), "-", "InvalidInput:oracle"))
     rows.append(
-        ("vector", "f64", f"{hex64(1.0)}|{hex64(1.0)},{hex64(2.0)}", "-", "-", hexk(), "-", "InvalidInput:got")
+        (
+            "vector", "f64", f"{hex64(1.0)}|{hex64(1.0)},{hex64(2.0)}",
+            "-", "-", hexk(), "-", "InvalidInput:got"
+        )
     )
     rows.append(
         ("vector", "f64", f"{hex64(1.0)},{hex64(float('nan'))}|{hex64(1.0)},{hex64(1.0)}",
@@ -184,8 +190,8 @@ def main() -> None:
             f"{opts.date}; python {'.'.join(map(str, __import__('sys').version_info[:3]))}; "
             f"numpy {np.__version__}"
         ),
-        "# columns: kind, type (of got), args (bit patterns; oracle,got | oracles|gots; - empty), o (route O, f64 bits), x (route X, f64 bits; - none), k (bound multiplier, f64 bits), index (first index of the maximum), expect (ok or error name)",
-        "# bound: |y - o| <= k * (eps * |o| + tiny), eps = 2^-52 (f64 got) or 2^-23 (f32 got), tiny = 2^-1022",
+        "# columns: function, type, args, o, x, k, index, expect",
+        "# bound: |y - o| <= k * (eps * |o| + tiny); eps and tiny follow fixture rules",
     ]
     lines += ["\t".join(row) for row in rows]
     OUT.parent.mkdir(parents=True, exist_ok=True)
