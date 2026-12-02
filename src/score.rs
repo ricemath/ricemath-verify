@@ -1,6 +1,8 @@
 //! A streaming score of a test set: the cases that pass each tolerance tier, the failed
 //! cases, the class mismatches, the largest errors with their case index, and the
 //! error-versus-input histogram. No allocation.
+//! [`growth_fit`] summarizes error growth over sizes with a least-squares log2 fit
+//! (row `VERIFY-ERROR-GROWTH-FIT`, `spec/score_growth.yaml`, `tests/growth.rs`).
 //!
 //! Status: implemented (row `SCORE-ACCUMULATOR`; test file `tests/score.rs`). It uses the
 //! modules `tolerance` and `histogram`.
@@ -68,6 +70,60 @@ use crate::error::{Error, invalid};
 use crate::float::Float;
 use crate::histogram::Histogram;
 use crate::tolerance::{Tolerance, first_passing};
+
+/// Fits `log2(error) = p * log2(N) + c`, returning `(p, c)`.
+///
+/// Checks, in order: at least two sizes, every size finite and positive, errors
+/// of the same length, every error finite and positive, then sizes not all equal.
+/// Computes in f64 using `libm::log2`: means are index-order sums divided by the
+/// count; `p = sum((u - ubar) * (w - wbar)) / sum((u - ubar)^2)` and
+/// `c = wbar - p * ubar`. Both centered sums use index order. Results round to `T`.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] names `sizes` or `errors` when its check fails.
+/// [`Error::NoValue`] when either rounded result is not finite, including when
+/// distinct sizes have logarithms that round to the same value.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::score::growth_fit;
+/// assert_eq!(growth_fit(&[1.0_f64, 2.0, 4.0], &[2.0, 4.0, 8.0])?, (1.0, 1.0));
+/// # Ok::<(), ricemath_verify::Error>(())
+/// ```
+pub fn growth_fit<T: Float>(sizes: &[T], errors: &[T]) -> Result<(T, T), Error> {
+    if sizes.len() < 2 || sizes.iter().any(|&n| !n.is_finite() || n <= T::ZERO) {
+        return Err(invalid("sizes", "need at least two finite positive sizes"));
+    }
+    if errors.len() != sizes.len()
+        || errors.iter().any(|&e| !e.is_finite() || e <= T::ZERO)
+    {
+        return Err(invalid("errors", "need one finite positive error per size"));
+    }
+    if sizes.iter().all(|n| Some(n) == sizes.first()) {
+        return Err(invalid("sizes", "must not all be equal"));
+    }
+    let (mut us, mut ws, mut count) = (0.0, 0.0, 0.0);
+    for (&n, &e) in sizes.iter().zip(errors) {
+        us += libm::log2(n.to_f64());
+        ws += libm::log2(e.to_f64());
+        count += 1.0;
+    }
+    let (ubar, wbar) = (us / count, ws / count);
+    let (mut numerator, mut denominator) = (0.0, 0.0);
+    for (&n, &e) in sizes.iter().zip(errors) {
+        let u = libm::log2(n.to_f64()) - ubar;
+        let w = libm::log2(e.to_f64()) - wbar;
+        numerator += u * w;
+        denominator += u * u;
+    }
+    let p = numerator / denominator;
+    Ok((
+        crate::error::finite_value(T::from_f64(p))?,
+        crate::error::finite_value(T::from_f64(wbar - p * ubar))?,
+    ))
+}
 
 /// The streaming score of a test set: `N` tolerance tiers and an `X` by `Y` histogram of the
 /// error against the input. The size is fixed by the type; nothing is allocated. A count of
