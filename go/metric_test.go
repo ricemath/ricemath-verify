@@ -9,18 +9,18 @@ import (
 func TestClassReplaysEveryRow(t *testing.T) { metricReplays[float64](t); metricReplays[float32](t) }
 
 func metricReplays[T Float](t *testing.T) {
-	check := func(r replayReport, rows, errs, xs int) {
-		t.Helper()
-		t.Logf("%s: %+v", typeName[T](), r)
-		if r.Rows != rows || r.ErrorRows != errs || r.XRows != xs || r.Worst > 2 {
-			t.Errorf("unexpected report: %+v", r)
-		}
+	for _, tc := range []struct {
+		got              replayReport
+		rows, errors, xs int
+	}{
+		{replayUnary(t, "class", NewClass[T]), 68, 0, 68},
+		{replayBinary(t, "class_match", ClassMatch[T]), 794, 0, 794},
+		{replayPair(t, "abs_error", AbsError[T]), 173, 71, 102},
+		{replayPairValues(t, "rel_error", RelError[T]), 133, 45, map[bool]int{false: 86, true: 88}[is32[T]()]},
+	} {
+		t.Logf("%s: %+v", typeName[T](), tc.got)
+		assertTest(t, tc.got == (replayReport{tc.rows, tc.errors, tc.xs, tc.got.Worst}) && tc.got.Worst <= 2, tc)
 	}
-	check(replayUnary(t, "class", NewClass[T]), 68, 0, 68)
-	check(replayBinary(t, "class_match", ClassMatch[T]), 794, 0, 794)
-	check(replayPair(t, "abs_error", AbsError[T]), 173, 71, 102)
-	xs := map[bool]int{false: 86, true: 88}[is32[T]()]
-	check(replayPairValues(t, "rel_error", RelError[T]), 133, 45, xs)
 }
 
 func TestAbsErrorIsSymmetricAndZeroForEqualValues(t *testing.T) {
