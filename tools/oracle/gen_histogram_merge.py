@@ -54,8 +54,8 @@ def row(fn: str, arg: str, *, error: str = "-") -> str:
     return f"{fn}\t-\t{arg}\t-\t{value}\t{cross}"
 
 
-def main() -> None:
-    """Write deterministic rows with an explicit generation date and route rules."""
+if __name__ == "__main__":
+    # Write deterministic rows with an explicit generation date and route rules.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
@@ -76,10 +76,6 @@ def main() -> None:
              for g in (0, 3, 6, 7) for fraction in fractions]
     rows += [row("error_quantile", f"{grids[7]}|18446744073709551614/18446744073709551615")]
     rows += [row("error_quantile", f"-|{fraction}", error=f"InvalidInput:{name}")
-             for fraction, name in [("0/0", "den"), ("2/1", "num"), ("1/0", "den")]]
+             for fraction, name in (("0/0", "den"), ("2/1", "num"), ("1/0", "den"))]
     target = pathlib.Path(__file__).resolve().parents[2] / "tests/data/histogram_merge.tsv"
     target.write_text("\n".join(rows) + "\n", encoding="utf-8")
-
-
-if __name__ == "__main__":
-    main()
