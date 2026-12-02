@@ -213,7 +213,10 @@ pub fn min_rel<T: Float>(expected: T, got: T) -> Result<T, Error> {
     finite_input("expected", expected)?;
     finite_input("got", got)?;
     if expected == T::ZERO {
-        return Err(invalid("expected", "is 0 and the tolerance is relative only"));
+        return Err(invalid(
+            "expected",
+            "is 0 and the tolerance is relative only",
+        ));
     }
     let d = finite_value((got - expected).abs())?;
     if d == T::ZERO {
@@ -221,7 +224,11 @@ pub fn min_rel<T: Float>(expected: T, got: T) -> Result<T, Error> {
     }
     let scale = expected.abs();
     let quotient = d / scale;
-    let mut r = if quotient.is_finite() { quotient } else { T::MAX };
+    let mut r = if quotient.is_finite() {
+        quotient
+    } else {
+        T::MAX
+    };
     while r * scale < d {
         r = finite_value(next(r))?;
     }
