@@ -3,6 +3,7 @@ package verify
 // Class identifies one of nine IEEE classes; it has no unit and cannot error.
 type Class int
 
+// The nine IEEE classes are ordered from NaN through negative to positive values.
 const (
 	ClassNan          Class = iota // ClassNan is any NaN, regardless of payload or sign.
 	ClassNegInfinite               // ClassNegInfinite is negative infinity.
