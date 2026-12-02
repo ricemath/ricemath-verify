@@ -20,31 +20,21 @@ type replayTester interface {
 	Helper()
 	Errorf(string, ...any)
 }
-type (
-	exactRow struct{ function, ty, args, err, value, x string }
-	valueRow struct {
-		function, ty, args, err string
-		o, k                    float64
-		x                       *float64
-	}
-)
 
 func repoPath(relative string) string { return filepath.Join("..", filepath.FromSlash(relative)) }
-func num(s string) float64 {
-	v, err := strconv.ParseFloat(s, 64)
+func must[V any](v V, err error) V {
 	if err != nil {
 		panic(err)
 	}
 	return v
 }
-
-func uintNumber(s string, base int) uint64 {
-	v, err := strconv.ParseUint(s, base, 64)
-	if err != nil {
-		panic(err)
+func demand(ok bool, message string) {
+	if !ok {
+		panic(message)
 	}
-	return v
 }
+func num(s string) float64                 { return must(strconv.ParseFloat(s, 64)) }
+func uintNumber(s string, base int) uint64 { return must(strconv.ParseUint(s, base, 64)) }
 
 // unescape accepts only the four escapes defined by the fixture format.
 func unescape(s string) string {
@@ -53,13 +43,9 @@ func unescape(s string) string {
 		c := s[i]
 		if c == '\\' {
 			i++
-			if i == len(s) {
-				panic("bad escape")
-			}
+			demand(i < len(s), "bad escape")
 			v, ok := map[byte]byte{'t': '\t', 'n': '\n', 'r': '\r', '\\': '\\'}[s[i]]
-			if !ok {
-				panic("bad escape")
-			}
+			demand(ok, "bad escape")
 			c = v
 		}
 		out.WriteByte(c)
@@ -68,41 +54,14 @@ func unescape(s string) string {
 }
 
 func readRows(name, columns string) [][]string {
-	table, err := fixture.Read(repoPath("tests/fixtures/" + name))
-	if err != nil {
-		panic(err)
-	}
-	if strings.Join(table.Columns, "\t") != columns {
-		panic("bad column line")
-	}
+	table := must(fixture.Read(repoPath("tests/fixtures/" + name)))
+	demand(strings.Join(table.Columns, "\t") == columns, "bad column line")
 	return table.Rows
 }
 
-func exactRows() []exactRow {
-	rows := readRows("exact.tsv", "function\ttype\targs\terror\tvalue\tx")
-	out := make([]exactRow, 0, len(rows))
-	for _, f := range rows {
-		out = append(out, exactRow{f[0], f[1], f[2], f[3], unescape(f[4]), f[5]})
-	}
-	return out
-}
+func exactRows() [][]string { return readRows("exact.tsv", "function\ttype\targs\terror\tvalue\tx") }
 
-func valueRows() []valueRow {
-	rows := readRows("values.tsv", "function\ttype\targs\terror\to\tk\tx")
-	out := make([]valueRow, 0, len(rows))
-	for _, f := range rows {
-		r := valueRow{function: f[0], ty: f[1], args: f[2], err: f[3], o: math.NaN(), k: math.NaN()}
-		if r.err == "-" {
-			r.o, r.k = num(f[4]), num(f[5])
-		}
-		if f[6] != "-" {
-			x := num(f[6])
-			r.x = &x
-		}
-		out = append(out, r)
-	}
-	return out
-}
+func valueRows() [][]string { return readRows("values.tsv", "function\ttype\targs\terror\to\tk\tx") }
 
 func typeName[T Float]() string {
 	if is32[T]() {
@@ -135,9 +94,7 @@ func float[T Float](s string) T {
 	if is32[T]() {
 		width = 8
 	}
-	if !strings.HasPrefix(s, "0x") || len(s) != width+2 {
-		panic("bad bits " + s)
-	}
+	demand(strings.HasPrefix(s, "0x") && len(s) == width+2, "bad bits "+s)
 	return fromBits[T](uintNumber(s[2:], 16))
 }
 
@@ -189,9 +146,7 @@ func tiers[T Float](s string) []replayTier[T] {
 
 func axis(s string) (bool, float64, float64) {
 	p := strings.Split(s, ",")
-	if len(p) != 3 || (p[0] != "linear" && p[0] != "log10") {
-		panic("bad axis " + s)
-	}
+	demand(len(p) == 3 && (p[0] == "linear" || p[0] == "log10"), "bad axis "+s)
 	return p[0] == "log10", float[float64](p[1]), float[float64](p[2])
 }
 
@@ -209,9 +164,7 @@ func cases[T Float](s string) []replayCase[T] {
 	out := make([]replayCase[T], len(p))
 	for i, v := range p {
 		f := strings.Split(v, ":")
-		if len(f) != 4 {
-			panic("bad case " + v)
-		}
+		demand(len(f) == 4, "bad case "+v)
 		out[i] = replayCase[T]{uintNumber(f[0], 10), float[float64](f[1]), float[T](f[2]), float[T](f[3])}
 	}
 	return out
@@ -235,23 +188,23 @@ func replayExact(t replayTester, function, ty string, f func(string) (string, er
 	var r replayReport
 	var failed []string
 	for _, row := range exactRows() {
-		if row.function != function || row.ty != ty {
+		if row[0] != function || row[1] != ty {
 			continue
 		}
 		r.Rows++
-		got, err := f(row.args)
+		got, err := f(row[2])
 		switch {
-		case row.err != "-" && token(err) == row.err:
+		case row[3] != "-" && token(err) == row[3]:
 			r.ErrorRows++
-		case row.err == "-" && err == nil && got == row.value:
-			if row.x != "-" {
+		case row[3] == "-" && err == nil && got == unescape(row[4]):
+			if row[5] != "-" {
 				r.XRows++
-				if got != row.x {
-					failed = append(failed, row.args+": route X differs")
+				if got != row[5] {
+					failed = append(failed, row[2]+": route X differs")
 				}
 			}
 		default:
-			failed = append(failed, fmt.Sprintf("%s: want %s %s, got %s %s", row.args, row.err, row.value, token(err), got))
+			failed = append(failed, fmt.Sprintf("%s: want %s %s, got %s %s", row[2], row[3], row[4], token(err), got))
 		}
 	}
 	return finishReplay(t, function, ty, r, failed)
@@ -265,31 +218,32 @@ func replayValuesIn[R Float](t replayTester, function, ty string, f func(string)
 	var r replayReport
 	var failed []string
 	for _, row := range valueRows() {
-		if row.function != function || row.ty != ty {
+		if row[0] != function || row[1] != ty {
 			continue
 		}
 		r.Rows++
-		v, err := f(row.args)
-		if row.err != "-" && token(err) == row.err {
+		v, err := f(row[2])
+		if row[3] != "-" && token(err) == row[3] {
 			r.ErrorRows++
 			continue
 		}
-		if row.err != "-" || err != nil {
-			failed = append(failed, fmt.Sprintf("%s: want %s, got %s", row.args, row.err, token(err)))
+		if row[3] != "-" || err != nil {
+			failed = append(failed, fmt.Sprintf("%s: want %s, got %s", row[2], row[3], token(err)))
 			continue
 		}
-		y := float64(v)
-		unit := float64(epsilon[R]())*math.Abs(row.o) + float64(minPositive[R]())
-		bound := row.k * unit
-		delta := math.Abs(y - row.o)
+		y, o := float64(v), num(row[4])
+		unit := float64(epsilon[R]())*math.Abs(o) + float64(minPositive[R]())
+		bound := num(row[5]) * unit
+		delta := math.Abs(y - o)
 		r.Worst = math.Max(r.Worst, delta/unit)
 		if math.IsNaN(delta) || delta > bound {
-			failed = append(failed, fmt.Sprintf("%s: y %g o %g error %g of bound", row.args, y, row.o, delta/bound))
+			failed = append(failed, fmt.Sprintf("%s: y %g o %g error %g of bound", row[2], y, o, delta/bound))
 		}
-		if row.x != nil {
+		if row[6] != "-" {
+			x := num(row[6])
 			r.XRows++
-			if math.Abs(y-*row.x) > bound+math.Abs(*row.x-row.o) {
-				failed = append(failed, row.args+": route X differs")
+			if math.Abs(y-x) > bound+math.Abs(x-o) {
+				failed = append(failed, row[2]+": route X differs")
 			}
 		}
 	}
