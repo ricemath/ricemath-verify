@@ -5,6 +5,7 @@ import math
 import pathlib
 import platform
 import struct
+from collections.abc import Callable
 
 import mpmath as mp
 import numpy as np
@@ -16,7 +17,7 @@ def bits(value: float, kind: str) -> str:
     return f"0x{struct.unpack('>' + integer, struct.pack('>' + code, value))[0]:0{width}x}"
 
 
-def fit(sizes: list, errors: list, log) -> tuple:
+def fit(sizes: list, errors: list, log: Callable) -> tuple:
     """Evaluate the specified index-order fit in the supplied arithmetic."""
     u, w = [log(n) for n in sizes], [log(e) for e in errors]
     ub, wb = sum(u) / len(u), sum(w) / len(w)

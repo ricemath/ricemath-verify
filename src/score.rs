@@ -96,9 +96,7 @@ pub fn growth_fit<T: Float>(sizes: &[T], errors: &[T]) -> Result<(T, T), Error> 
     if sizes.len() < 2 || sizes.iter().any(|&n| !n.is_finite() || n <= T::ZERO) {
         return Err(invalid("sizes", "need at least two finite positive sizes"));
     }
-    if errors.len() != sizes.len()
-        || errors.iter().any(|&e| !e.is_finite() || e <= T::ZERO)
-    {
+    if errors.len() != sizes.len() || errors.iter().any(|&e| !e.is_finite() || e <= T::ZERO) {
         return Err(invalid("errors", "need one finite positive error per size"));
     }
     if sizes.iter().all(|n| Some(n) == sizes.first()) {
