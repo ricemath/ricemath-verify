@@ -38,7 +38,7 @@ func TestAbsErrorIsSymmetricAndZeroForEqualValues(t *testing.T) {
 func TestRelErrorDoesNotChangeUnderAPowerOfTwoScale(t *testing.T) {
 	for _, p := range [][2]float64{{3, 3.3}, {-7.25, 1}, {1e-3, 1.1e-3}} {
 		base, err := RelError(p[0], p[1])
-		assertTest(t, !(err != nil), err)
+		assertTest(t, err == nil, err)
 		for _, power := range []int{-40, -3, 5, 60} {
 			s := ldexp(1., power)
 			got, err := RelError(p[0]*s, p[1]*s)
@@ -50,7 +50,7 @@ func TestRelErrorDoesNotChangeUnderAPowerOfTwoScale(t *testing.T) {
 func TestClassMatchRules(t *testing.T) {
 	values := []float64{0, math.Copysign(0, -1), math.SmallestNonzeroFloat64, 1, -2, math.Inf(1), math.Inf(-1), math.NaN()}
 	for _, e := range values {
-		assertTest(t, !(!ClassMatch(e, e)), e)
+		assertTest(t, ClassMatch(e, e), e)
 		for _, g := range values {
 			assertTest(t, !(isFinite(e) && e != 0 && isFinite(g) && !ClassMatch(e, g)), e, g)
 		}
@@ -68,20 +68,25 @@ func TestAbsErrorRelErrorOverflowPaths(t *testing.T) {
 	assertTest(t, !(err != nil || v != 2), v, err)
 	for _, f := range []func() (float64, error){func() (float64, error) { return RelError(1e-300, 1e300) }, func() (float64, error) { return AbsError(math.MaxFloat64, -math.MaxFloat64) }} {
 		_, err := f()
-		assertTest(t, !(!errors.Is(err, ErrNoValue)), err)
+		assertTest(t, errors.Is(err, ErrNoValue), err)
 	}
 	for _, p := range [][2]float64{{math.NaN(), math.Inf(1)}, {1, math.Inf(1)}, {0, math.Inf(1)}, {0, 1}} {
 		_, err := RelError(p[0], p[1])
 		var invalid *InvalidInputError
-		assertTest(t, !(!errors.As(err, &invalid)), err)
+		assertTest(t, errors.As(err, &invalid), err)
 		want := "got"
 		if math.IsNaN(p[0]) || p[1] == 1 {
 			want = "expected"
 		}
-		assertTest(t, !(invalid.Name != want), invalid)
+		assertTest(t, invalid.Name == want, invalid)
 	}
 	_, err = AbsError(float32(1), float32(math.Inf(1)))
-	assertTest(t, !(token(err) != "InvalidInput:got"), err)
+	assertTest(t, token(err) == "InvalidInput:got", err)
 }
 
-func assertTest(t *testing.T, ok bool, detail ...any) { t.Helper(); assertTest(t, !(!ok), detail...) }
+func assertTest(t *testing.T, ok bool, detail ...any) {
+	t.Helper()
+	if !ok {
+		t.Fatal(detail...)
+	}
+}
