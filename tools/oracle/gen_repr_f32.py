@@ -18,7 +18,6 @@ import formulas as fo
 
 def layout(digits: str, exponent: int) -> str:
     """Lay out positive decimal digits times 10**exponent using Python repr thresholds."""
-    digits = digits.rstrip("0") or "0"
     point = len(digits) + exponent
     if -4 < point <= 16:
         if point <= 0:
@@ -60,8 +59,9 @@ def shortest(v: fo.Val) -> str | None:
             closest = [c for c in candidates if abs(c - v.mag) == distance]
             if len(closest) > 1:
                 return None
-            return decimal_layout(str(Decimal(closest[0].numerator) /
-                                      Decimal(closest[0].denominator)))
+            coefficient = str(int(closest[0] / scale))
+            digits = coefficient.rstrip("0")
+            return layout(digits, power - count + 1 + len(coefficient) - len(digits))
     msg = "no round-trip decimal within nine digits"
     raise ValueError(msg)
 
@@ -73,7 +73,7 @@ def main() -> None:
     args = parser.parse_args()
     decimals = ["0", "1", "0.1", "0.3333333333333333", "100", "1e-4", "1e-5",
                 "1.5e-7", "1e15", "1e16", "16777216", "3.4028235e38", "1e-45",
-                "0.03125", "123456.125", "123456.375"]
+                "0.03125", "1048576.25", "1048576.75"]
     bits = [fo.bits_of_float(float(np.float32(x)), fo.F32) for x in decimals]
     bits += [0x00800000, 0x007FFFFF, 0x3DCCCCCC, 0x3DCCCCCE, 0x7F800000, 0x7FC00000]
     rows = []
