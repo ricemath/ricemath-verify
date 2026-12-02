@@ -1,0 +1,26 @@
+name: repr_f32
+module: field
+status: implemented
+row: VERIFY-FIELD-REPR-F32
+functions: [write_repr_f32]
+signatures: |
+  pub fn write_repr_f32<W: core::fmt::Write>(w: &mut W, x: f32) -> core::fmt::Result
+summary: "Shortest f32 round-trip digits in Python repr layout without allocation"
+fixture: ../data/repr_f32.tsv write_repr_f32
+formula: "Shortest f32 core digits; fixed -4 < p <= 16, integer .0; otherwise signed exponent with at least two digits"
+range_note: "Every f32; signed zero and infinities keep their sign, every NaN is nan; writer errors propagate"
+citations:
+  - source: "Work packet rules; no source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Given generated rows, when generated_rows_routes_o_and_x formats into a fixed buffer, then every exact Fraction shortest-decimal text matches; equidistant ties omitted"
+    test: tests/repr_f32.rs
+  - route: X
+    what: "Given the same rows, when generated_rows_routes_o_and_x compares numpy.float32 shortest digits in the specified layout, then all texts match and f64 regression rows stay unchanged"
+    test: tests/repr_f32.rs
+  - route: P
+    what: "Given 2000 finite bit patterns, when route_p_round_trip_digits_and_sign formats them, then parse_f32 restores bits, significant digits <= 9, and negation prefixes a minus; writer_errors_propagate checks failures"
+    test: tests/repr_f32.rs
+types: [f32]
