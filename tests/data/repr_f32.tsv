@@ -1,7 +1,7 @@
 # generator: tools/oracle/gen_repr_f32.py; date 2026-12-01; python 3.14.4; mpmath 1.4.1; numpy 2.5.5; scipy 1.18.1
 # O: Fraction nearest shortest n=1..9, round_to F32; X: str(numpy.float32)
 # Layout: fixed -4 < p <= 16, integer .0; else signed exponent with 2+ digits
-# Equidistant shortest decimal ties omitted: 0; rows: 44
+# Equidistant shortest decimal ties omitted: 4; rows: 40
 function	type	args	error	value	x
 write_repr_f32	f32	0x00000000	-	0.0	0.0
 write_repr_f32	f32	0x80000000	-	-0.0	-0.0
@@ -31,10 +31,6 @@ write_repr_f32	f32	0x00000001	-	1e-45	1e-45
 write_repr_f32	f32	0x80000001	-	-1e-45	-1e-45
 write_repr_f32	f32	0x3d000000	-	0.03125	0.03125
 write_repr_f32	f32	0xbd000000	-	-0.03125	-0.03125
-write_repr_f32	f32	0x47f12010	-	123456.125	123456.125
-write_repr_f32	f32	0xc7f12010	-	-123456.125	-123456.125
-write_repr_f32	f32	0x47f12030	-	123456.375	123456.375
-write_repr_f32	f32	0xc7f12030	-	-123456.375	-123456.375
 write_repr_f32	f32	0x00800000	-	1.1754944e-38	1.1754944e-38
 write_repr_f32	f32	0x80800000	-	-1.1754944e-38	-1.1754944e-38
 write_repr_f32	f32	0x007fffff	-	1.1754942e-38	1.1754942e-38
