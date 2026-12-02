@@ -50,5 +50,5 @@ fn validation_order_and_logarithms_that_round_equal() {
             Err(Error::InvalidInput { name, .. }) if name == expected));
     }
     let n = f64::MAX;
-    assert_eq!(growth_fit(&[n, f64::from_bits(n.to_bits() - 1)], &[1.0, 2.0]), Err(Error::NoValue));
+    assert!(matches!(growth_fit(&[n, f64::from_bits(n.to_bits() - 1)], &[1.0, 2.0]), Err(Error::NoValue { .. })));
 }
