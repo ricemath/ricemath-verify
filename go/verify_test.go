@@ -41,7 +41,7 @@ func checkError[T error](t *testing.T, value T, sentinel error, text string) {
 		t.Fatalf("text = %q", value.Error())
 	}
 	for _, other := range []error{ErrInvalidInput, ErrNoValue, ErrFormat, ErrIo, errors.New("other")} {
-		if errors.Is(wrapped, other) != (other == sentinel) {
+		if errors.Is(wrapped, other) != errors.Is(other, sentinel) {
 			t.Fatalf("Is(%v, %v)", wrapped, other)
 		}
 	}
