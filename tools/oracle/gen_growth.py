@@ -1,14 +1,16 @@
 """Generate growth.tsv: 50-digit mpmath O, numpy float64 mirror, and polyfit X."""
 
 import argparse
+import importlib
 import math
 import pathlib
 import platform
 import struct
 from collections.abc import Callable
 
-import mpmath as mp
 import numpy as np
+
+mp = importlib.import_module("mpmath")
 
 
 def bits(value: float, kind: str) -> str:
@@ -32,13 +34,13 @@ def cases() -> list[tuple[list, list]]:
     rng = np.random.default_rng(20261201)
     grids = [[2.0**k for k in range(20)], [2, 3, 7, 31, 127, 997, 10007, 999983]]
     out = []
-    for p in [0.0, 0.5, 1.0, 1.5]:
+    for p in (0.0, 0.5, 1.0, 1.5):
         for ns in grids:
-            for noisy in [False, True]:
+            for noisy in (False, True):
                 es = [2.0**-3 * n**p * (rng.uniform(0.9, 1.1) if noisy else 1) for n in ns]
                 out.append((ns, es))
-    for length in [2, 40]:
-        for p in [0.5, 1.5]:
+    for length in (2, 40):
+        for p in (0.5, 1.5):
             ns = list(np.geomspace(1, 1e6, length))
             out.append((ns, [4 * n**p * rng.uniform(0.99, 1.01) for n in ns]))
     return out
@@ -47,7 +49,7 @@ def cases() -> list[tuple[list, list]]:
 def invalid_cases() -> list[tuple[list, list, str]]:
     """Exercise each input check and overlapping failures in validation order."""
     out = [([], [], "sizes"), ([1], [math.nan], "sizes")]
-    for bad in [0.0, -0.0, -1.0, math.inf, -math.inf, math.nan]:
+    for bad in (0.0, -0.0, -1.0, math.inf, -math.inf, math.nan):
         out.extend([([1, bad], [], "sizes"), ([1, 2], [1, bad], "errors")])
     return [*out, ([1, 2], [1], "errors"), ([2, 2], [1, math.nan], "errors"),
             ([2, 2], [1, 2], "sizes")]
@@ -59,7 +61,7 @@ def rows(kind: str) -> list[str]:
     result = []
     for sizes, errors in cases():
         ns, es = [float(dtype(n)) for n in sizes], [float(dtype(e)) for e in errors]
-        args = "|".join(",".join(bits(v, kind) for v in vs) for vs in [ns, es])
+        args = "|".join(",".join(bits(v, kind) for v in vs) for vs in (ns, es))
         oracle = fit(list(map(mp.mpf, ns)), list(map(mp.mpf, es)), lambda v: mp.log(v, 2))
         mirror = fit(list(map(np.float64, ns)), list(map(np.float64, es)), np.log2)
         cross = np.polyfit(np.log2(ns), np.log2(es), 1)
@@ -70,12 +72,12 @@ def rows(kind: str) -> list[str]:
                 k *= 2
             result.append(f"growth_fit\t{kind}\t{args}\t-\t{o!r}\t{k}\t{cross[i]!s}\t{i}")
     for ns, es, name in invalid_cases():
-        args = "|".join(",".join(bits(v, kind) for v in vs) or "-" for vs in [ns, es])
+        args = "|".join(",".join(bits(v, kind) for v in vs) or "-" for vs in (ns, es))
         result.append(f"growth_fit\t{kind}\t{args}\tInvalidInput:{name}\t-\t0\t-\t0")
     if kind == "f64":
         ns = [np.finfo(np.float64).max, np.nextafter(np.finfo(np.float64).max, 0)]
         args = ",".join(bits(n, kind) for n in ns) + "|" + ",".join(
-            bits(e, kind) for e in [1, 2])
+            bits(e, kind) for e in (1, 2))
         result.append(f"growth_fit\t{kind}\t{args}\tNoValue\t-\t0\t-\t0")
     return result
 
@@ -85,7 +87,6 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
-    mp.mp.dps = 50
     header = [
         f"# gen_growth.py 1.0; date {args.date}; Python {platform.python_version()}",
         f"# mpmath {mp.__version__}; numpy {np.__version__}; scipy not used",
@@ -98,7 +99,8 @@ def main() -> None:
     ]
     path = pathlib.Path(__file__).resolve().parents[2] / "tests/data/growth.tsv"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join([*header, *rows("f64"), *rows("f32"), ""]), encoding="utf-8")
+    with mp.workdps(50):
+        path.write_text("\n".join([*header, *rows("f64"), *rows("f32"), ""]), encoding="utf-8")
 
 
 if __name__ == "__main__":
