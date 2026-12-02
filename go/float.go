@@ -35,7 +35,7 @@ func bits[T Float](x T) uint64 {
 
 func fromBits[T Float](b uint64) T {
 	if is32[T]() {
-		return T(math.Float32frombits(uint32(b)))
+		return T(math.Float32frombits(uint32(b & 0xffffffff)))
 	}
 	return T(math.Float64frombits(b))
 }
