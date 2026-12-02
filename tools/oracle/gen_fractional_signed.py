@@ -58,13 +58,15 @@ def signed_x(o: float, g: float, ty: str) -> float | None:
     if ty == "f64":
         return (g - o) / math.ulp(o)
     if o == 0:
-        return (g - o) / float(np.spacing(np.float32(0)))
+        return (g - o) / math.ldexp(1.0, -126 - 24 + 1)
     if not math.isfinite(o) or abs(o) > MAX32:
         return None
     rounded = float(np.float32(o))
     if rounded == 0 or math.frexp(rounded)[1] != math.frexp(o)[1]:
         return None
-    return (g - o) / float(np.spacing(np.float32(o)))
+    # numpy.spacing of the f32 value, written as an exact power of two (np.spacing overflows
+    # to inf at the largest binade of f32, which an f64 holds exactly).
+    return (g - o) / math.ldexp(1.0, max(math.frexp(o)[1] - 1, -126) - 23)
 
 
 def walk(ty: str, x: float, n: int) -> float:
@@ -101,10 +103,13 @@ def signed_rows() -> list[Row]:
                 row = signed_row(ty, base, walk(ty, base, n))
                 if row is not None:
                     rows.append(row)
-    rows.append(signed_row("f64", 5e-324, 0.0))
-    rows.append(signed_row("f64", -5e-324, 0.0))
-    rows.append(signed_row("f64", MAX64, -MAX64 / 2))
-    rows.append(signed_row("f32", MAX32, -MAX32 / 2))
+    extra = [
+        signed_row("f64", 5e-324, 0.0),
+        signed_row("f64", -5e-324, 0.0),
+        signed_row("f64", MAX64, -MAX64 / 2),
+        signed_row("f32", MAX32, -MAX32 / 2),
+    ]
+    rows.extend(r for r in extra if r is not None)
     return [r for r in rows if r is not None]
 
 
