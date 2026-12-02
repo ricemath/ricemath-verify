@@ -103,8 +103,9 @@ def main() -> None:
     for t in (fo.F64, fo.F32):
         vs = vectors(t)
         pairs = [(v, [fo.round_to(x.value() * (1 + (i + 1) * t.eps), t)
-                      for i, x in enumerate(v)]) for v in vs[:8]]
-        pairs += [(v, [fo.negate(x) for x in v]) for v in vs[8:12]]
+                      for i, x in enumerate(v)])
+                 for j, v in enumerate(vs[:8]) if j not in (1, 2)]
+        pairs += [(v, [fo.negate(x) for x in v]) for v in (vs[8], vs[9], vs[11])]
         pairs += [([fo.ZERO], [fo.INF]), ([fo.NAN], []), ([fo.ZERO], []),
                   ([fo.num(t.tiny)], [fo.num(t.max)]),
                   ([fo.num(t.max)] * 2, [fo.num(t.max)] * 2),

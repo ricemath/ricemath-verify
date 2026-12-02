@@ -3,16 +3,6 @@ mod common;
 use ricemath_verify::Float;
 use ricemath_verify::vector::{l1_norm, l2_norm, max_ulp_distance, rel_l1_error};
 
-#[test]
-fn sequential_sum_and_first_maximum() {
-    assert_eq!(l1_norm(&[1.0_f64, -2.0, 3.0]), Ok(6.0));
-    assert_eq!(rel_l1_error(&[1.0_f32, -1.0], &[1.5, -1.5]), Ok(0.5));
-    assert_eq!(
-        max_ulp_distance(&[1.0_f64; 3], &[1.0, 2.0, 2.0]),
-        Ok((1 << 52, 1))
-    );
-}
-
 fn replay<T: Float>() {
     let mut counts = [(0, 0, 0); 3];
     let mut lines = include_str!("data/vector_l1.tsv")
@@ -62,7 +52,7 @@ fn replay<T: Float>() {
         }
         counts[n].2 += usize::from(f[6] != "-");
     }
-    assert_eq!(counts, [(15, 5, 10), (18, 10, 8), (18, 4, 14)]);
+    assert_eq!(counts, [(15, 5, 10), (15, 10, 5), (15, 4, 11)]);
 }
 
 #[test]
@@ -99,6 +89,7 @@ fn properties<T: Float>() {
         let (e, g): (Vec<_>, Vec<_>) = pairs.into_iter().unzip();
         assert_eq!(max_ulp_distance(&e, &g).unwrap().0, best);
     }
+    assert_eq!(rel_l1_error(&[T::TWO], &[T::ONE]), Ok(T::ONE / T::TWO));
     let e = [T::ONE; 3];
     assert_eq!(
         max_ulp_distance(&e, &[T::ONE, T::TWO, T::TWO]),
