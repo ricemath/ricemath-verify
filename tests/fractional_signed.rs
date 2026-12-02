@@ -76,35 +76,32 @@ fn signed_of(row: &Row<'_>) -> Result<f64, Error> {
     let o = f64_of(o);
     match row.ty {
         "f64" => signed_ulp_error(o, f64::from_bits(bits(g))),
-        _ => signed_ulp_error(o, f32::from_bits(bits(g) as u32)),
+        _ => signed_ulp_error(o, f32::from_bits(u32::try_from(bits(g)).unwrap())),
     }
 }
 
 fn ulp_of(row: &Row<'_>, oracle: f64, g: &str) -> Result<f64, Error> {
     match row.ty {
         "f64" => ulp_error(oracle, f64::from_bits(bits(g))),
-        _ => ulp_error(oracle, f32::from_bits(bits(g) as u32)),
+        _ => ulp_error(oracle, f32::from_bits(u32::try_from(bits(g)).unwrap())),
     }
 }
 
 fn max_of(row: &Row<'_>) -> Result<(f64, usize), Error> {
     let (os, gs) = row.args.split_once('|').unwrap();
     let oracle: Vec<f64> = list(os).into_iter().map(f64_of).collect();
-    match row.ty {
-        "f64" => {
-            let got: Vec<f64> = list(gs)
-                .into_iter()
-                .map(|s| f64::from_bits(bits(s)))
-                .collect();
-            max_ulp_error(&oracle, &got)
-        }
-        _ => {
-            let got: Vec<f32> = list(gs)
-                .into_iter()
-                .map(|s| f32::from_bits(bits(s) as u32))
-                .collect();
-            max_ulp_error(&oracle, &got)
-        }
+    if row.ty == "f64" {
+        let got: Vec<f64> = list(gs)
+            .into_iter()
+            .map(|s| f64::from_bits(bits(s)))
+            .collect();
+        max_ulp_error(&oracle, &got)
+    } else {
+        let got: Vec<f32> = list(gs)
+            .into_iter()
+            .map(|s| f32::from_bits(u32::try_from(bits(s)).unwrap()))
+            .collect();
+        max_ulp_error(&oracle, &got)
     }
 }
 
@@ -121,8 +118,8 @@ fn data_has_the_counted_rows() {
             .count()
     };
     let got = (
-        count("signed", "f64"),
-        count("signed", "f32"),
+        count("signed_ulp_error", "f64"),
+        count("signed_ulp_error", "f32"),
         all.iter()
             .filter(|r| r.kind == "max_ulp_error" && r.expect == "ok")
             .count(),
