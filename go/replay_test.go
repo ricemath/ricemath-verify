@@ -15,9 +15,7 @@ type replayReport struct {
 	Rows, ErrorRows, XRows int
 	Worst                  float64
 }
-type replayTester interface {
-	Errorf(string, ...any)
-}
+type replayTester interface{ Errorf(string, ...any) }
 
 func repoPath(relative string) string { return "../" + relative }
 func must[V any](v V, err error) V {
@@ -67,8 +65,7 @@ func token(err error) string {
 	return err.Error()
 }
 func float[T Float](s string) T {
-	width := bitWidth[T]() / 4
-	demand(strings.HasPrefix(s, "0x") && len(s) == width+2, "bad bits "+s)
+	demand(strings.HasPrefix(s, "0x") && len(s) == bitWidth[T]()/4+2, "bad bits "+s)
 	return fromBits[T](uintNumber(s[2:], 16))
 }
 func decodeList[V any](s string, decode func(string) V) []V {

@@ -11,11 +11,9 @@ import (
 // then narrowed. Scaling is exact except at overflow or subnormal rounding.
 func bitWidth[T Float]() int { return reflect.TypeFor[T]().Bits() }
 func is32[T Float]() bool    { return bitWidth[T]() == 32 }
-
 func epsilon[T Float]() T {
 	return fromF64[T](map[bool]float64{true: 0x1p-23, false: 0x1p-52}[is32[T]()])
 }
-
 func minPositive[T Float]() T {
 	return fromF64[T](map[bool]float64{true: 0x1p-126, false: 0x1p-1022}[is32[T]()])
 }
@@ -27,7 +25,6 @@ func bits[T Float](x T) uint64 {
 	}
 	return math.Float64bits(float64(x))
 }
-
 func fromBits[T Float](b uint64) T {
 	if is32[T]() {
 		return T(math.Float32frombits(uint32(b & 0xffffffff)))
