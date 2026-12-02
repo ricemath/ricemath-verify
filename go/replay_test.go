@@ -1,0 +1,191 @@
+package verify
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+
+	"github.com/ricemath/ricemath-verify-rust/go/internal/fixture"
+)
+
+type replayReport struct {
+	Rows, ErrorRows, XRows int
+	Worst                  float64
+}
+type replayTester interface{ Errorf(string, ...any) }
+
+func repoPath(relative string) string { return "../" + relative }
+func must[V any](v V, err error) V {
+	if err != nil {
+		panic(err)
+	}
+	return v
+}
+
+func demand(ok bool, message string) {
+	if !ok {
+		panic(message)
+	}
+}
+
+// unescape accepts only the four escapes defined by the fixture format.
+func unescape(s string) string {
+	stripped := strings.NewReplacer("\\\\", "", "\\t", "", "\\n", "", "\\r", "").Replace(s)
+	demand(!strings.Contains(stripped, "\\"), "bad escape")
+	return strings.NewReplacer("\\t", "\t", "\\n", "\n", "\\r", "\r", "\\\\", "\\").Replace(s)
+}
+
+func readRows(name, columns string) [][]string {
+	table := must(fixture.Read(repoPath("tests/fixtures/" + name)))
+	demand(strings.Join(table.Columns, "\t") == columns, "bad column line")
+	return table.Rows
+}
+
+func exactRows() [][]string { return readRows("exact.tsv", "function\ttype\targs\terror\tvalue\tx") }
+
+func valueRows() [][]string     { return readRows("values.tsv", "function\ttype\targs\terror\to\tk\tx") }
+func typeName[T Float]() string { return "f" + strconv.Itoa(bitWidth[T]()) }
+func token(err error) string {
+	var invalid *InvalidInputError
+	var format *FormatError
+	switch {
+	case err == nil:
+		return "-"
+	case errors.As(err, &invalid):
+		return "InvalidInput:" + invalid.Name
+	case errors.As(err, &format):
+		return fmt.Sprintf("Format:%d", format.Line)
+	case errors.Is(err, ErrNoValue):
+		return "NoValue"
+	case errors.Is(err, ErrIo):
+		return "Io"
+	}
+	return err.Error()
+}
+
+func float[T Float](s string) T {
+	demand(strings.HasPrefix(s, "0x") && len(s) == bitWidth[T]()/4+2, "bad bits "+s)
+	return fromBits[T](must(strconv.ParseUint(s[2:], 16, 64)))
+}
+
+func decodeList[V any](s string, decode func(string) V) []V {
+	if s == "-" {
+		return nil
+	}
+	p := strings.Split(s, ",")
+	out := make([]V, len(p))
+	for i, v := range p {
+		out[i] = decode(v)
+	}
+	return out
+}
+func floats[T Float](s string) []T { return decodeList(s, float[T]) }
+func hex[T Float](x T) string      { return fmt.Sprintf("0x%0*x", bitWidth[T]()/4, bits(x)) }
+
+type replayTier[T Float] struct {
+	Abs, Rel T
+	Ulps     uint64
+	IsUlps   bool
+}
+
+func tier[T Float](s string) replayTier[T] {
+	p := strings.Split(s, ":")
+	if len(p) == 3 && p[0] == "absrel" {
+		return replayTier[T]{Abs: float[T](p[1]), Rel: float[T](p[2])}
+	}
+	if len(p) == 2 && p[0] == "ulps" {
+		return replayTier[T]{Ulps: must(strconv.ParseUint(p[1], 10, 64)), IsUlps: true}
+	}
+	panic("bad tier " + s)
+}
+func tiers[T Float](s string) []replayTier[T] { return decodeList(s, tier[T]) }
+func axis(s string) (bool, float64, float64) {
+	p := strings.Split(s, ",")
+	demand(len(p) == 3 && (p[0] == "linear" || p[0] == "log10"), "bad axis "+s)
+	return p[0] == "log10", float[float64](p[1]), float[float64](p[2])
+}
+
+type replayCase[T Float] struct {
+	Index         uint64
+	Input         float64
+	Expected, Got T
+}
+
+func cases[T Float](s string) []replayCase[T] {
+	return decodeList(s, func(v string) replayCase[T] {
+		f := strings.Split(v, ":")
+		demand(len(f) == 4, "bad case "+v)
+		return replayCase[T]{must(strconv.ParseUint(f[0], 10, 64)), float[float64](f[1]), float[T](f[2]), float[T](f[3])}
+	})
+}
+
+// runReplay aggregates every failed row and compares errors by kind and input name.
+func runReplay[V any](t replayTester, function, ty string, rows [][]string, f func(string) (V, error), compare func([]string, V) (bool, float64)) replayReport {
+	var r replayReport
+	var failed []string
+	for _, row := range rows {
+		if row[0] != function || row[1] != ty {
+			continue
+		}
+		r.Rows++
+		v, err := f(row[2])
+		ok := token(err) == row[3]
+		if row[3] != "-" && ok {
+			r.ErrorRows++
+		} else if row[3] == "-" && err == nil {
+			var worst float64
+			ok, worst = compare(row, v)
+			if row[len(row)-1] != "-" {
+				r.XRows++
+			}
+			r.Worst = math.Max(r.Worst, worst)
+		}
+		if !ok {
+			failed = append(failed, fmt.Sprintf("%s: want %v, got %v %s", row[2], row[3:], v, token(err)))
+		}
+	}
+	if len(failed) > 0 || r.Rows == 0 {
+		t.Errorf("failed rows of %s %s: %d\n%s", function, ty, len(failed), strings.Join(failed, "\n"))
+	}
+	return r
+}
+
+// replayExact checks text against routes O and X without a tolerance.
+func replayExact(t replayTester, function, ty string, f func(string) (string, error)) replayReport {
+	return runReplay(t, function, ty, exactRows(), f, func(row []string, v string) (bool, float64) {
+		return v == unescape(row[4]) && (row[5] == "-" || v == row[5]), 0
+	})
+}
+
+// compareValues uses result-type eps and minimum normal tiny: unit=eps*|o|+tiny; bound=k*unit; X permits bound+|x-o|; worst=|y-o|/unit.
+func compareValues[R Float](row []string, v R) (bool, float64) {
+	y, o := toF64(v), must(strconv.ParseFloat(row[4], 64))
+	unit := float64(toF64(epsilon[R]())*math.Abs(o)) + toF64(minPositive[R]())
+	bound := must(strconv.ParseFloat(row[5], 64)) * unit
+	delta := math.Abs(y - o)
+	x := o
+	if row[6] != "-" {
+		x = must(strconv.ParseFloat(row[6], 64))
+	}
+	return delta <= bound && math.Abs(y-x) <= bound+math.Abs(x-o), delta / unit
+}
+
+func replayUnary[T Float, R any](t replayTester, name string, f func(T) R) replayReport {
+	return replayExact(t, name, typeName[T](), func(s string) (string, error) { return fmt.Sprint(f(float[T](s))), nil })
+}
+
+func replayPair[T Float, R any](t replayTester, name string, f func(T, T) (R, error), text func(R) string) replayReport {
+	return replayExact(t, name, typeName[T](), func(s string) (string, error) { a := floats[T](s); v, err := f(a[0], a[1]); return text(v), err })
+}
+
+func replayPairValues[T Float](t replayTester, name string, f func(T, T) (T, error)) replayReport {
+	return runReplay(t, name, typeName[T](), valueRows(), func(s string) (T, error) { a := floats[T](s); return f(a[0], a[1]) }, compareValues[T])
+}
+
+type replayCapture struct{ messages []string }
+
+func (c *replayCapture) Errorf(format string, a ...any) {
+	c.messages = append(c.messages, fmt.Sprintf(format, a...))
+}
