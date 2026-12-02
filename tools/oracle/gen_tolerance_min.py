@@ -128,7 +128,7 @@ def main() -> None:
                     if o == "NoValue":
                         error, o, x = o, "-", "-"
                 arg = ",".join(fo.hexbits(fo.to_bits(v, t), t) for v in (e, g))
-                rows.append("\t".join((fn, t.name, arg, error, o, x)))
+                rows.append(f"{fn}\t{t.name}\t{arg}\t{error}\t{o}\t{x}")
     target = pathlib.Path(__file__).resolve().parents[2] / "tests/data/tolerance_min.tsv"
     target.write_text("\n".join(rows) + "\n", encoding="utf-8")
 
