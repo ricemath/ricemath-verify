@@ -1,0 +1,26 @@
+name: score_growth
+module: score
+status: implemented
+row: VERIFY-ERROR-GROWTH-FIT
+functions: [growth_fit]
+signatures: |
+  pub fn growth_fit<T: Float>(sizes: &[T], errors: &[T]) -> Result<(T, T), Error>
+summary: "Least-squares exponent p and log2 coefficient c of error growth over sizes."
+fixture: ../data/growth.tsv growth_fit
+formula: "u=log2(N), w=log2(error); p=sum((u-ubar)(w-wbar))/sum((u-ubar)^2); c=wbar-p*ubar"
+range_note: "Check sizes length >=2 and finite positive entries, errors length and finite positive entries, then sizes not all equal. Index-order f64 sums and libm::log2, rounded to T; nonfinite results give NoValue."
+citations:
+  - source: "Least-squares line from the specified method; no source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "50-digit mpmath fit of exact inputs, rounded to f64; k eps (|o|+1) with adaptive numpy float64 mirror k"
+    test: tests/growth.rs
+  - route: X
+    what: "numpy.polyfit(log2 sizes, log2 errors, 1)"
+    test: tests/growth.rs
+  - route: P
+    what: "Exact powers, doubled errors and point permutations within 16 eps (1+|p|+|c|); ordered validation and collapsed logarithms"
+    test: tests/growth.rs
+types: [f32, f64]
