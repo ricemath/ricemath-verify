@@ -42,7 +42,7 @@ def measure(fn: str, e: list[fo.Val], g: list[fo.Val] | None, t: fo.Kind) -> tup
         return "NoValue", "-", 0, "-"
     exact = sum((v.mag for v in d), Fraction(0))
     mirror = dtype(0)
-    for v in (ea if ga is None else ga - ea):
+    for v in (ea if g is None else ga - ea):
         mirror = dtype(mirror + abs(v))
     x = float(np.linalg.norm(ea.astype(np.float64), 1))
     if g is not None:
@@ -68,8 +68,8 @@ def main() -> None:
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
     rows = [f"# generator: tools/oracle/gen_vector_l1.py 1.0; date: {args.date}",
-            (f"# Python {platform.python_version()}; mpmath {version("mpmath")}; "
-            f"numpy {np.__version__}; scipy {version("scipy")}"),
+            (f"# Python {platform.python_version()}; mpmath {version('mpmath')}; "
+            f"numpy {np.__version__}; scipy {version('scipy')}"),
             "# O: Fraction sums of typed differences rounded to f64; ordered-line distances.",
             "# k: power of two >= 4 mirror error / (eps |o| + tiny), minimum 4; tiny=MIN_POSITIVE.",
             "# X: numpy.linalg.norm(..., 1) in f64; signed integer bit views for distances.",
