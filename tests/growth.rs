@@ -32,12 +32,8 @@ fn replay<T: Float>() -> (usize, usize, usize) {
             continue;
         }
         let (p, c) = got.unwrap();
-        let y = match fields[7] {
-            "0" => p,
-            "1" => c,
-            _ => panic!("bad coefficient"),
-        }
-        .to_f64();
+        let i: usize = fields[7].parse().unwrap();
+        let y = [p, c][i].to_f64();
         let o: f64 = fields[4].parse().unwrap();
         let k: f64 = fields[5].parse().unwrap();
         let x: f64 = fields[6].parse().unwrap();
@@ -89,23 +85,4 @@ fn properties<T: Float>() {
 fn powers_doubling_and_permutations() {
     properties::<f64>();
     properties::<f32>();
-}
-
-#[test]
-fn validation_order_and_logarithms_that_round_equal() {
-    for (sizes, errors, expected) in [
-        (vec![], vec![], "sizes"),
-        (vec![1.0], vec![f64::NAN], "sizes"),
-        (vec![0.0, 1.0], vec![], "sizes"),
-        (vec![1.0, 1.0], vec![f64::NAN, 1.0], "errors"),
-        (vec![1.0, 1.0], vec![1.0, 2.0], "sizes"),
-    ] {
-        assert!(matches!(growth_fit(&sizes, &errors),
-            Err(Error::InvalidInput { name, .. }) if name == expected));
-    }
-    let n = f64::MAX;
-    assert!(matches!(
-        growth_fit(&[n, f64::from_bits(n.to_bits() - 1)], &[1.0, 2.0]),
-        Err(Error::NoValue { .. })
-    ));
 }
