@@ -16,7 +16,6 @@ type replayReport struct {
 	Worst                  float64
 }
 type replayTester interface {
-	Helper()
 	Errorf(string, ...any)
 }
 
@@ -37,12 +36,8 @@ func uintNumber(s string, base int) uint64 { return must(strconv.ParseUint(s, ba
 
 // unescape accepts only the four escapes defined by the fixture format.
 func unescape(s string) string {
-	for i := 0; i < len(s); i++ {
-		if s[i] == '\\' {
-			i++
-			demand(i < len(s) && strings.ContainsRune("tnr\\", rune(s[i])), "bad escape")
-		}
-	}
+	stripped := strings.NewReplacer("\\\\", "", "\\t", "", "\\n", "", "\\r", "").Replace(s)
+	demand(!strings.Contains(stripped, "\\"), "bad escape")
 	return strings.NewReplacer("\\t", "\t", "\\n", "\n", "\\r", "\r", "\\\\", "\\").Replace(s)
 }
 func readRows(name, columns string) [][]string {
@@ -129,7 +124,6 @@ func cases[T Float](s string) []replayCase[T] {
 
 // runReplay aggregates every failed row and compares errors by kind and input name.
 func runReplay[V any](t replayTester, function, ty string, rows [][]string, f func(string) (V, error), compare func([]string, V) (bool, float64)) replayReport {
-	t.Helper()
 	var r replayReport
 	var failed []string
 	for _, row := range rows {
@@ -200,7 +194,6 @@ func replayPairValues[T Float](t replayTester, name string, f func(T, T) (T, err
 
 type replayCapture struct{ messages []string }
 
-func (*replayCapture) Helper() {}
 func (c *replayCapture) Errorf(format string, a ...any) {
 	c.messages = append(c.messages, fmt.Sprintf(format, a...))
 }
