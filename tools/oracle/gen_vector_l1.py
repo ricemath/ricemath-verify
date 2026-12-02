@@ -16,7 +16,6 @@ import scipy
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import formulas as fo
 
-
 def vectors(t: fo.Kind) -> list[list[fo.Val]]:
     """Return deterministic lengths 1 to 64 and finite and invalid edge cases."""
     scale = 1e300 if t is fo.F64 else 1e36
@@ -28,17 +27,14 @@ def vectors(t: fo.Kind) -> list[list[fo.Val]]:
                    [fo.num(Fraction(1)), fo.num(t.eps / 2), fo.num(t.eps / 2)],
                    [], [fo.NAN], [fo.INF], [fo.NEG_INF]]
 
-
 def ordinal(x: np.floating) -> int:
     """Return route X's signed magnitude ordinal from numpy's signed integer view."""
     bits = int(x.view(np.int64 if x.dtype.itemsize == 8 else np.int32))
     return bits if bits >= 0 else -(bits + (1 << (x.dtype.itemsize * 8 - 1)))
 
-
 def text(v: list[fo.Val], t: fo.Kind) -> str:
     """Encode a vector as a bit-pattern list."""
     return ",".join(fo.hexbits(fo.to_bits(x, t), t) for x in v) or "-"
-
 
 def bound(mirror: float, exact: Fraction, t: fo.Kind) -> tuple:
     """Return the rounded oracle and the values.tsv mirror bound."""
@@ -49,7 +45,6 @@ def bound(mirror: float, exact: Fraction, t: fo.Kind) -> tuple:
     while k < 4 * units:
         k *= 2
     return repr(o), k
-
 
 def measure(fn: str, e: list[fo.Val], g: list[fo.Val] | None, t: fo.Kind) -> tuple:
     """Return the error, exact oracle, bound and independent numpy value."""
@@ -86,7 +81,6 @@ def measure(fn: str, e: list[fo.Val], g: list[fo.Val] | None, t: fo.Kind) -> tup
         return "NoValue", "-", 0, "-"
     o, k = bound(mirror, exact, t)
     return "-", o, k, repr(x) if math.isfinite(x) else "-"
-
 
 def main() -> None:
     """Write the dedicated data file with explicit generation date and route rules."""
