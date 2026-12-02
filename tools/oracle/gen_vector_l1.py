@@ -107,6 +107,7 @@ def main() -> None:
         pairs += [(v, [fo.negate(x) for x in v]) for v in vs[8:12]]
         pairs += [([fo.ZERO], [fo.INF]), ([fo.NAN], []), ([fo.ZERO], []),
                   ([fo.num(t.tiny)], [fo.num(t.max)]),
+                  ([fo.num(t.max)] * 2, [fo.num(t.max)] * 2),
                   ([fo.ZERO, fo.NEG_ZERO], [fo.NEG_ZERO, fo.ZERO])]
         cases = [("l1_norm", v, None) for v in vs]
         cases += [(fn, e, g) for fn in ("rel_l1_error", "max_ulp_distance") for e, g in pairs]

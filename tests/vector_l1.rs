@@ -1,7 +1,7 @@
 //! Vector L1 and ULP scores: generated routes O/X and algebraic route P.
 mod common;
+use ricemath_verify::Float;
 use ricemath_verify::vector::{l1_norm, l2_norm, max_ulp_distance, rel_l1_error};
-use ricemath_verify::{Error, Float};
 
 #[test]
 fn sequential_sum_and_first_maximum() {
@@ -62,7 +62,7 @@ fn replay<T: Float>() {
         }
         counts[n].2 += usize::from(f[6] != "-");
     }
-    assert_eq!(counts, [(15, 5, 10), (17, 10, 7), (17, 4, 13)]);
+    assert_eq!(counts, [(15, 5, 10), (18, 10, 8), (18, 4, 14)]);
 }
 
 #[test]
