@@ -13,7 +13,7 @@
 //! | Spec | Functions | Fixture |
 //! |---|---|---|
 //! | `spec/fractional.yaml` | `ulp_error` | `values.tsv ulp_error` |
-| `spec/fractional_signed.yaml` | `signed_ulp_error`, `max_ulp_error` | `fractional_signed.tsv signed_ulp_error` |
+//! | `spec/fractional_signed.yaml` | `signed_ulp_error`, `max_ulp_error` | `fractional_signed.tsv signed_ulp_error` |
 //!
 //! Input rules, in this order: `oracle` finite and `|oracle| <= T::MAX` (name `oracle`);
 //! `got` finite (name `got`).
