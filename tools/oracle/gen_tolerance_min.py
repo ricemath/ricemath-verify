@@ -29,17 +29,13 @@ def oracle(fn: str, e: fo.Val, g: fo.Val, t: fo.Kind) -> str:
         high += 1
     high = min(high, fo.to_bits(fo.num(t.max), t))
 
-    def passes(bits: int) -> bool:
-        product = fo.round_to(fo.from_bits(bits, t).mag * e.mag, t)
-        return not product.is_finite or product.mag >= d.mag
-
-    if not passes(high):
+    if not fo.tolerance_check(("absrel", fo.ZERO, fo.from_bits(high, t)), e, g, t)[1]:
         return "NoValue"
     # Skip long rounded-product plateaus while searching down from the round-up.
     low = 0
     while high - low > 1:
         mid = (low + high) // 2
-        if passes(mid):
+        if fo.tolerance_check(("absrel", fo.ZERO, fo.from_bits(mid, t)), e, g, t)[1]:
             high = mid
         else:
             low = mid
@@ -93,9 +89,9 @@ def pairs(t: fo.Kind) -> list[tuple[fo.Val, fo.Val]]:
              (fo.num(Fraction(1, 2)), fo.num(t.max)),
              (fo.ZERO, fo.ZERO), (fo.NEG_ZERO, fo.num(Fraction(1))),
              (fo.num(Fraction(1)), fo.NEG_ZERO)]
-    rows += [(e, g) for e, g in [(fo.NAN, fo.INF), (fo.INF, fo.NAN),
+    rows += [(e, g) for e, g in ((fo.NAN, fo.INF), (fo.INF, fo.NAN),
                                 (fo.NEG_INF, fo.ZERO), (fo.ZERO, fo.INF),
-                                (fo.num(Fraction(1)), fo.NAN)]]
+                                (fo.num(Fraction(1)), fo.NAN))]
     return rows
 
 
