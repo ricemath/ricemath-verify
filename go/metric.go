@@ -59,38 +59,31 @@ func ClassMatch[T Float](expected, got T) bool {
 
 // AbsError returns |got-expected| rounded once, in input units. Nonfinite inputs
 // give InvalidInputError (expected before got); overflow gives NoValueError.
-func AbsError[T Float](expected, got T) (T, error) {
-	if err := metricInputs(expected, got); err != nil {
-		return 0, err
-	}
-	return finiteValue(abs(T(got - expected)))
-}
+func AbsError[T Float](expected, got T) (T, error) { return metricError(expected, got, false) }
 
 // RelError returns dimensionless |got-expected|/|expected|, using halves when the
 // difference overflows. InvalidInputError checks expected then got, then rejects
 // zero expected. NoValueError means the result overflows its type.
-func RelError[T Float](expected, got T) (T, error) {
-	if err := metricInputs(expected, got); err != nil {
-		return 0, err
+func RelError[T Float](expected, got T) (T, error) { return metricError(expected, got, true) }
+
+func metricError[T Float](expected, got T, relative bool) (T, error) {
+	for i, x := range []T{expected, got} {
+		if !isFinite(x) {
+			return 0, &InvalidInputError{Name: []string{"expected", "got"}[i], Reason: "must be finite"}
+		}
 	}
-	if bits(abs(expected)) == 0 {
+	if relative && bits(abs(expected)) == 0 {
 		return 0, &InvalidInputError{Name: "expected", Reason: "must not be 0 for a relative error; use abs_error"}
 	}
 	d := abs(T(got - expected))
+	if !relative {
+		return finiteValue(d)
+	}
 	if isFinite(d) {
 		return finiteValue(T(d / abs(expected)))
 	}
 	half := T(1) / T(2)
 	return finiteValue(T(abs(T(T(got*half)-T(expected*half)))/abs(expected)) * T(2))
-}
-
-func metricInputs[T Float](expected, got T) error {
-	for i, x := range []T{expected, got} {
-		if !isFinite(x) {
-			return &InvalidInputError{Name: []string{"expected", "got"}[i], Reason: "must be finite"}
-		}
-	}
-	return nil
 }
 
 func finiteValue[T Float](v T) (T, error) {
