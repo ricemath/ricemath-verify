@@ -1,7 +1,9 @@
 //! Vector L1 and ULP scores: generated routes O/X and algebraic route P.
 mod common;
 use ricemath_verify::Float;
-use ricemath_verify::vector::{l1_norm, l2_norm, max_ulp_distance, rel_l1_error};
+use ricemath_verify::vector::{
+    l1_norm as norm, l2_norm, max_ulp_distance as max, rel_l1_error as rel,
+};
 
 fn replay<T: Float>() {
     let mut counts = [(0, 0, 0); 3];
@@ -25,9 +27,9 @@ fn replay<T: Float>() {
         let (a, b) = f[2].split_once('|').unwrap_or((f[2], "-"));
         let (e, g) = (common::floats::<T>(a), common::floats::<T>(b));
         let result = match n {
-            0 => l1_norm(&e).map(|v| v.to_f64().to_string()),
-            1 => rel_l1_error(&e, &g).map(|v| v.to_f64().to_string()),
-            _ => max_ulp_distance(&e, &g).map(|(d, i)| format!("{d}@{i}")),
+            0 => norm(&e).map(|v| v.to_f64().to_string()),
+            1 => rel(&e, &g).map(|v| v.to_f64().to_string()),
+            _ => max(&e, &g).map(|(d, i)| format!("{d}@{i}")),
         };
         if f[3] != "-" {
             assert_eq!(common::token(&result.unwrap_err()), f[3], "{line}");
@@ -68,35 +70,33 @@ fn properties<T: Float>() {
         26
     );
     for n in [1, 2, 3, 7, 64] {
-        let x: Vec<_> = (0..n)
+        let mut x: Vec<_> = (0..n)
             .map(|i| T::from_f64(f64::from(i % 7) - 2.5))
             .collect();
-        let norm = l1_norm(&x).unwrap();
+        let norm = norm(&x).unwrap();
         assert!(
             l2_norm(&x).unwrap().to_f64()
                 <= norm.to_f64() * (1.0 + 4.0 * f64::from(n) * T::EPSILON.to_f64())
         );
-        let y: Vec<_> = x.iter().map(|&v| v * T::TWO).collect();
+        let mut y: Vec<_> = x.iter().map(|&v| v * T::TWO).collect();
         assert_eq!(
-            l1_norm(&y).unwrap().to_bits_u64(),
+            norm(&y).unwrap().to_bits_u64(),
             (T::TWO * norm).to_bits_u64()
         );
-        assert_eq!(max_ulp_distance(&x, &x), Ok((0, 0)));
-        let mut pairs: Vec<_> = x.into_iter().zip(y).collect();
-        let (e, g): (Vec<_>, Vec<_>) = pairs.iter().copied().unzip();
-        let best = max_ulp_distance(&e, &g).unwrap().0;
-        pairs.reverse();
-        let (e, g): (Vec<_>, Vec<_>) = pairs.into_iter().unzip();
-        assert_eq!(max_ulp_distance(&e, &g).unwrap().0, best);
+        assert_eq!(max(&x, &x), Ok((0, 0)));
+        let best = max(&x, &y).unwrap().0;
+        x.reverse();
+        y.reverse();
+        assert_eq!(max(&x, &y).unwrap().0, best);
     }
-    assert_eq!(rel_l1_error(&[T::TWO], &[T::ONE]), Ok(T::ONE / T::TWO));
+    assert_eq!(rel(&[T::TWO], &[T::ONE]), Ok(T::ONE / T::TWO));
     let e = [T::ONE; 3];
     assert_eq!(
-        max_ulp_distance(&e, &[T::ONE, T::TWO, T::TWO]),
+        max(&e, &[T::ONE, T::TWO, T::TWO]),
         Ok((1 << (T::MANTISSA_DIGITS - 1), 1))
     );
     assert_eq!(
-        l1_norm(&[T::ONE, T::EPSILON / T::TWO, T::EPSILON / T::TWO]),
+        norm(&[T::ONE, T::EPSILON / T::TWO, T::EPSILON / T::TWO]),
         Ok(T::ONE)
     );
 }

@@ -208,8 +208,7 @@ pub fn max_abs_error<T: Float>(expected: &[T], got: &[T]) -> Result<(T, usize), 
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] (name `x`) for an empty vector or a nonfinite entry;
-/// [`Error::NoValue`] for a nonfinite sum.
+/// [`Error::InvalidInput`] for empty/nonfinite `x`; [`Error::NoValue`] for a nonfinite sum.
 ///
 /// # Examples
 ///
@@ -226,8 +225,7 @@ fn sum_abs<T: Float>(v: impl Iterator<Item = T>) -> Result<T, Error> {
     finite_value(v.fold(T::ZERO, |s, x| s + x.abs()))
 }
 
-/// The relative L1 error: L1 of the rounded differences divided by L1 of `expected`.
-/// Both sums use index order and arithmetic in the input type.
+/// L1 of rounded differences divided by L1 of `expected`, both summed in type and index order.
 ///
 /// # Errors
 ///
