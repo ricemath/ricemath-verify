@@ -64,12 +64,7 @@ func exactRows() [][]string { return readRows("exact.tsv", "function\ttype\targs
 
 func valueRows() [][]string { return readRows("values.tsv", "function\ttype\targs\terror\to\tk\tx") }
 
-func typeName[T Float]() string {
-	if is32[T]() {
-		return "f32"
-	}
-	return "f64"
-}
+func typeName[T Float]() string { return "f" + strconv.Itoa(bitWidth[T]()) }
 
 func token(err error) string {
 	if err == nil {
@@ -91,33 +86,25 @@ func token(err error) string {
 }
 
 func float[T Float](s string) T {
-	width := 16
-	if is32[T]() {
-		width = 8
-	}
+	width := bitWidth[T]() / 4
 	demand(strings.HasPrefix(s, "0x") && len(s) == width+2, "bad bits "+s)
 	return fromBits[T](uintNumber(s[2:], 16))
 }
 
-func floats[T Float](s string) []T {
+func decodeList[V any](s string, decode func(string) V) []V {
 	if s == "-" {
 		return nil
 	}
-	parts := strings.Split(s, ",")
-	out := make([]T, len(parts))
-	for i, p := range parts {
-		out[i] = float[T](p)
+	p := strings.Split(s, ",")
+	out := make([]V, len(p))
+	for i, v := range p {
+		out[i] = decode(v)
 	}
 	return out
 }
+func floats[T Float](s string) []T { return decodeList(s, float[T]) }
 
-func hex[T Float](x T) string {
-	width := 16
-	if is32[T]() {
-		width = 8
-	}
-	return fmt.Sprintf("0x%0*x", width, bits(x))
-}
+func hex[T Float](x T) string { return fmt.Sprintf("0x%0*x", bitWidth[T]()/4, bits(x)) }
 
 type replayTier[T Float] struct {
 	Abs, Rel T
@@ -136,14 +123,7 @@ func tier[T Float](s string) replayTier[T] {
 	panic("bad tier " + s)
 }
 
-func tiers[T Float](s string) []replayTier[T] {
-	p := strings.Split(s, ",")
-	out := make([]replayTier[T], len(p))
-	for i, v := range p {
-		out[i] = tier[T](v)
-	}
-	return out
-}
+func tiers[T Float](s string) []replayTier[T] { return decodeList(s, tier[T]) }
 
 func axis(s string) (bool, float64, float64) {
 	p := strings.Split(s, ",")
@@ -158,17 +138,11 @@ type replayCase[T Float] struct {
 }
 
 func cases[T Float](s string) []replayCase[T] {
-	if s == "-" {
-		return nil
-	}
-	p := strings.Split(s, ",")
-	out := make([]replayCase[T], len(p))
-	for i, v := range p {
+	return decodeList(s, func(v string) replayCase[T] {
 		f := strings.Split(v, ":")
 		demand(len(f) == 4, "bad case "+v)
-		out[i] = replayCase[T]{uintNumber(f[0], 10), float[float64](f[1]), float[T](f[2]), float[T](f[3])}
-	}
-	return out
+		return replayCase[T]{uintNumber(f[0], 10), float[float64](f[1]), float[T](f[2]), float[T](f[3])}
+	})
 }
 
 // runReplay aggregates every failed row and compares errors by kind and input name.
@@ -270,4 +244,17 @@ func TestReplayRejectsWrongResultsAndMissingRows(t *testing.T) {
 	c := &replayCapture{}
 	replayExact(c, "absent", "f64", func(string) (string, error) { return "", nil })
 	assertTest(t, len(c.messages) == 1, "missing rows accepted")
+}
+
+func TestReplayDecodersAndFloatHelpers(t *testing.T) {
+	assertTest(t, unescape("a\\tb\\n\\\\\\r") == "a\tb\n\\\r", "escapes")
+	ts := tiers[float32]("absrel:" + hex(float32(0)) + ":" + hex(float32(1)) + ",ulps:4")
+	assertTest(t, ts[0].Abs == 0 && ts[0].Rel == 1 && ts[1].IsUlps && ts[1].Ulps == 4, ts)
+	log, lo, hi := axis("log10," + hex(1.) + "," + hex(2.))
+	assertTest(t, log && lo == 1 && hi == 2, "axis")
+	cs := cases[float64]("3:" + hex(1.) + ":" + hex(0.) + ":" + hex(math.Copysign(0, -1)))
+	assertTest(t, cs[0].Index == 3 && cs[0].Input == 1 && bits(cs[0].Expected) == 0 && isSignNegative(cs[0].Got) && len(cases[float32]("-")) == 0 && len(floats[float32]("-")) == 0, cs)
+	m, e := frexp(float32(-.375))
+	assertTest(t, m == -.75 && e == -1 && sqrt(float32(2.25)) == 1.5 && bits(ldexp(float32(.5), -148)) == 1, "float32 helpers")
+	assertTest(t, bits(fromBits[float32](0x13f800000)) == bits(float32(1)) && epsilon[float32]() == 0x1p-23 && epsilon[float64]() == 0x1p-52, "constants and bits")
 }

@@ -9,7 +9,8 @@ import (
 // Sqrt is correctly rounded for both widths (float32 inputs widen exactly).
 // Go math uses other algorithms than libm; float32 ldexp is computed in float64
 // then narrowed. Scaling is exact except at overflow or subnormal rounding.
-func is32[T Float]() bool { return reflect.TypeFor[T]().Bits() == 32 }
+func bitWidth[T Float]() int { return reflect.TypeFor[T]().Bits() }
+func is32[T Float]() bool    { return bitWidth[T]() == 32 }
 
 func epsilon[T Float]() T {
 	return fromF64[T](map[bool]float64{true: 0x1p-23, false: 0x1p-52}[is32[T]()])
