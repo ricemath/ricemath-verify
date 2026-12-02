@@ -28,6 +28,7 @@ func must[V any](v V, err error) V {
 	}
 	return v
 }
+
 func demand(ok bool, message string) {
 	if !ok {
 		panic(message)
@@ -170,8 +171,31 @@ func cases[T Float](s string) []replayCase[T] {
 	return out
 }
 
-func finishReplay(t replayTester, function, ty string, r replayReport, failed []string) replayReport {
+// runReplay aggregates every failed row and compares errors by kind and input name.
+func runReplay[V any](t replayTester, function, ty string, rows [][]string, f func(string) (V, error), compare func([]string, V) (bool, int, float64)) replayReport {
 	t.Helper()
+	var r replayReport
+	var failed []string
+	for _, row := range rows {
+		if row[0] != function || row[1] != ty {
+			continue
+		}
+		r.Rows++
+		v, err := f(row[2])
+		ok := token(err) == row[3]
+		if row[3] != "-" && ok {
+			r.ErrorRows++
+		} else if row[3] == "-" && err == nil {
+			var xs int
+			var worst float64
+			ok, xs, worst = compare(row, v)
+			r.XRows += xs
+			r.Worst = math.Max(r.Worst, worst)
+		}
+		if !ok {
+			failed = append(failed, fmt.Sprintf("%s: want %v, got %v %s", row[2], row[3:], v, token(err)))
+		}
+	}
 	if r.Rows == 0 {
 		failed = append(failed, "no rows")
 	}
@@ -181,73 +205,33 @@ func finishReplay(t replayTester, function, ty string, r replayReport, failed []
 	return r
 }
 
-// replayExact compares text exactly against routes O and X, and typed error tokens.
-// Every failed check is collected into one Errorf; an absent function also fails.
+// replayExact checks text against routes O and X without a tolerance.
 func replayExact(t replayTester, function, ty string, f func(string) (string, error)) replayReport {
-	t.Helper()
-	var r replayReport
-	var failed []string
-	for _, row := range exactRows() {
-		if row[0] != function || row[1] != ty {
-			continue
+	return runReplay(t, function, ty, exactRows(), f, func(row []string, v string) (bool, int, float64) {
+		xs := 0
+		if row[5] != "-" {
+			xs = 1
 		}
-		r.Rows++
-		got, err := f(row[2])
-		switch {
-		case row[3] != "-" && token(err) == row[3]:
-			r.ErrorRows++
-		case row[3] == "-" && err == nil && got == unescape(row[4]):
-			if row[5] != "-" {
-				r.XRows++
-				if got != row[5] {
-					failed = append(failed, row[2]+": route X differs")
-				}
-			}
-		default:
-			failed = append(failed, fmt.Sprintf("%s: want %s %s, got %s %s", row[2], row[3], row[4], token(err), got))
-		}
-	}
-	return finishReplay(t, function, ty, r, failed)
+		return v == unescape(row[4]) && (xs == 0 || v == row[5]), xs, 0
+	})
 }
 
-// replayValuesIn uses the RESULT type's epsilon and minimum NORMAL value, even
-// when the fixture input type differs. Bounds are identical to the Rust helper:
-// unit = eps*|o|+tiny, bound = k*unit; X permits bound+|x-o|. Worst is |y-o|/unit.
+// replayValuesIn uses the RESULT type's eps and minimum NORMAL tiny:
+// unit=eps*|o|+tiny; bound=k*unit; X permits bound+|x-o|; worst=|y-o|/unit.
 func replayValuesIn[R Float](t replayTester, function, ty string, f func(string) (R, error)) replayReport {
-	t.Helper()
-	var r replayReport
-	var failed []string
-	for _, row := range valueRows() {
-		if row[0] != function || row[1] != ty {
-			continue
-		}
-		r.Rows++
-		v, err := f(row[2])
-		if row[3] != "-" && token(err) == row[3] {
-			r.ErrorRows++
-			continue
-		}
-		if row[3] != "-" || err != nil {
-			failed = append(failed, fmt.Sprintf("%s: want %s, got %s", row[2], row[3], token(err)))
-			continue
-		}
-		y, o := float64(v), num(row[4])
-		unit := float64(epsilon[R]())*math.Abs(o) + float64(minPositive[R]())
+	return runReplay(t, function, ty, valueRows(), f, func(row []string, v R) (bool, int, float64) {
+		y, o := toF64(v), num(row[4])
+		unit := toF64(epsilon[R]())*math.Abs(o) + toF64(minPositive[R]())
 		bound := num(row[5]) * unit
 		delta := math.Abs(y - o)
-		r.Worst = math.Max(r.Worst, delta/unit)
-		if math.IsNaN(delta) || delta > bound {
-			failed = append(failed, fmt.Sprintf("%s: y %g o %g error %g of bound", row[2], y, o, delta/bound))
-		}
+		ok, xs := !math.IsNaN(delta) && delta <= bound, 0
 		if row[6] != "-" {
+			xs = 1
 			x := num(row[6])
-			r.XRows++
-			if math.Abs(y-x) > bound+math.Abs(x-o) {
-				failed = append(failed, row[2]+": route X differs")
-			}
+			ok = ok && math.Abs(y-x) <= bound+math.Abs(x-o)
 		}
-	}
-	return finishReplay(t, function, ty, r, failed)
+		return ok, xs, delta / unit
+	})
 }
 
 func replayValues[T Float](t replayTester, function string, f func(string) (T, error)) replayReport {
@@ -281,13 +265,9 @@ func TestReplayRejectsWrongResultsAndMissingRows(t *testing.T) {
 	for _, factor := range []float64{1 + 1e-6, 1 + 0x1p-40} {
 		c := &replayCapture{}
 		replayPair(c, "abs_error", func(e, g float64) (float64, error) { v, err := AbsError(e, g); return v * factor, err })
-		if len(c.messages) != 1 || !strings.HasPrefix(c.messages[0], "failed rows") {
-			t.Fatal(c.messages)
-		}
+		assertTest(t, len(c.messages) == 1 && strings.HasPrefix(c.messages[0], "failed rows"), c.messages)
 	}
 	c := &replayCapture{}
 	replayExact(c, "absent", "f64", func(string) (string, error) { return "", nil })
-	if len(c.messages) != 1 {
-		t.Fatal("missing rows accepted")
-	}
+	assertTest(t, len(c.messages) == 1, "missing rows accepted")
 }

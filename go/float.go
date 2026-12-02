@@ -12,17 +12,11 @@ import (
 func is32[T Float]() bool { return reflect.TypeFor[T]().Bits() == 32 }
 
 func epsilon[T Float]() T {
-	if is32[T]() {
-		return fromF64[T](0x1p-23)
-	}
-	return fromF64[T](0x1p-52)
+	return fromF64[T](map[bool]float64{true: 0x1p-23, false: 0x1p-52}[is32[T]()])
 }
 
 func minPositive[T Float]() T {
-	if is32[T]() {
-		return fromF64[T](0x1p-126)
-	}
-	return fromF64[T](0x1p-1022)
+	return fromF64[T](map[bool]float64{true: 0x1p-126, false: 0x1p-1022}[is32[T]()])
 }
 func fromF64[T Float](v float64) T { return T(v) }
 func toF64[T Float](x T) float64   { return float64(x) }
