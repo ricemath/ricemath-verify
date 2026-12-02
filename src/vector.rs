@@ -1,5 +1,5 @@
 //! Norm errors of vectors (for example the output of a transform): the l2 norm, the relative
-//! l2 and max errors, and the largest absolute error with its index.
+//! l2 and max errors, L1 measures, and largest absolute and ULP errors with their indices.
 //!
 //! Status: implemented (row `VECTOR-NORM-ERRORS`; tests in `tests/vector.rs`, specs
 //! `spec/vector.yaml` and `spec/vector_max.yaml`).
@@ -7,6 +7,9 @@
 //! Functions (keep the signatures exactly; design point G12 of `PLAN.md`):
 //!
 //! ```text
+//! pub fn l1_norm<T: Float>(x: &[T]) -> Result<T, Error>
+//! pub fn rel_l1_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error>
+//! pub fn max_ulp_distance<T: Float>(expected: &[T], got: &[T]) -> Result<(u64, usize), Error>
 //! pub fn l2_norm<T: Float>(x: &[T]) -> Result<T, Error>
 //! pub fn rel_l2_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error>
 //! pub fn rel_max_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error>
@@ -16,6 +19,8 @@
 //! | Spec | Functions | Fixture |
 //! |---|---|---|
 //! | `spec/vector.yaml` | the four functions | `values.tsv l2_norm`, `rel_l2_error`, `rel_max_error`; `exact.tsv max_abs_error` |
+//!
+//! | `spec/vector_l1.yaml` | `l1_norm`, `rel_l1_error`, `max_ulp_distance` | `tests/data/vector_l1.tsv` |
 //!
 //! Input rules, in this order: `x` / `expected` not empty and every entry finite (name `x` or
 //! `expected`); `got.len() == expected.len()` and every entry finite (name `got`). A complex
@@ -197,4 +202,73 @@ pub fn max_abs_error<T: Float>(expected: &[T], got: &[T]) -> Result<(T, usize), 
             if a > best.0 { (a, i) } else { best }
         },
     ))
+}
+
+/// The sum of absolute entries, added in index order with one rounding per addition.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] (name `x`) for an empty vector or a nonfinite entry;
+/// [`Error::NoValue`] for a nonfinite sum.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(ricemath_verify::vector::l1_norm(&[3.0_f64, -4.0]), Ok(7.0));
+/// ```
+pub fn l1_norm<T: Float>(x: &[T]) -> Result<T, Error> {
+    check_vector("x", x)?;
+    sum_abs(x.iter().copied())
+}
+
+/// Sum absolute values of finite entries in index order.
+fn sum_abs<T: Float>(v: impl Iterator<Item = T>) -> Result<T, Error> {
+    finite_value(v.fold(T::ZERO, |s, x| s + x.abs()))
+}
+
+/// The relative L1 error: L1 of the rounded differences divided by L1 of `expected`.
+/// Both sums use index order and arithmetic in the input type.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for empty or nonfinite `expected`, a different length or
+/// nonfinite `got`, then all-zero `expected`, checked in that order;
+/// [`Error::NoValue`] for a nonfinite difference, sum or quotient.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(ricemath_verify::vector::rel_l1_error(&[2.0_f32], &[3.0]), Ok(0.5));
+/// ```
+pub fn rel_l1_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
+    check_relative(expected, got)?;
+    let numerator = sum_abs(differences(expected, got)?)?;
+    let denominator = sum_abs(expected.iter().copied())?;
+    finite_value(numerator / denominator)
+}
+
+/// The largest ULP distance and its first index; signed zeros have distance zero.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for empty or nonfinite `expected`, then a different length
+/// or nonfinite `got`; [`Error::NoValue`] if a finite pair has no ULP distance.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(ricemath_verify::vector::max_ulp_distance(&[0.0_f64], &[-0.0]), Ok((0, 0)));
+/// ```
+pub fn max_ulp_distance<T: Float>(expected: &[T], got: &[T]) -> Result<(u64, usize), Error> {
+    check_pair(expected, got)?;
+    let mut best = (0, 0);
+    for (i, (&e, &g)) in expected.iter().zip(got).enumerate() {
+        let d = crate::ulp::ulp_distance(e, g).ok_or(Error::NoValue {
+            reason: "finite pair has no ULP distance",
+        })?;
+        if d > best.0 {
+            best = (d, i);
+        }
+    }
+    Ok(best)
 }
