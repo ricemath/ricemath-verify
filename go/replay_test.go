@@ -27,7 +27,6 @@ func must[V any](v V, err error) V {
 	}
 	return v
 }
-
 func demand(ok bool, message string) {
 	if !ok {
 		panic(message)
@@ -42,25 +41,25 @@ func unescape(s string) string {
 	out := parts[0]
 	for i := 1; i < len(parts); i++ {
 		p := parts[i]
-		if p == "" && i+1 < len(parts) { out += "\\"; i++; out += parts[i]; continue }
+		if p == "" && i+1 < len(parts) {
+			out += "\\"
+			i++
+			out += parts[i]
+			continue
+		}
 		demand(len(p) > 0 && strings.ContainsAny(p[:1], "tnr"), "bad escape")
 		out += string(map[byte]byte{'t': '\t', 'n': '\n', 'r': '\r'}[p[0]]) + p[1:]
 	}
 	return out
 }
-
 func readRows(name, columns string) [][]string {
 	table := must(fixture.Read(repoPath("tests/fixtures/" + name)))
 	demand(strings.Join(table.Columns, "\t") == columns, "bad column line")
 	return table.Rows
 }
-
-func exactRows() [][]string { return readRows("exact.tsv", "function\ttype\targs\terror\tvalue\tx") }
-
-func valueRows() [][]string { return readRows("values.tsv", "function\ttype\targs\terror\to\tk\tx") }
-
+func exactRows() [][]string     { return readRows("exact.tsv", "function\ttype\targs\terror\tvalue\tx") }
+func valueRows() [][]string     { return readRows("values.tsv", "function\ttype\targs\terror\to\tk\tx") }
 func typeName[T Float]() string { return "f" + strconv.Itoa(bitWidth[T]()) }
-
 func token(err error) string {
 	if err == nil {
 		return "-"
@@ -79,13 +78,11 @@ func token(err error) string {
 	}
 	return err.Error()
 }
-
 func float[T Float](s string) T {
 	width := bitWidth[T]() / 4
 	demand(strings.HasPrefix(s, "0x") && len(s) == width+2, "bad bits "+s)
 	return fromBits[T](uintNumber(s[2:], 16))
 }
-
 func decodeList[V any](s string, decode func(string) V) []V {
 	if s == "-" {
 		return nil
@@ -98,8 +95,7 @@ func decodeList[V any](s string, decode func(string) V) []V {
 	return out
 }
 func floats[T Float](s string) []T { return decodeList(s, float[T]) }
-
-func hex[T Float](x T) string { return fmt.Sprintf("0x%0*x", bitWidth[T]()/4, bits(x)) }
+func hex[T Float](x T) string      { return fmt.Sprintf("0x%0*x", bitWidth[T]()/4, bits(x)) }
 
 type replayTier[T Float] struct {
 	Abs, Rel T
@@ -117,9 +113,7 @@ func tier[T Float](s string) replayTier[T] {
 	}
 	panic("bad tier " + s)
 }
-
 func tiers[T Float](s string) []replayTier[T] { return decodeList(s, tier[T]) }
-
 func axis(s string) (bool, float64, float64) {
 	p := strings.Split(s, ",")
 	demand(len(p) == 3 && (p[0] == "linear" || p[0] == "log10"), "bad axis "+s)
@@ -141,7 +135,7 @@ func cases[T Float](s string) []replayCase[T] {
 }
 
 // runReplay aggregates every failed row and compares errors by kind and input name.
-func runReplay[V any](t replayTester, function, ty string, rows [][]string, f func(string) (V, error), compare func([]string, V) (bool, int, float64)) replayReport {
+func runReplay[V any](t replayTester, function, ty string, rows [][]string, f func(string) (V, error), compare func([]string, V) (bool, float64)) replayReport {
 	t.Helper()
 	var r replayReport
 	var failed []string
@@ -155,10 +149,11 @@ func runReplay[V any](t replayTester, function, ty string, rows [][]string, f fu
 		if row[3] != "-" && ok {
 			r.ErrorRows++
 		} else if row[3] == "-" && err == nil {
-			var xs int
 			var worst float64
-			ok, xs, worst = compare(row, v)
-			r.XRows += xs
+			ok, worst = compare(row, v)
+			if row[len(row)-1] != "-" {
+				r.XRows++
+			}
 			r.Worst = math.Max(r.Worst, worst)
 		}
 		if !ok {
@@ -176,49 +171,39 @@ func runReplay[V any](t replayTester, function, ty string, rows [][]string, f fu
 
 // replayExact checks text against routes O and X without a tolerance.
 func replayExact(t replayTester, function, ty string, f func(string) (string, error)) replayReport {
-	return runReplay(t, function, ty, exactRows(), f, func(row []string, v string) (bool, int, float64) {
-		xs := 0
-		if row[5] != "-" {
-			xs = 1
-		}
-		return v == unescape(row[4]) && (xs == 0 || v == row[5]), xs, 0
+	return runReplay(t, function, ty, exactRows(), f, func(row []string, v string) (bool, float64) {
+		return v == unescape(row[4]) && (row[5] == "-" || v == row[5]), 0
 	})
 }
 
 // replayValuesIn uses the RESULT type's eps and minimum NORMAL tiny:
 // unit=eps*|o|+tiny; bound=k*unit; X permits bound+|x-o|; worst=|y-o|/unit.
 func replayValuesIn[R Float](t replayTester, function, ty string, f func(string) (R, error)) replayReport {
-	return runReplay(t, function, ty, valueRows(), f, func(row []string, v R) (bool, int, float64) {
+	return runReplay(t, function, ty, valueRows(), f, func(row []string, v R) (bool, float64) {
 		y, o := toF64(v), num(row[4])
 		unit := toF64(epsilon[R]())*math.Abs(o) + toF64(minPositive[R]())
 		bound := num(row[5]) * unit
 		delta := math.Abs(y - o)
-		ok, xs := !math.IsNaN(delta) && delta <= bound, 0
+		ok := !math.IsNaN(delta) && delta <= bound
 		if row[6] != "-" {
-			xs = 1
 			x := num(row[6])
 			ok = ok && math.Abs(y-x) <= bound+math.Abs(x-o)
 		}
-		return ok, xs, delta / unit
+		return ok, delta / unit
 	})
 }
-
 func replayValues[T Float](t replayTester, function string, f func(string) (T, error)) replayReport {
 	return replayValuesIn(t, function, typeName[T](), f)
 }
-
 func replayUnary[T Float, R any](t replayTester, name string, f func(T) R, text func(R) string) replayReport {
 	return replayExact(t, name, typeName[T](), func(s string) (string, error) { return text(f(float[T](s))), nil })
 }
-
 func replayBinary[T Float](t replayTester, name string, f func(T, T) bool) replayReport {
 	return replayExact(t, name, typeName[T](), func(s string) (string, error) { a := floats[T](s); return strconv.FormatBool(f(a[0], a[1])), nil })
 }
-
 func replayPair[T Float](t replayTester, name string, f func(T, T) (T, error)) replayReport {
 	return replayExact(t, name, typeName[T](), func(s string) (string, error) { a := floats[T](s); v, err := f(a[0], a[1]); return hex(v), err })
 }
-
 func replayPairValues[T Float](t replayTester, name string, f func(T, T) (T, error)) replayReport {
 	return replayValues(t, name, func(s string) (T, error) { a := floats[T](s); return f(a[0], a[1]) })
 }
@@ -229,7 +214,6 @@ func (*replayCapture) Helper() {}
 func (c *replayCapture) Errorf(format string, a ...any) {
 	c.messages = append(c.messages, fmt.Sprintf(format, a...))
 }
-
 func TestReplayRejectsWrongResultsAndMissingRows(t *testing.T) {
 	for _, factor := range []float64{1 + 1e-6, 1 + 0x1p-40} {
 		c := &replayCapture{}
@@ -240,7 +224,6 @@ func TestReplayRejectsWrongResultsAndMissingRows(t *testing.T) {
 	replayExact(c, "absent", "f64", func(string) (string, error) { return "", nil })
 	assertTest(t, len(c.messages) == 1, "missing rows accepted")
 }
-
 func TestReplayDecodersAndFloatHelpers(t *testing.T) {
 	assertTest(t, unescape("a\\tb\\n\\\\\\r") == "a\tb\n\\\r", "escapes")
 	ts := tiers[float32]("absrel:" + hex(float32(0)) + ":" + hex(float32(1)) + ",ulps:4")
