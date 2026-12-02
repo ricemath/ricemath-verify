@@ -1,5 +1,5 @@
 //! Decoders of fixture fields: numbers in the grammar of `core`, expected-error tokens,
-//! separated lists, and the shortest round-trip text of an `f64` in the form of Python
+//! separated lists, and the shortest round-trip text of an `f32` or `f64` in the form of Python
 //! `repr`.
 //!
 //! Status: implemented. Row `FIELD-DECODERS`; tests in `tests/field.rs` and
@@ -16,11 +16,13 @@
 //! #[derive(Clone, Debug)]
 //! pub struct List<'a> { /* private */ }        // impl Iterator<Item = &'a str>
 //! pub fn list(text: &str, separator: char) -> Result<List<'_>, Error>
+//! pub fn write_repr_f32<W: core::fmt::Write>(w: &mut W, x: f32) -> core::fmt::Result
 //! pub fn write_repr_f64<W: core::fmt::Write>(w: &mut W, x: f64) -> core::fmt::Result
 //! ```
 //!
 //! | Spec | Functions | Fixture |
 //! |---|---|---|
+//! | `spec/repr_f32.yaml` | `write_repr_f32` | `../data/repr_f32.tsv write_repr_f32` |
 //! | `spec/field.yaml` | `parse_f64`, `parse_f32`, `parse_expect`, `list`, `write_repr_f64` | `exact.tsv parse_f64` and the rows of each other function |
 //!
 //! Rules:
@@ -40,7 +42,7 @@
 //!   empty text) is InvalidInput { name: "text" }. The fixture value is
 //!   `<count>:<item>|<item>|...` (`0:` for the empty list). The argument text of a row is
 //!   `<separator>|<text>`.
-//! write_repr_f64: the text of Python `repr(x)`: the shortest decimal digits that give x
+//! write_repr_f32, write_repr_f64: the text of Python `repr(x)`: the shortest decimal digits that give x
 //!   back (core `{:e}` gives them), with the decimal point at position p (x = 0.d1d2... *
 //!   10^p): fixed notation when -4 < p <= 16 ("0.0001", "100.0", "1234567890123456.0"),
 //!   with ".0" when there are no fraction digits; else scientific "d1.d2...e<sign><two or
@@ -178,6 +180,34 @@ impl core::fmt::Write for Buffer {
 /// # Errors
 /// Propagates an error from the output writer.
 pub fn write_repr_f64<W: core::fmt::Write>(w: &mut W, x: f64) -> core::fmt::Result {
+    write_repr(w, x)
+}
+
+/// Write the shortest f32 round-trip digits in Python repr layout, without allocation.
+///
+/// Fixed notation is used for decimal point position `-4 < p <= 16`, adding `.0`
+/// for integers; otherwise the exponent has a sign and at least two digits.
+/// Signed zeros and infinities retain their sign; every NaN is written as `nan`.
+///
+/// # Errors
+/// Propagates an error from the output writer.
+///
+/// # Examples
+/// ```
+/// let mut text = String::new();
+/// ricemath_verify::field::write_repr_f32(&mut text, 0.1_f32)?;
+/// assert_eq!(text, "0.1");
+/// # Ok::<(), core::fmt::Error>(())
+/// ```
+pub fn write_repr_f32<W: core::fmt::Write>(w: &mut W, x: f32) -> core::fmt::Result {
+    write_repr(w, x)
+}
+
+/// Share the layout while core formats the shortest digits of the original type.
+fn write_repr<W: core::fmt::Write, T: Float + core::fmt::LowerExp + core::fmt::Display>(
+    w: &mut W,
+    x: T,
+) -> core::fmt::Result {
     if Float::is_nan(x) {
         return w.write_str("nan");
     }
