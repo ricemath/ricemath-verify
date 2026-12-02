@@ -28,6 +28,15 @@ fn counts(h: &Histogram<4, 8>) -> String {
 }
 #[test]
 fn generated_rows_routes_o_and_x() {
+    let replay = common::replay_exact("error_bin", "-", |s| {
+        let (bins, d) = s.split_once(',').unwrap();
+        ricemath_verify::histogram::error_bin(
+            bins.parse().unwrap(),
+            (d != "none").then(|| d.parse().unwrap()),
+        )
+        .map(|j| j.to_string())
+    });
+    assert_eq!(replay.counts(), (98, 28, 55));
     let mut rows = [0; 3];
     let mut errors = [0; 3];
     let mut lines = include_str!("data/histogram_merge.tsv")
