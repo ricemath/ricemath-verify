@@ -205,13 +205,9 @@ pub fn max_abs_error<T: Float>(expected: &[T], got: &[T]) -> Result<(T, usize), 
 }
 
 /// The sum of absolute entries, added in index order with one rounding per addition.
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] for empty/nonfinite `x`; [`Error::NoValue`] for a nonfinite sum.
-///
 /// # Examples
-///
 /// ```
 /// assert_eq!(ricemath_verify::vector::l1_norm(&[3.0_f64, -4.0]), Ok(7.0));
 /// ```
@@ -219,22 +215,16 @@ pub fn l1_norm<T: Float>(x: &[T]) -> Result<T, Error> {
     check_vector("x", x)?;
     sum_abs(x.iter().copied())
 }
-
 /// Sum absolute values of finite entries in index order.
 fn sum_abs<T: Float>(v: impl Iterator<Item = T>) -> Result<T, Error> {
     finite_value(v.fold(T::ZERO, |s, x| s + x.abs()))
 }
-
 /// L1 of rounded differences divided by L1 of `expected`, both summed in type and index order.
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] for empty or nonfinite `expected`, a different length or
 /// nonfinite `got`, then all-zero `expected`, checked in that order;
 /// [`Error::NoValue`] for a nonfinite difference, sum or quotient.
-///
 /// # Examples
-///
 /// ```
 /// assert_eq!(ricemath_verify::vector::rel_l1_error(&[2.0_f32], &[3.0]), Ok(0.5));
 /// ```
@@ -244,16 +234,11 @@ pub fn rel_l1_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
     let denominator = sum_abs(expected.iter().copied())?;
     finite_value(numerator / denominator)
 }
-
 /// The largest ULP distance and its first index; signed zeros have distance zero.
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] for empty or nonfinite `expected`, then a different length
 /// or nonfinite `got`; [`Error::NoValue`] if a finite pair has no ULP distance.
-///
 /// # Examples
-///
 /// ```
 /// assert_eq!(ricemath_verify::vector::max_ulp_distance(&[0.0_f64], &[-0.0]), Ok((0, 0)));
 /// ```

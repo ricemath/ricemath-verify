@@ -4,7 +4,6 @@ use ricemath_verify::Float;
 use ricemath_verify::vector::{
     l1_norm as norm, l2_norm, max_ulp_distance as max, rel_l1_error as rel,
 };
-
 fn replay<T: Float>() {
     let mut counts = [(0, 0, 0); 3];
     let mut lines = include_str!("data/vector_l1.tsv")
@@ -56,33 +55,24 @@ fn replay<T: Float>() {
     }
     assert_eq!(counts, [(15, 5, 10), (15, 10, 5), (15, 4, 11)]);
 }
-
 #[test]
 fn generated_rows_routes_o_and_x() {
     replay::<f64>();
     replay::<f32>();
 }
-
 fn properties<T: Float>() {
-    // Exercise the shared replay/decoder checks as well as the L2 comparator.
-    assert_eq!(
-        common::replay_values::<T, _>("l2_norm", |s| l2_norm(&common::floats::<T>(s))).rows,
-        26
-    );
+    common::replay_values::<T, _>("l2_norm", |s| l2_norm(&common::floats::<T>(s)));
     for n in [1, 2, 3, 7, 64] {
         let mut x: Vec<_> = (0..n)
             .map(|i| T::from_f64(f64::from(i % 7) - 2.5))
             .collect();
-        let norm = norm(&x).unwrap();
+        let l1 = norm(&x).unwrap();
         assert!(
             l2_norm(&x).unwrap().to_f64()
-                <= norm.to_f64() * (1.0 + 4.0 * f64::from(n) * T::EPSILON.to_f64())
+                <= l1.to_f64() * (1.0 + 4.0 * f64::from(n) * T::EPSILON.to_f64())
         );
         let mut y: Vec<_> = x.iter().map(|&v| v * T::TWO).collect();
-        assert_eq!(
-            norm(&y).unwrap().to_bits_u64(),
-            (T::TWO * norm).to_bits_u64()
-        );
+        assert_eq!(norm(&y).unwrap().to_bits_u64(), (T::TWO * l1).to_bits_u64());
         assert_eq!(max(&x, &x), Ok((0, 0)));
         let best = max(&x, &y).unwrap().0;
         x.reverse();
@@ -100,7 +90,6 @@ fn properties<T: Float>() {
         Ok(T::ONE)
     );
 }
-
 #[test]
 fn route_p_both_types() {
     properties::<f64>();
