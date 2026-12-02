@@ -23,6 +23,7 @@ func must[V any](v V, err error) V {
 	}
 	return v
 }
+
 func demand(ok bool, message string) {
 	if !ok {
 		panic(message)
@@ -37,12 +38,15 @@ func unescape(s string) string {
 	demand(!strings.Contains(stripped, "\\"), "bad escape")
 	return strings.NewReplacer("\\t", "\t", "\\n", "\n", "\\r", "\r", "\\\\", "\\").Replace(s)
 }
+
 func readRows(name, columns string) [][]string {
 	table := must(fixture.Read(repoPath("tests/fixtures/" + name)))
 	demand(strings.Join(table.Columns, "\t") == columns, "bad column line")
 	return table.Rows
 }
-func exactRows() [][]string     { return readRows("exact.tsv", "function\ttype\targs\terror\tvalue\tx") }
+
+func exactRows() [][]string { return readRows("exact.tsv", "function\ttype\targs\terror\tvalue\tx") }
+
 func valueRows() [][]string     { return readRows("values.tsv", "function\ttype\targs\terror\to\tk\tx") }
 func typeName[T Float]() string { return "f" + strconv.Itoa(bitWidth[T]()) }
 func token(err error) string {
@@ -63,10 +67,12 @@ func token(err error) string {
 	}
 	return err.Error()
 }
+
 func float[T Float](s string) T {
 	demand(strings.HasPrefix(s, "0x") && len(s) == bitWidth[T]()/4+2, "bad bits "+s)
 	return fromBits[T](uintNumber(s[2:], 16))
 }
+
 func decodeList[V any](s string, decode func(string) V) []V {
 	if s == "-" {
 		return nil
@@ -171,18 +177,23 @@ func replayValuesIn[R Float](t replayTester, function, ty string, f func(string)
 		return delta <= bound && math.Abs(y-x) <= bound+math.Abs(x-o), delta / unit
 	})
 }
+
 func replayValues[T Float](t replayTester, function string, f func(string) (T, error)) replayReport {
 	return replayValuesIn(t, function, typeName[T](), f)
 }
+
 func replayUnary[T Float, R any](t replayTester, name string, f func(T) R) replayReport {
 	return replayExact(t, name, typeName[T](), func(s string) (string, error) { return fmt.Sprint(f(float[T](s))), nil })
 }
+
 func replayBinary[T Float](t replayTester, name string, f func(T, T) bool) replayReport {
 	return replayExact(t, name, typeName[T](), func(s string) (string, error) { a := floats[T](s); return fmt.Sprint(f(a[0], a[1])), nil })
 }
+
 func replayPair[T Float](t replayTester, name string, f func(T, T) (T, error)) replayReport {
 	return replayExact(t, name, typeName[T](), func(s string) (string, error) { a := floats[T](s); v, err := f(a[0], a[1]); return hex(v), err })
 }
+
 func replayPairValues[T Float](t replayTester, name string, f func(T, T) (T, error)) replayReport {
 	return replayValues(t, name, func(s string) (T, error) { a := floats[T](s); return f(a[0], a[1]) })
 }

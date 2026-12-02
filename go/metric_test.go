@@ -20,12 +20,14 @@ func metricReplays[T Float](t *testing.T) {
 	check(replayPair(t, "abs_error", AbsError[T]), 173, 71, 102)
 	check(replayPairValues(t, "rel_error", RelError[T]), 133, 45, map[bool]int{false: 86, true: 88}[is32[T]()])
 }
+
 func TestAbsErrorIsSymmetricAndZeroForEqualValues(t *testing.T) {
 	for _, p := range [][2]float64{{1, 3.5}, {-1e300, 1e300}, {math.SmallestNonzeroFloat64, -math.SmallestNonzeroFloat64}, {.1, .1}} {
 		assertTest(t, must(AbsError(p[0], p[1])) == must(AbsError(p[1], p[0])), p)
 	}
 	assertTest(t, must(AbsError(float32(.1), float32(.1))) == 0 && bits(must(AbsError(0., math.Copysign(0, -1)))) == 0, "equal values")
 }
+
 func TestRelErrorDoesNotChangeUnderAPowerOfTwoScale(t *testing.T) {
 	for _, p := range [][2]float64{{3, 3.3}, {-7.25, 1}, {1e-3, 1.1e-3}} {
 		base := must(RelError(p[0], p[1]))
@@ -35,6 +37,7 @@ func TestRelErrorDoesNotChangeUnderAPowerOfTwoScale(t *testing.T) {
 		}
 	}
 }
+
 func TestClassMatchRules(t *testing.T) {
 	values := []float64{0, math.Copysign(0, -1), math.SmallestNonzeroFloat64, 1, -2, math.Inf(1), math.Inf(-1), math.NaN()}
 	for _, e := range values {
@@ -46,9 +49,11 @@ func TestClassMatchRules(t *testing.T) {
 	assertTest(t, !(ClassMatch(math.Copysign(0, -1), 0.) || ClassMatch(math.Inf(1), math.MaxFloat64) || ClassMatch(float32(2), float32(math.NaN()))), "class rules")
 	assertTest(t, !(NewClass(math.Float32frombits(0xffc00001)).String() != "nan"), "NaN payload")
 }
+
 func TestNewClassEdges(t *testing.T) {
 	assertTest(t, !(NewClass(math.Float64frombits(0x0010000000000000)) != ClassPosNormal || NewClass(-math.Float32frombits(0x007fffff)) != ClassNegSubnormal || NewClass(float32(math.Inf(-1))) != ClassNegInfinite || NewClass(math.Float64frombits(0x7ff0000000000001)) != ClassNan || ClassPosZero.String() != "+zero" || ClassNegInfinite.String() != "-inf"), "edge classes")
 }
+
 func TestAbsErrorRelErrorOverflowPaths(t *testing.T) {
 	v, err := RelError(math.MaxFloat64, -math.MaxFloat64)
 	assertTest(t, !(err != nil || v != 2), v, err)
@@ -57,10 +62,11 @@ func TestAbsErrorRelErrorOverflowPaths(t *testing.T) {
 		assertTest(t, errors.Is(err, ErrNoValue), err)
 	}
 	_, err = RelError(math.NaN(), 1.)
-	checkError(t, err, ErrInvalidInput, "invalid input expected: must be finite")
+	assertTest(t, token(err) == "InvalidInput:expected", err)
 	_, err = AbsError(float32(1), float32(math.Inf(1)))
 	assertTest(t, token(err) == "InvalidInput:got", err)
 }
+
 func assertTest(t *testing.T, ok bool, detail ...any) {
 	t.Helper()
 	if !ok {
@@ -78,6 +84,7 @@ func TestReplayRejectsWrongResultsAndMissingRows(t *testing.T) {
 	replayExact(c, "absent", "f64", func(string) (string, error) { return "", nil })
 	assertTest(t, len(c.messages) == 1, "missing rows accepted")
 }
+
 func TestReplayDecodersAndFloatHelpers(t *testing.T) {
 	assertTest(t, unescape("a\\tb\\n\\\\\\r") == "a\tb\n\\\r", "escapes")
 	assertTest(t, reflect.DeepEqual(tiers[float32]("absrel:"+hex(float32(0))+":"+hex(float32(1))+",ulps:4"), []replayTier[float32]{{Rel: 1}, {Ulps: 4, IsUlps: true}}), "tiers")
