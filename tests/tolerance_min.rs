@@ -3,68 +3,31 @@ mod common;
 use ricemath_verify::tolerance::{Tolerance, check, min_abs, min_rel};
 use ricemath_verify::{Error, Float};
 
+fn passing_minimum<T: Float>(e: T, g: T, bound: T, relative: bool) {
+    let tier = |v| {
+        let (abs, rel) = if relative { (T::ZERO, v) } else { (v, T::ZERO) };
+        Tolerance::AbsRel { abs, rel }
+    };
+    assert_eq!(check(&tier(bound), e, g), Ok(true));
+    if bound > T::ZERO {
+        let previous = T::from_bits_u64(bound.to_bits_u64() - 1);
+        assert_eq!(check(&tier(previous), e, g), Ok(false));
+    } else {
+        assert_eq!(bound.to_bits_u64(), 0);
+    }
+}
 fn properties<T: Float>() {
-    // Given finite pairs, when a minimum is found, then it passes and its predecessor fails.
+    // Given finite pairs, when measured, then minima pass and satisfy both symmetries.
     let tiny = T::from_bits_u64(1);
     for e in [T::ONE, -T::ONE, T::MAX, tiny, tiny * T::TWO] {
         for g in [e, T::ZERO, e / T::TWO, tiny, -tiny] {
             if let Ok(a) = min_abs(e, g) {
                 assert_eq!(min_abs(g, e), Ok(a));
-                assert_eq!(
-                    check(
-                        &Tolerance::AbsRel {
-                            abs: a,
-                            rel: T::ZERO
-                        },
-                        e,
-                        g
-                    ),
-                    Ok(true)
-                );
-                if a > T::ZERO {
-                    let p = T::from_bits_u64(a.to_bits_u64() - 1);
-                    assert_eq!(
-                        check(
-                            &Tolerance::AbsRel {
-                                abs: p,
-                                rel: T::ZERO
-                            },
-                            e,
-                            g
-                        ),
-                        Ok(false)
-                    );
-                }
+                passing_minimum(e, g, a, false);
             }
             if let Ok(r) = min_rel(e, g) {
                 assert_eq!(min_rel(-e, -g), Ok(r));
-                assert_eq!(
-                    check(
-                        &Tolerance::AbsRel {
-                            abs: T::ZERO,
-                            rel: r
-                        },
-                        e,
-                        g
-                    ),
-                    Ok(true)
-                );
-                if r > T::ZERO {
-                    let p = T::from_bits_u64(r.to_bits_u64() - 1);
-                    assert_eq!(
-                        check(
-                            &Tolerance::AbsRel {
-                                abs: T::ZERO,
-                                rel: p
-                            },
-                            e,
-                            g
-                        ),
-                        Ok(false)
-                    );
-                } else {
-                    assert_eq!(r.to_bits_u64(), 0);
-                }
+                passing_minimum(e, g, r, true);
             }
         }
     }
@@ -133,10 +96,7 @@ fn replay<T: Float>() {
         } else {
             min_rel(a[0], a[1])
         };
-        if f[3] != "-" {
-            assert_eq!(common::token(&result.unwrap_err()), f[3], "{line}");
-            counts[n].1 += 1;
-        } else {
+        if f[3] == "-" {
             let result = result.unwrap();
             for oracle in [f[4], f[5]] {
                 assert_eq!(
@@ -145,30 +105,11 @@ fn replay<T: Float>() {
                     "{line}"
                 );
             }
-            let e = a[0];
-            let g = a[1];
-            let tier = |v| {
-                if n == 0 {
-                    Tolerance::AbsRel {
-                        abs: v,
-                        rel: T::ZERO,
-                    }
-                } else {
-                    Tolerance::AbsRel {
-                        abs: T::ZERO,
-                        rel: v,
-                    }
-                }
-            };
-            assert_eq!(check(&tier(result), e, g), Ok(true), "{line}");
-            if result > T::ZERO {
-                assert_eq!(
-                    check(&tier(T::from_bits_u64(result.to_bits_u64() - 1)), e, g),
-                    Ok(false),
-                    "{line}"
-                );
-            }
+            passing_minimum(a[0], a[1], result, n == 1);
             counts[n].2 += 1;
+        } else {
+            assert_eq!(common::token(&result.unwrap_err()), f[3], "{line}");
+            counts[n].1 += 1;
         }
     }
     assert_eq!(counts, [(40, 6, 34), (40, 10, 30)]);

@@ -87,7 +87,7 @@ def pairs(t: fo.Kind) -> list[tuple[fo.Val, fo.Val]]:
         bits = fo.to_bits(e, t)
         rows.extend((e, fo.from_bits(bits + step, t)) for step in (-4, -1, 0, 1, 4)
                     if 0 <= bits + step <= fo.to_bits(fo.num(t.max), t)
-                    or (e.neg and step in (-4, -1, 0, 1, 4)))
+                    or e.neg)
     rows += [(fo.num(t.max), fo.num(-t.max)), (fo.num(t.tiny), fo.num(t.max)),
              (fo.num(t.max), fo.ZERO), (fo.num(t.max), fo.num(t.tiny)),
              (fo.num(Fraction(1, 2)), fo.num(t.max)),
