@@ -1,7 +1,6 @@
 package verify
 
 import (
-	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -50,19 +49,16 @@ func exactRows() [][]string { return readRows("exact.tsv", "function\ttype\targs
 func valueRows() [][]string     { return readRows("values.tsv", "function\ttype\targs\terror\to\tk\tx") }
 func typeName[T Float]() string { return "f" + strconv.Itoa(bitWidth[T]()) }
 func token(err error) string {
-	if err == nil {
+	switch e := err.(type) {
+	case nil:
 		return "-"
-	}
-	var invalid *InvalidInputError
-	var format *FormatError
-	switch {
-	case errors.As(err, &invalid):
-		return "InvalidInput:" + invalid.Name
-	case errors.As(err, &format):
-		return fmt.Sprintf("Format:%d", format.Line)
-	case errors.Is(err, ErrNoValue):
+	case *InvalidInputError:
+		return "InvalidInput:" + e.Name
+	case *FormatError:
+		return fmt.Sprintf("Format:%d", e.Line)
+	case *NoValueError:
 		return "NoValue"
-	case errors.Is(err, ErrIo):
+	case *IoError:
 		return "Io"
 	}
 	return err.Error()
@@ -178,10 +174,6 @@ func replayValuesIn[R Float](t replayTester, function, ty string, f func(string)
 	})
 }
 
-func replayValues[T Float](t replayTester, function string, f func(string) (T, error)) replayReport {
-	return replayValuesIn(t, function, typeName[T](), f)
-}
-
 func replayUnary[T Float, R any](t replayTester, name string, f func(T) R) replayReport {
 	return replayExact(t, name, typeName[T](), func(s string) (string, error) { return fmt.Sprint(f(float[T](s))), nil })
 }
@@ -195,7 +187,7 @@ func replayPair[T Float](t replayTester, name string, f func(T, T) (T, error)) r
 }
 
 func replayPairValues[T Float](t replayTester, name string, f func(T, T) (T, error)) replayReport {
-	return replayValues(t, name, func(s string) (T, error) { a := floats[T](s); return f(a[0], a[1]) })
+	return replayValuesIn(t, name, typeName[T](), func(s string) (T, error) { a := floats[T](s); return f(a[0], a[1]) })
 }
 
 type replayCapture struct{ messages []string }

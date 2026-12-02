@@ -16,33 +16,28 @@ const (
 	ClassPosInfinite               // ClassPosInfinite is positive infinity.
 )
 
-// String returns the unitless fixture class name, or "unknown" for an invalid Class.
+// String returns the unitless fixture name of a valid Class.
 func (c Class) String() string {
-	names := [...]string{"nan", "-inf", "-normal", "-subnormal", "-zero", "+zero", "+subnormal", "+normal", "+inf"}
-	if c < ClassNan || c > ClassPosInfinite {
-		return "unknown"
-	}
-	return names[c]
+	return [...]string{"nan", "-inf", "-normal", "-subnormal", "-zero", "+zero", "+subnormal", "+normal", "+inf"}[c]
 }
 
 // NewClass classifies x by sign, magnitude and finiteness; no unit or errors.
 func NewClass[T Float](x T) Class {
-	if isNan(x) {
-		return ClassNan
-	}
-	neg, pos := ClassNegNormal, ClassPosNormal
+	c := ClassPosNormal
 	switch {
+	case isNan(x):
+		return ClassNan
 	case !isFinite(x):
-		neg, pos = ClassNegInfinite, ClassPosInfinite
+		c = ClassPosInfinite
 	case bits(abs(x)) == 0:
-		neg, pos = ClassNegZero, ClassPosZero
+		c = ClassPosZero
 	case abs(x) < minPositive[T]():
-		neg, pos = ClassNegSubnormal, ClassPosSubnormal
+		c = ClassPosSubnormal
 	}
 	if isSignNegative(x) {
-		return neg
+		return ClassNegZero + ClassPosZero - c
 	}
-	return pos
+	return c
 }
 
 // ClassMatch requires NaN for NaN, identical bits for infinity or zero, and finite got for finite nonzero expected; no unit or errors.
