@@ -1,0 +1,28 @@
+name: vector_l1
+module: vector
+status: implemented
+row: VERIFY-VECTOR-L1-AND-MAX-ULP-DISTANCE
+functions: [l1_norm, rel_l1_error, max_ulp_distance]
+signatures: |
+  pub fn l1_norm<T: Float>(x: &[T]) -> Result<T, Error>
+  pub fn rel_l1_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error>
+  pub fn max_ulp_distance<T: Float>(expected: &[T], got: &[T]) -> Result<(u64, usize), Error>
+summary: "L1 norm, relative L1 error, and maximum ULP distance with first index"
+fixture: ../data/vector_l1.tsv l1_norm
+formula: "L1(v) = sum |v_i| in index order; relative = L1(rounded got - expected) / L1(expected); maximum ordered-line ULP distance with first index"
+range_note: "Nonempty finite vectors, equal lengths; relative expected not all zero; NoValue for nonfinite differences, sums or quotient; signed zeros are one ULP point"
+citations:
+  - source: "Definitions supplied in the work packet; no source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "generated_rows_routes_o_and_x: exact Fraction sums and ordered-line model; mirror bounds; error variants and names"
+    test: tests/vector_l1.rs
+  - route: X
+    what: "generated_rows_routes_o_and_x: numpy.linalg.norm in float64 and signed integer bit views"
+    test: tests/vector_l1.rs
+  - route: P
+    what: "route_p_both_types: L2 <= L1 within 4 n eps, exact doubling, permutation preserves maximum distance, self distance (0,0); sequential sums and first ties"
+    test: tests/vector_l1.rs
+types: [f32, f64]
