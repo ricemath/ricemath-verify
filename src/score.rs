@@ -78,15 +78,11 @@ use crate::tolerance::{Tolerance, first_passing};
 /// Computes in f64 using `libm::log2`: means are index-order sums divided by the
 /// count; `p = sum((u - ubar) * (w - wbar)) / sum((u - ubar)^2)` and
 /// `c = wbar - p * ubar`. Both centered sums use index order. Results round to `T`.
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] names `sizes` or `errors` when its check fails.
 /// [`Error::NoValue`] when either rounded result is not finite, including when
 /// distinct sizes have logarithms that round to the same value.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_verify::score::growth_fit;
 /// assert_eq!(growth_fit(&[1.0_f64, 2.0, 4.0], &[2.0, 4.0, 8.0])?, (1.0, 1.0));
