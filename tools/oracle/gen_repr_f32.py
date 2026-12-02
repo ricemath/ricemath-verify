@@ -95,9 +95,9 @@ def main() -> None:
                 raise ValueError(msg)
             rows.append(f"write_repr_f32\tf32\t{raw:#010x}\t-\t{oracle}\t{other}")
     header = [
-        f"# generator: tools/oracle/gen_repr_f32.py; date {args.date}; "
+        (f"# generator: tools/oracle/gen_repr_f32.py; date {args.date}; "
         f"python {platform.python_version()}; mpmath {version('mpmath')}; "
-        f"numpy {np.__version__}; scipy {version('scipy')}",
+         f"numpy {np.__version__}; scipy {version('scipy')}"),
         "# O: Fraction nearest shortest n=1..9, round_to F32; X: str(numpy.float32)",
         "# Layout: fixed -4 < p <= 16, integer .0; else signed exponent with 2+ digits",
         f"# Equidistant shortest decimal ties omitted: {ties}; rows: {len(rows)}",
