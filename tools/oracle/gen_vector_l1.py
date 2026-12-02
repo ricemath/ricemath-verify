@@ -16,6 +16,7 @@ import scipy
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import formulas as fo
 
+
 def vectors(t: fo.Kind) -> list[list[fo.Val]]:
     """Return deterministic lengths 1 to 64 and finite and invalid edge cases."""
     scale = 1e300 if t is fo.F64 else 1e36
