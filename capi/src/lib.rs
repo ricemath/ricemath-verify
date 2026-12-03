@@ -1,0 +1,359 @@
+//! Stateless C boundary for the accuracy scoring core.
+#![cfg_attr(not(feature = "std"), no_std)]
+use core::ffi::c_char;
+use ricemath_verify::{Error, metric::Class};
+#[cfg(all(not(feature = "std"), target_os = "none"))]
+#[panic_handler]
+fn panic_handler(_: &core::panic::PanicInfo<'_>) -> ! {
+    loop {
+        core::hint::spin_loop();
+    }
+}
+/// The operation succeeded.
+pub const RM_VERIFY_OK: i32 = 0;
+/// A core argument is invalid (`Error::InvalidInput`).
+pub const RM_VERIFY_INVALID_INPUT: i32 = 1;
+/// The core has no finite result (`Error::NoValue`).
+pub const RM_VERIFY_NO_VALUE: i32 = 2;
+/// The core found malformed text (`Error::Format`).
+pub const RM_VERIFY_FORMAT: i32 = 3;
+/// A core input or output operation failed (`Error::Io`).
+pub const RM_VERIFY_IO: i32 = 4;
+/// A required pointer is null.
+pub const RM_VERIFY_NULL_POINTER: i32 = 5;
+/// The library caught an internal panic.
+pub const RM_VERIFY_PANIC: i32 = 6;
+/// A core error kind is not recognized.
+pub const RM_VERIFY_UNKNOWN_ERROR: i32 = 7;
+/// The expected count is present.
+pub const RM_VERIFY_DETAIL_EXPECTED: u32 = 1;
+/// The found count is present.
+pub const RM_VERIFY_DETAIL_FOUND: u32 = 2;
+/// The index is present (the line number for format errors).
+pub const RM_VERIFY_DETAIL_INDEX: u32 = 4;
+/// The expected value is present.
+pub const RM_VERIFY_DETAIL_EXPECTED_VALUE: u32 = 8;
+/// The found value is present.
+pub const RM_VERIFY_DETAIL_FOUND_VALUE: u32 = 16;
+/// Caller-owned failure information; unset fields are zero.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmVerifyErrorDetail {
+    /// Full return code.
+    pub code: i32,
+    /// Presence bits for numeric fields.
+    pub set: u32,
+    /// Expected count.
+    pub expected: u64,
+    /// Actual count.
+    pub found: u64,
+    /// Error index or line number.
+    pub index: u64,
+    /// Expected numeric value.
+    pub expected_value: f64,
+    /// Actual numeric value.
+    pub found_value: f64,
+    /// Terminated UTF-8 argument name.
+    pub field: [c_char; 32],
+    /// Terminated UTF-8 explanation.
+    pub reason: [c_char; 128],
+}
+impl Default for RmVerifyErrorDetail {
+    fn default() -> Self {
+        Self {
+            code: 0,
+            set: 0,
+            expected: 0,
+            found: 0,
+            index: 0,
+            expected_value: 0.0,
+            found_value: 0.0,
+            field: [0; 32],
+            reason: [0; 128],
+        }
+    }
+}
+/// A stateless failure, converted to caller-owned details by `finish`.
+#[derive(Debug)]
+pub struct Fault {
+    code: i32,
+    field: &'static str,
+    reason: (&'static str, Option<usize>),
+}
+fn positioned(kind: i32, position: Option<usize>) -> i32 {
+    position
+        .and_then(|p| i32::try_from(p).ok())
+        .and_then(|p| p.checked_add(1))
+        .and_then(|p| p.checked_mul(256))
+        .and_then(|p| p.checked_add(kind))
+        .unwrap_or(kind)
+}
+/// Maps a core error to its kind and first matching C parameter position.
+#[must_use]
+pub fn error_code(e: &Error, params: &[&[&str]]) -> i32 {
+    fault_of(e, params).code
+}
+/// Preserves a core error's field, reason and numeric information.
+#[must_use]
+pub fn fault_of(e: &Error, params: &[&[&str]]) -> Fault {
+    let (kind, field, reason, index) = match e {
+        Error::InvalidInput { name, reason } => (1, *name, *reason, None),
+        Error::NoValue { reason } => (2, "", *reason, None),
+        Error::Format { line, reason } => (3, "", *reason, Some(*line)),
+        Error::Io { reason } => (4, "", *reason, None),
+        _ => (7, "", "unknown error", None),
+    };
+    let position = matches!(e, Error::InvalidInput { .. })
+        .then(|| params.iter().position(|aliases| aliases.contains(&field)))
+        .flatten();
+    Fault {
+        code: positioned(kind, position),
+        field,
+        reason: (reason, index),
+    }
+}
+fn copy_text<const N: usize>(text: &str) -> [c_char; N] {
+    let mut bytes = [0; N];
+    let mut len = text.len().min(N.saturating_sub(1));
+    while !text.is_char_boundary(len) {
+        len -= 1;
+    }
+    for (dest, byte) in bytes.iter_mut().zip(text.bytes().take(len)) {
+        *dest = c_char::from_ne_bytes([byte]);
+    }
+    bytes
+}
+impl Fault {
+    /// Builds zero-filled details, preserving only the fields present in the error.
+    #[must_use]
+    pub fn detail(&self) -> RmVerifyErrorDetail {
+        let mut d = RmVerifyErrorDetail {
+            code: self.code,
+            field: copy_text(self.field),
+            ..RmVerifyErrorDetail::default()
+        };
+        if let Some(index) = self.reason.1 {
+            d.index = u64::try_from(index).unwrap_or(u64::MAX);
+            d.set = RM_VERIFY_DETAIL_INDEX;
+        }
+        d.reason = copy_text(self.reason.0);
+        d
+    }
+}
+fn run(
+    nulls: &[(bool, &'static str)],
+    params: &[&[&str]],
+    call: impl FnOnce() -> Result<(), Error>,
+) -> Result<(), Fault> {
+    if let Some((position, (_, name))) = nulls.iter().enumerate().find(|(_, (null, _))| *null) {
+        return Err(Fault {
+            code: positioned(RM_VERIFY_NULL_POINTER, Some(position)),
+            field: name,
+            reason: ("the pointer is null", None),
+        });
+    }
+    #[cfg(feature = "std")]
+    let result =
+        std::panic::catch_unwind(core::panic::AssertUnwindSafe(call)).map_err(|_| Fault {
+            code: RM_VERIFY_PANIC,
+            field: "",
+            reason: ("the library had an internal error", None),
+        })?;
+    #[cfg(not(feature = "std"))]
+    let result = call();
+    result.map_err(|e| fault_of(&e, params))
+}
+// Called only after run has checked the output and the core has succeeded.
+fn put<T>(out: *mut T, value: Result<T, Error>) -> Result<(), Error> {
+    let value = value?;
+    // SAFETY: the export contract requires a valid, aligned, writable output.
+    unsafe {
+        out.write(value);
+    }
+    Ok(())
+}
+// The export contract requires detail to be null or valid and disjoint from outputs.
+fn finish(result: Result<(), Fault>, detail: *mut RmVerifyErrorDetail) -> i32 {
+    let d = result.map_or_else(|f| f.detail(), |()| RmVerifyErrorDetail::default());
+    if !detail.is_null() {
+        // SAFETY: the caller supplies a valid detail object, checked for null here.
+        unsafe {
+            detail.write(d);
+        }
+    }
+    d.code
+}
+#[rustfmt::skip]
+macro_rules! abi {
+    (float, $float:ty) => { $float };
+    (out_i32, $float:ty) => { *mut i32 };
+}
+#[rustfmt::skip]
+macro_rules! null {
+    ($p:ident, float) => { false };
+    ($p:ident, out_i32) => { $p.is_null() };
+}
+#[rustfmt::skip]
+macro_rules! names {
+    ($p:ident, $kind:ident) => { &[stringify!($p)] };
+}
+macro_rules! export {
+    ($doc:literal, $f64:ident, $f32:ident, ($($p:ident: $kind:ident),*), $body:expr) => {
+        #[doc = concat!($doc, "\n\n# Safety\nNon-null pointers must be aligned, writable and valid for their types. Output and detail objects must be disjoint. Detail may be null.")]
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $f64($($p: abi!($kind, f64)),*, detail: *mut RmVerifyErrorDetail) -> i32 {
+            finish(run(&[$((null!($p, $kind), stringify!($p))),*], &[$(names!($p, $kind)),*], || ($body)($($p),*)), detail)
+        }
+        #[doc = concat!($doc, "\n\n# Safety\nNon-null pointers must be aligned, writable and valid for their types. Output and detail objects must be disjoint. Detail may be null.")]
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $f32($($p: abi!($kind, f32)),*, detail: *mut RmVerifyErrorDetail) -> i32 {
+            finish(run(&[$((null!($p, $kind), stringify!($p))),*], &[$(names!($p, $kind)),*], || ($body)($($p),*)), detail)
+        }
+    };
+}
+fn class_code(value: Class) -> i32 {
+    match value {
+        Class::Nan => 0,
+        Class::NegInfinite => 1,
+        Class::NegNormal => 2,
+        Class::NegSubnormal => 3,
+        Class::NegZero => 4,
+        Class::PosZero => 5,
+        Class::PosSubnormal => 6,
+        Class::PosNormal => 7,
+        Class::PosInfinite => 8,
+        _ => RM_VERIFY_UNKNOWN_ERROR,
+    }
+}
+export!("Classifies x; output is a dimensionless tag 0..8 in core Class order.", rm_verify_class, rm_verify_class_f32, (x: float, out: out_i32), |x, out| put(out, Ok(class_code(ricemath_verify::class(x)))));
+/// Extracts the low-byte error kind from a full return code.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_verify_error_kind(code: i32) -> i32 {
+    code & 255
+}
+/// Returns a static terminated name of the low-byte kind, or unknown.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_verify_error_kind_name(code: i32) -> *const c_char {
+    match rm_verify_error_kind(code) {
+        RM_VERIFY_OK => c"ok",
+        RM_VERIFY_INVALID_INPUT => c"invalid_input",
+        RM_VERIFY_NO_VALUE => c"no_value",
+        RM_VERIFY_FORMAT => c"format",
+        RM_VERIFY_IO => c"io",
+        RM_VERIFY_NULL_POINTER => c"null_pointer",
+        RM_VERIFY_PANIC => c"panic",
+        RM_VERIFY_UNKNOWN_ERROR => c"unknown_error",
+        _ => c"unknown",
+    }
+    .as_ptr()
+}
+static VERSION: &[u8] = concat!(env!("CARGO_PKG_VERSION"), "\0").as_bytes();
+/// Returns the core version as a static terminated string.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_verify_version() -> *const c_char {
+    VERSION.as_ptr().cast()
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::{ffi::CStr, mem::size_of, ptr};
+    #[test]
+    fn detail_layout() {
+        assert_eq!(size_of::<RmVerifyErrorDetail>(), 208);
+        macro_rules! offset {
+            ($($field:ident: $offset:literal),*) => {
+                $(assert_eq!(core::mem::offset_of!(RmVerifyErrorDetail, $field), $offset);)*
+            };
+        }
+        offset!(code: 0, set: 4, expected: 8, found: 16, index: 24,
+            expected_value: 32, found_value: 40, field: 48, reason: 80);
+    }
+    fn text(chars: &[c_char]) -> &str {
+        let len = chars.iter().position(|&c| c == 0).unwrap();
+        // SAFETY: c_char has byte alignment; these are len initialized bytes.
+        let bytes = unsafe { core::slice::from_raw_parts(chars.as_ptr().cast::<u8>(), len) };
+        core::str::from_utf8(bytes).unwrap()
+    }
+    macro_rules! precision_test {
+        ($test:ident, $float:ty, $bits:ty, $func:ident) => {
+            #[test]
+            fn $test() {
+                let mut count = 0;
+                for line in include_str!("../../tests/fixtures/exact.tsv").lines() {
+                    let mut cols = line.split('\t');
+                    if cols.next() != Some("class") || cols.next() != Some(stringify!($float)) {
+                        continue;
+                    }
+                    let hex = cols.next().unwrap().strip_prefix("0x").unwrap();
+                    let x = <$float>::from_bits(<$bits>::from_str_radix(hex, 16).unwrap());
+                    let mut out = -1;
+                    let mut d = RmVerifyErrorDetail::default();
+                    d.code = 99;
+                    // SAFETY: both output objects are valid and disjoint.
+                    assert_eq!(unsafe { $func(x, &raw mut out, &raw mut d) }, 0);
+                    assert_eq!(out, class_code(ricemath_verify::class(x)));
+                    assert_eq!(d, RmVerifyErrorDetail::default());
+                    // SAFETY: a null detail is permitted; out is valid.
+                    assert_eq!(unsafe { $func(x, &raw mut out, ptr::null_mut()) }, 0);
+                    // SAFETY: null output pointers are checked before use.
+                    assert_eq!(unsafe { $func(x, ptr::null_mut(), &raw mut d) }, 517);
+                    assert_eq!((d.code, text(&d.field)), (517, "out"));
+                    assert_eq!(text(&d.reason), "the pointer is null");
+                    // SAFETY: null pointers are checked or optional.
+                    assert_eq!(unsafe { $func(x, ptr::null_mut(), ptr::null_mut()) }, 517);
+                    count += 1;
+                }
+                assert_eq!(count, 68);
+            }
+        };
+    }
+    precision_test!(class_f64, f64, u64, rm_verify_class);
+    precision_test!(class_f32, f32, u32, rm_verify_class_f32);
+    #[test]
+    fn errors_and_write_order() {
+        let mut out = 42.0;
+        let mut d = RmVerifyErrorDetail::default();
+        let params: &[&[&str]] = &[&["expected", "x"], &["got"]];
+        let result = run(&[(false, "out")], params, || {
+            put(&raw mut out, ricemath_verify::abs_error(f64::NAN, 0.0))
+        });
+        assert_eq!(finish(result, &raw mut d), 257);
+        assert_eq!(out.to_bits(), 42.0_f64.to_bits());
+        let texts = (text(&d.field), text(&d.reason));
+        assert_eq!(texts, ("expected", "must be finite"));
+        let result = run(&[(true, "a"), (true, "b")], &[], || panic!("not called"));
+        assert_eq!(finish(result, &raw mut d), 261);
+        assert_eq!(text(&d.field), "a");
+        let e = Error::Format {
+            line: 12,
+            reason: "bad row",
+        };
+        let d = fault_of(&e, &[]).detail();
+        assert_eq!((d.code, d.set, d.index), (3, RM_VERIFY_DETAIL_INDEX, 12));
+    }
+    #[test]
+    fn fixed_functions_and_text() {
+        assert_eq!(rm_verify_error_kind(517), 5);
+        // SAFETY: the fixed functions return static terminated strings.
+        let name = unsafe { CStr::from_ptr(rm_verify_error_kind_name(999)) };
+        assert_eq!(name.to_bytes(), b"unknown");
+        // SAFETY: the version is a static terminated string.
+        let version = unsafe { CStr::from_ptr(rm_verify_version()) };
+        assert_eq!(version.to_bytes(), ricemath_verify::VERSION.as_bytes());
+        let e = Error::InvalidInput {
+            name: "éééééééééééééééé",
+            reason: "bad",
+        };
+        let d = fault_of(&e, &[]).detail();
+        assert_eq!(text(&d.field).len(), 30);
+        assert_eq!(d.field.last(), Some(&0));
+    }
+    #[cfg(feature = "std")]
+    #[test]
+    fn panic_details() {
+        let mut d = RmVerifyErrorDetail::default();
+        let result = run(&[], &[], || panic!("test panic"));
+        assert_eq!(finish(result, &raw mut d), RM_VERIFY_PANIC);
+        assert_eq!(text(&d.reason), "the library had an internal error");
+    }
+}
