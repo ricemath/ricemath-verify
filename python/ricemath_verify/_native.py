@@ -12,22 +12,16 @@ class LibraryNotFoundError(OSError):
 
 
 # Field schemas mirror the header; pointers and fixed arrays retain native alignment.
-TYPES = dict(
-    zip(
-        ["i", "u", "q", "n", "d", "f", "a", "b"],
-        (
-            c.c_int32,
-            c.c_uint32,
-            c.c_uint64,
-            c.c_size_t,
-            c.c_double,
-            c.c_float,
-            c.c_char * 32,
-            c.c_char * 128,
-        ),
-        strict=True,
-    ),
-)
+TYPES = {
+    "i": c.c_int32,
+    "u": c.c_uint32,
+    "q": c.c_uint64,
+    "n": c.c_size_t,
+    "d": c.c_double,
+    "f": c.c_float,
+    "a": c.c_char * 32,
+    "b": c.c_char * 128,
+}
 SCHEMAS = {
     "Detail": (
         "code:i set:u expected:q found:q index:q expected_value:d found_value:d field:a reason:b"
@@ -58,9 +52,7 @@ for _suffix, _float in (("", "d"), ("_f32", "f")):
     for _name, _schema in SCHEMAS.items():
         _fields = (s.split(":") for s in _schema.replace("F", _float).replace("S", _suffix).split())
         TYPES[_name.replace("S", _suffix)] = type(
-            _name,
-            (c.Structure,),
-            {"_fields_": [(field, kind(token)) for field, token in _fields]},
+            _name, (c.Structure,), {"_fields_": [(field, kind(token)) for field, token in _fields]}
         )
 TYPES.update(
     text=c.c_char_p,
