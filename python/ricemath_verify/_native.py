@@ -14,12 +14,14 @@ class LibraryNotFoundError(OSError):
 _SCALARS = "i:int32 u:uint32 q:uint64 n:size_t d:double f:float"
 TYPES = {key: getattr(c, "c_" + value) for key, value in (s.split(":") for s in _SCALARS.split())}
 TYPES.update(a=c.c_char * 32, b=c.c_char * 128)
-_STRUCTS = """Detail code:i set:u expected:q found:q index:q expected_value:d found_value:d field:a reason:b
+_STRUCTS = """
+Detail code:i set:u expected:q found:q index:q expected_value:d found_value:d field:a reason:b
 Maximum value:d index:n | Tier value:n present:i | DistanceMaximum value:q index:n
 Table columns:n header:n records:n | Tolerance@ kind:i abs:F rel:F ulps:q
 Growth@ exponent:F intercept:F | AbsMaximum@ value:F index:n
-Case@ index:n input:d expected:F got:F | Score@ tiers:Tolerance@[3] axis:i lo:d hi:d cases:*Case@ len:n"""
-SCHEMAS = dict(row.strip().split(" ", 1) for row in _STRUCTS.replace("\n", " | ").split("|"))
+Case@ index:n input:d expected:F got:F
+Score@ tiers:Tolerance@[3] axis:i lo:d hi:d cases:*Case@ len:n"""
+SCHEMAS = dict(row.strip().split(" ", 1) for row in _STRUCTS.strip().replace("\n", " | ").split("|"))
 
 
 def kind(token: str) -> type:
