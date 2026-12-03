@@ -8,6 +8,7 @@ from dataclasses import make_dataclass
 from enum import IntEnum
 from inspect import Parameter, Signature
 from pathlib import Path
+from typing import Any, TypeAlias
 
 from ._errors import ERRORS, check
 from ._native import LIB, TYPES
@@ -81,19 +82,19 @@ public_names = (
 _SHAPES = {"Table": Table, "Growth": Growth, "AbsMaximum": AbsMaximum}
 
 
-def _array(item: type, values: object) -> tuple[object, int]:
+def _array(item: Dyn, values: Dyn) -> tuple[Dyn, int]:
     """Copy a sequence into a caller-owned C array; empty arrays stay non-null."""
     items = list(values)
     return (item * max(len(items), 1))(*items), len(items)
 
 
-def _tolerances(suffix: str, values: object) -> tuple[object, int]:
+def _tolerances(suffix: str, values: Dyn) -> tuple[Dyn, int]:
     """Copy Tolerance values into a C array."""
     kind = TYPES["Tolerance" + suffix]
     return _array(kind, [kind(t.kind, t.abs, t.rel, t.ulps) for t in values])
 
 
-def _score(suffix: str, value: object, keep: list[object]) -> object:
+def _score(suffix: str, value: Dyn, keep: list[Dyn]) -> Dyn:
     """Build a C score descriptor; the arrays stay alive in keep."""
     case = TYPES["Case" + suffix]
     cases, count = _array(case, [case(k.index, k.input, k.expected, k.got) for k in value.cases])
@@ -107,10 +108,10 @@ def _score(suffix: str, value: object, keep: list[object]) -> object:
     return c.byref(keep[-1])
 
 
-def _writer(kind: type, sink: object) -> object:
+def _writer(kind: Dyn, sink: Dyn) -> Dyn:
     """Wrap a Python callable taking bytes as a C writer; a failure returns nonzero."""
 
-    def forward(_ctx: object, data: object, size: int) -> int:
+    def forward(_ctx: Dyn, data: Dyn, size: int) -> int:
         try:
             sink(c.string_at(data, size))
         except (ArithmeticError, LookupError, OSError, TypeError, ValueError, RuntimeError):
@@ -120,7 +121,7 @@ def _writer(kind: type, sink: object) -> object:
     return kind(forward)
 
 
-def _convert(kind: type, values: object, suffix: str, keep: list[object]) -> list[object]:
+def _convert(kind: Dyn, values: Dyn, suffix: str, keep: list[Dyn]) -> list[Dyn]:
     """Convert the next Python value for one C parameter; sizes follow their pointers."""
     if kind is TYPES["writer"]:
         return [_writer(kind, next(values))]
@@ -141,7 +142,7 @@ def _convert(kind: type, values: object, suffix: str, keep: list[object]) -> lis
     return [array, count]
 
 
-def _result(base: str, output: type, result: object) -> object:
+def _result(base: str, output: Dyn, result: Dyn) -> Dyn:
     """Shape the C output into the Python result."""
     if base == "first_passing":
         return result.value if result.present else None
@@ -163,7 +164,7 @@ def _size(path: bytes) -> int:
         return 0
 
 
-def _extra(name: str, params: tuple[str, ...]) -> Callable[..., object]:
+def _extra(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
     """Build a wrapper for the table, tolerance, score, report and vector functions."""
     native = getattr(LIB, "rm_verify_" + name)
     signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params])
@@ -173,7 +174,8 @@ def _extra(name: str, params: tuple[str, ...]) -> Callable[..., object]:
     if base == "read_file":
         fixed = fixed[:2]
 
-    def call(*args: object, **kwargs: object) -> object:
+    def call(*args: Dyn, **kwargs: Dyn) -> Dyn:
+        """Call the C function; raise VerifyError on failure."""
         values, inputs, keep = iter(signature.bind(*args, **kwargs).arguments.values()), [], []
         for kind in fixed:
             if kind is TYPES["context"]:
@@ -191,12 +193,12 @@ def _extra(name: str, params: tuple[str, ...]) -> Callable[..., object]:
             return bytes(buffer[: result.value]).decode("utf-8")
         return _result(base, output, result)
 
-    call.__name__, call.__doc__ = name, f"Call C {name}; raise VerifyError on failure."
-    call.__signature__ = signature
+    call.__name__ = name
+    call.__dict__["__signature__"] = signature
     return call
 
 
-def factory(name: str, params: tuple[str, ...]) -> Callable[..., object]:
+def factory(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
     """Build a signature-aware wrapper from the public table and typed C prototype."""
     if name.removesuffix("_f32") in _EXTRA_NAMES:
         return _extra(name, params)
@@ -204,7 +206,8 @@ def factory(name: str, params: tuple[str, ...]) -> Callable[..., object]:
     signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params])
     output = native.argtypes[-3 if "distance" in name else -2]._type_
 
-    def call(*args: object, **kwargs: object) -> object:
+    def call(*args: Dyn, **kwargs: Dyn) -> Dyn:
+        """Call the C function; raise VerifyError on failure."""
         bound = signature.bind(*args, **kwargs)
         inputs = list(bound.arguments.values())
         if name.startswith("parse_"):
@@ -227,6 +230,6 @@ def factory(name: str, params: tuple[str, ...]) -> Callable[..., object]:
             return bool(result.value)
         return Class(result.value) if name.startswith("class") else result.value
 
-    call.__name__, call.__doc__ = name, f"Call C {name}; raise VerifyError on failure."
-    call.__signature__ = signature
+    call.__name__ = name
+    call.__dict__["__signature__"] = signature
     return call

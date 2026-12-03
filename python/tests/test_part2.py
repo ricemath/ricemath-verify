@@ -6,6 +6,8 @@ import hashlib
 import struct
 from pathlib import Path
 
+from typing import Any, TypeAlias
+
 import pytest
 import ricemath_verify as verify
 
@@ -68,7 +70,7 @@ TEXTS = [
 ]
 
 
-def bits(value: object, suffix: str) -> object:
+def bits(value: Dyn, suffix: str) -> Dyn:
     """Turn floats into their bit patterns; keep integers, booleans and None."""
     if isinstance(value, float):
         fmt = "<f" if suffix else "<d"
