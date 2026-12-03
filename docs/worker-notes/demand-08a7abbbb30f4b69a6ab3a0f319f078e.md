@@ -1,4 +1,6 @@
-# Worker notes: demand-08a7abbbb30f4b69a6ab3a0f319f078e
+# Worker notes, VERIFY-WASM-1
 
-- 2026-12-03T13:18:22Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: none.
-- 2026-12-03T13:19:53Z launcher: no commit for 60 s; 180 s elapsed. Files changed so far: AGENTS.md, Cargo.toml, docs/worker-notes/demand-08a7abbbb30f4b69a6ab3a0f319f078e.md, wasm/Cargo.toml.
+- Plan: workspace member wasm/ (plain C ABI, call over f64 slots), docs/wasm.md, AGENTS.md exception, root members.
+- Wrote wasm/src/lib.rs with 36 numbered functions (26 C export lines, then 10 core-only functions).
+- Not done by design of the time budget: the C exports of the 10 core-only functions in capi/ (owner rule 1).
+- Next: build, fix lint, run tests, write docs/wasm.md, run tools/gate.sh.
