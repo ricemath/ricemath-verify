@@ -9,3 +9,4 @@ Full gate passed manifest, reports, formatting, Clippy and all five lint stages;
 Default and no_std Rust suites pass, including all three new tests; validation report is byte-identical. Documentation passes; microcontroller target is unavailable and skipped. Gate is finishing Go checks.
 Gate reached Go staticcheck but its default cache is read-only here. Rerun unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under /tmp; no lint policy change.
 Redirected caches resolved the environment failure. Go staticcheck and golangci-lint pass with zero issues; race tests, benchmarks and cross builds remain in the gate.
+Go race tests and benchmark invocation pass. Gate is compiling the final cross targets; no source or configuration changes are pending.
