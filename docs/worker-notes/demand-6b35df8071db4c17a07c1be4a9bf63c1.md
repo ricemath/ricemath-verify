@@ -9,3 +9,4 @@ The gate passed Rust lint, std/no_std tests, documentation and microcontroller b
 Gate stopped because staticcheck attempted its read-only default cache. Re-running the unchanged gate with XDG_CACHE_HOME, STATICCHECK_CACHE and GOLANGCI_LINT_CACHE under /tmp.
 Gate found four Go lint issues: repeated comparison, builtin shadowing, boolean simplification, and dynamic file-read path. Fixing without lint exceptions or baseline changes.
 Fixed the four lint findings. ReadFile now uses the existing fixture reader pattern with an uncleaned split directory, preserving missing-directory and symlink parent semantics; added focused path-resolution tests.
+Focused race tests passed after lint fixes, including path-resolution edge cases; golangci-lint reports zero issues. All requested ports fit in 744 Go lines; final full gate is running with writable temporary caches.
