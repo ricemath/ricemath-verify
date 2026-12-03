@@ -1,0 +1,8 @@
+Fix gate: restore fixture headers, update MANIFEST digests
+
+Revert values.tsv and fft.tsv to the base (an earlier regeneration had only
+changed the version header). Update the sha256 of tools/oracle/gen_fixtures.py
+in tests/fixtures/MANIFEST and of tools/verify/harness.py in
+docs/reports/MANIFEST after their lint refactor. tools/gate.sh: GATE GREEN.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
