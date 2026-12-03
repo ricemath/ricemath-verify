@@ -16,26 +16,21 @@ Class = IntEnum(
     start=0,
 )
 UlpMaximum = make_dataclass("UlpMaximum", [("value", float), ("index", int)], frozen=True)
-FUNCTIONS = {
-    "class_": ("x",),
-    "class_match": ("expected", "got"),
-    "abs_error": ("expected", "got"),
-    "rel_error": ("expected", "got"),
-    "ulp_distance": ("a", "b"),
-    "ulp_size": ("x",),
-    "parse_f64": ("text",),
-    "parse_f32": ("text",),
-    "ulp_error": ("oracle", "got"),
-    "signed_ulp_error": ("oracle", "got"),
-    "max_ulp_error": ("oracle", "got"),
-}
-FUNCTIONS.update(
-    {
-        (name.rstrip("_") + "_f32"): params
-        for name, params in tuple(FUNCTIONS.items())
-        if not name.startswith("parse_")
-    },
-)
+_PARAMETERS = """class_ x
+class_match expected got
+abs_error expected got
+rel_error expected got
+ulp_distance a b
+ulp_size x
+parse_f64 text
+parse_f32 text
+ulp_error oracle got
+signed_ulp_error oracle got
+max_ulp_error oracle got"""
+FUNCTIONS = {row.split()[0]: tuple(row.split()[1:]) for row in _PARAMETERS.splitlines()}
+for _name, _params in tuple(FUNCTIONS.items()):
+    if not _name.startswith("parse_"):
+        FUNCTIONS[_name.rstrip("_") + "_f32"] = _params
 
 
 def factory(name: str, params: tuple[str, ...]) -> Callable[..., object]:
@@ -63,16 +58,10 @@ def factory(name: str, params: tuple[str, ...]) -> Callable[..., object]:
             return UlpMaximum(result.value, result.index)
         if name.startswith("ulp_distance"):
             return result.value if present.value else None
-        return {
-            "class_": Class,
-            "class_f32": Class,
-            "class_match": bool,
-            "class_match_f32": bool,
-        }.get(name, lambda x: x)(result.value)
+        if name.startswith("class_match"):
+            return bool(result.value)
+        return Class(result.value) if name.startswith("class") else result.value
 
-    call.__name__, call.__doc__, call.__signature__ = (
-        name,
-        f"Call C {name}; raise VerifyError on failure.",
-        signature,
-    )
+    call.__name__, call.__doc__ = name, f"Call C {name}; raise VerifyError on failure."
+    call.__signature__ = signature
     return call
