@@ -12,7 +12,7 @@ const (
 	ToleranceUlps
 )
 
-// Tolerance holds either Abs in input units and dimensionless Rel, or Ulps in
+// Tolerance holds Abs in input units, unitless Rel, or Ulps in steps; Check validates it.
 type Tolerance[T Float] struct {
 	Kind     ToleranceKind
 	Abs, Rel T
@@ -89,18 +89,12 @@ func MinAbs[T Float](expected, got T) (T, error) { return AbsError(expected, got
 // InvalidInputError names nonfinite expected then got, then zero expected.
 // NoValueError means difference overflow or no finite bound; bit search handles subnormals.
 func MinRel[T Float](expected, got T) (T, error) {
-	d, err := MinAbs(expected, got)
-	if !isFinite(expected) || !isFinite(got) {
-		return 0, err
-	}
-	if expected == 0 {
+	if expected == 0 && isFinite(got) {
 		return 0, relativeZero()
 	}
-	if err != nil {
+	d, err := MinAbs(expected, got)
+	if err != nil || d == 0 {
 		return 0, err
-	}
-	if d == 0 {
-		return 0, nil
 	}
 	scale := abs(expected)
 	r := d / scale

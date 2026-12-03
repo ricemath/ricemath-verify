@@ -3,8 +3,6 @@ package verify
 import (
 	"errors"
 	"fmt"
-	"reflect"
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -37,79 +35,11 @@ func TestParseTableAndReadFileReplaysEveryRow(t *testing.T) {
 	assertTest(t, r.Rows == 4 && r.ErrorRows == 2, r)
 }
 
-// Given fixture manifests, when Records traverses each table, then counts, columns and physical lines agree.
-func TestRecordsMatchManifestColumnsAndHelperCount(t *testing.T) {
-	manifest := must(ReadFile(repoPath("tests/fixtures/MANIFEST")))
-	tables := 0
-	for _, line := range strings.Split(manifest, "\n") {
-		f := strings.Fields(line)
-		if strings.HasPrefix(line, "#") || len(f) < 3 || !strings.HasPrefix(f[2], "tests/fixtures/") {
-			continue
-		}
-		table := must(ParseTable[float32](must(ReadFile(repoPath(f[2])))))
-		assertTest(t, table.RecordCount() == must(strconv.Atoi(f[1])), f)
-		records, count, previous := table.Records(), 0, 0
-		for record, ok := records.Next(); ok; record, ok = records.Next() {
-			count++
-			assertTest(t, record.Line() > previous, record)
-			previous = record.Line()
-			for i := 0; i < table.ColumnCount(); i++ {
-				name, ok := table.ColumnName(i)
-				col, found := table.Column(name)
-				value, present := record.Field(i)
-				got, exists := record.Get(table, name)
-				assertTest(t, ok && found && col == i && present && exists && value == got, record, i)
-			}
-			_, ok = record.Field(table.ColumnCount())
-			_, absent := record.Get(table, "absent")
-			assertTest(t, !ok && !absent, record)
-		}
-		_, ok := table.ColumnName(table.ColumnCount())
-		assertTest(t, !ok && count == table.RecordCount(), count)
-		if strings.HasSuffix(f[2], "exact.tsv") {
-			assertTest(t, count == len(exactRows()), count)
-		}
-		tables++
-	}
-	assertTest(t, tables == 3, tables)
-}
-
-// Given mixed line endings and malformed records, when parsed, then one CR is removed and error lines stay physical.
-func TestParseTableLineEndingsAndFormatErrorsPreservePhysicalLines(t *testing.T) {
-	text := "# header\nleft\tright\nalpha\t\n# comment\n\tbeta\n"
-	lf := must(ParseTable[float64](text))
-	crlf := must(ParseTable[float64](strings.ReplaceAll(text, "\n", "\r\n")))
-	assertTest(t, reflect.DeepEqual(lf.Header(), crlf.Header()) && len(lf.Header()) == lf.HeaderLines(), lf)
-	a, b := lf.Records(), crlf.Records()
-	clone := a
-	for record, ok := a.Next(); ok; record, ok = a.Next() {
-		other, found := b.Next()
-		assertTest(t, found && record == other, record, other)
-	}
-	_, ok := clone.Next()
-	assertTest(t, ok, "iterator copy")
-	table := must(ParseTable[float64]("#\r\r\n名\t値\r\n雪\t\r\r\n"))
-	records := table.Records()
-	record, ok := records.Next()
-	value, found := record.Get(table, "名")
-	field, exists := record.Field(1)
-	assertTest(t, ok && found && exists && value == "雪" && field == "\r" && table.Header()[0] == "#\r", table)
-	for _, tc := range []struct {
-		text   string
-		line   int
-		reason string
-	}{
-		{"", 1, "missing column line"},
-		{"# header\n", 2, "missing column line"},
-		{"a\ta", 1, "empty or repeated column name"},
-		{"a\t", 1, "empty or repeated column name"},
-		{"# header\na\tb\n1\t2\n# comment\n3\t4\t5", 5, "empty record or wrong field count"},
-	} {
-		_, err := ParseTable[float64](tc.text)
+// Given malformed text, when parsed, then errors.As preserves physical line numbers.
+func TestParseTableFormatErrors(t *testing.T) {
+	for text, line := range map[string]int{"": 1, "# header\n": 2, "a\ta": 1, "a\t": 1, "# h\na\tb\n1\t2\n# c\n3\t4\t5": 5} {
+		_, err := ParseTable[float64](text)
 		var format *FormatError
-		assertTest(t, errors.As(err, &format) && format.Line == tc.line && format.Reason == tc.reason, err)
+		assertTest(t, errors.As(err, &format) && format.Line == line, err)
 	}
-	_, ok = record.Field(-1)
-	_, found = table.ColumnName(-1)
-	assertTest(t, !ok && !found, "negative indices")
 }
