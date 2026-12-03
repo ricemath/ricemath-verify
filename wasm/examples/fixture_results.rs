@@ -117,10 +117,10 @@ fn emit(w: &mut impl io::Write, ty: &str, f: &str, id: &str, a: &[f64], expected
         Err(Fault::BadCall(r)) => return Err(format!("{id}: BadCall {f}: {r}").into()),
         Err(fault) => {
             let d = fault.detail();
-            let name: String = d.name.iter().take_while(|&&c| c != 0).map(|c| char::from(c.to_ne_bytes()[0])).collect();
+            let name: String = d.field.iter().take_while(|&&c| c != 0).map(|c| char::from(c.to_ne_bytes()[0])).collect();
             let token = match d.code & 255 {
                 1 => format!("InvalidInput:{name}"),2 => "NoValue".into(),
-                3 => format!("Format:{}",d.line),4 => "Io".into(),_ => return Err("status".into()),
+                3 => format!("Format:{}",d.index),4 => "Io".into(),_ => return Err("status".into()),
             };
             (fault.status(),if name.is_empty() {"-".into()} else {name},token)
         }
