@@ -1,0 +1,4 @@
+I will resolve the retained INP001 review finding in the existing Python fixture replay test.
+I will preserve replay coverage and limit implementation changes to the named test file.
+I will run the focused lint and pytest checks, then the declared project gate.
+This required worker note records progress and validation evidence for the launcher.
