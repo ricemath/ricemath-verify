@@ -187,4 +187,10 @@ The directory `capi/` holds a C99 library with 55 functions: the scoring functio
 and three helpers for codes and the version. It is not published. See [docs/c-api.md](docs/c-api.md) for the
 build, the link line, the codes and an example that the gate runs.
 
+## JavaScript and WebAssembly
+
+The directory `wasm/` holds a WebAssembly module and a JavaScript wrapper for Node and browsers; neither
+is published, and the JavaScript package is private. See [docs/wasm.md](docs/wasm.md) for the build,
+calling rules and an example whose output the gate compares with the document.
+
 Licence: MIT OR Apache-2.0.
