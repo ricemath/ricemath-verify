@@ -192,6 +192,17 @@ fn finish(result: Result<(), Fault>, detail: *mut RmVerifyErrorDetail) -> i32 {
 /// C function pointers plus void *ctx. Outputs precede the optional detail pointer.
 #[rustfmt::skip]
 macro_rules! abi {
+    (tier, $float:ty) => { *const RmVerifyTolerance<$float> };
+    (score, $float:ty) => { *const RmVerifyScore<$float> };
+    (writer, $float:ty) => { Option<Writer> };
+    (context, $float:ty) => { *mut core::ffi::c_void };
+    (buffer, $float:ty) => { *mut u8 };
+    (out_length, $float:ty) => { *mut usize };
+    (out_table, $float:ty) => { *mut RmVerifyTable };
+    (out_tier, $float:ty) => { *mut RmVerifyTier };
+    (out_pair, $float:ty) => { *mut RmVerifyGrowth<$float> };
+    (out_abs, $float:ty) => { *mut RmVerifyAbsMaximum<$float> };
+    (out_distance, $float:ty) => { *mut RmVerifyDistanceMaximum };
     (float, $float:ty) => { $float };
     (out_i32, $float:ty) => { *mut i32 };
     (out_float, $float:ty) => { *mut $float };
@@ -206,6 +217,8 @@ macro_rules! abi {
 }
 #[rustfmt::skip]
 macro_rules! null {
+    ($p:ident, writer) => { $p.is_none() };
+    ($p:ident, context) => { false };
     ($p:ident, float) => { false };
     ($p:ident, double) => { false };
     ($p:ident, length) => { false };
@@ -213,6 +226,8 @@ macro_rules! null {
 }
 #[rustfmt::skip]
 macro_rules! names {
+    ($p:ident, tier) => { &[stringify!($p), "abs", "rel"] };
+    ($p:ident, score) => { &["score", "tiers", "axis", "lo", "hi"] };
     ($p:ident, $kind:ident) => { &[stringify!($p)] };
 }
 macro_rules! export {
@@ -296,6 +311,166 @@ export!("Parses len UTF-8 bytes at text with core float grammar.", rm_verify_par
 export!("Absolute fractional ULP error; oracle and output are double precision.", rm_verify_ulp_error, rm_verify_ulp_error_f32, (oracle: double, got: float, out: out_double), |oracle, got, out| put(out, ricemath_verify::fractional::ulp_error(oracle, got)));
 export!("Signed fractional ULP error; oracle and output are double precision.", rm_verify_signed_ulp_error, rm_verify_signed_ulp_error_f32, (oracle: double, got: float, out: out_double), |oracle, got, out| put(out, ricemath_verify::fractional::signed_ulp_error(oracle, got)));
 export!("Largest fractional ULP error with its first index; lengths count elements.", rm_verify_max_ulp_error, rm_verify_max_ulp_error_f32, (oracle: doubles, oracle_len: length, got: floats, got_len: length, out: out_maximum), |oracle, oracle_len, got, got_len, out| put(out, ricemath_verify::fractional::max_ulp_error(borrowed(oracle, oracle_len), borrowed(got, got_len)).map(RmVerifyUlpMaximum::from)));
+
+use ricemath_verify::{
+    Float,
+    histogram::{Axis, Histogram},
+    score::Score,
+    tolerance::Tolerance,
+};
+// The mirrors contain only C scalar fields and caller-owned pointers.
+macro_rules! mirror {
+    ($name:ident $(<$t:ident>)?, $doc:literal, {$($field:ident: $kind:ty),*}) => {
+        #[doc = $doc]
+        #[repr(C)]
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        pub struct $name $(<$t>)? { $(#[doc = stringify!($field)] pub $field: $kind),* }
+    };
+}
+mirror!(RmVerifyTolerance<T>, "Tolerance: kind 0 = `AbsRel`, 1 = `Ulps`; inactive fields ignored.", {kind: i32, abs: T, rel: T, ulps: u64});
+mirror!(RmVerifyTier, "Optional first passing tier; present is 0 or 1, value is zero for None.", {value: usize, present: i32});
+mirror!(RmVerifyGrowth<T>, "Log2 growth fit: exponent and intercept.", {exponent: T, intercept: T});
+mirror!(RmVerifyAbsMaximum<T>, "Largest absolute error in input units and its first index.", {value: T, index: usize});
+mirror!(RmVerifyDistanceMaximum, "Largest ULP distance and its first index.", {value: u64, index: usize});
+mirror!(RmVerifyTable, "Validated table counts; all text remains caller-owned.", {columns: usize, header: usize, records: usize});
+mirror!(RmVerifyCase<T>, "Score case with caller-selected index and double precision input coordinate.", {index: usize, input: f64, expected: T, got: T});
+mirror!(RmVerifyScore<T>, "Score input: exactly three tiers, a 4 by 8 histogram; axis 0 = linear, 1 = log10. Cases must be non-null even when empty.", {tiers: [RmVerifyTolerance<T>; 3], axis: i32, lo: f64, hi: f64, cases: *const RmVerifyCase<T>, len: usize});
+/// UTF-8 writer callback: return zero on success, nonzero on failure. Bytes are borrowed only during the call.
+pub type Writer = unsafe extern "C" fn(*mut core::ffi::c_void, *const u8, usize) -> i32;
+fn invalid(name: &'static str, reason: &'static str) -> Error {
+    Error::InvalidInput { name, reason }
+}
+fn utf8<'a>(text: *const u8, len: usize, name: &'static str) -> Result<&'a str, Error> {
+    core::str::from_utf8(borrowed(text, len)).map_err(|_| invalid(name, "must be UTF-8"))
+}
+impl<T: Float> RmVerifyTolerance<T> {
+    fn core(self, name: &'static str) -> Result<Tolerance<T>, Error> {
+        match self.kind {
+            0 => Ok(Tolerance::AbsRel {
+                abs: self.abs,
+                rel: self.rel,
+            }),
+            1 => Ok(Tolerance::Ulps(self.ulps)),
+            _ => Err(invalid(name, "unknown tolerance kind")),
+        }
+    }
+}
+fn single_check<T: Float>(
+    tolerance: *const RmVerifyTolerance<T>,
+    expected: T,
+    got: T,
+) -> Result<i32, Error> {
+    let tier = borrowed(tolerance, 1)
+        .first()
+        .ok_or_else(|| invalid("tolerance", "missing tolerance"))?
+        .core("tolerance")?;
+    ricemath_verify::tolerance::check(&tier, expected, got).map(i32::from)
+}
+fn tier_check<T: Float>(
+    tiers: &[RmVerifyTolerance<T>],
+    expected: T,
+    got: T,
+) -> Result<RmVerifyTier, Error> {
+    if tiers.is_empty() {
+        return Err(invalid("tiers", "must not be empty"));
+    }
+    for (value, tier) in tiers.iter().enumerate() {
+        if ricemath_verify::tolerance::first_passing(&[tier.core("tiers")?], expected, got)?
+            .is_some()
+        {
+            return Ok(RmVerifyTier { value, present: 1 });
+        }
+    }
+    Ok(RmVerifyTier {
+        value: 0,
+        present: 0,
+    })
+}
+fn score_core<T: Float>(score: *const RmVerifyScore<T>) -> Result<Score<T, 3, 4, 8>, Error> {
+    let s = borrowed(score, 1)
+        .first()
+        .ok_or_else(|| invalid("score", "missing descriptor"))?;
+    if s.cases.is_null() {
+        return Err(invalid("score", "cases pointer is null"));
+    }
+    let axis = match s.axis {
+        0 => Axis::Linear { lo: s.lo, hi: s.hi },
+        1 => Axis::Log10 { lo: s.lo, hi: s.hi },
+        _ => return Err(invalid("axis", "unknown axis kind")),
+    };
+    let mut tiers = [Tolerance::Ulps(0); 3];
+    for (out, input) in tiers.iter_mut().zip(s.tiers) {
+        *out = input.core("tiers")?;
+    }
+    let mut result = Score::new(tiers, Histogram::new(axis)?)?;
+    for c in borrowed(s.cases, s.len) {
+        result.add(c.index, c.input, c.expected, c.got);
+    }
+    Ok(result)
+}
+struct Callback {
+    writer: Writer,
+    ctx: *mut core::ffi::c_void,
+    count: usize,
+}
+impl core::fmt::Write for Callback {
+    fn write_str(&mut self, text: &str) -> core::fmt::Result {
+        // SAFETY: the export caller supplies a callable writer and its context; text lives through the call.
+        let code = unsafe { (self.writer)(self.ctx, text.as_ptr(), text.len()) };
+        if code != 0 {
+            return Err(core::fmt::Error);
+        }
+        self.count += text.len();
+        Ok(())
+    }
+}
+fn format_score<T: Float>(
+    w: Option<Writer>,
+    ctx: *mut core::ffi::c_void,
+    title: Option<&str>,
+    score: *const RmVerifyScore<T>,
+) -> Result<usize, Error> {
+    let score = score_core(score)?;
+    let mut w = Callback {
+        writer: w.ok_or_else(|| invalid("w", "missing writer"))?,
+        ctx,
+        count: 0,
+    };
+    match title {
+        Some(title) => ricemath_verify::report::write_markdown(&mut w, title, &score),
+        None => ricemath_verify::score::write_summary(&mut w, &score),
+    }
+    .map_err(|_| Error::Io {
+        reason: "the writer failed",
+    })?;
+    Ok(w.count)
+}
+export!("Validates len UTF-8 bytes; returns column, header and record counts.", rm_verify_parse_table, rm_verify_parse_table_f32, (text: bytes, len: length, out: out_table), |text, len, out| {
+    let t = ricemath_verify::table::parse_table(utf8(text, len, "text")?)?;
+    put(out, Ok(RmVerifyTable { columns: t.column_count(), header: t.header_lines(), records: t.record_count() }))
+});
+#[cfg(feature = "std")]
+export!("Reads a UTF-8 path of len bytes into buffer with capacity bytes; out is bytes written, without a terminator. Insufficient capacity leaves buffer and out unchanged.", rm_verify_read_file, rm_verify_read_file_f32, (path: bytes, len: length, buffer: buffer, capacity: length, out: out_length), |path, len, buffer, capacity, out| {
+    let value = ricemath_verify::table::read_file(std::path::Path::new(utf8(path, len, "path")?))?;
+    if value.len() > capacity { return Err(invalid("capacity", "buffer is too small")); }
+    // SAFETY: capacity checked above; the caller supplies a disjoint writable buffer.
+    unsafe { core::ptr::copy_nonoverlapping(value.as_ptr(), buffer, value.len()); }
+    put(out, Ok(value.len()))
+});
+export!("Checks a C tolerance; output is 0 or 1.", rm_verify_check, rm_verify_check_f32, (tolerance: tier, expected: float, got: float, out: out_i32), |tolerance, expected, got, out| put(out, single_check(tolerance, expected, got)));
+export!("Finds the first passing tolerance in a nonempty list of len tiers.", rm_verify_first_passing, rm_verify_first_passing_f32, (tiers: tier, len: length, expected: float, got: float, out: out_tier), |tiers, len, expected, got, out| put(out, tier_check(borrowed(tiers, len), expected, got)));
+export!("Smallest passing absolute bound in input units.", rm_verify_min_abs, rm_verify_min_abs_f32, (expected: float, got: float, out: out_float), |expected, got, out| put(out, ricemath_verify::tolerance::min_abs(expected, got)));
+export!("Smallest passing dimensionless relative bound.", rm_verify_min_rel, rm_verify_min_rel_f32, (expected: float, got: float, out: out_float), |expected, got, out| put(out, ricemath_verify::tolerance::min_rel(expected, got)));
+export!("Fits log2 errors to log2 sizes, returning exponent and intercept.", rm_verify_growth_fit, rm_verify_growth_fit_f32, (sizes: floats, sizes_len: length, errors: floats, errors_len: length, out: out_pair), |sizes, sizes_len, errors, errors_len, out| put(out, ricemath_verify::score::growth_fit(borrowed(sizes, sizes_len), borrowed(errors, errors_len)).map(|(exponent, intercept)| RmVerifyGrowth { exponent, intercept })));
+export!("Streams summary UTF-8 to w(ctx, bytes, len); out is total bytes on success. Context may be null; callback failures can leave a written prefix.", rm_verify_write_summary, rm_verify_write_summary_f32, (w: writer, ctx: context, score: score, out: out_length), |w, ctx, score, out| put(out, format_score(w, ctx, None, score)));
+export!("Streams markdown UTF-8 to w; title is title_len UTF-8 bytes; out is total bytes on success. Context may be null; callback failures can leave a written prefix.", rm_verify_write_markdown, rm_verify_write_markdown_f32, (w: writer, ctx: context, title: bytes, title_len: length, score: score, out: out_length), |w, ctx, title, title_len, score, out| put(out, format_score(w, ctx, Some(utf8(title, title_len, "title")?), score)));
+export!("l2_norm: lengths count elements; result uses input units.", rm_verify_l2_norm, rm_verify_l2_norm_f32, (x: floats, len: length, out: out_float), |x, len, out| put(out, ricemath_verify::vector::l2_norm(borrowed(x, len))));
+export!("l1_norm: lengths count elements; result uses input units.", rm_verify_l1_norm, rm_verify_l1_norm_f32, (x: floats, len: length, out: out_float), |x, len, out| put(out, ricemath_verify::vector::l1_norm(borrowed(x, len))));
+export!("rel_l2_error: lengths count elements; relative results are dimensionless, maxima keep the first index.", rm_verify_rel_l2_error, rm_verify_rel_l2_error_f32, (expected: floats, expected_len: length, got: floats, got_len: length, out: out_float), |expected, expected_len, got, got_len, out| put(out, ricemath_verify::vector::rel_l2_error(borrowed(expected, expected_len), borrowed(got, got_len))));
+export!("rel_max_error: lengths count elements; relative results are dimensionless, maxima keep the first index.", rm_verify_rel_max_error, rm_verify_rel_max_error_f32, (expected: floats, expected_len: length, got: floats, got_len: length, out: out_float), |expected, expected_len, got, got_len, out| put(out, ricemath_verify::vector::rel_max_error(borrowed(expected, expected_len), borrowed(got, got_len))));
+export!("max_abs_error: lengths count elements; relative results are dimensionless, maxima keep the first index.", rm_verify_max_abs_error, rm_verify_max_abs_error_f32, (expected: floats, expected_len: length, got: floats, got_len: length, out: out_abs), |expected, expected_len, got, got_len, out| put(out, ricemath_verify::vector::max_abs_error(borrowed(expected, expected_len), borrowed(got, got_len)).map(|(value, index)| RmVerifyAbsMaximum { value, index })));
+export!("rel_l1_error: lengths count elements; relative results are dimensionless, maxima keep the first index.", rm_verify_rel_l1_error, rm_verify_rel_l1_error_f32, (expected: floats, expected_len: length, got: floats, got_len: length, out: out_float), |expected, expected_len, got, got_len, out| put(out, ricemath_verify::vector::rel_l1_error(borrowed(expected, expected_len), borrowed(got, got_len))));
+export!("max_ulp_distance: lengths count elements; relative results are dimensionless, maxima keep the first index.", rm_verify_max_ulp_distance, rm_verify_max_ulp_distance_f32, (expected: floats, expected_len: length, got: floats, got_len: length, out: out_distance), |expected, expected_len, got, got_len, out| put(out, ricemath_verify::vector::max_ulp_distance(borrowed(expected, expected_len), borrowed(got, got_len)).map(|(value, index)| RmVerifyDistanceMaximum { value, index })));
 /// Extracts the low-byte error kind from a full return code.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_verify_error_kind(code: i32) -> i32 {
@@ -624,4 +799,208 @@ mod tests {
         assert_eq!(core::mem::offset_of!(RmVerifyUlpMaximum, value), 0);
         assert_eq!(core::mem::offset_of!(RmVerifyUlpMaximum, index), 8);
     }
+
+    #[cfg(feature = "std")]
+    mod part3 {
+        use super::*;
+        fn number<T: Float>(text: &str) -> T {
+            T::from_bits_u64(u64::from_str_radix(text.strip_prefix("0x").unwrap(), 16).unwrap())
+        }
+        fn vector<T: Float>(text: &str) -> Vec<T> {
+            if text == "-" {
+                return Vec::new();
+            }
+            text.split(',').map(number).collect()
+        }
+        fn unescape(text: &str) -> String {
+            let mut out = String::new();
+            let mut chars = text.chars();
+            while let Some(c) = chars.next() {
+                out.push(if c == '\\' {
+                    match chars.next().unwrap() {
+                        'n' => '\n',
+                        't' => '\t',
+                        'r' => '\r',
+                        c => c,
+                    }
+                } else {
+                    c
+                });
+            }
+            out
+        }
+        fn tier<T: Float>(text: &str) -> RmVerifyTolerance<T> {
+            let p: Vec<_> = text.split(':').collect();
+            if p[0] == "ulps" {
+                RmVerifyTolerance {
+                    kind: 1,
+                    abs: T::ZERO,
+                    rel: T::ZERO,
+                    ulps: p[1].parse().unwrap(),
+                }
+            } else {
+                RmVerifyTolerance {
+                    kind: 0,
+                    abs: number(p[1]),
+                    rel: number(p[2]),
+                    ulps: 0,
+                }
+            }
+        }
+        unsafe extern "C" fn collect(
+            ctx: *mut core::ffi::c_void,
+            data: *const u8,
+            len: usize,
+        ) -> i32 {
+            // SAFETY: tests pass a live String as the callback context.
+            let out = unsafe { &mut *ctx.cast::<String>() };
+            out.push_str(core::str::from_utf8(borrowed(data, len)).unwrap());
+            0
+        }
+        unsafe extern "C" fn reject(_: *mut core::ffi::c_void, _: *const u8, _: usize) -> i32 {
+            1
+        }
+        macro_rules! pair {
+        ($a:ident,$b:ident,$f:ident,$e:expr,$initial:expr,$($op:tt)*) => { check!($f,($a.as_ptr(),$a.len(),$b.as_ptr(),$b.len()),$e,$initial,5,$($op)*); };
+    }
+        // Given any failing call, then the complete detail and all output bytes stay correct.
+        macro_rules! rejected {
+        ($f:ident, ($($a:expr),*), $initial:expr, $error:expr, $params:expr) => {{
+            let initial = $initial; let mut out = initial; let mut detail = RmVerifyErrorDetail::default();
+            let expected = fault_of(&$error, &$params).detail();
+            // SAFETY: inputs and disjoint outputs are valid; error values are checked by the core.
+            assert_eq!(unsafe { $f($($a,)* &raw mut out, &raw mut detail) }, expected.code);
+            assert_eq!(detail, expected); assert_eq!(out, initial);
+            // SAFETY: detail is optional; all other pointers are valid.
+            assert_eq!(unsafe { $f($($a,)* &raw mut out, ptr::null_mut()) }, expected.code);
+            assert_eq!(out, initial);
+        }};
+    }
+        // Given fixture arguments, when either precision runs, then results, nulls and details match.
+        #[rustfmt::skip]
+    macro_rules! part3_tests {
+        ($test:ident, $errors:ident, $t:ty, $table:ident, $file:ident, $check:ident, $first:ident, $abs:ident, $rel:ident, $growth:ident, $summary:ident, $markdown:ident, $l2:ident, $rl2:ident, $rmax:ident, $max:ident, $l1:ident, $rl1:ident, $distance:ident) => {
+            #[test]
+            fn $test() {
+                let mut seen = [false; 16];
+                let sources = [include_str!("../../tests/fixtures/exact.tsv"), include_str!("../../tests/fixtures/values.tsv"), include_str!("../../tests/data/growth.tsv"), include_str!("../../tests/data/tolerance_min.tsv")];
+                for line in sources.into_iter().flat_map(str::lines) {
+                    let p: Vec<_> = line.split('\t').collect();
+                    if p.len() < 5 || p[3] != "-" || ![stringify!($t), "-"].contains(&p[1]) { continue; }
+                    let args = p[2];
+                    match p[0] {
+                        "parse_table" => {
+                            let input = unescape(args); let t = ricemath_verify::table::parse_table(&input).unwrap();
+                            check!($table, (input.as_ptr(), input.len()), RmVerifyTable { columns: t.column_count(), header: t.header_lines(), records: t.record_count() }, RmVerifyTable { columns: 0, header: 0, records: 0 }, 3, ); seen[0] = true;
+                        }
+                        "read_file" => {
+                            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(args);
+                            let input = path.to_str().unwrap(); let expected = ricemath_verify::table::read_file(&path).unwrap(); let mut buffer = vec![0; expected.len()];
+                            check!($file, (input.as_ptr(), input.len(), buffer.as_mut_ptr(), buffer.len()), expected.len(), usize::MAX, 5, );
+                            assert_eq!(buffer, expected.as_bytes());
+                            if !expected.is_empty() { rejected!($file, (input.as_ptr(),input.len(),buffer.as_mut_ptr(),0), usize::MAX, invalid("capacity","buffer is too small"), [&[][..],&[][..],&[][..],&["capacity"][..]]); assert_eq!(buffer, expected.as_bytes()); } seen[1] = true;
+                        }
+                        "check" | "first_passing" => {
+                            let mut parts: Vec<_> = args.split(',').collect(); let got: $t = number(parts.pop().unwrap()); let expected: $t = number(parts.pop().unwrap());
+                            let tiers: Vec<_> = parts.into_iter().map(tier::<$t>).collect(); let core: Vec<_> = tiers.iter().map(|t| t.core("tiers").unwrap()).collect();
+                            if p[0] == "check" {
+                                check!($check, (tiers.as_ptr(), expected, got), i32::from(ricemath_verify::tolerance::check(&core[0], expected, got).unwrap()), -1, 4, ); seen[2] = true;
+                            } else {
+                                let result = ricemath_verify::tolerance::first_passing(&core, expected, got).unwrap();
+                                check!($first, (tiers.as_ptr(), tiers.len(), expected, got), RmVerifyTier { value: result.unwrap_or(0), present: i32::from(result.is_some()) }, RmVerifyTier { value: 99, present: -1 }, 5, ); seen[3] = true;
+                            }
+                        }
+                        "min_abs" | "min_rel" => {
+                            let (a, b) = args.split_once(',').unwrap(); let (a,b): ($t,$t) = (number(a),number(b));
+                            if p[0] == "min_abs" { check!($abs, (a,b), ricemath_verify::tolerance::min_abs(a,b).unwrap(), 42.0, 3, .to_bits()); seen[4] = true; }
+                            else { check!($rel, (a,b), ricemath_verify::tolerance::min_rel(a,b).unwrap(), 42.0, 3, .to_bits()); seen[5] = true; }
+                        }
+                        "growth_fit" => {
+                            let (a,b) = args.split_once('|').unwrap(); let (a,b) = (vector::<$t>(a), vector::<$t>(b)); let expected = ricemath_verify::score::growth_fit(&a,&b).unwrap();
+                            check!($growth, (a.as_ptr(),a.len(),b.as_ptr(),b.len()), RmVerifyGrowth { exponent: expected.0, intercept: expected.1 }, RmVerifyGrowth { exponent: 42.0, intercept: 42.0 }, 5, .exponent.to_bits());
+                            check!($growth, (a.as_ptr(),a.len(),b.as_ptr(),b.len()), RmVerifyGrowth { exponent: expected.0, intercept: expected.1 }, RmVerifyGrowth { exponent: 42.0, intercept: 42.0 }, 5, .intercept.to_bits()); seen[6] = true;
+                        }
+                        "write_summary" | "write_markdown" => {
+                            let decoded = unescape(args); let args = decoded.as_str();
+                            let (title,args) = if p[0] == "write_markdown" { args.split_once('|').unwrap() } else { ("",args) };
+                            let parts: Vec<_> = args.split('|').collect(); let tiers: Vec<_> = parts[0].split(',').map(tier::<$t>).collect(); let axis: Vec<_> = parts[1].split(',').collect();
+                            let cases: Vec<_> = parts[2].split(',').filter(|s| *s != "-").map(|c| { let p: Vec<_> = c.split(':').collect(); RmVerifyCase { index: p[0].parse().unwrap(), input: number::<f64>(p[1]), expected: number::<$t>(p[2]), got: number::<$t>(p[3]) } }).collect();
+                            let score = RmVerifyScore { tiers: tiers.try_into().unwrap(), axis: i32::from(axis[0] == "log10"), lo: number(axis[1]), hi: number(axis[2]), cases: cases.as_ptr(), len: cases.len() };
+                            let core = score_core(&raw const score).unwrap(); let mut expected = String::new(); let mut output = String::new(); let ctx = (&raw mut output).cast();
+                            if p[0] == "write_summary" {
+                                ricemath_verify::score::write_summary(&mut expected,&core).unwrap();
+                                check!($summary, (Some(collect),ctx,&raw const score), expected.len(), usize::MAX, 4, ); seen[7] = true;
+                            } else {
+                                ricemath_verify::report::write_markdown(&mut expected,title,&core).unwrap();
+                                check!($markdown, (Some(collect),ctx,title.as_ptr(),title.len(),&raw const score), expected.len(), usize::MAX, 6, ); seen[8] = true;
+                            }
+                            assert_eq!(expected, unescape(p[4])); assert_eq!(output, expected.repeat(2));
+                        }
+                        "l2_norm" => {
+                            let x = vector::<$t>(args);
+                            if let Ok(e) = ricemath_verify::vector::l1_norm(&x) { check!($l1, (x.as_ptr(),x.len()), e, 42.0, 3, .to_bits()); seen[13] = true; }
+                            check!($l2, (x.as_ptr(),x.len()), ricemath_verify::vector::l2_norm(&x).unwrap(), 42.0, 3, .to_bits()); seen[9] = true;
+                        }
+                        "rel_l2_error" | "rel_max_error" | "max_abs_error" => {
+                            let (a,b) = args.split_once('|').unwrap(); let (a,b) = (vector::<$t>(a),vector::<$t>(b));
+                            if let Ok(e) = ricemath_verify::vector::rel_l2_error(&a,&b) { pair!(a,b,$rl2,e,42.0,.to_bits()); seen[10] = true; }
+                            if let Ok(e) = ricemath_verify::vector::rel_max_error(&a,&b) { pair!(a,b,$rmax,e,42.0,.to_bits()); seen[11] = true; }
+                            if let Ok(e) = ricemath_verify::vector::rel_l1_error(&a,&b) { pair!(a,b,$rl1,e,42.0,.to_bits()); seen[14] = true; }
+                            let e = ricemath_verify::vector::max_abs_error(&a,&b).unwrap();
+                            pair!(a,b,$max,RmVerifyAbsMaximum { value: e.0,index: e.1 },RmVerifyAbsMaximum { value: 42.0,index: 99 },.value.to_bits());
+                            pair!(a,b,$max,RmVerifyAbsMaximum { value: e.0,index: e.1 },RmVerifyAbsMaximum { value: 42.0,index: 99 },.index); seen[12] = true;
+                            let e = ricemath_verify::vector::max_ulp_distance(&a,&b).unwrap();
+                            pair!(a,b,$distance,RmVerifyDistanceMaximum { value: e.0,index: e.1 },RmVerifyDistanceMaximum { value: 99,index: 99 },); seen[15] = true;
+                        }
+                        _ => {}
+                    }
+                }
+                assert!(seen.into_iter().all(core::convert::identity));
+            }
+            #[test]
+            fn $errors() {
+                failure!($t, $abs, (<$t>::NAN,0.0), ricemath_verify::tolerance::min_abs(<$t>::NAN,0.0).unwrap_err(), [&["expected"][..],&["got"][..]]);
+                rejected!($table, (b"".as_ptr(),0), RmVerifyTable { columns: 99,header: 99,records: 99 }, ricemath_verify::table::parse_table("").unwrap_err(), []);
+                let t = RmVerifyTolerance { kind: 0, abs: -1.0, rel: 0.0, ulps: 0 };
+                rejected!($check, (&raw const t,1.0,1.0), -1, ricemath_verify::tolerance::check(&Tolerance::<$t>::AbsRel { abs: -1.0,rel: 0.0 },1.0,1.0).unwrap_err(), [&["tolerance","abs","rel"][..]]);
+                let x: [$t;1] = [1.0];
+                rejected!($growth, (x.as_ptr(),0,x.as_ptr(),0), RmVerifyGrowth { exponent: 42.0,intercept: 42.0 }, ricemath_verify::score::growth_fit(&x[..0],&x[..0]).unwrap_err(), [&["sizes"][..]]);
+                failure!($t, $l2, (x.as_ptr(),0), ricemath_verify::vector::l2_norm(&x[..0]).unwrap_err(), [&["x"][..]]);
+                let mut out = 99_usize; let mut d = RmVerifyErrorDetail::default();
+                let score = RmVerifyScore { tiers: [tier::<$t>("ulps:0");3], axis: 0,lo: 0.0,hi: 1.0,cases: core::ptr::NonNull::dangling().as_ptr(),len: 0 };
+                // SAFETY: the descriptor and outputs are valid; rejecting callback does not use ctx.
+                assert_eq!(unsafe { $summary(Some(reject),ptr::null_mut(),&raw const score,&raw mut out,&raw mut d) },4);
+                assert_eq!(d, fault_of(&Error::Io { reason: "the writer failed" },&[]).detail()); assert_eq!(out,99);
+                // SAFETY: title and descriptor are valid; optional detail is null.
+                assert_eq!(unsafe { $markdown(Some(reject),ptr::null_mut(),b"title".as_ptr(),5,&raw const score,&raw mut out,ptr::null_mut()) },4); assert_eq!(out,99);
+            }
+        };
+    }
+        #[rustfmt::skip]
+    part3_tests!(part3_f64, part3_errors_f64, f64, rm_verify_parse_table, rm_verify_read_file, rm_verify_check, rm_verify_first_passing, rm_verify_min_abs, rm_verify_min_rel, rm_verify_growth_fit, rm_verify_write_summary, rm_verify_write_markdown, rm_verify_l2_norm, rm_verify_rel_l2_error, rm_verify_rel_max_error, rm_verify_max_abs_error, rm_verify_l1_norm, rm_verify_rel_l1_error, rm_verify_max_ulp_distance);
+        #[rustfmt::skip]
+    part3_tests!(part3_f32, part3_errors_f32, f32, rm_verify_parse_table_f32, rm_verify_read_file_f32, rm_verify_check_f32, rm_verify_first_passing_f32, rm_verify_min_abs_f32, rm_verify_min_rel_f32, rm_verify_growth_fit_f32, rm_verify_write_summary_f32, rm_verify_write_markdown_f32, rm_verify_l2_norm_f32, rm_verify_rel_l2_error_f32, rm_verify_rel_max_error_f32, rm_verify_max_abs_error_f32, rm_verify_l1_norm_f32, rm_verify_rel_l1_error_f32, rm_verify_max_ulp_distance_f32);
+    }
+    // Given C mirrors, when inspected, then every field has its documented ABI offset.
+    macro_rules! layout {
+        ($test:ident, $t:ty, $size:expr, $($field:ident:$offset:expr),*) => {
+            #[test] fn $test() {
+                assert_eq!(size_of::<$t>(), $size);
+                $(assert_eq!(core::mem::offset_of!($t,$field),$offset);)*
+            }
+        };
+    }
+    layout!(table_layout,RmVerifyTable,24,columns:0,header:8,records:16);
+    layout!(tier_layout,RmVerifyTier,16,value:0,present:8);
+    layout!(growth_f64_layout,RmVerifyGrowth<f64>,16,exponent:0,intercept:8);
+    layout!(growth_f32_layout,RmVerifyGrowth<f32>,8,exponent:0,intercept:4);
+    layout!(abs_f64_layout,RmVerifyAbsMaximum<f64>,16,value:0,index:8);
+    layout!(abs_f32_layout,RmVerifyAbsMaximum<f32>,16,value:0,index:8);
+    layout!(distance_layout,RmVerifyDistanceMaximum,16,value:0,index:8);
+    layout!(tolerance_f64_layout,RmVerifyTolerance<f64>,32,kind:0,abs:8,rel:16,ulps:24);
+    layout!(tolerance_f32_layout,RmVerifyTolerance<f32>,24,kind:0,abs:4,rel:8,ulps:16);
+    layout!(case_f64_layout,RmVerifyCase<f64>,32,index:0,input:8,expected:16,got:24);
+    layout!(case_f32_layout,RmVerifyCase<f32>,24,index:0,input:8,expected:16,got:20);
+    layout!(score_f64_layout,RmVerifyScore<f64>,136,tiers:0,axis:96,lo:104,hi:112,cases:120,len:128);
+    layout!(score_f32_layout,RmVerifyScore<f32>,112,tiers:0,axis:72,lo:80,hi:88,cases:96,len:104);
 }
