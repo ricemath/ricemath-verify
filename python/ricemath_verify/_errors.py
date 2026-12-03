@@ -3,7 +3,6 @@
 
 from ._native import LIB, TYPES
 
-
 ErrorDetail = TYPES["Detail"]
 
 
@@ -22,12 +21,10 @@ class VerifyError(Exception):
         super().__init__(f"{self.kind_name}: {self.name}: {self.reason}")
 
 
-_NAMES = (
-    "InvalidInputError NoValueError FormatError IoError NullPointerError PanicError UnknownError"
-)
+_NAMES = "InvalidInput NoValue Format Io NullPointer Panic Unknown"
 _BASES = (ValueError, ArithmeticError, ValueError, OSError, ValueError, RuntimeError, RuntimeError)
 ERRORS = tuple(
-    type(name, (VerifyError, base), {"__doc__": f"C {name} failure."})
+    type(f"{name}Error", (VerifyError, base), {"__doc__": f"C {name}Error failure."})
     for name, base in zip(_NAMES.split(), _BASES, strict=True)
 )
 
