@@ -82,19 +82,14 @@ def test_package() -> None:
     """Given exports, when inspected, then stubs, signatures, and core version agree."""
     tree = ast.parse((ROOT / "python/ricemath_verify/__init__.pyi").read_text())
     declarations = {node.name: node for node in tree.body if hasattr(node, "name")}
-    for name in verify.__all__:
-        if name != "__version__":
-            if name not in declarations and not any(
-                isinstance(n, ast.ImportFrom) and any(a.asname == name for a in n.names)
-                for n in tree.body
-            ):
-                pytest.fail(f"Missing stub: {name}")
-            node = declarations.get(name)
-            if isinstance(node, ast.FunctionDef):
-                equal(
-                    list(inspect.signature(getattr(verify, name)).parameters),
-                    [a.arg for a in node.args.args],
-                )
+    imported = {a.asname for n in tree.body if isinstance(n, ast.ImportFrom) for a in n.names}
+    equal(set(verify.__all__) - set(declarations) - imported - {"__version__"}, set())
+    for name, node in declarations.items():
+        if isinstance(node, ast.FunctionDef):
+            equal(
+                list(inspect.signature(getattr(verify, name)).parameters),
+                [a.arg for a in node.args.args],
+            )
     equal(
         verify.__version__,
         (ROOT / "Cargo.toml").read_text().split('version = "')[1].split('"')[0],
@@ -133,21 +128,9 @@ def test_error_detail(name: str, args: tuple[object, ...]) -> None:
     code = getattr(LIB, "rm_verify_" + name)(*inputs, c.byref(output), c.byref(detail))
     with pytest.raises(verify.InvalidInputError) as caught:
         getattr(verify, name)(*args)
-    equal(
-        (
-            caught.value.status,
-            caught.value.kind,
-            caught.value.kind_name,
-            caught.value.name,
-            caught.value.reason,
-            caught.value.position,
-        ),
-        (
-            code,
-            code & 255,
-            LIB.rm_verify_error_kind_name(code).decode(),
-            detail.field.decode(),
-            detail.reason.decode(),
-            (code >> 8) - 1,
-        ),
-    )
+    error = caught.value
+    equal(error.status, code)
+    equal(error.kind, code & 255)
+    equal(error.kind_name, LIB.rm_verify_error_kind_name(code).decode())
+    equal((error.name, error.reason), (detail.field.decode(), detail.reason.decode()))
+    equal(error.position, (code >> 8) - 1)

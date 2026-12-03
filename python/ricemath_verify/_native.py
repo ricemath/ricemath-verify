@@ -57,7 +57,8 @@ TYPES.update(
 )
 
 # Operation pairs retain the export order; parsers have distinct twin names.
-_ABI = """class F *i | class_match F F *i | abs_error F F *F | rel_error F F *F | ulp_distance F F *q *i |
+_ABI = """class F *i | class_match F F *i | abs_error F F *F | rel_error F F *F |
+ulp_distance F F *q *i |
 ulp_size F *F | parse_f64 text n *F | ulp_error d F *d | signed_ulp_error d F *d |
 max_ulp_error *d n *F n *Maximum | parse_table text n *Table | read_file text n buffer n *n |
 check *Tolerance@ F F *i | first_passing *Tolerance@ n F F *Tier | min_abs F F *F |
