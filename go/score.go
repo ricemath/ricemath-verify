@@ -91,9 +91,9 @@ type Score[T Float] struct {
 }
 
 func cloneScoreHistogram[T Float](h *Histogram[T]) Histogram[T] {
-	copy := *h
-	copy.cells = slices.Clone(h.cells)
-	return copy
+	cloned := *h
+	cloned.cells = slices.Clone(h.cells)
+	return cloned
 }
 
 // NewScore starts zero score counts, preserving existing histogram case counts.

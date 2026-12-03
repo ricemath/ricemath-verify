@@ -221,3 +221,53 @@ func (scoreFailWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
 func TestWriteSummaryWriterError(t *testing.T) {
 	assertTest(t, errors.Is(WriteSummary(scoreFailWriter{}, emptyScore[float64]()), io.ErrClosedPipe), "writer error")
 }
+
+// Given saturated counts, when cases are added, then each counter remains at MaxUint64.
+func TestScoreSaturatesCounts(t *testing.T) {
+	s := emptyScore[float64]()
+	s.cases, s.failed, s.classMismatches, s.unscored, s.passed[0] = math.MaxUint64, math.MaxUint64, math.MaxUint64, math.MaxUint64, math.MaxUint64
+	s.Add(0, 0.5, 1, 1)
+	s.Add(1, 0.5, 1, math.NaN())
+	s.tiers = []Tolerance[float64]{must(NewAbsRel(0.0, 1.0))}
+	s.Add(2, 0.5, 0, 0)
+	assertTest(t, s.Cases() == math.MaxUint64 && s.Passed(0) == math.MaxUint64 && s.Failed() == math.MaxUint64 && s.ClassMismatches() == math.MaxUint64 && s.Unscored() == math.MaxUint64, s)
+}
+
+// Given an existing histogram and tiers, when a score or accessor copies them, then counts survive and copies stay independent.
+func TestScorePreservesHistogramAndCopiesInputs(t *testing.T) {
+	h := must(NewHistogram[float64](NewLinearAxis(0, 1), 4, 8))
+	h.Add(-1, nil)
+	bounds := []Tolerance[float64]{NewUlps[float64](0)}
+	s := must(NewScore(bounds, h))
+	bounds[0] = NewUlps[float64](10)
+	h.Add(-1, nil)
+	s.Tiers()[0] = NewUlps[float64](20)
+	snapshot := s.Histogram()
+	snapshot.Add(-1, nil)
+	s.Add(4, 0.5, 1, math.Nextafter(1, 2))
+	assertTest(t, s.Failed() == 1 && s.Passed(0) == 0 && s.Histogram().Under() == 1 && s.Cases() == 1, s)
+	_, err := NewScore(bounds, (*Histogram[float64])(nil))
+	var invalid *InvalidInputError
+	assertTest(t, errors.As(err, &invalid) && invalid.Name == "histogram", err)
+}
+
+// Given competing validation failures or indistinguishable logarithms, when fitted, then Rust error order and types are retained.
+func TestGrowthFitValidationOrderAndNoValueType(t *testing.T) {
+	for _, tc := range []struct {
+		sizes, errors []float64
+		name          string
+	}{
+		{nil, nil, "sizes"},
+		{[]float64{math.NaN(), 1}, nil, "sizes"},
+		{[]float64{1, 1}, nil, "errors"},
+		{[]float64{1, 1}, []float64{0, 1}, "errors"},
+		{[]float64{1, 1}, []float64{1, 1}, "sizes"},
+	} {
+		_, _, err := GrowthFit(tc.sizes, tc.errors)
+		var invalid *InvalidInputError
+		assertTest(t, errors.As(err, &invalid) && invalid.Name == tc.name, err)
+	}
+	_, _, err := GrowthFit([]float64{math.MaxFloat64, math.Nextafter(math.MaxFloat64, 0)}, []float64{1, 2})
+	var noValue *NoValueError
+	assertTest(t, errors.As(err, &noValue), err)
+}
