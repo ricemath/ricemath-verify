@@ -15,12 +15,10 @@ var (
 	lineNumber  = regexp.MustCompile(`^[1-9][0-9]*$`)
 )
 
-// ParseF64 decodes a decimal directly to f64, rounding ties to even, in input units.
-// InvalidInputError names text for any other grammar.
+// ParseF64 decodes a decimal directly to f64, rounding ties to even, in input units; InvalidInputError names text for any other grammar.
 func ParseF64(text string) (float64, error) { return parseNumber(text, 64) }
 
-// ParseF32 decodes a decimal directly to f32, rounding ties to even, in input units.
-// InvalidInputError names text for any other grammar.
+// ParseF32 decodes a decimal directly to f32, rounding ties to even, in input units; InvalidInputError names text for any other grammar.
 func ParseF32(text string) (float32, error) { v, e := parseNumber(text, 32); return float32(v), e }
 
 func parseNumber(text string, width int) (float64, error) {
@@ -75,8 +73,7 @@ func NewExpectFormat(line uint) Expect { return Expect{Kind: ExpectFormat, Line:
 // NewExpectIo constructs an input/output variant, with no unit or errors.
 func NewExpectIo() Expect { return Expect{Kind: ExpectIo} }
 
-// ParseExpect maps exact fixture tokens to unitless expectation variants.
-// InvalidInputError names text for an unknown token, invalid ASCII name or line.
+// ParseExpect maps exact fixture tokens to unitless expectation variants; InvalidInputError names text for an unknown token, invalid ASCII name or line.
 func ParseExpect(text string) (Expect, error) {
 	switch text {
 	case "-":
@@ -99,10 +96,9 @@ func ParseExpect(text string) (Expect, error) {
 }
 
 // List iterates verbatim text items without units or errors; copies have independent positions.
-type List struct{ items []string }
+type List struct{ text, separator string }
 
-// NewList splits unitless text at comma or semicolon; "-" gives an empty list.
-// InvalidInputError checks separator first, then text for empty items.
+// NewList splits unitless text at comma or semicolon; "-" gives an empty list; InvalidInputError checks separator first, then text for empty items.
 func NewList(text string, separator rune) (List, error) {
 	if separator != ',' && separator != ';' {
 		return List{}, &InvalidInputError{Name: "separator", Reason: "must be comma or semicolon"}
@@ -110,43 +106,32 @@ func NewList(text string, separator rune) (List, error) {
 	if text == "-" {
 		return List{}, nil
 	}
-	items := strings.Split(text, string(separator))
-	for _, item := range items {
-		if item == "" {
-			return List{}, &InvalidInputError{Name: "text", Reason: "list items must not be empty"}
-		}
+	sep := string(separator)
+	if text == "" || strings.HasPrefix(text, sep) || strings.HasSuffix(text, sep) || strings.Contains(text, sep+sep) {
+		return List{}, &InvalidInputError{Name: "text", Reason: "list items must not be empty"}
 	}
-	return List{items: items}, nil
+	return List{text: text, separator: sep}, nil
 }
 
 // Next returns a verbatim unitless item, or false at exhaustion, without errors.
 func (l *List) Next() (string, bool) {
-	if len(l.items) == 0 {
+	if l.text == "" {
 		return "", false
 	}
-	item := l.items[0]
-	l.items = l.items[1:]
+	item, rest, _ := strings.Cut(l.text, l.separator)
+	l.text = rest
 	return item, true
 }
 
-// WriteReprF64 writes shortest round-trip digits in Python repr layout, in input units.
-// Fixed notation uses -4 < p <= 16 with .0 for integers; writer errors propagate.
+// WriteReprF64 writes shortest round-trip digits in Python repr layout, in input units; fixed notation uses -4 < p <= 16 with .0 for integers; writer errors propagate.
 func WriteReprF64(w io.Writer, x float64) error { return writeRepr(w, x, 64) }
 
-// WriteReprF32 writes shortest f32 round-trip digits in Python repr layout, in input units.
-// Fixed notation uses -4 < p <= 16 with .0 for integers; writer errors propagate.
+// WriteReprF32 writes shortest f32 round-trip digits in Python repr layout, in input units; fixed notation uses -4 < p <= 16 with .0 for integers; writer errors propagate.
 func WriteReprF32(w io.Writer, x float32) error { return writeRepr(w, float64(x), 32) }
 
 func writeRepr(w io.Writer, x float64, width int) error {
-	text := "nan"
-	switch {
-	case math.IsNaN(x):
-	case math.IsInf(x, 1):
-		text = "inf"
-	case math.IsInf(x, -1):
-		text = "-inf"
-	default:
-		text = strconv.FormatFloat(x, 'e', -1, width)
+	text := strings.ToLower(strings.TrimPrefix(strconv.FormatFloat(x, 'e', -1, width), "+"))
+	if isFinite(x) {
 		_, exponent, _ := strings.Cut(text, "e")
 		e, err := strconv.Atoi(exponent)
 		if err != nil {
