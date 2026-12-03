@@ -211,10 +211,10 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	ports := map[string]any{
 		"class": NewClass[float64], "class_match": ClassMatch[float64], "abs_error": AbsError[float64], "rel_error": RelError[float64],
 		"ulp_distance": UlpDistance[float64], "ulp_size": UlpSize[float64], "ulp_error": UlpError[float64], "signed_ulp_error": SignedUlpError[float64], "max_ulp_error": MaxUlpError[float64],
-		"parse_f64": ParseF64, "parse_f32": ParseF32, "parse_expect": ParseExpect, "list": List, "write_repr_f64": WriteReprF64, "write_repr_f32": WriteReprF32,
-		"x_bin": XBin, "error_bin": ErrorBin, "merge_histograms": MergeHistograms[float64], "histogram_total": HistogramTotal[float64], "error_quantile": ErrorQuantile[float64],
+		"parse_f64": ParseF64, "parse_f32": ParseF32, "parse_expect": ParseExpect, "list": NewList, "write_repr_f64": WriteReprF64, "write_repr_f32": WriteReprF32,
+		"x_bin": NewXBin, "error_bin": ErrorBin, "merge_histograms": MergeHistograms[float64], "histogram_total": HistogramTotal[float64], "error_quantile": ErrorQuantile[float64],
 		"check": Check[float64], "first_passing": FirstPassing[float64], "min_abs": MinAbs[float64], "min_rel": MinRel[float64],
-		"parse_table": ParseTable, "read_file": ReadFile, "growth_fit": GrowthFit[float64], "write_summary": WriteSummary[float64], "write_markdown": WriteMarkdown[float64],
+		"parse_table": ParseTable[float64], "read_file": ReadFile, "growth_fit": GrowthFit[float64], "write_summary": WriteSummary[float64], "write_markdown": WriteMarkdown[float64],
 		"l2_norm": L2Norm[float64], "rel_l2_error": RelL2Error[float64], "rel_max_error": RelMaxError[float64], "max_abs_error": MaxAbsError[float64],
 		"l1_norm": L1Norm[float64], "rel_l1_error": RelL1Error[float64], "max_ulp_distance": MaxUlpDistance[float64],
 	}
