@@ -4,10 +4,12 @@ import (
 	"errors"
 	"math"
 	"strconv"
+	"strings"
 	"testing"
 )
 
-func TestUlpReplaysEveryRow(t *testing.T) { ulpReplays[float64](t); ulpReplays[float32](t) }
+func TestUlpReplaysEveryRowAndUlpError(t *testing.T) { ulpReplays[float64](t); ulpReplays[float32](t) }
+
 func ulpReplays[T Float](t *testing.T) {
 	r := replayPair(t, "ulp_distance", func(a, b T) (string, error) {
 		d, ok := UlpDistance(a, b)
@@ -26,4 +28,10 @@ func ulpReplays[T Float](t *testing.T) {
 		var invalid *InvalidInputError
 		assertTest(t, errors.As(err, &invalid) && invalid.Name == "x", err)
 	}
+	r = runReplay(t, "ulp_error", typeName[T](), valueRows(), func(s string) (float64, error) {
+		p := strings.Split(s, ",")
+		return UlpError(float[float64](p[0]), float[T](p[1]))
+	}, compareValues[float64])
+	t.Logf("ulp error %s: %+v", typeName[T](), r)
+	assertTest(t, r.Rows == 51, r)
 }
