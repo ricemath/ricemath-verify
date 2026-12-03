@@ -1,0 +1,81 @@
+package verify
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+	"testing"
+)
+
+func reportText[T Float](title string, s *Score[T]) string {
+	var w strings.Builder
+	demand(WriteMarkdown(&w, title, s) == nil, "markdown writer failed")
+	return w.String()
+}
+
+func reportReplay[T Float](t *testing.T) {
+	r := replayExact(t, "write_markdown", typeName[T](), func(args string) (string, error) {
+		title, rest, _ := strings.Cut(unescape(args), "|")
+		s, _ := decodeScore[T](rest, true)
+		text := reportText(title, s)
+		assertTest(t, text == reportText(title, s), "repeatability")
+		for _, line := range strings.Split(text, "\n") {
+			if a, index, ok := s.MaxAbs(); ok && strings.HasPrefix(line, "| largest absolute error | ") {
+				number, suffix, _ := strings.Cut(strings.TrimPrefix(line, "| largest absolute error | "), " (case ")
+				assertTest(t, bits(must(ParseF64(number))) == bits(float64(a)) && suffix == fmt.Sprintf("%d) |", index), line)
+			}
+		}
+		return text, nil
+	})
+	t.Logf("write_markdown %s: %+v", typeName[T](), r)
+	assertTest(t, r.Rows == 8 && r.ErrorRows == 0 && r.XRows == 0, r)
+}
+
+// Given exact.tsv reports, when WriteMarkdown runs, then all 16 reports match byte for byte.
+func TestWriteMarkdownReplaysEveryRow(t *testing.T) {
+	reportReplay[float32](t)
+	reportReplay[float64](t)
+}
+
+func TestWriteMarkdownEmptyScoreHasZeroCountsAndNoMaxima(t *testing.T) {
+	s := must(NewScore([]Tolerance[float32]{NewUlps[float32](0)}, must(NewHistogram[float32](NewLinearAxis(0, 1), 1, 3))))
+	text := reportText("empty", s)
+	for _, line := range []string{"| cases | 0 |", "| tier 1: 0 ULP | 0 |", "| failed | 0 |", "| class mismatch | 0 |", "| no verdict | 0 |", "| largest ULP distance | - |", "| largest absolute error | - |", "| 0 | 0 | 0 | 0 |", "outside the input range: under 0, over 0, NaN 0"} {
+		assertTest(t, strings.Contains(text, line+"\n"), text)
+	}
+	for _, title := range []string{"", "a|b", "μ\nsecond line", " tabs\tand spaces "} {
+		assertTest(t, strings.HasPrefix(reportText(title, emptyScore[float64]()), "## "+title+"\n\n"), title)
+	}
+}
+
+type markdownLimited struct {
+	remaining int
+	refused   bool
+	short     bool
+}
+
+func (w *markdownLimited) Write(p []byte) (int, error) {
+	demand(!w.refused, "writer called after first error")
+	if len(p) > w.remaining {
+		w.refused = true
+		if w.short {
+			return w.remaining, nil
+		}
+		return 0, io.ErrClosedPipe
+	}
+	w.remaining -= len(p)
+	return len(p), nil
+}
+
+// Given each output boundary, when a writer fails or short-writes, then rendering stops immediately.
+func TestWriteMarkdownWriterErrorsStopAtEveryOutputBoundary(t *testing.T) {
+	s := must(NewScore([]Tolerance[float64]{must(NewAbsRel(0.25, 0.5)), NewUlps[float64](2)}, must(NewHistogram[float64](NewLinearAxis(0, 1), 2, 3))))
+	s.Add(7, 0.5, 1, 1.5)
+	for _, want := range []error{io.ErrClosedPipe, io.ErrShortWrite} {
+		for remaining := range len(reportText("limits", s)) {
+			w := &markdownLimited{remaining: remaining, short: errors.Is(want, io.ErrShortWrite)}
+			assertTest(t, errors.Is(WriteMarkdown(w, "limits", s), want), remaining, want)
+		}
+	}
+}
