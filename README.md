@@ -4,6 +4,8 @@ Compute the ULP distance, absolute error, relative error and tolerance-tier pass
 results, to score the accuracy of numerical code (testing, accuracy reports, floating-point comparison) in
 Rust.
 
+A pure Go port of every function is in `go/` (package `verify`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+
 ## What you can compute
 
 - [Absolute and relative error of a computed value](docs/guide/absolute-and-relative-error-of-a-computed-value.md)
