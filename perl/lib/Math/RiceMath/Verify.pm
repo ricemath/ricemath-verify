@@ -15,9 +15,7 @@ use Math::RiceMath::Verify::FFI   ();
 our $VERSION   = '0.1.0';
 our @EXPORT_OK = ();
 
-# One line per C function: name, C name, argument names, argument kinds, output kind, precisions.
-# Argument kinds: T (the precision), D (always double), text, Tarr, Darr. Output kinds:
-# T, D, int32, distance, ulpmax.
+# One line per C function: name, C name, argument names, kinds, output kind, precisions.
 my @BOTH = ( [ q{}, 'double' ], [ '_f32', 'float' ] );
 my @F64  = ( [ q{}, 'double' ] );
 my @F32  = ( [ q{}, 'float' ] );
@@ -54,15 +52,11 @@ my %OUT = (
 sub _lower {
     my ( $kind, $precision, $value, $keep ) = @_;
     return $value if $kind eq 'T' || $kind eq 'D';
-    my @items = $kind eq 'text' ? ( encode( 'UTF-8', $value ) ) : ();
-    if ( $kind ne 'text' ) {
-        my $template = $kind eq 'Tarr' && $precision eq 'float' ? 'f*' : 'd*';
-        @items = ( pack $template, @{$value} );
-    }
-    push @{$keep}, $items[0];
-    my ( $pointer, $size ) = scalar_to_buffer( $items[0] );
-    my $count = $kind eq 'text' ? $size : scalar @{$value};
-    return ( $pointer, $count );
+    my $text   = $kind eq 'text';
+    my $buffer = $text ? encode( 'UTF-8', $value ) : pack( $kind eq 'Tarr' && $precision eq 'float' ? 'f*' : 'd*', @{$value} );
+    push @{$keep}, $buffer;
+    my ( $pointer, $size ) = scalar_to_buffer($buffer);
+    return ( $pointer, $text ? $size : scalar @{$value} );
 }
 
 sub _ctypes {

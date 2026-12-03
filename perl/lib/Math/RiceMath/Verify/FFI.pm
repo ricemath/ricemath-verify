@@ -46,12 +46,11 @@ sub library_path {
     my $env    = $ENV{RICEMATH_VERIFY_LIB};
     return $env if defined $env && length $env && -f $env;
     return $built if -f $built;
-    my $named = defined $env && length $env ? $env : '(unset)';
-    Math::RiceMath::Verify::Error::LibraryNotFound->throw(
+    my $named = $env // '(unset)';
+    return Math::RiceMath::Verify::Error::LibraryNotFound->throw(
         reason => "library not found: RICEMATH_VERIFY_LIB=$named; built library $built",
         field  => 'RICEMATH_VERIFY_LIB',
     );
-    return;
 }
 
 sub platypus {
