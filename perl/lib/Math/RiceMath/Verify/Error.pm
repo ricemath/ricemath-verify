@@ -87,49 +87,14 @@ __END__
 
 Math::RiceMath::Verify::Error - error classes of Math::RiceMath::Verify
 
-=head1 SYNOPSIS
-
-    use Math::RiceMath::Verify qw(parse_f64);
-    my $x = eval { parse_f64('2.5x') };
-    print $@->kind_name, q{ }, $@->field if ref $@;
-
 =head1 DESCRIPTION
 
-Each non-zero code of the C library throws an object of a subclass of this
-class: C<InvalidInput>, C<NoValue>, C<Format>, C<Io>, C<NullPointer>,
-C<Panic> and C<UnknownError>. C<LibraryNotFound> is thrown when the shared
-library is missing. The object stringifies to its message.
-
-=head1 METHODS
-
-=over 4
-
-=item throw(%fields)
-
-Throws the subclass that matches C<status>.
-
-=item status, kind, kind_name, position
-
-The full code, the code in the low byte, its name, and the one-based position
-of the parameter at fault (0 when none).
-
-=item field, reason
-
-The argument name and the explanation from the C detail.
-
-=item expected, found, index, expected_value, found_value
-
-The numbers of the C detail. A number that the C detail does not mark as set is
-undef.
-
-=item message
-
-The text of the stringified object.
-
-=back
-
-=head1 LICENSE
-
-MIT OR Apache-2.0. You may use this software under either license.
+Each non-zero C code throws a subclass of this class: C<InvalidInput>,
+C<NoValue>, C<Format>, C<Io>, C<NullPointer>, C<Panic>, C<UnknownError>;
+C<LibraryNotFound> when the library is missing. The object stringifies to
+its message. Methods: C<throw>, C<status>, C<kind>, C<kind_name>,
+C<position>, C<field>, C<reason>, C<message> and the number fields
+C<expected>, C<found>, C<index>, C<expected_value>, C<found_value> (undef
+when the C detail does not set them).
 
 =cut

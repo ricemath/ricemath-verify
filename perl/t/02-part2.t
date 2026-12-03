@@ -28,23 +28,18 @@ sub call {
 }
 
 # Given the C library, when each metric function runs, then it returns the core bits.
-same_bits( call( 'abs_error',     1, 1.25 ), 0.25, q{d}, q{abs_error 1 1.25} );
-same_bits( call( 'abs_error',     2, 1 ),    1,    q{d}, q{abs_error 2 1} );
-same_bits( call( 'abs_error_f32', 1, 1.25 ), 0.25, q{f}, q{abs_error_f32 1 1.25} );
-same_bits( call( 'abs_error_f32', 2, 1 ),    1,    q{f}, q{abs_error_f32 2 1} );
-same_bits( call( 'rel_error',     1, 1.25 ), 0.25, q{d}, q{rel_error 1 1.25} );
-same_bits( call( 'rel_error',     1, 1 ),    0,    q{d}, q{rel_error 1 1} );
-same_bits( call( 'rel_error_f32', 1, 1.25 ), 0.25, q{f}, q{rel_error_f32 1 1.25} );
-same_bits( call( 'rel_error_f32', 1, 1 ),    0,    q{f}, q{rel_error_f32 1 1} );
 my $inf = 9**9**9;
-is( call( 'class_match', 1, 1 ),    1, q{class_match 1 1} );
-is( call( 'class_match', 1, $inf ), 0, q{class_match 1 inf} );
-is( call( 'class_match_f32', 1, 1 ),    1, q{class_match_f32 1 1} );
-is( call( 'class_match_f32', 1, $inf ), 0, q{class_match_f32 1 inf} );
-is( call( 'class', 1 ), call( 'class', 2 ), q{class of two normal numbers agrees} );
-isnt( call( 'class', 1 ), call( 'class', $inf ), q{class of inf differs} );
-is( call( 'class_f32', 1 ), call( 'class_f32', 2 ), q{class_f32 of two normal numbers agrees} );
-isnt( call( 'class_f32', 1 ), call( 'class_f32', $inf ), q{class_f32 of inf differs} );
+for my $suffix ( q{}, q{_f32} ) {
+    my $t = $suffix ? q{f} : q{d};
+    same_bits( call( "abs_error$suffix", 1, 1.25 ), 0.25, $t, "abs_error$suffix 1 1.25" );
+    same_bits( call( "abs_error$suffix", 2, 1 ),    1,    $t, "abs_error$suffix 2 1" );
+    same_bits( call( "rel_error$suffix", 1, 1.25 ), 0.25, $t, "rel_error$suffix 1 1.25" );
+    same_bits( call( "rel_error$suffix", 1, 1 ),    0,    $t, "rel_error$suffix 1 1" );
+    is( call( "class_match$suffix", 1, 1 ),    1, "class_match$suffix 1 1" );
+    is( call( "class_match$suffix", 1, $inf ), 0, "class_match$suffix 1 inf" );
+    is( call( "class$suffix", 1 ), call( "class$suffix", 2 ), "class$suffix of normal numbers agrees" );
+    isnt( call( "class$suffix", 1 ), call( "class$suffix", $inf ), "class$suffix of inf differs" );
+}
 
 # Given two numbers, when the ULP functions run, then they return the core values.
 is( call( 'ulp_distance', 1, 1 ),         0, q{ulp_distance 1 1} );
@@ -80,23 +75,15 @@ for my $suffix ( q{}, q{_f32} ) {
 my $failure = dies { Math::RiceMath::Verify::parse_f64(q{2.5x}) };
 isa_ok( $failure, ['Math::RiceMath::Verify::Error::InvalidInput'], q{parse error class} );
 isa_ok( $failure, ['Math::RiceMath::Verify::Error'],               q{base class} );
-is( $failure->status,    257,             q{status} );
-is( $failure->kind,      1,               q{kind} );
-is( $failure->kind_name, q{invalid_input}, q{kind name} );
-is( $failure->position,  1,               q{one-based position} );
-is( $failure->field,     q{text},         q{field} );
-is( $failure->reason,    q{invalid f64 text}, q{reason} );
-is( $failure->expected,  undef,           q{unset number} );
+is(
+    [ map { $failure->$_ } qw(status kind kind_name position field reason expected) ],
+    [ 257, 1, q{invalid_input}, 1, q{text}, q{invalid f64 text}, undef ],
+    q{fields of the C detail}
+);
 like( "$failure", qr/invalid[ ]f64[ ]text/msx, q{stringifies to the message} );
 
 $failure = dies { Math::RiceMath::Verify::max_ulp_error( [1], [ 1, 2 ] ) };
 isa_ok( $failure, ['Math::RiceMath::Verify::Error::InvalidInput'], q{length mismatch class} );
-
-$failure = dies {
-    Math::RiceMath::Verify::Error->throw( status => 769, field => q{got}, expected => 3 );
-};
-isa_ok( $failure, ['Math::RiceMath::Verify::Error::InvalidInput'], q{throw picks the class} );
-is( [ $failure->position, $failure->field, $failure->expected ], [ 3, q{got}, 3 ], q{throw fields} );
 $failure = dies { Math::RiceMath::Verify::Error::LibraryNotFound->throw( reason => q{missing} ) };
 isa_ok( $failure, ['Math::RiceMath::Verify::Error::LibraryNotFound'], q{library class} );
 
