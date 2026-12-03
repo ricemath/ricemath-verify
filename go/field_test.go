@@ -41,6 +41,7 @@ func TestParseF64ParseF32ExpectListRepresentations(t *testing.T) {
 	t.Logf("repr f32: %+v", r)
 	assertTest(t, r.Rows == 40 && r.XRows == 40, r)
 }
+
 func parseText[T Float](s string) (string, error) {
 	var v T
 	var e error
@@ -58,6 +59,7 @@ func parseText[T Float](s string) (string, error) {
 	}
 	return hex(v), e
 }
+
 func reprText[T Float](s string) (string, error) {
 	var b strings.Builder
 	var e error

@@ -16,28 +16,21 @@ var (
 )
 
 // ParseF64 decodes a decimal directly to f64, rounding ties to even, in input units.
-// Signed case-insensitive nan, inf and infinity are accepted; overflow gives infinity.
 // InvalidInputError names text for any other grammar.
 func ParseF64(text string) (float64, error) { return parseNumber(text, 64) }
 
 // ParseF32 decodes a decimal directly to f32, rounding ties to even, in input units.
-// Signed case-insensitive nan, inf and infinity are accepted; overflow gives infinity.
 // InvalidInputError names text for any other grammar.
 func ParseF32(text string) (float32, error) { v, e := parseNumber(text, 32); return float32(v), e }
 
 func parseNumber(text string, width int) (float64, error) {
-	lower := strings.ToLower(text)
-	word := strings.TrimPrefix(strings.TrimPrefix(lower, "+"), "-")
-	if word == "nan" && (lower == word || lower == "+"+word || lower == "-"+word) {
+	switch strings.ToLower(text) {
+	case "nan", "+nan", "-nan":
 		return math.NaN(), nil
-	}
-	if word == "inf" || word == "infinity" {
-		if strings.HasPrefix(lower, "-") {
-			return math.Inf(-1), nil
-		}
-		if lower == word || lower == "+"+word {
-			return math.Inf(1), nil
-		}
+	case "inf", "+inf", "infinity", "+infinity":
+		return math.Inf(1), nil
+	case "-inf", "-infinity":
+		return math.Inf(-1), nil
 	}
 	if decimalText.MatchString(text) {
 		v, e := strconv.ParseFloat(text, width)
@@ -51,7 +44,7 @@ func parseNumber(text string, width int) (float64, error) {
 // ExpectKind identifies a unitless expected value or error; it has no errors.
 type ExpectKind int
 
-// Expect variants correspond to the five Rust fixture expectation variants.
+// Expect variants are unitless fixture outcomes without construction errors.
 const (
 	ExpectValue        ExpectKind = iota // ExpectValue requests an ordinary value.
 	ExpectNoValue                        // ExpectNoValue requests a nonfinite result error.
@@ -60,8 +53,7 @@ const (
 	ExpectIo                             // ExpectIo requests an input/output error.
 )
 
-// Expect records a unitless expected outcome; Name and Line belong to their variants.
-// Construction cannot error.
+// Expect records a unitless outcome without errors; Name and Line belong to their variants.
 type Expect struct {
 	Kind ExpectKind
 	Name string
@@ -106,8 +98,7 @@ func ParseExpect(text string) (Expect, error) {
 	return Expect{}, &InvalidInputError{Name: "text", Reason: "invalid expectation token"}
 }
 
-// List iterates nonempty text items verbatim, with no numeric unit or iteration errors.
-// A copy retains an independent iteration position.
+// List iterates verbatim text items without units or errors; copies have independent positions.
 type List struct {
 	text      string
 	separator string
@@ -116,7 +107,6 @@ type List struct {
 
 // NewList splits text at separator; the exact text "-" gives an empty iterator.
 // InvalidInputError checks separator (comma or semicolon), then text (no empty items).
-// Items have no numeric unit.
 func NewList(text string, separator rune) (List, error) {
 	if separator != ',' && separator != ';' {
 		return List{}, &InvalidInputError{Name: "separator", Reason: "must be comma or semicolon"}
@@ -131,8 +121,7 @@ func NewList(text string, separator rune) (List, error) {
 	return List{text: text, separator: sep}, nil
 }
 
-// Next returns the next verbatim item and true, or empty text and false at exhaustion.
-// It has no numeric unit and cannot error.
+// Next returns a verbatim unitless item, or false at exhaustion, without errors.
 func (l *List) Next() (string, bool) {
 	if l.done || l.separator == "" {
 		return "", false
@@ -144,13 +133,11 @@ func (l *List) Next() (string, bool) {
 }
 
 // WriteReprF64 writes shortest round-trip digits in Python repr layout, in input units.
-// Fixed notation uses -4 < decimal point position <= 16, adding .0 for integers.
-// Signed zeros and infinities retain their sign; NaNs become nan. Writer errors propagate.
+// Fixed notation uses -4 < p <= 16 with .0 for integers; writer errors propagate.
 func WriteReprF64(w io.Writer, x float64) error { return writeRepr(w, x, 64) }
 
 // WriteReprF32 writes shortest f32 round-trip digits in Python repr layout, in input units.
-// Fixed notation uses -4 < decimal point position <= 16, adding .0 for integers.
-// Signed zeros and infinities retain their sign; NaNs become nan. Writer errors propagate.
+// Fixed notation uses -4 < p <= 16 with .0 for integers; writer errors propagate.
 func WriteReprF32(w io.Writer, x float32) error { return writeRepr(w, float64(x), 32) }
 
 func writeRepr(w io.Writer, x float64, width int) error {

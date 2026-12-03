@@ -7,11 +7,8 @@ import "math"
 // InvalidInputError checks oracle (finite, within T's range), then got (finite).
 // NoValueError means the subtraction or division overflowed.
 func UlpError[T Float](oracle float64, got T) (float64, error) {
-	u, err := checkedSpacing(oracle, got)
-	if err != nil {
-		return 0, err
-	}
-	return finiteValue(math.Abs(toF64(got)-oracle) / u)
+	v, err := SignedUlpError(oracle, got)
+	return math.Abs(v), err
 }
 
 // SignedUlpError returns (float64(got)-oracle)/u, in signed ULPs of T at |oracle|.

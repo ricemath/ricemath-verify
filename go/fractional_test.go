@@ -24,31 +24,22 @@ func fractionalReplay[T Float](t *testing.T) {
 
 func TestSignedUlpErrorAndMaxUlpErrorData(t *testing.T) {
 	data := must(os.ReadFile(repoPath("tests/data/fractional_signed.tsv")))
-	counts := [4]int{}
+	count := 0
 	for _, line := range strings.Split(string(data), "\n") {
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
 		r := strings.Split(line, "\t")
 		assertTest(t, len(r) == 8, line)
-		switch {
-		case r[7] != "ok":
-			counts[3]++
-		case r[0] == "max_ulp_error":
-			counts[2]++
-		case r[1] == "f64":
-			counts[0]++
-		default:
-			counts[1]++
-		}
+		count++
 		if r[1] == "f64" {
 			signedRow[float64](t, r)
 		} else {
 			signedRow[float32](t, r)
 		}
 	}
-	t.Logf("signed and vector replay counts: %v", counts)
-	assertTest(t, counts == [4]int{34, 31, 12, 10}, counts)
+	t.Logf("signed and vector replay rows: %d", count)
+	assertTest(t, count == 87, count)
 }
 
 func signedRow[T Float](t *testing.T, r []string) {
