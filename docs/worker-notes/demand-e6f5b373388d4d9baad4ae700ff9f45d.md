@@ -16,3 +16,5 @@ Both final formatter checks are clean with the explicit import alias; rerunning 
 Final gate passed formatting, then staticcheck could not write its default cache under the sandbox. Rerunning with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under /tmp.
 Gate lint found G304 in the new file reader; changed it to the repository fixture reader pattern using os.DirFS and fs.ReadFile, without suppressions.
 Final focused race run passes all five examples and both document tests; full gate continues with writable linter caches.
+The full gate is still running after the focused pass; waiting for its final result, with no further code changes.
+Complete: tools/gate.sh exited 0 and ended GATE GREEN, including zero linter issues, Go race tests and all five cross builds. All requested files and checks are complete.
