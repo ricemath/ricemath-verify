@@ -236,7 +236,7 @@ func TestHistogramGeneratedRowsRoutesOAndX(t *testing.T) {
 				}
 			}
 			return histogramMergeReplay(tc.name, s, mismatch)
-		}, func(row []string, v string) (bool, float64) { return v == row[4] && v == row[5], 0 })
+		}, func(row []string, v string) (bool, float64) { return v == row[4] && row[4] == row[5], 0 })
 		t.Logf("%s: %+v", tc.name, r)
 		assertTest(t, r.Rows == tc.rows && r.ErrorRows == tc.errors && r.XRows == tc.rows-tc.errors, r)
 	}
@@ -274,5 +274,42 @@ func TestHistogramRoutePMergeAndQuantiles(t *testing.T) {
 	}{{1, 2, 1}, {math.MaxUint64 - 1, math.MaxUint64, 6}} {
 		j, ok, err := ErrorQuantile(huge, q.num, q.den)
 		assertTest(t, err == nil && ok && j == q.bin, q, j, err)
+	}
+}
+
+// Given empty or outside-only counts, when quantiles run, then they have no bin and invalid fractions keep validation order.
+func TestErrorQuantileEmptyOutsideAndValidation(t *testing.T) {
+	h := histogramFromCases("-1:none,5:0,nan:1", 4)
+	for _, q := range [][2]uint64{{0, 1}, {1, 1}, {1, 0}, {2, 1}} {
+		j, ok, err := ErrorQuantile(h, q[0], q[1])
+		if q[1] == 0 || q[0] > q[1] {
+			name := "num"
+			if q[1] == 0 {
+				name = "den"
+			}
+			var invalid *InvalidInputError
+			assertTest(t, errors.As(err, &invalid) && invalid.Name == name, q, err)
+		} else {
+			assertTest(t, err == nil && !ok && j == 0, q, j, ok, err)
+		}
+	}
+}
+
+// Given saturated counts and different dimensions, when adding or merging, then counts saturate and invalid merges are atomic.
+func TestHistogramSaturatingAddAndMergeDimensions(t *testing.T) {
+	h := histogramFromCases("0.5:0,-1:0,5:0,nan:0", 4)
+	for range 64 {
+		assertTest(t, MergeHistograms(h, h) == nil, "self merge")
+	}
+	for _, x := range []float64{.5, -1, 5, math.NaN()} {
+		h.Add(x, histogramDistance("0"))
+	}
+	assertTest(t, h.Cell(0, 0) == math.MaxUint64 && h.Under() == math.MaxUint64 && h.Over() == math.MaxUint64 && h.Nan() == math.MaxUint64, h)
+	before := histogramCountsText(h)
+	for _, dimensions := range [][2]int{{1, 8}, {4, 3}} {
+		other := must(NewHistogram[float64](h.Axis(), dimensions[0], dimensions[1]))
+		err := MergeHistograms(h, other)
+		var invalid *InvalidInputError
+		assertTest(t, errors.As(err, &invalid) && invalid.Name == "from" && before == histogramCountsText(h), err)
 	}
 }
