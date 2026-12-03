@@ -169,8 +169,11 @@ def _size(path: bytes) -> int:
 def _finish(call: Callable[..., Dyn], name: str, signature: Signature) -> Callable[..., Dyn]:
     """Name the wrapper and attach its signature and one-line doc."""
     call.__name__ = name
-    call.__dict__.update(__doc__=f"Call C {name}; raise VerifyError on failure.")
-    call.__dict__["__signature__"] = signature
+    for key, value in (
+        ("__doc__", f"Call C {name}; raise VerifyError on failure."),
+        ("__signature__", signature),
+    ):
+        setattr(call, key, value)
     return call
 
 
