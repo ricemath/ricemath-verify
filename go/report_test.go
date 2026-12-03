@@ -16,8 +16,8 @@ func reportText[T Float](title string, s *Score[T]) string {
 
 func reportReplay[T Float](t *testing.T) {
 	t.Helper()
-	r := replayExact(t, "write_markdown", typeName[T](), func(text string) (string, error) {
-		title, rest, _ := strings.Cut(unescape(text), "|")
+	r := replayExact(t, "write_markdown", typeName[T](), func(args string) (string, error) {
+		title, rest, _ := strings.Cut(unescape(args), "|")
 		s, _ := decodeScore[T](rest, true)
 		text := reportText(title, s)
 		assertTest(t, text == reportText(title, s), "repeatability")
