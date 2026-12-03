@@ -62,8 +62,7 @@ func histogramLog10(x float64) float64 {
 	return math.Log10(x)
 }
 
-// NewXBin returns floor(t*bins), clamped to [0,bins-1], or an outside class; the index is dimensionless.
-// It checks axis lo, hi, then 1<=bins<=65536, returning InvalidInputError with the first input name.
+// NewXBin returns dimensionless floor(t*bins), clamped to [0,bins-1], or an outside class; InvalidInputError checks lo, hi, then bins (1..65536).
 func NewXBin(axis Axis, bins int, x float64) (XBin, error) {
 	for _, rule := range []struct {
 		bad          bool
@@ -110,8 +109,7 @@ func NewXBin(axis Axis, bins int, x float64) (XBin, error) {
 	return NewXBinBin(int(i)), nil
 }
 
-// ErrorBin returns min(bit_length(*ulps),bins-2), or bins-1 for nil (no finite ULP distance).
-// The index is dimensionless. InvalidInputError names bins unless 3<=bins<=66.
+// ErrorBin returns dimensionless min(bit_length(*ulps),bins-2), or bins-1 for nil; InvalidInputError names bins unless 3<=bins<=66.
 func ErrorBin(bins int, ulps *uint64) (int, error) {
 	if bins < 3 || bins > 66 {
 		return 0, &InvalidInputError{Name: "bins", Reason: "must be from 3 to 66"}
@@ -148,8 +146,7 @@ func histogramSaturatingAdd(a, b uint64) uint64 {
 	return a + b
 }
 
-// Add increments the selected cell or outside count by one case, saturating at MaxUint64; no errors.
-// A nil ulps means no finite ULP distance; a zero-value histogram ignores additions.
+// Add increments one case with MaxUint64 saturation; nil ulps means no finite distance. A zero-value histogram ignores additions. No errors.
 func (h *Histogram[T]) Add(x float64, ulps *uint64) {
 	b, err := NewXBin(h.axis, h.xBins, x)
 	if err != nil {
@@ -186,8 +183,7 @@ func (h *Histogram[T]) Over() uint64 { return h.over }
 // Nan returns the count of NaN inputs, in cases; no errors.
 func (h *Histogram[T]) Nan() uint64 { return h.nan }
 
-// MergeHistograms adds from into into, saturating each count at MaxUint64 cases.
-// InvalidInputError names from for unequal axes or dimensions, before any mutation.
+// MergeHistograms adds from to into, saturating at MaxUint64 cases; InvalidInputError names from for unequal axes or dimensions before mutation.
 func MergeHistograms[T Float](into, from *Histogram[T]) error {
 	if into.axis != from.axis {
 		return &InvalidInputError{Name: "from", Reason: "must have the same axis"}
@@ -213,8 +209,7 @@ func HistogramTotal[T Float](h *Histogram[T]) uint64 {
 	return n
 }
 
-// ErrorQuantile returns the first dimensionless error bin reaching max(1,ceil(num*n/den)) cases inside the axis.
-// The bool is false for an empty grid; outside counts are excluded. InvalidInputError checks den!=0, then num<=den.
+// ErrorQuantile returns the first unitless bin reaching max(1,ceil(num*n/den)) inside cases, or false if empty; InvalidInputError checks den!=0, then num<=den.
 func ErrorQuantile[T Float](h *Histogram[T], num, den uint64) (int, bool, error) {
 	if den == 0 {
 		return 0, false, &InvalidInputError{Name: "den", Reason: "must be nonzero"}
