@@ -11,3 +11,4 @@ Focused run exposed Go ignoring Output blocks grouped with docs:end; separated c
 All five examples and both document tests pass with race detection. A changed guide output fails with docs/go.md:227 and output line 1.
 First gate reached Go formatting but saw the concurrent example edit; checking final formatting before rerunning.
 Confirmed required guide sections, no TODO text, all documented fixture paths, and the exact README paragraph placement; final gate running.
+Gate revealed goimports drops the unaliased module import (path ends in go); made the verify import alias explicit in the example and guide.
