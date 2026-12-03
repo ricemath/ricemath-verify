@@ -312,7 +312,12 @@ export!("Absolute fractional ULP error; oracle and output are double precision."
 export!("Signed fractional ULP error; oracle and output are double precision.", rm_verify_signed_ulp_error, rm_verify_signed_ulp_error_f32, (oracle: double, got: float, out: out_double), |oracle, got, out| put(out, ricemath_verify::fractional::signed_ulp_error(oracle, got)));
 export!("Largest fractional ULP error with its first index; lengths count elements.", rm_verify_max_ulp_error, rm_verify_max_ulp_error_f32, (oracle: doubles, oracle_len: length, got: floats, got_len: length, out: out_maximum), |oracle, oracle_len, got, got_len, out| put(out, ricemath_verify::fractional::max_ulp_error(borrowed(oracle, oracle_len), borrowed(got, got_len)).map(RmVerifyUlpMaximum::from)));
 
-use ricemath_verify::{Float, histogram::{Axis, Histogram}, score::Score, tolerance::Tolerance};
+use ricemath_verify::{
+    Float,
+    histogram::{Axis, Histogram},
+    score::Score,
+    tolerance::Tolerance,
+};
 // The mirrors contain only C scalar fields and caller-owned pointers.
 macro_rules! mirror {
     ($name:ident $(<$t:ident>)?, $doc:literal, {$($field:ident: $kind:ty),*}) => {
@@ -332,63 +337,112 @@ mirror!(RmVerifyCase<T>, "Score case with caller-selected index and double preci
 mirror!(RmVerifyScore<T>, "Score input: exactly three tiers, a 4 by 8 histogram; axis 0 = linear, 1 = log10. Cases must be non-null even when empty.", {tiers: [RmVerifyTolerance<T>; 3], axis: i32, lo: f64, hi: f64, cases: *const RmVerifyCase<T>, len: usize});
 /// UTF-8 writer callback: return zero on success, nonzero on failure. Bytes are borrowed only during the call.
 pub type Writer = unsafe extern "C" fn(*mut core::ffi::c_void, *const u8, usize) -> i32;
-fn invalid(name: &'static str, reason: &'static str) -> Error { Error::InvalidInput { name, reason } }
+fn invalid(name: &'static str, reason: &'static str) -> Error {
+    Error::InvalidInput { name, reason }
+}
 fn utf8<'a>(text: *const u8, len: usize, name: &'static str) -> Result<&'a str, Error> {
     core::str::from_utf8(borrowed(text, len)).map_err(|_| invalid(name, "must be UTF-8"))
 }
 impl<T: Float> RmVerifyTolerance<T> {
     fn core(self, name: &'static str) -> Result<Tolerance<T>, Error> {
         match self.kind {
-            0 => Ok(Tolerance::AbsRel { abs: self.abs, rel: self.rel }),
+            0 => Ok(Tolerance::AbsRel {
+                abs: self.abs,
+                rel: self.rel,
+            }),
             1 => Ok(Tolerance::Ulps(self.ulps)),
             _ => Err(invalid(name, "unknown tolerance kind")),
         }
     }
 }
-fn single_check<T: Float>(tolerance: *const RmVerifyTolerance<T>, expected: T, got: T) -> Result<i32, Error> {
-    let tier = borrowed(tolerance, 1).first().ok_or_else(|| invalid("tolerance", "missing tolerance"))?.core("tolerance")?;
+fn single_check<T: Float>(
+    tolerance: *const RmVerifyTolerance<T>,
+    expected: T,
+    got: T,
+) -> Result<i32, Error> {
+    let tier = borrowed(tolerance, 1)
+        .first()
+        .ok_or_else(|| invalid("tolerance", "missing tolerance"))?
+        .core("tolerance")?;
     ricemath_verify::tolerance::check(&tier, expected, got).map(i32::from)
 }
-fn tier_check<T: Float>(tiers: &[RmVerifyTolerance<T>], expected: T, got: T) -> Result<RmVerifyTier, Error> {
-    if tiers.is_empty() { return Err(invalid("tiers", "must not be empty")); }
+fn tier_check<T: Float>(
+    tiers: &[RmVerifyTolerance<T>],
+    expected: T,
+    got: T,
+) -> Result<RmVerifyTier, Error> {
+    if tiers.is_empty() {
+        return Err(invalid("tiers", "must not be empty"));
+    }
     for (value, tier) in tiers.iter().enumerate() {
-        if ricemath_verify::tolerance::first_passing(&[tier.core("tiers")?], expected, got)?.is_some() {
+        if ricemath_verify::tolerance::first_passing(&[tier.core("tiers")?], expected, got)?
+            .is_some()
+        {
             return Ok(RmVerifyTier { value, present: 1 });
         }
     }
-    Ok(RmVerifyTier { value: 0, present: 0 })
+    Ok(RmVerifyTier {
+        value: 0,
+        present: 0,
+    })
 }
 fn score_core<T: Float>(score: *const RmVerifyScore<T>) -> Result<Score<T, 3, 4, 8>, Error> {
-    let s = borrowed(score, 1).first().ok_or_else(|| invalid("score", "missing descriptor"))?;
-    if s.cases.is_null() { return Err(invalid("score", "cases pointer is null")); }
+    let s = borrowed(score, 1)
+        .first()
+        .ok_or_else(|| invalid("score", "missing descriptor"))?;
+    if s.cases.is_null() {
+        return Err(invalid("score", "cases pointer is null"));
+    }
     let axis = match s.axis {
         0 => Axis::Linear { lo: s.lo, hi: s.hi },
         1 => Axis::Log10 { lo: s.lo, hi: s.hi },
         _ => return Err(invalid("axis", "unknown axis kind")),
     };
     let mut tiers = [Tolerance::Ulps(0); 3];
-    for (out, input) in tiers.iter_mut().zip(s.tiers) { *out = input.core("tiers")?; }
+    for (out, input) in tiers.iter_mut().zip(s.tiers) {
+        *out = input.core("tiers")?;
+    }
     let mut result = Score::new(tiers, Histogram::new(axis)?)?;
-    for c in borrowed(s.cases, s.len) { result.add(c.index, c.input, c.expected, c.got); }
+    for c in borrowed(s.cases, s.len) {
+        result.add(c.index, c.input, c.expected, c.got);
+    }
     Ok(result)
 }
-struct Callback { writer: Writer, ctx: *mut core::ffi::c_void, count: usize }
+struct Callback {
+    writer: Writer,
+    ctx: *mut core::ffi::c_void,
+    count: usize,
+}
 impl core::fmt::Write for Callback {
     fn write_str(&mut self, text: &str) -> core::fmt::Result {
         // SAFETY: the export caller supplies a callable writer and its context; text lives through the call.
         let code = unsafe { (self.writer)(self.ctx, text.as_ptr(), text.len()) };
-        if code != 0 { return Err(core::fmt::Error); }
+        if code != 0 {
+            return Err(core::fmt::Error);
+        }
         self.count += text.len();
         Ok(())
     }
 }
-fn format_score<T: Float>(w: Option<Writer>, ctx: *mut core::ffi::c_void, title: Option<&str>, score: *const RmVerifyScore<T>) -> Result<usize, Error> {
+fn format_score<T: Float>(
+    w: Option<Writer>,
+    ctx: *mut core::ffi::c_void,
+    title: Option<&str>,
+    score: *const RmVerifyScore<T>,
+) -> Result<usize, Error> {
     let score = score_core(score)?;
-    let mut w = Callback { writer: w.ok_or_else(|| invalid("w", "missing writer"))?, ctx, count: 0 };
+    let mut w = Callback {
+        writer: w.ok_or_else(|| invalid("w", "missing writer"))?,
+        ctx,
+        count: 0,
+    };
     match title {
         Some(title) => ricemath_verify::report::write_markdown(&mut w, title, &score),
         None => ricemath_verify::score::write_summary(&mut w, &score),
-    }.map_err(|_| Error::Io { reason: "the writer failed" })?;
+    }
+    .map_err(|_| Error::Io {
+        reason: "the writer failed",
+    })?;
     Ok(w.count)
 }
 export!("Validates len UTF-8 bytes; returns column, header and record counts.", rm_verify_parse_table, rm_verify_parse_table_f32, (text: bytes, len: length, out: out_table), |text, len, out| {
@@ -750,21 +804,45 @@ mod tests {
         T::from_bits_u64(u64::from_str_radix(text.strip_prefix("0x").unwrap(), 16).unwrap())
     }
     fn vector<T: Float>(text: &str) -> Vec<T> {
-        if text == "-" { return Vec::new(); }
+        if text == "-" {
+            return Vec::new();
+        }
         text.split(',').map(number).collect()
     }
     fn unescape(text: &str) -> String {
         let mut out = String::new();
         let mut chars = text.chars();
         while let Some(c) = chars.next() {
-            out.push(if c == '\\' { match chars.next().unwrap() { 'n' => '\n', 't' => '\t', 'r' => '\r', c => c } } else { c });
+            out.push(if c == '\\' {
+                match chars.next().unwrap() {
+                    'n' => '\n',
+                    't' => '\t',
+                    'r' => '\r',
+                    c => c,
+                }
+            } else {
+                c
+            });
         }
         out
     }
     fn tier<T: Float>(text: &str) -> RmVerifyTolerance<T> {
         let p: Vec<_> = text.split(':').collect();
-        if p[0] == "ulps" { RmVerifyTolerance { kind: 1, abs: T::ZERO, rel: T::ZERO, ulps: p[1].parse().unwrap() } }
-        else { RmVerifyTolerance { kind: 0, abs: number(p[1]), rel: number(p[2]), ulps: 0 } }
+        if p[0] == "ulps" {
+            RmVerifyTolerance {
+                kind: 1,
+                abs: T::ZERO,
+                rel: T::ZERO,
+                ulps: p[1].parse().unwrap(),
+            }
+        } else {
+            RmVerifyTolerance {
+                kind: 0,
+                abs: number(p[1]),
+                rel: number(p[2]),
+                ulps: 0,
+            }
+        }
     }
     unsafe extern "C" fn collect(ctx: *mut core::ffi::c_void, data: *const u8, len: usize) -> i32 {
         // SAFETY: tests pass a live String as the callback context.
@@ -772,7 +850,9 @@ mod tests {
         out.push_str(core::str::from_utf8(borrowed(data, len)).unwrap());
         0
     }
-    unsafe extern "C" fn reject(_: *mut core::ffi::c_void, _: *const u8, _: usize) -> i32 { 1 }
+    unsafe extern "C" fn reject(_: *mut core::ffi::c_void, _: *const u8, _: usize) -> i32 {
+        1
+    }
     macro_rules! pair {
         ($a:ident,$b:ident,$f:ident,$e:expr,$initial:expr,$($op:tt)*) => { check!($f,($a.as_ptr(),$a.len(),$b.as_ptr(),$b.len()),$e,$initial,5,$($op)*); };
     }
@@ -867,7 +947,44 @@ mod tests {
             }
         };
     }
-    part3_tests!(part3_f64, f64, rm_verify_parse_table, rm_verify_read_file, rm_verify_check, rm_verify_first_passing, rm_verify_min_abs, rm_verify_min_rel, rm_verify_growth_fit, rm_verify_write_summary, rm_verify_write_markdown, rm_verify_l2_norm, rm_verify_rel_l2_error, rm_verify_rel_max_error, rm_verify_max_abs_error, rm_verify_l1_norm, rm_verify_rel_l1_error, rm_verify_max_ulp_distance);
-    part3_tests!(part3_f32, f32, rm_verify_parse_table_f32, rm_verify_read_file_f32, rm_verify_check_f32, rm_verify_first_passing_f32, rm_verify_min_abs_f32, rm_verify_min_rel_f32, rm_verify_growth_fit_f32, rm_verify_write_summary_f32, rm_verify_write_markdown_f32, rm_verify_l2_norm_f32, rm_verify_rel_l2_error_f32, rm_verify_rel_max_error_f32, rm_verify_max_abs_error_f32, rm_verify_l1_norm_f32, rm_verify_rel_l1_error_f32, rm_verify_max_ulp_distance_f32);
-
+    part3_tests!(
+        part3_f64,
+        f64,
+        rm_verify_parse_table,
+        rm_verify_read_file,
+        rm_verify_check,
+        rm_verify_first_passing,
+        rm_verify_min_abs,
+        rm_verify_min_rel,
+        rm_verify_growth_fit,
+        rm_verify_write_summary,
+        rm_verify_write_markdown,
+        rm_verify_l2_norm,
+        rm_verify_rel_l2_error,
+        rm_verify_rel_max_error,
+        rm_verify_max_abs_error,
+        rm_verify_l1_norm,
+        rm_verify_rel_l1_error,
+        rm_verify_max_ulp_distance
+    );
+    part3_tests!(
+        part3_f32,
+        f32,
+        rm_verify_parse_table_f32,
+        rm_verify_read_file_f32,
+        rm_verify_check_f32,
+        rm_verify_first_passing_f32,
+        rm_verify_min_abs_f32,
+        rm_verify_min_rel_f32,
+        rm_verify_growth_fit_f32,
+        rm_verify_write_summary_f32,
+        rm_verify_write_markdown_f32,
+        rm_verify_l2_norm_f32,
+        rm_verify_rel_l2_error_f32,
+        rm_verify_rel_max_error_f32,
+        rm_verify_max_abs_error_f32,
+        rm_verify_l1_norm_f32,
+        rm_verify_rel_l1_error_f32,
+        rm_verify_max_ulp_distance_f32
+    );
 }
