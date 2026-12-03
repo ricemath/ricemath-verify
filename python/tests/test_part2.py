@@ -79,13 +79,7 @@ def equal(got: object, expected: object) -> None:
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 @pytest.mark.parametrize(("name", "args", "wide", "narrow"), ROWS)
-def test_core_bits(
-    name: str,
-    args: tuple[object, ...],
-    wide: object,
-    narrow: object,
-    suffix: str,
-) -> None:
+def test_core_bits(name: str, args: tuple, wide: Dyn, narrow: Dyn, suffix: str) -> None:
     """Given core inputs, when Python calls C, then the result has the Rust core bits."""
     got = getattr(verify, name + suffix)(*args)
     expected = narrow if suffix else wide
@@ -97,13 +91,7 @@ def test_core_bits(
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 @pytest.mark.parametrize(("name", "extra", "wide", "narrow"), TEXTS)
-def test_streamed_text(
-    name: str,
-    extra: tuple[str, ...],
-    wide: tuple,
-    narrow: tuple,
-    suffix: str,
-) -> None:
+def test_streamed_text(name: str, extra: tuple, wide: tuple, narrow: tuple, suffix: str) -> None:
     """Given a score, when the writer streams text, then bytes and count match the Rust core."""
     chunks: list[bytes] = []
     count = getattr(verify, name + suffix)(chunks.append, *extra, SCORE)
@@ -124,7 +112,8 @@ def test_read_file(tmp_path: Path, suffix: str) -> None:
         equal(getattr(verify, "read_file" + suffix)(str(path)), text)
 
 
-BAD = TIERS[:1] * 3
+BADSCORE = verify.Score(tuple(TIERS), 2, 0.0, 1.0)
+REASON = "unknown axis kind"
 ERRORS = [
     ("parse_table", ("",), verify.FormatError, 3, "", "missing column line", None),
     ("min_abs", (NAN, 1.0), verify.InvalidInputError, 257, "expected", "must be finite", 0),
@@ -137,15 +126,7 @@ ERRORS = [
         "need at least two finite positive sizes",
         0,
     ),
-    (
-        "write_markdown",
-        (print, "T", verify.Score(tuple(BAD), 2, 0.0, 1.0)),
-        verify.InvalidInputError,
-        1281,
-        "axis",
-        "unknown axis kind",
-        4,
-    ),
+    ("write_markdown", (print, "T", BADSCORE), verify.InvalidInputError, 1281, "axis", REASON, 4),
     ("l2_norm", ([NAN],), verify.InvalidInputError, 257, "x", "must be finite", 0),
 ]
 
