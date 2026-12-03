@@ -133,7 +133,7 @@ func TestHistogramRoutePMergeAndQuantiles(t *testing.T) {
 	}
 	for _, q := range [][3]uint64{{0, 1, 0}, {1, 2, 2}, {1, 1, 7}} {
 		j, ok, err := ErrorQuantile(ab, q[0], q[1])
-		assertTest(t, err == nil && ok && j == int(q[2]), q, j, err)
+		assertTest(t, err == nil && ok && strconv.Itoa(j) == fmt.Sprint(q[2]), q, j, err)
 	}
 	huge := histogramFromCases("0.5:1,3.5:32,-1:0,5:0,NaN:0", 4)
 	for range 65 {
@@ -143,6 +143,6 @@ func TestHistogramRoutePMergeAndQuantiles(t *testing.T) {
 	assertTest(t, HistogramTotal(huge) == math.MaxUint64, huge)
 	for _, q := range [][3]uint64{{1, 2, 1}, {math.MaxUint64 - 1, math.MaxUint64, 6}} {
 		j, ok, err := ErrorQuantile(huge, q[0], q[1])
-		assertTest(t, err == nil && ok && j == int(q[2]), q, j, err)
+		assertTest(t, err == nil && ok && strconv.Itoa(j) == fmt.Sprint(q[2]), q, j, err)
 	}
 }
