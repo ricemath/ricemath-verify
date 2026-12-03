@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the Rust core transcript, every fixture row replays through Python with equal bits."""
 
