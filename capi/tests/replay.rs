@@ -301,11 +301,7 @@ struct Row {
     args: &'static str,
 }
 fn replay(row: &Row, diffs: &mut Vec<String>) -> Option<Obs> {
-    let name = if row.name.starts_with("parse_") {
-        "parse"
-    } else {
-        row.name
-    };
+    let name = row.name.strip_prefix("parse_").map_or(row.name, |_| "parse");
     let label = format!("{} {} {}", row.label, row.name, row.ty);
     match row.ty {
         "f64" => call64(name, row.args, &label, diffs),
@@ -347,17 +343,12 @@ fn rows_replay_through_c() {
     }
     println!("replayed {done} rows, skipped {skipped} rows");
     assert!(done > 0);
-    assert!(
-        diffs.is_empty(),
-        "{} differences:\n{}",
-        diffs.len(),
-        diffs
-            .iter()
-            .take(20)
-            .cloned()
-            .collect::<Vec<_>>()
-            .join("\n")
-    );
+    report(&diffs);
+}
+// Fails at the end, with at most 20 lines.
+fn report(diffs: &[String]) {
+    let lines: Vec<&str> = diffs.iter().take(20).map(String::as_str).collect();
+    assert!(diffs.is_empty(), "{} differences:\n{}", diffs.len(), lines.join("\n"));
 }
 
 #[test]
@@ -369,7 +360,7 @@ fn threads_match_the_serial_run() {
         .collect();
     let mut diffs = Vec::new();
     let serial: Vec<Option<Obs>> = rows.iter().map(|r| replay(r, &mut diffs)).collect();
-    assert!(diffs.is_empty(), "serial run: {diffs:?}");
+    report(&diffs);
     let n = rows.len();
     assert!(serial.iter().filter(|o| o.is_some()).count() > 100);
     let bad: Vec<String> = std::thread::scope(|s| {
@@ -399,10 +390,5 @@ fn threads_match_the_serial_run() {
             .flat_map(|h| h.join().unwrap())
             .collect()
     });
-    assert!(
-        bad.is_empty(),
-        "{} differences:\n{}",
-        bad.len(),
-        bad.iter().take(20).cloned().collect::<Vec<_>>().join("\n")
-    );
+    report(&bad);
 }
