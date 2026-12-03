@@ -800,64 +800,71 @@ mod tests {
         assert_eq!(core::mem::offset_of!(RmVerifyUlpMaximum, index), 8);
     }
 
-    fn number<T: Float>(text: &str) -> T {
-        T::from_bits_u64(u64::from_str_radix(text.strip_prefix("0x").unwrap(), 16).unwrap())
-    }
-    fn vector<T: Float>(text: &str) -> Vec<T> {
-        if text == "-" {
-            return Vec::new();
+    #[cfg(feature = "std")]
+    mod part3 {
+        use super::*;
+        fn number<T: Float>(text: &str) -> T {
+            T::from_bits_u64(u64::from_str_radix(text.strip_prefix("0x").unwrap(), 16).unwrap())
         }
-        text.split(',').map(number).collect()
-    }
-    fn unescape(text: &str) -> String {
-        let mut out = String::new();
-        let mut chars = text.chars();
-        while let Some(c) = chars.next() {
-            out.push(if c == '\\' {
-                match chars.next().unwrap() {
-                    'n' => '\n',
-                    't' => '\t',
-                    'r' => '\r',
-                    c => c,
+        fn vector<T: Float>(text: &str) -> Vec<T> {
+            if text == "-" {
+                return Vec::new();
+            }
+            text.split(',').map(number).collect()
+        }
+        fn unescape(text: &str) -> String {
+            let mut out = String::new();
+            let mut chars = text.chars();
+            while let Some(c) = chars.next() {
+                out.push(if c == '\\' {
+                    match chars.next().unwrap() {
+                        'n' => '\n',
+                        't' => '\t',
+                        'r' => '\r',
+                        c => c,
+                    }
+                } else {
+                    c
+                });
+            }
+            out
+        }
+        fn tier<T: Float>(text: &str) -> RmVerifyTolerance<T> {
+            let p: Vec<_> = text.split(':').collect();
+            if p[0] == "ulps" {
+                RmVerifyTolerance {
+                    kind: 1,
+                    abs: T::ZERO,
+                    rel: T::ZERO,
+                    ulps: p[1].parse().unwrap(),
                 }
             } else {
-                c
-            });
-        }
-        out
-    }
-    fn tier<T: Float>(text: &str) -> RmVerifyTolerance<T> {
-        let p: Vec<_> = text.split(':').collect();
-        if p[0] == "ulps" {
-            RmVerifyTolerance {
-                kind: 1,
-                abs: T::ZERO,
-                rel: T::ZERO,
-                ulps: p[1].parse().unwrap(),
-            }
-        } else {
-            RmVerifyTolerance {
-                kind: 0,
-                abs: number(p[1]),
-                rel: number(p[2]),
-                ulps: 0,
+                RmVerifyTolerance {
+                    kind: 0,
+                    abs: number(p[1]),
+                    rel: number(p[2]),
+                    ulps: 0,
+                }
             }
         }
-    }
-    unsafe extern "C" fn collect(ctx: *mut core::ffi::c_void, data: *const u8, len: usize) -> i32 {
-        // SAFETY: tests pass a live String as the callback context.
-        let out = unsafe { &mut *ctx.cast::<String>() };
-        out.push_str(core::str::from_utf8(borrowed(data, len)).unwrap());
-        0
-    }
-    unsafe extern "C" fn reject(_: *mut core::ffi::c_void, _: *const u8, _: usize) -> i32 {
-        1
-    }
-    macro_rules! pair {
+        unsafe extern "C" fn collect(
+            ctx: *mut core::ffi::c_void,
+            data: *const u8,
+            len: usize,
+        ) -> i32 {
+            // SAFETY: tests pass a live String as the callback context.
+            let out = unsafe { &mut *ctx.cast::<String>() };
+            out.push_str(core::str::from_utf8(borrowed(data, len)).unwrap());
+            0
+        }
+        unsafe extern "C" fn reject(_: *mut core::ffi::c_void, _: *const u8, _: usize) -> i32 {
+            1
+        }
+        macro_rules! pair {
         ($a:ident,$b:ident,$f:ident,$e:expr,$initial:expr,$($op:tt)*) => { check!($f,($a.as_ptr(),$a.len(),$b.as_ptr(),$b.len()),$e,$initial,5,$($op)*); };
     }
-    // Given any failing call, then the complete detail and all output bytes stay correct.
-    macro_rules! rejected {
+        // Given any failing call, then the complete detail and all output bytes stay correct.
+        macro_rules! rejected {
         ($f:ident, ($($a:expr),*), $initial:expr, $error:expr, $params:expr) => {{
             let initial = $initial; let mut out = initial; let mut detail = RmVerifyErrorDetail::default();
             let expected = fault_of(&$error, &$params).detail();
@@ -869,8 +876,8 @@ mod tests {
             assert_eq!(out, initial);
         }};
     }
-    // Given fixture arguments, when either precision runs, then results, nulls and details match.
-    #[rustfmt::skip]
+        // Given fixture arguments, when either precision runs, then results, nulls and details match.
+        #[rustfmt::skip]
     macro_rules! part3_tests {
         ($test:ident, $errors:ident, $t:ty, $table:ident, $file:ident, $check:ident, $first:ident, $abs:ident, $rel:ident, $growth:ident, $summary:ident, $markdown:ident, $l2:ident, $rl2:ident, $rmax:ident, $max:ident, $l1:ident, $rl1:ident, $distance:ident) => {
             #[test]
@@ -969,10 +976,11 @@ mod tests {
             }
         };
     }
-    #[rustfmt::skip]
+        #[rustfmt::skip]
     part3_tests!(part3_f64, part3_errors_f64, f64, rm_verify_parse_table, rm_verify_read_file, rm_verify_check, rm_verify_first_passing, rm_verify_min_abs, rm_verify_min_rel, rm_verify_growth_fit, rm_verify_write_summary, rm_verify_write_markdown, rm_verify_l2_norm, rm_verify_rel_l2_error, rm_verify_rel_max_error, rm_verify_max_abs_error, rm_verify_l1_norm, rm_verify_rel_l1_error, rm_verify_max_ulp_distance);
-    #[rustfmt::skip]
+        #[rustfmt::skip]
     part3_tests!(part3_f32, part3_errors_f32, f32, rm_verify_parse_table_f32, rm_verify_read_file_f32, rm_verify_check_f32, rm_verify_first_passing_f32, rm_verify_min_abs_f32, rm_verify_min_rel_f32, rm_verify_growth_fit_f32, rm_verify_write_summary_f32, rm_verify_write_markdown_f32, rm_verify_l2_norm_f32, rm_verify_rel_l2_error_f32, rm_verify_rel_max_error_f32, rm_verify_max_abs_error_f32, rm_verify_l1_norm_f32, rm_verify_rel_l1_error_f32, rm_verify_max_ulp_distance_f32);
+    }
     // Given C mirrors, when inspected, then every field has its documented ABI offset.
     macro_rules! layout {
         ($test:ident, $t:ty, $size:expr, $($field:ident:$offset:expr),*) => {
@@ -982,17 +990,17 @@ mod tests {
             }
         };
     }
-    layout!(layout_0,RmVerifyTable,24,columns:0,header:8,records:16);
-    layout!(layout_1,RmVerifyTier,16,value:0,present:8);
-    layout!(layout_2,RmVerifyGrowth<f64>,16,exponent:0,intercept:8);
-    layout!(layout_3,RmVerifyGrowth<f32>,8,exponent:0,intercept:4);
-    layout!(layout_4,RmVerifyAbsMaximum<f64>,16,value:0,index:8);
-    layout!(layout_5,RmVerifyAbsMaximum<f32>,16,value:0,index:8);
-    layout!(layout_6,RmVerifyDistanceMaximum,16,value:0,index:8);
-    layout!(layout_7,RmVerifyTolerance<f64>,32,kind:0,abs:8,rel:16,ulps:24);
-    layout!(layout_8,RmVerifyTolerance<f32>,24,kind:0,abs:4,rel:8,ulps:16);
-    layout!(layout_9,RmVerifyCase<f64>,32,index:0,input:8,expected:16,got:24);
-    layout!(layout_10,RmVerifyCase<f32>,24,index:0,input:8,expected:16,got:20);
-    layout!(layout_11,RmVerifyScore<f64>,136,tiers:0,axis:96,lo:104,hi:112,cases:120,len:128);
-    layout!(layout_12,RmVerifyScore<f32>,112,tiers:0,axis:72,lo:80,hi:88,cases:96,len:104);
+    layout!(table_layout,RmVerifyTable,24,columns:0,header:8,records:16);
+    layout!(tier_layout,RmVerifyTier,16,value:0,present:8);
+    layout!(growth_f64_layout,RmVerifyGrowth<f64>,16,exponent:0,intercept:8);
+    layout!(growth_f32_layout,RmVerifyGrowth<f32>,8,exponent:0,intercept:4);
+    layout!(abs_f64_layout,RmVerifyAbsMaximum<f64>,16,value:0,index:8);
+    layout!(abs_f32_layout,RmVerifyAbsMaximum<f32>,16,value:0,index:8);
+    layout!(distance_layout,RmVerifyDistanceMaximum,16,value:0,index:8);
+    layout!(tolerance_f64_layout,RmVerifyTolerance<f64>,32,kind:0,abs:8,rel:16,ulps:24);
+    layout!(tolerance_f32_layout,RmVerifyTolerance<f32>,24,kind:0,abs:4,rel:8,ulps:16);
+    layout!(case_f64_layout,RmVerifyCase<f64>,32,index:0,input:8,expected:16,got:24);
+    layout!(case_f32_layout,RmVerifyCase<f32>,24,index:0,input:8,expected:16,got:20);
+    layout!(score_f64_layout,RmVerifyScore<f64>,136,tiers:0,axis:96,lo:104,hi:112,cases:120,len:128);
+    layout!(score_f32_layout,RmVerifyScore<f32>,112,tiers:0,axis:72,lo:80,hi:88,cases:96,len:104);
 }
