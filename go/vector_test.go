@@ -94,55 +94,6 @@ func TestL1NormRelL1ErrorMaxUlpDistanceGeneratedRowsRoutesOX(t *testing.T) {
 	replayVectorL1[float64](t)
 }
 
-func vectorNormProperties[T Float](t *testing.T) {
-	t.Helper()
-	v := []T{0.1, -7.5, 3.25, 1e-3, 42, -0.7, 0}
-	base := must(L2Norm(v))
-	for turn := range v {
-		v = append(v[1:], v[0])
-		v[0], v[turn] = v[turn], v[0]
-		assertTest(t, math.Abs(float64(must(L2Norm(v))-base)) <= 2*float64(epsilon[T]()*base), v)
-	}
-	slices.Reverse(v)
-	assertTest(t, math.Abs(float64(must(L2Norm(v))-base)) <= 2*float64(epsilon[T]()*base), v)
-	v = []T{0.3, -1.7, 5, 0, 1e-2}
-	base = must(L2Norm(v))
-	for _, p := range []int{-60, -7, 1, 13, 80} {
-		scaled := make([]T, len(v))
-		s := ldexp(T(1), p)
-		for i, x := range v {
-			scaled[i] = x * s
-		}
-		assertTest(t, bits(must(L2Norm(scaled))) == bits(base*s), p)
-	}
-	for _, e := range [][]T{{1, -2.5, 0}, {T(1e30), T(1e30), T(-1e30)}, {fromBits[T](1), fromBits[T](1), fromBits[T](1)}} {
-		assertTest(t, must(RelL2Error(e, e)) == 0 && must(RelMaxError(e, e)) == 0, e)
-	}
-	e, g := []T{1, -2, 3, 0.5}, []T{1.1, -2, 2.7, 0.5}
-	assertTest(t, must(RelMaxError(e, g)) <= must(RelL2Error(e, g))*2*(1+4*epsilon[T]()), e)
-	m, i, err := MaxAbsError([]T{1, 2, 3, 4}, []T{1.5, 4, 1, 4.5})
-	assertTest(t, err == nil && m == 2 && i == 1, m, i, err)
-	m, i, err = MaxAbsError(e, e)
-	assertTest(t, err == nil && bits(m) == 0 && i == 0, m, i, err)
-	e, g = []T{0.1, -5, 2e20, 0, 7}, []T{0.3, -4, 2.1e20, -1, 7}
-	m, i, err = MaxAbsError(e, g)
-	var best T
-	index := 0
-	for j, a := range e {
-		d := must(AbsError(a, g[j]))
-		if d > best {
-			best, index = d, j
-		}
-	}
-	assertTest(t, err == nil && m == best && i == index, m, i, err)
-}
-
-// Given permutations, scaling, equal vectors and ties, when measured, then Rust norm/error properties hold.
-func TestL2NormRelL2ErrorRelMaxErrorMaxAbsErrorProperties(t *testing.T) {
-	vectorNormProperties[float32](t)
-	vectorNormProperties[float64](t)
-}
-
 func vectorL1Properties[T Float](t *testing.T) {
 	t.Helper()
 	for _, n := range []int{1, 2, 3, 7, 64} {

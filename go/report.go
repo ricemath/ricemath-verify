@@ -15,12 +15,7 @@ func (w *markdownWriter) text(format string, args ...any) {
 	if w.err != nil {
 		return
 	}
-	s := fmt.Sprintf(format, args...)
-	var n int
-	n, w.err = io.WriteString(w.w, s)
-	if w.err == nil && n != len(s) {
-		w.err = io.ErrShortWrite
-	}
+	_, w.err = w.Write([]byte(fmt.Sprintf(format, args...)))
 }
 
 func (w *markdownWriter) number(x float64) {
