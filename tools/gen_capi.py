@@ -60,12 +60,14 @@ def fail(message: str) -> None:
     raise GenError(message)
 
 
-def ctype(rust: str, single: bool, generic: set[str], item: str) -> str:  # noqa: FBT001
+def ctype(rust: str, *, single: bool, generic: set[str], item: str) -> str:
     """Map one Rust type text to a C type text, or fail naming the item."""
     rust = rust.strip()
     for prefix, lead in (("*const ", "const "), ("*mut ", "")):
         if rust.startswith(prefix):
-            return f"{lead}{ctype(rust[len(prefix) :], single, generic, item)} *"
+            return (
+                f"{lead}{ctype(rust[len(prefix) :], single=single, generic=generic, item=item)} *"
+            )
     found = re.fullmatch(r"(Rm\w+)(<(?:T|\$float)>)?", rust)
     if rust in {"T", "$float"}:
         return "float" if single else "double"
@@ -77,3 +79,147 @@ def ctype(rust: str, single: bool, generic: set[str], item: str) -> str:  # noqa
         return BASE[rust]
     fail(f"{item}: unknown type {rust}")
     return ""
+
+
+def declarator(rust: str, name: str, *, single: bool, generic: set[str], item: str) -> str:
+    """Return a C declarator for a field or a parameter."""
+    array = re.fullmatch(r"\[(.+); (\d+)\]", rust.strip())
+    base = ctype(array.group(1) if array else rust, single=single, generic=generic, item=item)
+    if array:
+        return f"{base} {name}[{array.group(2)}]"
+    return f"{base}{'' if base.endswith('*') else ' '}{name}"
+
+
+def constants(src: str) -> list[str]:
+    """Return the #define lines."""
+    found = re.findall(r"^/// (.*)\npub const (RM_VERIFY_\w+): \w+ = (\d+);$", src, re.MULTILINE)
+    if not found:
+        fail("constants: no pub const RM_VERIFY_ line found")
+    return [f"#define {name} {value} /* {doc} */" for doc, name, value in found]
+
+
+def structs(src: str) -> tuple[list[str], set[str]]:
+    """Return the struct typedef lines and the names of generic structs."""
+    items, generic = [], set()
+    pattern = r"^/// ([^\n]*)\n#\[repr\(C\)\]\n(?:#\[derive[^\n]*\n)?pub struct (\w+) \{\n(.*?)^\}$"
+    for doc, name, body in re.findall(pattern, src, re.MULTILINE | re.DOTALL):
+        fields = re.findall(r"^    /// (.*)\n    pub (\w+): (.+),$", body, re.MULTILINE)
+        if not fields or body.count("pub ") != len(fields):
+            fail(f"{name}: cannot read the struct fields")
+        items.append((name, doc, [(f, t, d) for d, f, t in fields]))
+    for name, gen, doc, body in re.findall(MIRROR, src, re.MULTILINE):
+        parts = [part.partition(": ") for part in body.split(", ")]
+        if not all(sep for _, sep, _ in parts):
+            fail(f"{name}: cannot read the struct fields")
+        generic |= {name} if gen else set()
+        items.append((name, doc, [(f, t, f) for f, _, t in parts]))
+    total = len(re.findall(r"^#\[repr\(C\)\]$", src, re.MULTILINE))
+    if len(items) != total + len(re.findall(MIRROR, src, re.MULTILINE)):
+        fail("structs: a #[repr(C)] struct cannot be read")
+    if len({name for name, _, _ in items}) != len(items):
+        fail("structs: two equal names")
+    lines = []
+    for name, doc, fields in items:
+        for single in (False, True) if name in generic else (False,):
+            cname = name + ("_f32" if single else "")
+            lines += [f"/* {doc} */", f"typedef struct {cname} {{"]
+            lines += [
+                f"  {declarator(t, f, single=single, generic=generic, item=name)};"
+                + (f" /* {d} */" if d != f else "")
+                for f, t, d in fields
+            ]
+            lines.append(f"}} {cname};")
+    return lines, generic
+
+
+def abi(src: str) -> dict[str, str]:
+    """Return the arms of the abi macro: kind to Rust type text."""
+    body = re.search(r"macro_rules! abi \{\n(.*?)^\}$", src, re.MULTILINE | re.DOTALL)
+    arm = r"^    \((\w+), \$float:ty\) => \{ (.+) \};$"
+    arms = dict(re.findall(arm, body.group(1), re.MULTILINE)) if body else {}
+    if not arms:
+        fail("abi: no arm found")
+    return arms
+
+
+def declare(doc: str, ret: str, name: str, params: list[str]) -> list[str]:
+    """Return a comment line and one declaration line."""
+    ret += "" if ret.endswith("*") else " "
+    return [f"/* {doc} */", f"{ret}{name}({', '.join(params) or 'void'});"]
+
+
+def declarations(src: str, arms: dict[str, str], generic: set[str]) -> tuple[list[str], list[str]]:
+    """Return the function declaration lines and the declared names."""
+    lines, names = [], []
+    pattern = r'^export!\("(.*?)", (\w+), (\w+), \((.*?)\), \|'
+    for doc, plain, single_name, plist in re.findall(pattern, src, re.MULTILINE):
+        params = [part.partition(": ") for part in plist.split(", ")]
+        for _, _, kind in params:
+            if kind not in arms:
+                fail(f"{plain}: unknown kind {kind!r}")
+        for cname, single in ((plain, False), (single_name, True)):
+            cparams = [
+                declarator(arms[k], n, single=single, generic=generic, item=cname)
+                for n, _, k in params
+            ]
+            lines += declare(doc, "int32_t", cname, [*cparams, f"{DETAIL} *detail"])[int(single) :]
+            names.append(cname)
+    if len(re.findall(r'^export!\("', src, re.MULTILINE)) * 2 != len(names):
+        fail("export: a line gives no declaration")
+    return lines, names
+
+
+def fixed(src: str, generic: set[str]) -> tuple[list[str], list[str]]:
+    """Return the declarations of the fixed functions."""
+    lines, names = [], []
+    pattern = (
+        r"^/// ([^\n]*)\n#\[unsafe\(no_mangle\)\]\npub extern \"C\" fn (\w+)\((.*?)\) -> (.+) \{$"
+    )
+    for doc, name, plist, ret in re.findall(pattern, src, re.MULTILINE):
+        params = [part.partition(": ") for part in filter(None, plist.split(", "))]
+        cparams = [declarator(t, n, single=False, generic=generic, item=name) for n, _, t in params]
+        ret_c = ctype(ret, single=False, generic=generic, item=name)
+        lines += declare(doc, ret_c, name, cparams)
+        names.append(name)
+    return lines, names
+
+
+def build() -> str:
+    """Return the full header text."""
+    src = SOURCE.read_text(encoding="utf-8").partition("#[cfg(test)]\nmod tests")[0]
+    struct_text, generic = structs(src)
+    export_lines, export_names = declarations(src, abi(src), generic)
+    fixed_lines, fixed_names = fixed(src, generic)
+    names = export_names + fixed_names
+    for name in names:
+        if names.count(name) > 1:
+            fail(f"{name}: two equal names")
+    if WRITER_RUST not in src:
+        fail("Writer: the callback type changed")
+    writer = "/* Writer callback: return 0 on success, not 0 on failure. */"
+    body = [*constants(src), *struct_text, writer, WRITER_C, *export_lines, *fixed_lines]
+    return PREAMBLE + "\n".join(body) + "\n" + POSTAMBLE
+
+
+def main(argv: list[str]) -> int:
+    """Run the generator; return the exit code."""
+    if argv not in ([], ["--check"]):
+        sys.stderr.write("usage: python3 -I tools/gen_capi.py [--check]\n")
+        return 2
+    try:
+        text = build()
+    except GenError as error:
+        sys.stderr.write(f"gen_capi: {error}\n")
+        return 1
+    if argv:
+        if not HEADER.is_file() or HEADER.read_text(encoding="utf-8") != text:
+            sys.stdout.write(f"not current: {HEADER_NAME}\n")
+            return 1
+        return 0
+    HEADER.parent.mkdir(parents=True, exist_ok=True)
+    HEADER.write_text(text, encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
