@@ -105,8 +105,7 @@ func emptyScore[T Float]() *Score[T] {
 
 // Given equal errors then a larger error, when added, then ties keep the first index and maxima advance.
 func TestScoreTiesKeepTheFirstIndex(t *testing.T) {
-	s := emptyScore[float64]()
-	eps := epsilon[float64]()
+	s, eps := emptyScore[float64](), epsilon[float64]()
 	for _, tc := range []struct{ index, distance, first uint64 }{{7, 1, 7}, {3, 1, 7}, {9, 2, 9}} {
 		s.Add(tc.index, 0.5, 1, 1+float64(tc.distance)*eps)
 		d, ix, ok := s.MaxUlps()
