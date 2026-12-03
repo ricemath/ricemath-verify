@@ -5,6 +5,7 @@ import (
 	"io"
 	"math"
 	"slices"
+	"strings"
 )
 
 // GrowthFit fits log2(error)=p*log2(size)+c by centered least squares in float64,
@@ -12,13 +13,13 @@ import (
 // (at least two finite positive values), errors (same length, finite positive),
 // then sizes not all equal. NoValueError means either rounded result is nonfinite.
 func GrowthFit[T Float](sizes, errors []T) (T, T, error) {
-	if len(sizes) < 2 || !growthPositive(sizes) {
+	if len(sizes) < 2 || slices.ContainsFunc(sizes, growthInvalid[T]) {
 		return 0, 0, &InvalidInputError{Name: "sizes", Reason: "need at least two finite positive sizes"}
 	}
-	if len(errors) != len(sizes) || !growthPositive(errors) {
+	if len(errors) != len(sizes) || slices.ContainsFunc(errors, growthInvalid[T]) {
 		return 0, 0, &InvalidInputError{Name: "errors", Reason: "need one finite positive error per size"}
 	}
-	if growthAllEqual(sizes) {
+	if !slices.ContainsFunc(sizes, func(v T) bool { return v != sizes[0] }) {
 		return 0, 0, &InvalidInputError{Name: "sizes", Reason: "must not all be equal"}
 	}
 	var us, ws, count float64
@@ -47,23 +48,7 @@ func GrowthFit[T Float](sizes, errors []T) (T, T, error) {
 	return slope, intercept, nil
 }
 
-func growthPositive[T Float](values []T) bool {
-	for _, v := range values {
-		if !isFinite(v) || v <= 0 {
-			return false
-		}
-	}
-	return true
-}
-
-func growthAllEqual[T Float](values []T) bool {
-	for _, v := range values {
-		if v != values[0] {
-			return false
-		}
-	}
-	return true
-}
+func growthInvalid[T Float](v T) bool { return !isFinite(v) || v <= 0 }
 
 func growthLog2(x float64) float64 {
 	// Normalize subnormals before the platform logarithm, preserving the exponent.
@@ -183,54 +168,34 @@ func (s *Score[T]) Tiers() []Tolerance[T] { return slices.Clone(s.tiers) }
 // Histogram returns a copy of the ULP-error versus input histogram, in cases; no errors.
 func (s *Score[T]) Histogram() *Histogram[T] { h := cloneScoreHistogram(&s.histogram); return &h }
 
-type scoreSummaryWriter struct {
-	w   io.Writer
-	err error
-}
-
-func (w *scoreSummaryWriter) print(format string, args ...any) {
-	if w.err == nil {
-		_, w.err = fmt.Fprintf(w.w, format, args...)
-	}
-}
-
 // WriteSummary writes one line without newline: case/tier counts, maxima with
 // first indices (absolute error as T bits), and nonzero histogram cells in input
 // then error order. Unset maxima or empty cells use a dash. Returns writer errors.
 func WriteSummary[T Float](w io.Writer, score *Score[T]) error {
-	out := scoreSummaryWriter{w: w}
-	out.print("cases=%d;passed=", score.cases)
-	separator := ""
-	for _, count := range score.passed {
-		out.print("%s%d", separator, count)
-		separator = ","
+	passed := make([]string, len(score.passed))
+	for i, count := range score.passed {
+		passed[i] = fmt.Sprint(count)
 	}
-	out.print(";failed=%d;class=%d;unscored=%d;max_ulps=", score.failed, score.classMismatches, score.unscored)
+	ulps, absolute, cells := "-", "-", "-"
 	if score.maxUlpsSet {
-		out.print("%d@%d", score.maxUlps, score.maxUlpsIndex)
-	} else {
-		out.print("-")
+		ulps = fmt.Sprintf("%d@%d", score.maxUlps, score.maxUlpsIndex)
 	}
-	out.print(";max_abs=")
 	if score.maxAbsSet {
-		out.print("0x%0*x@%d", bitWidth[T]()/4, bits(score.maxAbs), score.maxAbsIndex)
-	} else {
-		out.print("-")
+		absolute = fmt.Sprintf("0x%0*x@%d", bitWidth[T]()/4, bits(score.maxAbs), score.maxAbsIndex)
 	}
-	out.print(";cells=")
 	h := &score.histogram
-	separator = ""
+	var entries []string
 	for i := range h.xBins {
 		for j := range h.yBins {
 			if count := h.Cell(i, j); count > 0 {
-				out.print("%s%d:%d:%d", separator, i, j, count)
-				separator = ","
+				entries = append(entries, fmt.Sprintf("%d:%d:%d", i, j, count))
 			}
 		}
 	}
-	if separator == "" {
-		out.print("-")
+	if len(entries) > 0 {
+		cells = strings.Join(entries, ",")
 	}
-	out.print(";under=%d;over=%d;nan=%d", h.Under(), h.Over(), h.Nan())
-	return out.err
+	_, err := fmt.Fprintf(w, "cases=%d;passed=%s;failed=%d;class=%d;unscored=%d;max_ulps=%s;max_abs=%s;cells=%s;under=%d;over=%d;nan=%d",
+		score.cases, strings.Join(passed, ","), score.failed, score.classMismatches, score.unscored, ulps, absolute, cells, h.Under(), h.Over(), h.Nan())
+	return err
 }

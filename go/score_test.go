@@ -32,9 +32,7 @@ func decodeScore[T Float](text string) (*Score[T], []replayCase[T]) {
 
 func scoreSummary[T Float](score *Score[T]) string {
 	var w strings.Builder
-	if err := WriteSummary(&w, score); err != nil {
-		panic(err)
-	}
+	demand(WriteSummary(&w, score) == nil, "summary writer failed")
 	return w.String()
 }
 
@@ -77,10 +75,8 @@ func scoreProperties[T Float](t *testing.T) {
 		assertTest(t, s.Passed(3) == 0 && s.Passed(-1) == 0, row)
 		h := s.Histogram()
 		cells := h.Under() + h.Over() + h.Nan()
-		for i := range 4 {
-			for j := range 8 {
-				cells += h.Cell(i, j)
-			}
+		for i := range 32 {
+			cells += h.Cell(i/8, i%8)
 		}
 		assertTest(t, cells == s.Cases(), row)
 		var largest, index uint64
@@ -117,16 +113,12 @@ func emptyScore[T Float]() *Score[T] {
 func TestScoreTiesKeepTheFirstIndex(t *testing.T) {
 	s := emptyScore[float64]()
 	eps := epsilon[float64]()
-	for _, ix := range []uint64{7, 3} {
-		s.Add(ix, 0.5, 1, 1+eps)
+	for _, tc := range []struct{ index, distance, first uint64 }{{7, 1, 7}, {3, 1, 7}, {9, 2, 9}} {
+		s.Add(tc.index, 0.5, 1, 1+float64(tc.distance)*eps)
+		d, ix, ok := s.MaxUlps()
+		a, ai, aok := s.MaxAbs()
+		assertTest(t, ok && aok && d == tc.distance && ix == tc.first && a == float64(tc.distance)*eps && ai == tc.first, tc)
 	}
-	d, ix, ok := s.MaxUlps()
-	a, ai, aok := s.MaxAbs()
-	assertTest(t, ok && aok && d == 1 && ix == 7 && a == eps && ai == 7, s)
-	s.Add(9, 0.5, 1, 1+2*eps)
-	d, ix, ok = s.MaxUlps()
-	a, ai, aok = s.MaxAbs()
-	assertTest(t, ok && aok && d == 2 && ix == 9 && a == 2*eps && ai == 9, s)
 }
 
 // Given an empty score, when summarized, then unset maxima and cells use dashes.
