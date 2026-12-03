@@ -130,7 +130,7 @@ static void scalars##S(void) \
     int32_t tag = -1; \
     int32_t present = -1; \
     uint64_t distance = 42; \
-    OK(API(class, S)(0, &tag, &detail)); CHECK(tag == 3); \
+    OK(API(class, S)(0, &tag, &detail)); CHECK(tag == 5); \
     OK(API(class_match, S)(1, 1, &tag, &detail)); CHECK(tag == 1); \
     OK(API(abs_error, S)(1, 1, &out, &detail)); CHECK(out == 0); \
     OK(API(rel_error, S)(1, 1, &out, &detail)); CHECK(out == 0); \
@@ -149,7 +149,7 @@ static void scalars##S(void) \
     distance = 99; \
     BAD(API(ulp_distance, S)(1, 1, &distance, NULL, &detail), \
         1029, "present", "the pointer is null", 0, 0); CHECK(distance == 99); \
-    CHECK(API(class, S)(0, &tag, NULL) == 0); CHECK(tag == 3); \
+    CHECK(API(class, S)(0, &tag, NULL) == 0); CHECK(tag == 5); \
     CHECK(API(class, S)(0, NULL, NULL) == 517); \
     out = 42; \
     BAD(API(abs_error, S)(NAN, 1, &out, &detail), \
@@ -237,7 +237,7 @@ static void writers##S(void) \
     OK(API(write_markdown, S)(collect, &output, (const uint8_t *)"title", 5, \
                               &score, &len, &detail)); \
     CHECK(len == output.len && len > 0); \
-    CHECK(memcmp(output.bytes, "# title\n", 8) == 0); \
+    CHECK(memcmp(output.bytes, "## title\n", 9) == 0); \
     len = 99; \
     BAD(API(write_summary, S)(reject, NULL, &score, &len, &detail), \
         4, "", "the writer failed", 0, 0); CHECK(len == 99); \
