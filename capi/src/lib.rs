@@ -184,7 +184,8 @@ fn run(
     result.map_err(|e| fault_of(&e, params))
 }
 // Called only after run has checked the output and the core has succeeded.
-fn put<T>(out: *mut T, value: T) -> Result<(), Error> {
+fn put<T>(out: *mut T, value: Result<T, Error>) -> Result<(), Error> {
+    let value = value?;
     // SAFETY: the export contract requires a valid, aligned, writable output.
     unsafe {
         out.write(value);
@@ -252,7 +253,7 @@ fn class_code(value: Class) -> i32 {
         _ => RM_VERIFY_UNKNOWN_ERROR,
     }
 }
-export!("Classifies x; output is a dimensionless tag 0..8 in core Class order.", rm_verify_class, rm_verify_class_f32, (x: float, out: out_i32), |x, out| put(out, class_code(ricemath_verify::class(x))));
+export!("Classifies x; output is a dimensionless tag 0..8 in core Class order.", rm_verify_class, rm_verify_class_f32, (x: float, out: out_i32), |x, out| put(out, Ok(class_code(ricemath_verify::class(x)))));
 
 /// Extracts the low-byte error kind from a full return code.
 #[unsafe(no_mangle)]
@@ -277,8 +278,14 @@ pub extern "C" fn rm_verify_error_kind_name(code: i32) -> *const c_char {
 }
 const fn version_bytes() -> [u8; ricemath_verify::VERSION.len() + 1] {
     let mut bytes = [0; ricemath_verify::VERSION.len() + 1];
-    let (dest, _) = bytes.split_at_mut(ricemath_verify::VERSION.len());
-    dest.copy_from_slice(ricemath_verify::VERSION.as_bytes());
+    let mut src = ricemath_verify::VERSION.as_bytes();
+    let mut dest: &mut [u8] = &mut bytes;
+    while let (Some((byte, rest)), Some((slot, tail))) = (src.split_first(), dest.split_first_mut())
+    {
+        *slot = *byte;
+        src = rest;
+        dest = tail;
+    }
     bytes
 }
 static VERSION: [u8; ricemath_verify::VERSION.len() + 1] = version_bytes();
@@ -394,6 +401,7 @@ mod tests {
             assert_eq!(rm_verify_error_kind(code), i32::try_from(kind).unwrap());
             // SAFETY: the fixed function returns a static terminated string.
             assert_eq!(
+                // SAFETY: the kind name is a static terminated string.
                 unsafe { CStr::from_ptr(rm_verify_error_kind_name(code)) }
                     .to_str()
                     .unwrap(),
@@ -402,6 +410,7 @@ mod tests {
         }
         // SAFETY: the version is a static terminated string.
         assert_eq!(
+            // SAFETY: the version is a static terminated string.
             unsafe { CStr::from_ptr(rm_verify_version()) }
                 .to_str()
                 .unwrap(),
