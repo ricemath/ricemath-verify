@@ -62,11 +62,7 @@ func TestNewHistogramAndNewXBinValidationOrder(t *testing.T) {
 
 func histogramFromCases(s string, hi float64) *Histogram[float64] {
 	h := must(NewHistogram[float64](NewLinearAxis(0, hi), 4, 8))
-	if s == "-" {
-		return h
-	}
-	for _, c := range strings.Split(s, ",") {
-		p := strings.Split(c, ":")
+	for _, p := range decodeList(s, func(c string) []string { return strings.Split(c, ":") }) {
 		h.Add(must(strconv.ParseFloat(strings.ReplaceAll(p[0], "nan", "NaN"), 64)), histogramDistance(p[1]))
 	}
 	return h
