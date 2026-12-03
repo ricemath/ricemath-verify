@@ -1,6 +1,7 @@
 package verify
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -38,7 +39,7 @@ func TestParseF64ParseF32ExpectListRepresentations(t *testing.T) {
 		assertTest(t, r.Rows == tc.rows && r.ErrorRows == tc.errors, r)
 	}
 	rows := must(fixture.Read(repoPath("tests/data/repr_f32.tsv"))).Rows
-	r := runReplay(t, "write_repr_f32", "f32", rows, reprText(WriteReprF32), func(row []string, v string) (bool, float64) { return v == row[4] && v == row[5], 0 })
+	r := runReplay(t, "write_repr_f32", "f32", rows, reprText(WriteReprF32), func(row []string, v string) (bool, float64) { return v == row[4] && row[4] == row[5], 0 })
 	t.Logf("repr f32: %+v", r)
 	assertTest(t, r.Rows == 40 && r.XRows == 40, r)
 }
@@ -59,4 +60,11 @@ func reprText[T Float](write func(io.Writer, T) error) func(string) (string, err
 		e := write(&b, float[T](s))
 		return b.String(), e
 	}
+}
+
+type refusingWriter struct{}
+
+func (refusingWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+func TestWriterErrorsPropagate(t *testing.T) {
+	assertTest(t, errors.Is(WriteReprF64(refusingWriter{}, 1), io.ErrClosedPipe) && errors.Is(WriteReprF32(refusingWriter{}, 1), io.ErrClosedPipe), "writer error")
 }
