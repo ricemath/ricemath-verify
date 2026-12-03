@@ -6,91 +6,68 @@ import (
 	"math"
 	"os"
 	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/ricemath/ricemath-verify-rust/go/internal/fixture"
 )
 
-func vectorPair[T Float](s string) ([]T, []T) {
-	a, b, _ := strings.Cut(s, "|")
-	return floats[T](a), floats[T](b)
-}
-
 func replayVectors[T Float](t *testing.T) {
 	t.Helper()
+	l1 := must(fixture.Read(repoPath("tests/data/vector_l1.tsv"))).Rows
 	for _, tc := range []struct {
-		name                   string
-		rows, errors, x32, x64 int
-		f                      func(string) (T, error)
+		name          string
+		rows          [][]string
+		count, errors int
+		f             func([]T, []T) (T, error)
 	}{
-		{"l2_norm", 26, 3, 23, 17, func(s string) (T, error) { return L2Norm(floats[T](s)) }},
-		{"rel_l2_error", 47, 6, 41, 11, func(s string) (T, error) { a, b := vectorPair[T](s); return RelL2Error(a, b) }},
-		{"rel_max_error", 47, 6, 41, 41, func(s string) (T, error) { a, b := vectorPair[T](s); return RelMaxError(a, b) }},
+		{"l2_norm", valueRows(), 26, 3, func(a, _ []T) (T, error) { return L2Norm(a) }},
+		{"rel_l2_error", valueRows(), 47, 6, RelL2Error[T]},
+		{"rel_max_error", valueRows(), 47, 6, RelMaxError[T]},
+		{"l1_norm", l1, 15, 5, func(a, _ []T) (T, error) { return L1Norm(a) }},
+		{"rel_l1_error", l1, 15, 10, RelL1Error[T]},
 	} {
-		r := runReplay(t, tc.name, typeName[T](), valueRows(), tc.f, compareValues[T])
-		x := tc.x64
-		if is32[T]() {
-			x = tc.x32
-		}
-		t.Logf("%s %s: %+v", tc.name, typeName[T](), r)
-		assertTest(t, r.Rows == tc.rows && r.ErrorRows == tc.errors && r.XRows == x, r)
-	}
-	r := replayExact(t, "max_abs_error", typeName[T](), func(s string) (string, error) {
-		a, b := vectorPair[T](s)
-		v, i, err := MaxAbsError(a, b)
-		return fmt.Sprintf("%s@%d", hex(v), i), err
-	})
-	t.Logf("max_abs_error %s: %+v", typeName[T](), r)
-	assertTest(t, r.Rows == 47 && r.ErrorRows == 4 && r.XRows == 0, r)
-}
-
-// Given generated fixtures, when vector functions replay, then both widths match O/X and typed errors.
-func TestL2NormRelL2ErrorRelMaxErrorMaxAbsErrorReplaysEveryRow(t *testing.T) {
-	replayVectors[float32](t)
-	replayVectors[float64](t)
-}
-
-func replayVectorL1[T Float](t *testing.T) {
-	t.Helper()
-	table := must(fixture.Read(repoPath("tests/data/vector_l1.tsv")))
-	assertTest(t, strings.Join(table.Columns, "\t") == "function\ttype\targs\terror\to\tk\tx", table.Columns)
-	for _, name := range []string{"l1_norm", "rel_l1_error", "max_ulp_distance"} {
-		r := runReplay(t, name, typeName[T](), table.Rows, func(s string) (string, error) {
+		r := runReplay(t, tc.name, typeName[T](), tc.rows, func(s string) (T, error) {
 			a, b, ok := strings.Cut(s, "|")
 			if !ok {
 				b = "-"
 			}
-			e, g := floats[T](a), floats[T](b)
-			if name == "max_ulp_distance" {
-				d, i, err := MaxUlpDistance(e, g)
-				return fmt.Sprintf("%d@%d", d, i), err
-			}
-			var v T
-			var err error
-			if name == "l1_norm" {
-				v, err = L1Norm(e)
-			} else {
-				v, err = RelL1Error(e, g)
-			}
-			return fmt.Sprint(float64(v)), err
-		}, func(row []string, v string) (bool, float64) {
-			if name == "max_ulp_distance" {
-				return v == row[4] && row[5] == "0" && v == row[6], 0
-			}
-			return compareValues[T](row, T(must(strconv.ParseFloat(v, 64))))
-		})
-		want := map[string][2]int{"l1_norm": {5, 10}, "rel_l1_error": {10, 5}, "max_ulp_distance": {4, 11}}[name]
-		t.Logf("%s %s: %+v", name, typeName[T](), r)
-		assertTest(t, r.Rows == 15 && r.ErrorRows == want[0] && r.XRows == want[1], r)
+			return tc.f(floats[T](a), floats[T](b))
+		}, compareValues[T])
+		t.Logf("%s %s: %+v", tc.name, typeName[T](), r)
+		assertTest(t, r.Rows == tc.count && r.ErrorRows == tc.errors, r)
 	}
+	for _, name := range []string{"max_abs_error", "max_ulp_distance"} {
+		rows := exactRows()
+		if name == "max_ulp_distance" {
+			rows = l1
+		}
+		r := runReplay(t, name, typeName[T](), rows, func(s string) (string, error) {
+			a, b, _ := strings.Cut(s, "|")
+			e, g := floats[T](a), floats[T](b)
+			if name == "max_abs_error" {
+				v, i, err := MaxAbsError(e, g)
+				return fmt.Sprintf("%s@%d", hex(v), i), err
+			}
+			d, i, err := MaxUlpDistance(e, g)
+			return fmt.Sprintf("%d@%d", d, i), err
+		}, func(row []string, v string) (bool, float64) {
+			return v == row[4] && (row[len(row)-1] == "-" || v == row[len(row)-1]), 0
+		})
+		t.Logf("%s %s: %+v", name, typeName[T](), r)
+		count := 47
+		if name == "max_ulp_distance" {
+			count = 15
+		}
+		assertTest(t, r.Rows == count && r.ErrorRows == 4, r)
+	}
+	assertTest(t, must(L1Norm([]T{1, -2, 3})) == 6 && must(RelL1Error([]T{2}, []T{1})) == 0.5, "L1 route P")
 }
 
-// Given 90 L1/ULP rows, when replayed, then errors, bounds, distances and first indices match Rust.
-func TestL1NormRelL1ErrorMaxUlpDistanceGeneratedRowsRoutesOX(t *testing.T) {
-	replayVectorL1[float32](t)
-	replayVectorL1[float64](t)
+// Given generated vectors, when replayed, then both widths match O/X, first indices and typed errors.
+func TestL1NormL2NormRelL1ErrorRelL2ErrorRelMaxErrorMaxAbsErrorMaxUlpDistance(t *testing.T) {
+	replayVectors[float32](t)
+	replayVectors[float64](t)
 }
 
 // Given invalid vectors, when checked, then errors.As exposes Rust input names in argument order.

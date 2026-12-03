@@ -12,28 +12,20 @@ type markdownWriter struct {
 }
 
 func (w *markdownWriter) text(format string, args ...any) {
-	if w.err != nil {
-		return
+	if w.err == nil {
+		s := fmt.Sprintf(format, args...)
+		var n int
+		n, w.err = io.WriteString(w.w, s)
+		if w.err == nil && n != len(s) {
+			w.err = io.ErrShortWrite
+		}
 	}
-	_, w.err = w.Write([]byte(fmt.Sprintf(format, args...)))
 }
 
 func (w *markdownWriter) number(x float64) {
 	if w.err == nil {
-		w.err = WriteReprF64(w, x)
+		w.err = WriteReprF64(w.w, x)
 	}
-}
-
-func (w *markdownWriter) Write(p []byte) (int, error) {
-	if w.err != nil {
-		return 0, w.err
-	}
-	n, err := w.w.Write(p)
-	if err == nil && n != len(p) {
-		err = io.ErrShortWrite
-	}
-	w.err = err
-	return n, err
 }
 
 // WriteMarkdown writes the fixed score table and input/ULP heatmap, in case counts,
