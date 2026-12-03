@@ -34,9 +34,9 @@ int main(void)
     code = rm_verify_parse_f64(bad, 4, &x, &d);
     printf("parse_f64(\"2.5x\") code %d kind %d (%s)\n", (int)code, (int)rm_verify_error_kind(code),
            rm_verify_error_kind_name(code));
-    printf("position %d field \"%s\" reason \"%s\"\n", (int)(code / 256 - 1), d.field, d.reason);
+    printf("position %d field \"%s\" reason \"%s\"\n", code / 256 - 1, d.field, d.reason);
     code = rm_verify_max_abs_error(a, 2, b, 3, &(RmVerifyAbsMaximum){0.0, 0}, &d);
     printf("max_abs_error with 2 and 3 values: code %d kind %s position %d field \"%s\"\n", (int)code,
-           rm_verify_error_kind_name(code), (int)(code / 256 - 1), d.field);
+           rm_verify_error_kind_name(code), code / 256 - 1, d.field);
     return 0;
 }
