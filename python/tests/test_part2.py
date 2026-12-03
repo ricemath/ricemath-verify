@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the C library, the table, tolerance, score, report and vector bindings keep core bits."""
 
