@@ -132,11 +132,11 @@ fi
 step "C library: header is valid C99 and C++11"
 printf '#include "ricemath_verify.h"\nint main(void) { return RM_VERIFY_OK; }\n' > target/capi/check.c
 cp target/capi/check.c target/capi/check.cpp
-if have cc; then
-  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include -c target/capi/check.c -o target/capi/check_c.o
-fi
-if have c++; then
-  c++ -std=c++11 -Wall -Wextra -Werror -pedantic -I capi/include -c target/capi/check.cpp -o target/capi/check_cpp.o
-fi
+for spec in cc:c99:c c++:c++11:cpp; do
+  IFS=: read -r cmd std ext <<< "$spec"
+  if have "$cmd"; then
+    "$cmd" "-std=$std" -Wall -Wextra -Werror -pedantic -I capi/include -c "target/capi/check.$ext" -o "target/capi/check_$ext.o"
+  fi
+done
 
 printf '\nGATE GREEN\n'
