@@ -30,6 +30,7 @@ UNBOUND = (
     "error_quantile",
 )
 SKIPPED_ROWS = 1115
+TRANSLATED_ROWS = 167
 
 
 def real(slot: int) -> float:
@@ -264,8 +265,8 @@ def test_every_function_covered() -> None:
         for row in rows
         if names()[int(row[2])] not in UNBOUND
     )
-    if translated != 167:
-        pytest.fail(f"translated rows {translated} != 167")
+    if translated != TRANSLATED_ROWS:
+        pytest.fail(f"translated rows {translated} != {TRANSLATED_ROWS}")
 
 
 @pytest.mark.parametrize(
@@ -285,4 +286,6 @@ def test_every_function_covered() -> None:
 )
 def test_c_status_translation(function: str, status: int, field: str, expected: int) -> None:
     """Given logical status, when translated, then C aliases, lengths and kinds are kept."""
-    assert c_status(function, status, field) == expected
+    actual = c_status(function, status, field)
+    if actual != expected:
+        pytest.fail(f"C status {actual} != {expected}")
