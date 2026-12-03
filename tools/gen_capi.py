@@ -138,7 +138,11 @@ def build() -> str:
             fail(f"{name}: two equal names")
         names.append(name)
     defines = [f"#define {name} {value} /* {doc} */" for doc, name, value in consts]
-    return PREAMBLE + "\n".join([*defines, *struct_text, WRITER, *lines]) + "\n#ifdef __cplusplus\n}\n#endif\n#endif\n"
+    return (
+        PREAMBLE
+        + "\n".join([*defines, *struct_text, WRITER, *lines])
+        + "\n#ifdef __cplusplus\n}\n#endif\n#endif\n"
+    )
 
 
 def main(argv: list[str]) -> int:
