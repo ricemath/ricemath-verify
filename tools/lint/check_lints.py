@@ -170,24 +170,25 @@ def rust_attributes(text: str) -> Iterator[str]:
 
 def ruff_pairs(root: Path) -> set[tuple[str, str]]:
     """Collect unsuppressed Python diagnostics, using only the standard config."""
-    paths = [
-        str(path.relative_to(root))
+    paths = {
+        path.relative_to(root).as_posix()
         for path in files(root)
         if path.suffix == ".py" and path.relative_to(root).parts[0] in {"tools", "tests"}
-    ]
-    executable = shutil.which("ruff")
-    if executable is None:
+    }
+    if shutil.which("ruff") is None:
         return set()
-    # Execute the resolved Ruff binary with source paths as arguments, without a shell.
+    # Run Ruff over the whole root with a fixed argument list, without a shell, and keep
+    # only the diagnostics of the checked source paths.
     result = subprocess.run(
         [
-            executable,
+            "/usr/bin/env",
+            "ruff",
             "check",
             "--config",
             "tools/lint/ruff.toml",
             "--output-format",
             "json",
-            *paths,
+            ".",
         ],
         cwd=root,
         capture_output=True,
@@ -197,10 +198,11 @@ def ruff_pairs(root: Path) -> set[tuple[str, str]]:
     if result.returncode not in {0, 1}:
         message = f"ruff failed: {result.stderr.strip()}"
         raise ValueError(message)
-    return {
+    pairs = {
         (Path(item["filename"]).relative_to(root).as_posix(), item["code"])
         for item in json.loads(result.stdout)
     }
+    return {pair for pair in pairs if pair[0] in paths}
 
 
 def check_cargo(root: Path) -> list[str]:
