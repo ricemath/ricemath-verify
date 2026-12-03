@@ -33,7 +33,13 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 FIX = ROOT / "tests" / "fixtures"
 F64, F32 = fo.F64, fo.F32
 NP = {"f64": np.float64, "f32": np.float32}
-RNG = random.Random(20261201)
+
+
+class FixtureRandom(random.Random):
+    """The fixed-seed Mersenne Twister of the fixtures (not for secrets)."""
+
+
+RNG = FixtureRandom(20261201)
 K_MIN = 4
 
 
@@ -245,9 +251,10 @@ def seed_ulp_distance(t: fo.Kind, sp: list[int]) -> None:
             msg = f"ulp_distance X {x} != {o}"
             raise SystemExit(msg)
         add_exact("ulp_distance", t.name, args, "", "none" if o is None else str(o), x)
-    singles = sorted(
-        set(sp + [a for a, _ in wide_pairs(t, 30)] + [a for a, _ in near_pairs(t, 10)])
-    )
+
+
+def seed_ulp_size(t: fo.Kind, singles: list[int]) -> None:
+    """Add the rows of ulp_size."""
     for xb in singles:
         v = val(xb, t)
         if not v.is_finite:
@@ -271,6 +278,10 @@ def seed_ulp_distance(t: fo.Kind, sp: list[int]) -> None:
             msg = f"ulp_size X {x} != {hb(o, t)}"
             raise SystemExit(msg)
         add_exact("ulp_size", t.name, fo.hexbits(xb, t), "", hb(o, t), x)
+
+
+def seed_class(t: fo.Kind, singles: list[int]) -> None:
+    """Add the rows of class."""
     for xb in singles:
         c = fo.class_of(val(xb, t), t)
         x = x_class(xb, t)
@@ -278,6 +289,10 @@ def seed_ulp_distance(t: fo.Kind, sp: list[int]) -> None:
             msg = f"class X {x} != {c}"
             raise SystemExit(msg)
         add_exact("class", t.name, fo.hexbits(xb, t), "", c, x)
+
+
+def seed_class_match(t: fo.Kind, sp: list[int]) -> None:
+    """Add the rows of class_match."""
     for ab, bb in [(a, b) for a in sp for b in sp] + close_pairs(t, 10):
         m = fo.class_match_o(val(ab, t), val(bb, t))
         ca, cb = x_class(ab, t), x_class(bb, t)
@@ -292,6 +307,10 @@ def seed_ulp_distance(t: fo.Kind, sp: list[int]) -> None:
             raise SystemExit(msg)
         args = f"{fo.hexbits(ab, t)},{fo.hexbits(bb, t)}"
         add_exact("class_match", t.name, args, "", str(m).lower(), str(xm).lower())
+
+
+def seed_abs_error(t: fo.Kind, sp: list[int]) -> None:
+    """Add the rows of abs_error."""
     abs_pairs = [(a, b) for a in sp[::2] for b in sp[::3]] + close_pairs(t, 20) + wide_pairs(t, 10)
     big = of_float(float(np.finfo(NP[t.name]).max), t)
     abs_pairs += [(big, big | 1 << (t.bits - 1)), (big, big - 7), (1, (1 << (t.bits - 1)) | 1)]
@@ -353,12 +372,13 @@ def rel_rows(t: fo.Kind) -> None:
         add_value("rel_error", t, args, "", o, K_MIN, x)
 
 
-def add_value(fn: str, t: fo.Kind, args: str, err: str, o: float | None, k: int, x: str) -> None:
-    """Add one row to values.tsv."""
+def add_value(fn: str, t: fo.Kind, args: str, err: str, *stat: float | str | None) -> None:
+    """Add one row to values.tsv; stat is the three values o, k and x."""
+    o, k, x = stat
     if err:
         ROWS_VALUES.append((fn, t.name, args, err, "-", "-", "-"))
     else:
-        ROWS_VALUES.append((fn, t.name, args, "-", repr(o), str(k), x))
+        ROWS_VALUES.append((fn, t.name, args, "-", repr(o), str(k), str(x)))
 
 
 # ---------------------------------------------------------------------------------------------
