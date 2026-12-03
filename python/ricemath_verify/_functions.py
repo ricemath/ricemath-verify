@@ -166,6 +166,14 @@ def _size(path: bytes) -> int:
         return 0
 
 
+def _finish(call: Callable[..., Dyn], name: str, signature: Signature) -> Callable[..., Dyn]:
+    """Name the wrapper and attach its signature and one-line doc."""
+    call.__name__ = name
+    call.__dict__.update(__doc__=f"Call C {name}; raise VerifyError on failure.")
+    call.__dict__["__signature__"] = signature
+    return call
+
+
 def _extra(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
     """Build a wrapper for the table, tolerance, score, report and vector functions."""
     native = getattr(LIB, "rm_verify_" + name)
@@ -194,11 +202,7 @@ def _extra(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
             return bytes(buffer[: result.value]).decode("utf-8")
         return _result(base, output, result)
 
-    call.__name__ = name
-    call.__dict__.update(
-        __doc__=f"Call C {name}; raise VerifyError on failure.", __signature__=signature
-    )
-    return call
+    return _finish(call, name, signature)
 
 
 def factory(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
@@ -232,8 +236,4 @@ def factory(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
             return bool(result.value)
         return Class(result.value) if name.startswith("class") else result.value
 
-    call.__name__ = name
-    call.__dict__.update(
-        __doc__=f"Call C {name}; raise VerifyError on failure.", __signature__=signature
-    )
-    return call
+    return _finish(call, name, signature)
