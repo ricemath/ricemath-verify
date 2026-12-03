@@ -7,8 +7,12 @@ from itertools import chain
 from pathlib import Path
 from time import monotonic
 
+import pytest
 import ricemath_verify as verify
 from test_replay import ARGUMENTS, ROOT, UNBOUND, encoded, names, package_name, transcript
+
+
+LIMIT_SECONDS = 20.0
 
 
 def outcome(row: list[str]) -> tuple:
@@ -35,10 +39,14 @@ def test_threads_equal_serial_bits() -> None:
     """Given eight threads, when every bound row runs four times, then serial bits match in 20 s."""
     start = monotonic()
     rows = [row for row in transcript()[0] if names()[int(row[2])] not in UNBOUND]
-    assert rows
+    if not rows:
+        pytest.fail("no bound transcript rows")
     serial = [outcome(row) for row in rows]
     # The C library has no state; each call owns its detail struct, and ctypes releases the GIL.
     with ThreadPoolExecutor(max_workers=8) as pool:
         for index, actual in enumerate(pool.map(outcome, chain.from_iterable([rows] * 4))):
-            assert actual == serial[index % len(rows)], rows[index % len(rows)]
-    assert monotonic() - start < 20.0
+            if actual != serial[index % len(rows)]:
+                pytest.fail(f"concurrent result differs: {rows[index % len(rows)]}")
+    elapsed = monotonic() - start
+    if elapsed >= LIMIT_SECONDS:
+        pytest.fail(f"thread test took {elapsed:.3f} s; limit {LIMIT_SECONDS} s")
