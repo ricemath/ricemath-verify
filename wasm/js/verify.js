@@ -134,8 +134,6 @@ const DECODE = {
   },
 };
 
-const camel = (/** @type {string} */ s) => s;
-
 /**
  * Loads the module and returns the two precision objects.
  * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source The module bytes or a compiled module.
@@ -159,9 +157,7 @@ export async function load(source) {
 
   const fail = (/** @type {number} */ status) => {
     const p = x.rm_verify_wasm_error_ptr();
-    const mem = new Uint8Array(x.memory.buffer);
     const text = (/** @type {number} */ at) => cstr(p + at);
-    void mem;
     return new VerifyError(status, cstr(x.rm_verify_wasm_status_name(status)), text(48), text(80));
   };
 
@@ -185,7 +181,7 @@ export async function load(source) {
     const api = { call };
     for (const [member, name, spec, result] of TABLE) {
       const kinds = spec.split(',').map((a) => a.split(':'));
-      api[camel(member)] = (...given) => {
+      api[member] = (...given) => {
         const slots = kinds.flatMap(([, kind], i) => ENCODE[kind ?? 'num'](given[i]));
         const out = call(name, slots);
         const view = new DataView(out.buffer);
