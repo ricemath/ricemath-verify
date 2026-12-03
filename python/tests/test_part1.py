@@ -17,8 +17,9 @@ from ricemath_verify._functions import FUNCTIONS
 from ricemath_verify._native import LIB, TYPES
 
 ROOT = Path(__file__).resolve().parents[2]
-TRANSCRIPT = ROOT / "target/python/fixture_results.tsv"
-RESULTS = Path(os.environ.get("RICEMATH_VERIFY_RESULTS", TRANSCRIPT))
+RESULTS = Path(
+    os.environ.get("RICEMATH_VERIFY_RESULTS", ROOT / "target/python/fixture_results.tsv")
+)
 # Hex bit patterns below come from one run of the Rust core transcript, not typed fixtures.
 ROWS = [line.split("\t") for line in RESULTS.read_text().splitlines() if line.startswith("R\t")]
 ROWS = [row for row in ROWS if row[2] in {str(i) for i in range(10)} or row[2] == "28"]
@@ -39,8 +40,7 @@ def equal(got: object, expected: object) -> None:
 def test_core_bits(row: list[str]) -> None:
     """Given core inputs, when Python calls C, then bits and error positions match."""
     _, ty, index, _, arguments, expected, status, field = row
-    names = list(FUNCTIONS)
-    names.remove("parse_f32")
+    names = [name for name in FUNCTIONS if name != "parse_f32"]
     name = "parse_f32" if index == "28" else names[int(index)]
     if ty == "f32" and name != "parse_f32":
         name = "parse_f32" if name == "parse_f64" else name.rstrip("_") + "_f32"
@@ -73,9 +73,8 @@ def test_core_bits(row: list[str]) -> None:
 def test_package() -> None:
     """Given exports, when inspected, then stubs, signatures, and core version agree."""
     tree = ast.parse((ROOT / "python/ricemath_verify/__init__.pyi").read_text())
-    declarations = {
-        node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
-    }
+    nodes = (n for n in tree.body if isinstance(n, (ast.ClassDef, ast.FunctionDef)))
+    declarations = {node.name: node for node in nodes}
     imported = {a.asname for n in tree.body if isinstance(n, ast.ImportFrom) for a in n.names}
     equal(set(vars(verify)["__all__"]) - set(declarations) - imported - {"__version__"}, set())
     for name, node in declarations.items():
@@ -83,8 +82,7 @@ def test_package() -> None:
             function = getattr(verify, name)
             equal(inspect.signature(function), function.__signature__)
             equal(function.__doc__, f"Call C {name}; raise VerifyError on failure.")
-            params = list(inspect.signature(function).parameters)
-            equal(params, [a.arg for a in node.args.args])
+            equal(list(function.__signature__.parameters), [a.arg for a in node.args.args])
     version = (ROOT / "Cargo.toml").read_text().split('version = "')[1].split('"')[0]
     equal(verify.__version__, version)
 
@@ -117,12 +115,8 @@ ERROR_INPUTS = [
 def test_error_detail(name: str, args: tuple[object, ...]) -> None:
     """Given invalid module input, when called, then every error field matches C."""
     detail, output = TYPES["Detail"](), c.c_double()
-    inputs = args
-    if name.startswith("parse"):
-        text = args[0]
-        if not isinstance(text, str):
-            pytest.fail("parser error input must be text")
-        inputs = (text.encode(), len(text))
+    text = args[0]
+    inputs = (text.encode(), len(text)) if isinstance(text, str) else args
     equal(getattr(LIB, "rm_verify_" + name).restype, c.c_int32)
     code = getattr(LIB, "rm_verify_" + name)(*inputs, c.byref(output), c.byref(detail))
     with pytest.raises(verify.InvalidInputError) as caught:
