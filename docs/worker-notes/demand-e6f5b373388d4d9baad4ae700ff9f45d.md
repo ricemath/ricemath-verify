@@ -12,3 +12,5 @@ All five examples and both document tests pass with race detection. A changed gu
 First gate reached Go formatting but saw the concurrent example edit; checking final formatting before rerunning.
 Confirmed required guide sections, no TODO text, all documented fixture paths, and the exact README paragraph placement; final gate running.
 Gate revealed goimports drops the unaliased module import (path ends in go); made the verify import alias explicit in the example and guide.
+Both final formatter checks are clean with the explicit import alias; rerunning the gate against the final files.
+Final gate passed formatting, then staticcheck could not write its default cache under the sandbox. Rerunning with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under /tmp.
