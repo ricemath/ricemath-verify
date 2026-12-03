@@ -9,9 +9,10 @@ import (
 // AxisKind selects equal-width input or log10 bins; dimensionless, with no errors.
 type AxisKind uint8
 
+// AxisLinear uses t=(x-lo)/(hi-lo); dimensionless, validated by NewXBin.
 const (
-	AxisLinear AxisKind = iota // AxisLinear uses t=(x-lo)/(hi-lo); dimensionless, validated by NewXBin.
-	AxisLog10                  // AxisLog10 uses t=(log10(x)-log10(lo))/(log10(hi)-log10(lo)); dimensionless, validated by NewXBin.
+	AxisLinear AxisKind = iota
+	AxisLog10           // AxisLog10 uses t=(log10(x)-log10(lo))/(log10(hi)-log10(lo)); dimensionless, validated by NewXBin.
 )
 
 // Axis holds inclusive bounds in input units. NewXBin checks finite lo, hi and increasing bounds.
@@ -29,11 +30,12 @@ func NewLog10Axis(lo, hi float64) Axis { return Axis{Kind: AxisLog10, Lo: lo, Hi
 // XBinKind identifies an input bin or an outside class; dimensionless, with no errors.
 type XBinKind uint8
 
+// XBinBin identifies a zero-based input bin; dimensionless, with no errors.
 const (
-	XBinBin   XBinKind = iota // XBinBin identifies a zero-based input bin; dimensionless, with no errors.
-	XBinUnder                 // XBinUnder identifies x<lo; dimensionless, with no errors.
-	XBinOver                  // XBinOver identifies x>hi; dimensionless, with no errors.
-	XBinNan                   // XBinNan identifies NaN input; dimensionless, with no errors.
+	XBinBin   XBinKind = iota
+	XBinUnder          // XBinUnder identifies x<lo; dimensionless, with no errors.
+	XBinOver           // XBinOver identifies x>hi; dimensionless, with no errors.
+	XBinNan            // XBinNan identifies NaN input; dimensionless, with no errors.
 )
 
 // XBin holds a dimensionless bin index when Kind is XBinBin; other kinds ignore Index. No errors.
