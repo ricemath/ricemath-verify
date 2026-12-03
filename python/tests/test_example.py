@@ -25,7 +25,7 @@ def output_block(document: str, example: str) -> str:
 def test_example_output() -> None:
     """Given the example, when run, then its output equals both documents' expected blocks."""
     example = ROOT / "python/examples/example.py"
-    result = subprocess.run(  # noqa-free: a fixed repository example, never shell input.
+    result = subprocess.run(
         [sys.executable, str(example)],
         cwd=ROOT,
         capture_output=True,
