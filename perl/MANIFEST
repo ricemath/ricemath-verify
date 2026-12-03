@@ -3,4 +3,7 @@
 Makefile.PL
 MANIFEST
 lib/Math/RiceMath/Verify.pm
+lib/Math/RiceMath/Verify/Error.pm
+lib/Math/RiceMath/Verify/FFI.pm
 t/00-dist.t
+t/02-part2.t
