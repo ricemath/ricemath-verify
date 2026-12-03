@@ -7,7 +7,7 @@ from dataclasses import make_dataclass
 from enum import IntEnum
 from inspect import Parameter, Signature
 
-from ._errors import check
+from ._errors import ERRORS, check
 from ._native import LIB, TYPES
 
 Class = IntEnum(
@@ -26,6 +26,12 @@ FUNCTIONS = {
 for _name, _params in tuple(FUNCTIONS.items()):
     if not _name.startswith("parse_"):
         FUNCTIONS[_name.rstrip("_") + "_f32"] = _params
+
+EXPORTS = (
+    ["Class", "LibraryNotFoundError", "UlpMaximum", "VerifyError", "__version__"]
+    + [error.__name__ for error in ERRORS]
+    + list(FUNCTIONS)
+)
 
 
 def factory(name: str, params: tuple[str, ...]) -> Callable[..., object]:
