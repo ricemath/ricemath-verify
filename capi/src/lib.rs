@@ -7,7 +7,9 @@ use ricemath_verify::{Error, metric::Class};
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
 fn panic_handler(_: &core::panic::PanicInfo<'_>) -> ! {
-    loop { core::hint::spin_loop(); }
+    loop {
+        core::hint::spin_loop();
+    }
 }
 
 /// The operation succeeded.
@@ -62,7 +64,17 @@ pub struct RmVerifyErrorDetail {
 }
 impl Default for RmVerifyErrorDetail {
     fn default() -> Self {
-        Self { code: 0, set: 0, expected: 0, found: 0, index: 0, expected_value: 0.0, found_value: 0.0, field: [0; 32], reason: [0; 128] }
+        Self {
+            code: 0,
+            set: 0,
+            expected: 0,
+            found: 0,
+            index: 0,
+            expected_value: 0.0,
+            found_value: 0.0,
+            field: [0; 32],
+            reason: [0; 128],
+        }
     }
 }
 /// A stateless failure, converted to caller-owned details by `finish`.
@@ -73,7 +85,12 @@ pub struct Fault {
     reason: Error,
 }
 fn positioned(kind: i32, position: Option<usize>) -> i32 {
-    position.and_then(|p| i32::try_from(p).ok()).and_then(|p| p.checked_add(1)).and_then(|p| p.checked_mul(256)).and_then(|p| p.checked_add(kind)).unwrap_or(kind)
+    position
+        .and_then(|p| i32::try_from(p).ok())
+        .and_then(|p| p.checked_add(1))
+        .and_then(|p| p.checked_mul(256))
+        .and_then(|p| p.checked_add(kind))
+        .unwrap_or(kind)
 }
 /// Maps a core error to its kind and first matching C parameter position.
 #[must_use]
@@ -85,17 +102,30 @@ pub fn error_code(e: &Error, params: &[&[&str]]) -> i32 {
         Error::Io { .. } => (RM_VERIFY_IO, None),
         _ => (RM_VERIFY_UNKNOWN_ERROR, None),
     };
-    positioned(kind, name.and_then(|n| params.iter().position(|aliases| aliases.contains(&n))))
+    positioned(
+        kind,
+        name.and_then(|n| params.iter().position(|aliases| aliases.contains(&n))),
+    )
 }
 /// Preserves a core error's field, reason and numeric information.
 #[must_use]
 pub fn fault_of(e: &Error, params: &[&[&str]]) -> Fault {
-    Fault { code: error_code(e, params), field: if let Error::InvalidInput { name, .. } = e { name } else { "" }, reason: *e }
+    Fault {
+        code: error_code(e, params),
+        field: if let Error::InvalidInput { name, .. } = e {
+            name
+        } else {
+            ""
+        },
+        reason: *e,
+    }
 }
 fn copy_text<const N: usize>(text: &str) -> [c_char; N] {
     let mut bytes = [0; N];
     let mut len = text.len().min(N.saturating_sub(1));
-    while !text.is_char_boundary(len) { len -= 1; }
+    while !text.is_char_boundary(len) {
+        len -= 1;
+    }
     for (dest, byte) in bytes.iter_mut().zip(text.bytes().take(len)) {
         *dest = c_char::from_ne_bytes([byte]);
     }
@@ -105,9 +135,15 @@ impl Fault {
     /// Builds zero-filled details, preserving only the fields present in the error.
     #[must_use]
     pub fn detail(&self) -> RmVerifyErrorDetail {
-        let mut d = RmVerifyErrorDetail { code: self.code, field: copy_text(self.field), ..RmVerifyErrorDetail::default() };
+        let mut d = RmVerifyErrorDetail {
+            code: self.code,
+            field: copy_text(self.field),
+            ..RmVerifyErrorDetail::default()
+        };
         let reason = match &self.reason {
-            Error::InvalidInput { reason, .. } | Error::NoValue { reason } | Error::Io { reason } => *reason,
+            Error::InvalidInput { reason, .. }
+            | Error::NoValue { reason }
+            | Error::Io { reason } => *reason,
             Error::Format { line, reason } => {
                 d.index = u64::try_from(*line).unwrap_or(u64::MAX);
                 d.set = RM_VERIFY_DETAIL_INDEX;
@@ -119,12 +155,30 @@ impl Fault {
         d
     }
 }
-fn run(nulls: &[(bool, &'static str)], params: &[&[&str]], call: impl FnOnce() -> Result<(), Error>) -> Result<(), Fault> {
+fn run(
+    nulls: &[(bool, &'static str)],
+    params: &[&[&str]],
+    call: impl FnOnce() -> Result<(), Error>,
+) -> Result<(), Fault> {
     if let Some((position, (_, name))) = nulls.iter().enumerate().find(|(_, (null, _))| *null) {
-        return Err(Fault { code: positioned(RM_VERIFY_NULL_POINTER, Some(position)), field: name, reason: Error::InvalidInput { name, reason: "the pointer is null" } });
+        return Err(Fault {
+            code: positioned(RM_VERIFY_NULL_POINTER, Some(position)),
+            field: name,
+            reason: Error::InvalidInput {
+                name,
+                reason: "the pointer is null",
+            },
+        });
     }
     #[cfg(feature = "std")]
-    let result = std::panic::catch_unwind(core::panic::AssertUnwindSafe(call)).map_err(|_| Fault { code: RM_VERIFY_PANIC, field: "", reason: Error::NoValue { reason: "the library had an internal error" } })?;
+    let result =
+        std::panic::catch_unwind(core::panic::AssertUnwindSafe(call)).map_err(|_| Fault {
+            code: RM_VERIFY_PANIC,
+            field: "",
+            reason: Error::NoValue {
+                reason: "the library had an internal error",
+            },
+        })?;
     #[cfg(not(feature = "std"))]
     let result = call();
     result.map_err(|e| fault_of(&e, params))
@@ -132,7 +186,9 @@ fn run(nulls: &[(bool, &'static str)], params: &[&[&str]], call: impl FnOnce() -
 // Called only after run has checked the output and the core has succeeded.
 fn put<T>(out: *mut T, value: T) -> Result<(), Error> {
     // SAFETY: the export contract requires a valid, aligned, writable output.
-    unsafe { out.write(value); }
+    unsafe {
+        out.write(value);
+    }
     Ok(())
 }
 // The export contract requires detail to be null or valid and disjoint from outputs.
@@ -140,7 +196,9 @@ fn finish(result: Result<(), Fault>, detail: *mut RmVerifyErrorDetail) -> i32 {
     let d = result.map_or_else(|f| f.detail(), |()| RmVerifyErrorDetail::default());
     if !detail.is_null() {
         // SAFETY: the caller supplies a valid detail object, checked for null here.
-        unsafe { detail.write(d); }
+        unsafe {
+            detail.write(d);
+        }
     }
     d.code
 }
@@ -148,10 +206,17 @@ macro_rules! abi {
     (float, $float:ty) => { $float }; (out_i32, $float:ty) => { *mut i32 };
 }
 macro_rules! null {
-    ($p:ident, float) => { false }; ($p:ident, out_i32) => { $p.is_null() };
+    ($p:ident, float) => {
+        false
+    };
+    ($p:ident, out_i32) => {
+        $p.is_null()
+    };
 }
 macro_rules! names {
-    ($p:ident, $kind:ident) => { &[stringify!($p)] };
+    ($p:ident, $kind:ident) => {
+        &[stringify!($p)]
+    };
 }
 macro_rules! export {
     ($doc:literal, $f64:ident, $f32:ident, ($($p:ident: $kind:ident),*), $body:expr) => {
@@ -175,9 +240,15 @@ macro_rules! export {
 }
 fn class_code(value: Class) -> i32 {
     match value {
-        Class::Nan => 0, Class::NegInfinite => 1, Class::NegNormal => 2,
-        Class::NegSubnormal => 3, Class::NegZero => 4, Class::PosZero => 5,
-        Class::PosSubnormal => 6, Class::PosNormal => 7, Class::PosInfinite => 8,
+        Class::Nan => 0,
+        Class::NegInfinite => 1,
+        Class::NegNormal => 2,
+        Class::NegSubnormal => 3,
+        Class::NegZero => 4,
+        Class::PosZero => 5,
+        Class::PosSubnormal => 6,
+        Class::PosNormal => 7,
+        Class::PosInfinite => 8,
         _ => RM_VERIFY_UNKNOWN_ERROR,
     }
 }
@@ -185,17 +256,24 @@ export!("Classifies x; output is a dimensionless tag 0..8 in core Class order.",
 
 /// Extracts the low-byte error kind from a full return code.
 #[unsafe(no_mangle)]
-pub extern "C" fn rm_verify_error_kind(code: i32) -> i32 { code & 255 }
+pub extern "C" fn rm_verify_error_kind(code: i32) -> i32 {
+    code & 255
+}
 /// Returns a static terminated name of the low-byte kind, or unknown.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_verify_error_kind_name(code: i32) -> *const c_char {
     match rm_verify_error_kind(code) {
-        RM_VERIFY_OK => c"ok", RM_VERIFY_INVALID_INPUT => c"invalid_input",
-        RM_VERIFY_NO_VALUE => c"no_value", RM_VERIFY_FORMAT => c"format",
-        RM_VERIFY_IO => c"io", RM_VERIFY_NULL_POINTER => c"null_pointer",
-        RM_VERIFY_PANIC => c"panic", RM_VERIFY_UNKNOWN_ERROR => c"unknown_error",
+        RM_VERIFY_OK => c"ok",
+        RM_VERIFY_INVALID_INPUT => c"invalid_input",
+        RM_VERIFY_NO_VALUE => c"no_value",
+        RM_VERIFY_FORMAT => c"format",
+        RM_VERIFY_IO => c"io",
+        RM_VERIFY_NULL_POINTER => c"null_pointer",
+        RM_VERIFY_PANIC => c"panic",
+        RM_VERIFY_UNKNOWN_ERROR => c"unknown_error",
         _ => c"unknown",
-    }.as_ptr()
+    }
+    .as_ptr()
 }
 const fn version_bytes() -> [u8; ricemath_verify::VERSION.len() + 1] {
     let mut bytes = [0; ricemath_verify::VERSION.len() + 1];
@@ -206,16 +284,35 @@ const fn version_bytes() -> [u8; ricemath_verify::VERSION.len() + 1] {
 static VERSION: [u8; ricemath_verify::VERSION.len() + 1] = version_bytes();
 /// Returns the core version as a static terminated string.
 #[unsafe(no_mangle)]
-pub extern "C" fn rm_verify_version() -> *const c_char { VERSION.as_ptr().cast() }
+pub extern "C" fn rm_verify_version() -> *const c_char {
+    VERSION.as_ptr().cast()
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use core::{ffi::CStr, mem::{size_of, offset_of}, ptr};
+    use core::{
+        ffi::CStr,
+        mem::{offset_of, size_of},
+        ptr,
+    };
     #[test]
     fn detail_layout() {
         assert_eq!(size_of::<RmVerifyErrorDetail>(), 208);
-        assert_eq!([offset_of!(RmVerifyErrorDetail, code), offset_of!(RmVerifyErrorDetail, set), offset_of!(RmVerifyErrorDetail, expected), offset_of!(RmVerifyErrorDetail, found), offset_of!(RmVerifyErrorDetail, index), offset_of!(RmVerifyErrorDetail, expected_value), offset_of!(RmVerifyErrorDetail, found_value), offset_of!(RmVerifyErrorDetail, field), offset_of!(RmVerifyErrorDetail, reason)], [0,4,8,16,24,32,40,48,80]);
+        assert_eq!(
+            [
+                offset_of!(RmVerifyErrorDetail, code),
+                offset_of!(RmVerifyErrorDetail, set),
+                offset_of!(RmVerifyErrorDetail, expected),
+                offset_of!(RmVerifyErrorDetail, found),
+                offset_of!(RmVerifyErrorDetail, index),
+                offset_of!(RmVerifyErrorDetail, expected_value),
+                offset_of!(RmVerifyErrorDetail, found_value),
+                offset_of!(RmVerifyErrorDetail, field),
+                offset_of!(RmVerifyErrorDetail, reason)
+            ],
+            [0, 4, 8, 16, 24, 32, 40, 48, 80]
+        );
     }
     macro_rules! precision_test {
         ($test:ident, $float:ty, $bits:ty, $func:ident) => {
@@ -224,7 +321,9 @@ mod tests {
                 let mut count = 0;
                 for line in include_str!("../../tests/fixtures/exact.tsv").lines() {
                     let mut cols = line.split('\t');
-                    if cols.next() != Some("class") || cols.next() != Some(stringify!($float)) { continue; }
+                    if cols.next() != Some("class") || cols.next() != Some(stringify!($float)) {
+                        continue;
+                    }
                     let hex = cols.next().unwrap().strip_prefix("0x").unwrap();
                     let x = <$float>::from_bits(<$bits>::from_str_radix(hex, 16).unwrap());
                     let mut out = -1;
@@ -262,29 +361,70 @@ mod tests {
         let mut out = 42;
         let mut detail = RmVerifyErrorDetail::default();
         let result = run(&[(false, "out")], &[&["expected"], &["got"]], || {
-            ricemath_verify::abs_error(f64::NAN, 0.0).map(|v| { out = v.to_bits(); })
+            ricemath_verify::abs_error(f64::NAN, 0.0).map(|v| {
+                out = v.to_bits();
+            })
         });
         assert_eq!(finish(result, &raw mut detail), 257);
         assert_eq!(out, 42);
         assert_eq!(text(&detail.field), "expected");
         assert_eq!(text(&detail.reason), "must be finite");
-        let result = run(&[(true, "a"), (true, "b")], &[], || -> Result<(), Error> { panic!("must not run") });
+        let result = run(&[(true, "a"), (true, "b")], &[], || -> Result<(), Error> {
+            panic!("must not run")
+        });
         assert_eq!(finish(result, &raw mut detail), 261);
         assert_eq!(text(&detail.field), "a");
     }
     #[test]
     fn fixed_functions_and_details() {
-        for (kind, name) in ["ok", "invalid_input", "no_value", "format", "io", "null_pointer", "panic", "unknown_error"].iter().enumerate() {
+        for (kind, name) in [
+            "ok",
+            "invalid_input",
+            "no_value",
+            "format",
+            "io",
+            "null_pointer",
+            "panic",
+            "unknown_error",
+        ]
+        .iter()
+        .enumerate()
+        {
             let code = i32::try_from(kind).unwrap() + 512;
             assert_eq!(rm_verify_error_kind(code), i32::try_from(kind).unwrap());
             // SAFETY: the fixed function returns a static terminated string.
-            assert_eq!(unsafe { CStr::from_ptr(rm_verify_error_kind_name(code)) }.to_str().unwrap(), *name);
+            assert_eq!(
+                unsafe { CStr::from_ptr(rm_verify_error_kind_name(code)) }
+                    .to_str()
+                    .unwrap(),
+                *name
+            );
         }
         // SAFETY: the version is a static terminated string.
-        assert_eq!(unsafe { CStr::from_ptr(rm_verify_version()) }.to_str().unwrap(), ricemath_verify::VERSION);
-        let fault = fault_of(&Error::Format { line: 12, reason: "bad row" }, &[]).detail();
-        assert_eq!((fault.code, fault.set, fault.index), (3, RM_VERIFY_DETAIL_INDEX, 12));
-        for error in [Error::NoValue { reason: "overflow" }, Error::Io { reason: "read failed" }] {
+        assert_eq!(
+            unsafe { CStr::from_ptr(rm_verify_version()) }
+                .to_str()
+                .unwrap(),
+            ricemath_verify::VERSION
+        );
+        let fault = fault_of(
+            &Error::Format {
+                line: 12,
+                reason: "bad row",
+            },
+            &[],
+        )
+        .detail();
+        assert_eq!(
+            (fault.code, fault.set, fault.index),
+            (3, RM_VERIFY_DETAIL_INDEX, 12)
+        );
+        for error in [
+            Error::NoValue { reason: "overflow" },
+            Error::Io {
+                reason: "read failed",
+            },
+        ] {
             assert_eq!(fault_of(&error, &[]).detail().code, error_code(&error, &[]));
         }
     }
@@ -295,7 +435,14 @@ mod tests {
         let result = run(&[], &[], || -> Result<(), Error> { panic!("test panic") });
         assert_eq!(finish(result, &raw mut detail), RM_VERIFY_PANIC);
         assert_eq!(text(&detail.reason), "the library had an internal error");
-        let fault = fault_of(&Error::InvalidInput { name: "éééééééééééééééé", reason: "bad" }, &[]).detail();
+        let fault = fault_of(
+            &Error::InvalidInput {
+                name: "éééééééééééééééé",
+                reason: "bad",
+            },
+            &[],
+        )
+        .detail();
         assert_eq!(text(&fault.field).len(), 30);
         assert_eq!(fault.field.last(), Some(&0));
     }
