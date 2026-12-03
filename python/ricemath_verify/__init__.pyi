@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from ._errors import VerifyError as VerifyError
 from ._functions import Class as Class
 
-__all__: list[str]
 __version__: str
 
 @dataclass(frozen=True)

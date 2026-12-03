@@ -77,7 +77,7 @@ def test_package() -> None:
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
     }
     imported = {a.asname for n in tree.body if isinstance(n, ast.ImportFrom) for a in n.names}
-    equal(set(verify.__all__) - set(declarations) - imported - {"__version__"}, set())
+    equal(set(vars(verify)["__all__"]) - set(declarations) - imported - {"__version__"}, set())
     for name, node in declarations.items():
         if isinstance(node, ast.FunctionDef):
             function = getattr(verify, name)
@@ -120,7 +120,8 @@ def test_error_detail(name: str, args: tuple[object, ...]) -> None:
     inputs = args
     if name.startswith("parse"):
         text = args[0]
-        assert isinstance(text, str)
+        if not isinstance(text, str):
+            pytest.fail("parser error input must be text")
         inputs = (text.encode(), len(text))
     equal(getattr(LIB, "rm_verify_" + name).restype, c.c_int32)
     code = getattr(LIB, "rm_verify_" + name)(*inputs, c.byref(output), c.byref(detail))
