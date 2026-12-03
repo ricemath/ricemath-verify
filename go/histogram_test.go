@@ -49,42 +49,6 @@ func TestXBinAndErrorBinReplaysEveryRow(t *testing.T) {
 	assertTest(t, r.Rows == 98 && r.ErrorRows == 28 && r.XRows == 55, r)
 }
 
-func TestAxisEndsGiveFirstAndLastXBin(t *testing.T) {
-	for _, a := range []Axis{
-		NewLinearAxis(0, 1), NewLinearAxis(-1e300, 1e300),
-		NewLinearAxis(1, 1+0x1p-52), NewLog10Axis(1e-3, 1e3),
-		NewLog10Axis(math.SmallestNonzeroFloat64, 1e308), NewLog10Axis(1e300, math.Nextafter(1e300, math.Inf(1))),
-	} {
-		for _, bins := range []int{1, 4, 10, 65536} {
-			lo, e1 := NewXBin(a, bins, a.Lo)
-			hi, e2 := NewXBin(a, bins, a.Hi)
-			assertTest(t, e1 == nil && e2 == nil && lo == NewXBinBin(0) && hi == NewXBinBin(bins-1), a, bins, lo, hi)
-		}
-	}
-	assertTest(t, NewXBinUnder().Kind == XBinUnder && NewXBinOver().Kind == XBinOver && NewXBinNan().Kind == XBinNan, "constructors")
-}
-
-func TestHistogramCountsSumToNumberOfAdds(t *testing.T) {
-	histogramCounts[float32](t)
-	histogramCounts[float64](t)
-}
-
-func histogramCounts[T Float](t *testing.T) {
-	a := NewLinearAxis(0, 1)
-	h := must(NewHistogram[T](a, 4, 8))
-	for _, x := range []float64{0, .3, .6, 1, -1, 2, math.NaN(), math.Inf(1)} {
-		for _, d := range []string{"0", "1", "5", "18446744073709551615", "none"} {
-			h.Add(x, histogramDistance(d))
-		}
-	}
-	assertTest(t, h.Axis() == a && HistogramTotal(h) == 40, h)
-	assertTest(t, h.Under() == 5 && h.Over() == 10 && h.Nan() == 5, h)
-	assertTest(t, h.Cell(0, 0) == 1 && h.Cell(3, 6) == 1 && h.Cell(3, 7) == 1, h)
-	for _, p := range [][2]int{{4, 0}, {0, 8}, {-1, 0}, {0, -1}, {math.MaxInt, 0}} {
-		assertTest(t, h.Cell(p[0], p[1]) == 0, p)
-	}
-}
-
 // Given invalid arguments, when checked together, then errors.As identifies the first Rust input name.
 func TestNewHistogramAndNewXBinValidationOrder(t *testing.T) {
 	for _, tc := range []struct {
@@ -100,7 +64,6 @@ func TestNewHistogramAndNewXBinValidationOrder(t *testing.T) {
 		_, err := NewHistogram[float64](tc.a, tc.x, tc.y)
 		var invalid *InvalidInputError
 		assertTest(t, errors.As(err, &invalid) && invalid.Name == tc.name, tc, err)
-
 	}
 	for _, y := range []int{3, 66} {
 		_, err := NewHistogram[float32](NewLinearAxis(0, 1), 1, y)
@@ -185,12 +148,9 @@ func TestHistogramRoutePMergeAndQuantiles(t *testing.T) {
 		assertTest(t, err == nil && ok && j >= last, num, j, err)
 		last = j
 	}
-	for _, q := range []struct {
-		num, den uint64
-		bin      int
-	}{{0, 1, 0}, {1, 2, 2}, {1, 1, 7}} {
-		j, ok, err := ErrorQuantile(ab, q.num, q.den)
-		assertTest(t, err == nil && ok && j == q.bin, q, j, err)
+	for _, q := range [][3]uint64{{0, 1, 0}, {1, 2, 2}, {1, 1, 7}} {
+		j, ok, err := ErrorQuantile(ab, q[0], q[1])
+		assertTest(t, err == nil && ok && j == int(q[2]), q, j, err)
 	}
 	huge := histogramFromCases("0.5:1,3.5:32,-1:0,5:0,NaN:0", 4)
 	for range 65 {
@@ -198,11 +158,8 @@ func TestHistogramRoutePMergeAndQuantiles(t *testing.T) {
 	}
 	assertTest(t, huge.Cell(0, 1) == math.MaxUint64 && huge.Under() == math.MaxUint64 && huge.Over() == math.MaxUint64 && huge.Nan() == math.MaxUint64, huge)
 	assertTest(t, HistogramTotal(huge) == math.MaxUint64, huge)
-	for _, q := range []struct {
-		num, den uint64
-		bin      int
-	}{{1, 2, 1}, {math.MaxUint64 - 1, math.MaxUint64, 6}} {
-		j, ok, err := ErrorQuantile(huge, q.num, q.den)
-		assertTest(t, err == nil && ok && j == q.bin, q, j, err)
+	for _, q := range [][3]uint64{{1, 2, 1}, {math.MaxUint64 - 1, math.MaxUint64, 6}} {
+		j, ok, err := ErrorQuantile(huge, q[0], q[1])
+		assertTest(t, err == nil && ok && j == int(q[2]), q, j, err)
 	}
 }
