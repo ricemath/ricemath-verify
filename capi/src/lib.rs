@@ -184,10 +184,10 @@ fn finish(result: Result<(), Fault>, detail: *mut RmVerifyErrorDetail) -> i32 {
     d.code
 }
 /// C argument mapping: f64 is double, generic T has double and float exports.
-/// Integers retain width: u64/uint64_t, i64/int64_t, usize/size_t, u32/uint32_t.
-/// Booleans and enums without data are int32_t codes (booleans are 0 or 1).
-/// Slices are non-null pointers plus size_t lengths, including empty slices.
-/// Results use repr(C) mirrors with From; Option uses a value and int32_t flag.
+/// Integers retain width: `u64/uint64_t`, `i64/int64_t`, `usize/size_t`, `u32/uint32_t`.
+/// Booleans and enums without data are `int32_t` codes (booleans are 0 or 1).
+/// Slices are non-null pointers plus `size_t` lengths, including empty slices.
+/// Results use repr(C) mirrors with From; Option uses a value and `int32_t` flag.
 /// Vec results use caller buffers, capacities and written counts; callbacks use
 /// C function pointers plus void *ctx. Outputs precede the optional detail pointer.
 #[rustfmt::skip]
@@ -217,12 +217,12 @@ macro_rules! names {
 }
 macro_rules! export {
     ($doc:literal, $f64:ident, $f32:ident, ($($p:ident: $kind:ident),*), $body:expr) => {
-        #[doc = concat!($doc, "\n\n# Safety\nInput pointers must be non-null, aligned and readable for their lengths, even when empty. Each slice must fit within one allocation and isize::MAX bytes. Output pointers must be aligned, writable and valid for their types. Inputs, outputs and detail must be disjoint. Detail may be null.")]
+        #[doc = concat!($doc, "\n\n# Safety\nInput pointers must be non-null, aligned and readable for their lengths, even when empty. Each slice must fit within one allocation and `isize::MAX` bytes. Output pointers must be aligned, writable and valid for their types. Inputs, outputs and detail must be disjoint. Detail may be null.")]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $f64($($p: abi!($kind, f64)),*, detail: *mut RmVerifyErrorDetail) -> i32 {
             finish(run(&[$((null!($p, $kind), stringify!($p))),*], &[$(names!($p, $kind)),*], || ($body)($($p),*)), detail)
         }
-        #[doc = concat!($doc, "\n\n# Safety\nInput pointers must be non-null, aligned and readable for their lengths, even when empty. Each slice must fit within one allocation and isize::MAX bytes. Output pointers must be aligned, writable and valid for their types. Inputs, outputs and detail must be disjoint. Detail may be null.")]
+        #[doc = concat!($doc, "\n\n# Safety\nInput pointers must be non-null, aligned and readable for their lengths, even when empty. Each slice must fit within one allocation and `isize::MAX` bytes. Output pointers must be aligned, writable and valid for their types. Inputs, outputs and detail must be disjoint. Detail may be null.")]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $f32($($p: abi!($kind, f32)),*, detail: *mut RmVerifyErrorDetail) -> i32 {
             finish(run(&[$((null!($p, $kind), stringify!($p))),*], &[$(names!($p, $kind)),*], || ($body)($($p),*)), detail)
@@ -283,7 +283,7 @@ fn parse_text<T: ParseFloat>(text: *const u8, len: usize) -> Result<T, Error> {
     })?;
     T::parse(text)
 }
-export!("Compares expected and got classes; output is int32_t 0 or 1.", rm_verify_class_match, rm_verify_class_match_f32, (expected: float, got: float, out: out_i32), |expected, got, out| put(out, Ok(i32::from(ricemath_verify::class_match(expected, got)))));
+export!("Compares expected and got classes; output is `int32_t` 0 or 1.", rm_verify_class_match, rm_verify_class_match_f32, (expected: float, got: float, out: out_i32), |expected, got, out| put(out, Ok(i32::from(ricemath_verify::class_match(expected, got)))));
 export!("Absolute error in the input units.", rm_verify_abs_error, rm_verify_abs_error_f32, (expected: float, got: float, out: out_float), |expected, got, out| put(out, ricemath_verify::abs_error(expected, got)));
 export!("Dimensionless relative error.", rm_verify_rel_error, rm_verify_rel_error_f32, (expected: float, got: float, out: out_float), |expected, got, out| put(out, ricemath_verify::rel_error(expected, got)));
 export!("ULP distance; present is 0 for None (out is zero), otherwise 1.", rm_verify_ulp_distance, rm_verify_ulp_distance_f32, (a: float, b: float, out: out_u64, present: out_i32), |a, b, out, present| {
@@ -461,7 +461,7 @@ mod tests {
                 }
     // Given fixture inputs, when C exports run, then bits and details match the core.
     macro_rules! wrapper_tests {
-        ($test:ident, $t:ty, $bits:ty, $class:ident, $abs:ident, $rel:ident,
+        ($test:ident, $errors:ident, $t:ty, $bits:ty, $class:ident, $abs:ident, $rel:ident,
          $distance:ident, $size:ident, $parse:ident, $ulp:ident, $signed:ident, $max:ident) => {
             #[test]
             fn $test() {
@@ -545,6 +545,9 @@ mod tests {
                     }
                 }
                 assert!(seen.into_iter().all(core::convert::identity));
+            }
+            #[test]
+            fn $errors() {
                 failure!($t, $abs, (<$t>::NAN, <$t>::INFINITY), ricemath_verify::abs_error(<$t>::NAN, <$t>::INFINITY).unwrap_err(), [&["expected"][..], &["got"][..]]);
                 failure!($t, $size, (<$t>::INFINITY), ricemath_verify::ulp_size(<$t>::INFINITY).unwrap_err(), [&["x"][..]]);
                 failure!(f64, $ulp, (f64::NAN, <$t>::NAN), ricemath_verify::fractional::ulp_error(f64::NAN, <$t>::NAN).unwrap_err(), [&["oracle"][..], &["got"][..]]);
@@ -555,11 +558,35 @@ mod tests {
                 assert_eq!(unsafe { $parse(ptr::null(), 0, &raw mut out, &raw mut d) }, 261);
                 assert_eq!(text(&d.field), "text");
                 assert_eq!(out.to_bits(), <$t>::to_bits(42.0));
+                failure!($t, $parse, (b"".as_ptr(), 0), Error::InvalidInput { name: "text", reason: concat!("invalid ", stringify!($t), " text") }, [&["text"][..]]);
+                failure!($t, $parse, ([255_u8].as_ptr(), 1), Error::InvalidInput { name: "text", reason: "must be UTF-8" }, [&["text"][..]]);
+                let oracle = [1.0_f64];
+                let got: [$t; 1] = [1.0];
+                let sentinel = RmVerifyUlpMaximum { value: 42.0, index: 99 };
+                let mut maximum = sentinel;
+                let expected = fault_of(&ricemath_verify::fractional::max_ulp_error(&oracle, got.get(..0).unwrap()).unwrap_err(), &[&["oracle"], &[], &["got"]]).detail();
+                // SAFETY: the empty slice has a non-null valid pointer; outputs are disjoint.
+                assert_eq!(unsafe { $max(oracle.as_ptr(), 1, got.as_ptr(), 0, &raw mut maximum, &raw mut d) }, 769);
+                assert_eq!(d, expected);
+                assert_eq!(maximum, sentinel);
+                // SAFETY: both empty slices use non-null valid pointers.
+                assert_eq!(unsafe { $max(oracle.as_ptr(), 0, got.as_ptr(), 0, &raw mut maximum, &raw mut d) }, 257);
+                assert_eq!(text(&d.field), "oracle");
+                assert_eq!(text(&d.reason), "must not be empty");
+                assert_eq!(maximum, sentinel);
+                // SAFETY: null inputs are rejected in signature order.
+                assert_eq!(unsafe { $max(ptr::null(), 0, ptr::null(), 0, &raw mut maximum, &raw mut d) }, 261);
+                assert_eq!(text(&d.field), "oracle");
+                // SAFETY: the first input is valid; the second is checked before use.
+                assert_eq!(unsafe { $max(oracle.as_ptr(), 1, ptr::null(), 0, &raw mut maximum, &raw mut d) }, 773);
+                assert_eq!(text(&d.field), "got");
+                assert_eq!(maximum, sentinel);
             }
         };
     }
     wrapper_tests!(
         wrappers_f64,
+        errors_f64,
         f64,
         u64,
         rm_verify_class_match,
@@ -574,6 +601,7 @@ mod tests {
     );
     wrapper_tests!(
         wrappers_f32,
+        errors_f32,
         f32,
         u32,
         rm_verify_class_match_f32,
