@@ -11,10 +11,14 @@ from ._functions import FUNCTIONS, Class, UlpMaximum, factory
 from ._native import LIB, LibraryNotFoundError
 
 __version__ = LIB.rm_verify_version().decode()
-__all__ = (
-    ["Class", "LibraryNotFoundError", "UlpMaximum", "VerifyError", "__version__"]
-    + [error.__name__ for error in ERRORS]
-    + list(FUNCTIONS)
+_exports = {error.__name__: error for error in ERRORS}
+_exports.update({name: factory(name, params) for name, params in FUNCTIONS.items()})
+globals().update(_exports)
+_exports.update(
+    Class=Class,
+    LibraryNotFoundError=LibraryNotFoundError,
+    UlpMaximum=UlpMaximum,
+    VerifyError=VerifyError,
+    __version__=__version__,
 )
-globals().update({error.__name__: error for error in ERRORS})
-globals().update({name: factory(name, params) for name, params in FUNCTIONS.items()})
+__all__ = list(_exports)
