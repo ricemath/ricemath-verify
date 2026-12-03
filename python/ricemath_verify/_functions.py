@@ -27,7 +27,7 @@ for _name, _params in tuple(FUNCTIONS.items()):
     if not _name.startswith("parse_"):
         FUNCTIONS[_name.rstrip("_") + "_f32"] = _params
 
-EXPORTS = (
+public_names = (
     ["Class", "LibraryNotFoundError", "UlpMaximum", "VerifyError", "__version__"]
     + [error.__name__ for error in ERRORS]
     + list(FUNCTIONS)
