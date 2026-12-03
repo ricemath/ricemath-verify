@@ -135,3 +135,21 @@ func TestReadFileErrors(t *testing.T) {
 		assertTest(t, errors.As(err, &ioerr) && ioerr.Reason == tc.reason, err)
 	}
 }
+
+// Given paths containing parent components, when ReadFile runs, then filesystem resolution is preserved without lexical cleaning.
+func TestReadFilePreservesPathResolution(t *testing.T) {
+	dir := t.TempDir()
+	assertTest(t, os.WriteFile(filepath.Join(dir, "value"), []byte("root"), 0o600) == nil, dir)
+	_, err := ReadFile(dir + "/missing/../value")
+	assertTest(t, errors.Is(err, ErrIo), "missing directory must not be cleaned away", err)
+	t.Run("symlink", func(t *testing.T) {
+		nested := filepath.Join(dir, "nested")
+		assertTest(t, os.MkdirAll(filepath.Join(nested, "child"), 0o700) == nil, nested)
+		assertTest(t, os.WriteFile(filepath.Join(nested, "value"), []byte("nested"), 0o600) == nil, nested)
+		if err := os.Symlink(filepath.Join(nested, "child"), filepath.Join(dir, "link")); err != nil {
+			t.Skipf("symlinks unavailable: %v", err)
+		}
+		value, err := ReadFile(dir + "/link/../value")
+		assertTest(t, err == nil && value == "nested", value, err)
+	})
+}

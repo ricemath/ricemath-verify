@@ -1,6 +1,7 @@
 package verify
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -172,7 +173,11 @@ func (r Record[T]) Get(table Table[T], name string) (string, bool) {
 // IoError reports "the file is not UTF-8" for invalid encoding, otherwise
 // "the file could not be read" for read failures, including missing files and directories.
 func ReadFile(path string) (string, error) {
-	data, err := os.ReadFile(filepath.Clean(path))
+	directory, name := filepath.Split(path)
+	if directory == "" {
+		directory = "."
+	}
+	data, err := fs.ReadFile(os.DirFS(directory), name)
 	if err != nil {
 		return "", &IoError{Reason: "the file could not be read"}
 	}
