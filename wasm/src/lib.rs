@@ -5,7 +5,10 @@
 use core::cell::RefCell;
 use core::ffi::{CStr, c_char};
 use ricemath_verify::histogram::{Axis, Histogram, XBin};
-use ricemath_verify::{Error, Float, Class, field, fractional, histogram, metric, report, score, table, tolerance, ulp, vector};
+use ricemath_verify::{
+    Class, Error, Float, field, fractional, histogram, metric, report, score, table, tolerance,
+    ulp, vector,
+};
 use ricemath_verify::{score::Score, tolerance::Tolerance};
 use ricemath_verify_capi::{RmVerifyErrorDetail, fault_of};
 
@@ -16,22 +19,81 @@ pub const MAX_VALUES: usize = 16_777_216;
 
 /// The function names; the index is the function number.
 pub const FUNCTION_NAMES: [&CStr; 36] = [
-    c"class", c"class_match", c"abs_error", c"rel_error", c"ulp_distance", c"ulp_size",
-    c"parse_f64", c"ulp_error", c"signed_ulp_error", c"max_ulp_error", c"parse_table",
-    c"read_file", c"check", c"first_passing", c"min_abs", c"min_rel", c"growth_fit",
-    c"write_summary", c"write_markdown", c"l2_norm", c"l1_norm", c"rel_l2_error",
-    c"rel_max_error", c"max_abs_error", c"rel_l1_error", c"max_ulp_distance", c"list",
-    c"parse_expect", c"parse_f32", c"write_repr_f64", c"error_bin", c"x_bin",
-    c"write_repr_f32", c"merge_histograms", c"histogram_total", c"error_quantile",
+    c"class",
+    c"class_match",
+    c"abs_error",
+    c"rel_error",
+    c"ulp_distance",
+    c"ulp_size",
+    c"parse_f64",
+    c"ulp_error",
+    c"signed_ulp_error",
+    c"max_ulp_error",
+    c"parse_table",
+    c"read_file",
+    c"check",
+    c"first_passing",
+    c"min_abs",
+    c"min_rel",
+    c"growth_fit",
+    c"write_summary",
+    c"write_markdown",
+    c"l2_norm",
+    c"l1_norm",
+    c"rel_l2_error",
+    c"rel_max_error",
+    c"max_abs_error",
+    c"rel_l1_error",
+    c"max_ulp_distance",
+    c"list",
+    c"parse_expect",
+    c"parse_f32",
+    c"write_repr_f64",
+    c"error_bin",
+    c"x_bin",
+    c"write_repr_f32",
+    c"merge_histograms",
+    c"histogram_total",
+    c"error_quantile",
 ];
 
 // The argument names of each function, in order; they place a core error in the C code.
 const PARAMS: [&str; 36] = [
-    "x", "expected,got", "expected,got", "expected,got", "a,b", "x", "text", "oracle,got",
-    "oracle,got", "oracle,got", "text", "path", "tolerance,expected,got", "tiers,expected,got",
-    "expected,got", "expected,got", "sizes,errors", "score", "title,score", "x", "x",
-    "expected,got", "expected,got", "expected,got", "expected,got", "expected,got",
-    "text,separator", "text", "text", "x", "bins,ulps", "axis,bins,x", "x", "into,from", "h",
+    "x",
+    "expected,got",
+    "expected,got",
+    "expected,got",
+    "a,b",
+    "x",
+    "text",
+    "oracle,got",
+    "oracle,got",
+    "oracle,got",
+    "text",
+    "path",
+    "tolerance,expected,got",
+    "tiers,expected,got",
+    "expected,got",
+    "expected,got",
+    "sizes,errors",
+    "score",
+    "title,score",
+    "x",
+    "x",
+    "expected,got",
+    "expected,got",
+    "expected,got",
+    "expected,got",
+    "expected,got",
+    "text,separator",
+    "text",
+    "text",
+    "x",
+    "bins,ulps",
+    "axis,bins,x",
+    "x",
+    "into,from",
+    "h",
     "h,num,den",
 ];
 
@@ -119,7 +181,11 @@ impl<'a> Args<'a> {
         Ok(head)
     }
     fn done(&self) -> Result<(), Fault> {
-        if self.0.is_empty() { Ok(()) } else { Err(SHORT) }
+        if self.0.is_empty() {
+            Ok(())
+        } else {
+            Err(SHORT)
+        }
     }
     // Two slices: a length prefix for the first, the rest of the list for the second.
     fn pair(&mut self) -> Result<(&'a [f64], &'a [f64]), Fault> {
@@ -128,7 +194,10 @@ impl<'a> Args<'a> {
         Ok((first, self.rest()))
     }
     fn text(&mut self) -> Result<String, Fault> {
-        let bytes = self.rest().iter().map(|&v| count_of(v).and_then(|n| u8::try_from(n).map_err(|_| SHORT)));
+        let bytes = self
+            .rest()
+            .iter()
+            .map(|&v| count_of(v).and_then(|n| u8::try_from(n).map_err(|_| SHORT)));
         let bytes = bytes.collect::<Result<Vec<u8>, Fault>>()?;
         String::from_utf8(bytes).map_err(|_| Fault::BadCall("text is not UTF-8"))
     }
@@ -217,7 +286,10 @@ fn dispatch<T: Float>(f: usize, args: &[f64], out: &mut Vec<f64>) -> Result<(), 
             let (x, y) = (a.float::<T>()?, a.float::<T>()?);
             a.done()?;
             let d = ulp::ulp_distance(x, y);
-            out.extend([f64::from_bits(d.unwrap_or(0)), f64::from(u8::from(d.is_some()))]);
+            out.extend([
+                f64::from_bits(d.unwrap_or(0)),
+                f64::from(u8::from(d.is_some())),
+            ]);
         }
         5 => {
             let x = a.float::<T>()?;
@@ -229,7 +301,11 @@ fn dispatch<T: Float>(f: usize, args: &[f64], out: &mut Vec<f64>) -> Result<(), 
         7 | 8 => {
             let (oracle, got) = (a.one()?, a.float::<T>()?);
             a.done()?;
-            let r = if f == 7 { fractional::ulp_error(oracle, got) } else { fractional::signed_ulp_error(oracle, got) };
+            let r = if f == 7 {
+                fractional::ulp_error(oracle, got)
+            } else {
+                fractional::signed_ulp_error(oracle, got)
+            };
             out.push(r.map_err(ce)?);
         }
         9 => {
@@ -240,14 +316,23 @@ fn dispatch<T: Float>(f: usize, args: &[f64], out: &mut Vec<f64>) -> Result<(), 
         10 => {
             let text = a.text()?;
             let t = table::parse_table(&text).map_err(ce)?;
-            out.extend([num(t.column_count()), num(t.header_lines()), num(t.record_count())]);
+            out.extend([
+                num(t.column_count()),
+                num(t.header_lines()),
+                num(t.record_count()),
+            ]);
         }
-        11 => text_out(out, &table::read_file(std::path::Path::new(&a.text()?)).map_err(ce)?),
+        11 => text_out(
+            out,
+            &table::read_file(std::path::Path::new(&a.text()?)).map_err(ce)?,
+        ),
         12 => {
             let tier = a.tier::<T>()?;
             let (e, g) = (a.float::<T>()?, a.float::<T>()?);
             a.done()?;
-            out.push(f64::from(u8::from(tolerance::check(&tier, e, g).map_err(ce)?)));
+            out.push(f64::from(u8::from(
+                tolerance::check(&tier, e, g).map_err(ce)?,
+            )));
         }
         13 => {
             let (e, g) = (a.float::<T>()?, a.float::<T>()?);
@@ -260,7 +345,8 @@ fn dispatch<T: Float>(f: usize, args: &[f64], out: &mut Vec<f64>) -> Result<(), 
         }
         16 => {
             let (sizes, errors) = a.pair()?;
-            let (k, b) = score::growth_fit(&floats::<T>(sizes), &floats::<T>(errors)).map_err(ce)?;
+            let (k, b) =
+                score::growth_fit(&floats::<T>(sizes), &floats::<T>(errors)).map_err(ce)?;
             out.extend([k.to_f64(), b.to_f64()]);
         }
         17 | 18 => {
@@ -273,13 +359,21 @@ fn dispatch<T: Float>(f: usize, args: &[f64], out: &mut Vec<f64>) -> Result<(), 
             let title = Args(title).text()?;
             let s = a.score::<T>(f)?;
             let mut w = String::new();
-            let r = if f == 17 { score::write_summary(&mut w, &s) } else { report::write_markdown(&mut w, &title, &s) };
+            let r = if f == 17 {
+                score::write_summary(&mut w, &s)
+            } else {
+                report::write_markdown(&mut w, &title, &s)
+            };
             r.map_err(|_| Fault::BadCall("write failed"))?;
             text_out(out, &w);
         }
         19 | 20 => {
             let x = floats::<T>(a.rest());
-            let r = if f == 19 { vector::l2_norm(&x) } else { vector::l1_norm(&x) };
+            let r = if f == 19 {
+                vector::l2_norm(&x)
+            } else {
+                vector::l1_norm(&x)
+            };
             out.push(r.map_err(ce)?.to_f64());
         }
         21 | 22 | 24 => {
@@ -303,7 +397,10 @@ fn dispatch<T: Float>(f: usize, args: &[f64], out: &mut Vec<f64>) -> Result<(), 
             out.extend([f64::from_bits(v), num(i)]);
         }
         26 => {
-            let separator = u32::try_from(a.count()?).ok().and_then(char::from_u32).ok_or(SHORT)?;
+            let separator = u32::try_from(a.count()?)
+                .ok()
+                .and_then(char::from_u32)
+                .ok_or(SHORT)?;
             for item in field::list(&a.text()?, separator).map_err(ce)? {
                 out.push(num(item.len()));
                 text_out(out, item);
@@ -323,14 +420,22 @@ fn dispatch<T: Float>(f: usize, args: &[f64], out: &mut Vec<f64>) -> Result<(), 
             let x = a.one()?;
             a.done()?;
             let mut w = String::new();
-            let r = if f == 29 { field::write_repr_f64(&mut w, x) } else { field::write_repr_f32(&mut w, f32::from_f64(x)) };
+            let r = if f == 29 {
+                field::write_repr_f64(&mut w, x)
+            } else {
+                field::write_repr_f32(&mut w, f32::from_f64(x))
+            };
             r.map_err(|_| Fault::BadCall("write failed"))?;
             text_out(out, &w);
         }
         30 => {
             let (bins, ulps, present) = (a.count()?, a.bits()?, a.count()?);
             a.done()?;
-            out.push(num(histogram::error_bin(bins, (present != 0).then_some(ulps)).map_err(ce)?));
+            out.push(num(histogram::error_bin(
+                bins,
+                (present != 0).then_some(ulps),
+            )
+            .map_err(ce)?));
         }
         31 => {
             let axis = a.axis()?;
@@ -379,7 +484,9 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
     let result = if args.len() > MAX_VALUES {
         Err(Fault::BadCall("list too long"))
     } else {
-        usize::try_from(function).map_err(|_| SHORT).and_then(|f| dispatch::<T>(f, args, out))
+        usize::try_from(function)
+            .map_err(|_| SHORT)
+            .and_then(|f| dispatch::<T>(f, args, out))
     };
     if result.is_err() {
         out.clear();
@@ -405,7 +512,11 @@ fn address<T>(p: *const T) -> u32 {
 fn run<T: Float>(function: u32) -> i32 {
     STATE.with(|s| {
         let mut s = s.borrow_mut();
-        let State { args, result, detail } = &mut *s;
+        let State {
+            args,
+            result,
+            detail,
+        } = &mut *s;
         let status = match call::<T>(function, args, result) {
             Ok(()) => RmVerifyErrorDetail::default(),
             Err(fault) => fault.detail(),
@@ -502,7 +613,11 @@ mod tests {
         (status, out)
     }
     fn same(got: &[f64], want: &[f64]) -> bool {
-        got.len() == want.len() && got.iter().zip(want).all(|(g, w)| g.to_bits() == w.to_bits())
+        got.len() == want.len()
+            && got
+                .iter()
+                .zip(want)
+                .all(|(g, w)| g.to_bits() == w.to_bits())
     }
     fn bytes(s: &str) -> Vec<f64> {
         s.bytes().map(f64::from).collect()
@@ -528,13 +643,48 @@ mod tests {
             && ok::<T>(21, &both, &one(vector::rel_l2_error(&ex, &gx)))
             && ok::<T>(22, &both, &one(vector::rel_max_error(&ex, &gx)))
             && ok::<T>(24, &both, &one(vector::rel_l1_error(&ex, &gx)))
-            && vector::max_abs_error(&ex, &gx).is_ok_and(|(v, i)| ok::<T>(23, &both, &[v.to_f64(), num(i)]))
-            && vector::max_ulp_distance(&ex, &gx).is_ok_and(|(v, i)| ok::<T>(25, &both, &[f64::from_bits(v), num(i)]))
-            && fractional::max_ulp_error(&xs, &gx).is_ok_and(|(v, i)| ok::<T>(9, &both, &[v, num(i)]))
-            && score::growth_fit(&[x, y], &[y, x]).is_ok_and(|(k, b)| ok::<T>(16, &cat(&[&[2.0], &xf, &[y.to_f64(), x.to_f64()]]), &[k.to_f64(), b.to_f64()]))
-            && tolerance::first_passing(&[Tolerance::AbsRel { abs: T::from_f64(0.5), rel: T::from_f64(0.25) }, Tolerance::Ulps(2), Tolerance::AbsRel { abs: T::from_f64(0.5), rel: T::from_f64(0.25) }], x, y)
-                .is_ok_and(|r| ok::<T>(13, &cat(&[&xf, &tiers]), &[r.map_or(0.0, num), f64::from(u8::from(r.is_some()))]))
-            && tolerance::check(&Tolerance::Ulps(2), x, y).is_ok_and(|r| ok::<T>(12, &cat(&[&[1.0, 0.0, 0.0, f64::from_bits(2)], &xf]), &[f64::from(u8::from(r))]))
+            && vector::max_abs_error(&ex, &gx)
+                .is_ok_and(|(v, i)| ok::<T>(23, &both, &[v.to_f64(), num(i)]))
+            && vector::max_ulp_distance(&ex, &gx)
+                .is_ok_and(|(v, i)| ok::<T>(25, &both, &[f64::from_bits(v), num(i)]))
+            && fractional::max_ulp_error(&xs, &gx)
+                .is_ok_and(|(v, i)| ok::<T>(9, &both, &[v, num(i)]))
+            && score::growth_fit(&[x, y], &[y, x]).is_ok_and(|(k, b)| {
+                ok::<T>(
+                    16,
+                    &cat(&[&[2.0], &xf, &[y.to_f64(), x.to_f64()]]),
+                    &[k.to_f64(), b.to_f64()],
+                )
+            })
+            && tolerance::first_passing(
+                &[
+                    Tolerance::AbsRel {
+                        abs: T::from_f64(0.5),
+                        rel: T::from_f64(0.25),
+                    },
+                    Tolerance::Ulps(2),
+                    Tolerance::AbsRel {
+                        abs: T::from_f64(0.5),
+                        rel: T::from_f64(0.25),
+                    },
+                ],
+                x,
+                y,
+            )
+            .is_ok_and(|r| {
+                ok::<T>(
+                    13,
+                    &cat(&[&xf, &tiers]),
+                    &[r.map_or(0.0, num), f64::from(u8::from(r.is_some()))],
+                )
+            })
+            && tolerance::check(&Tolerance::Ulps(2), x, y).is_ok_and(|r| {
+                ok::<T>(
+                    12,
+                    &cat(&[&[1.0, 0.0, 0.0, f64::from_bits(2)], &xf]),
+                    &[f64::from(u8::from(r))],
+                )
+            })
     }
     fn scalars<T: Float>() -> bool {
         let (x, y) = (T::from_f64(1.5), T::from_f64(1.75));
@@ -545,12 +695,27 @@ mod tests {
             && ok::<T>(1, &xy, &[f64::from(u8::from(metric::class_match(x, y)))])
             && ok::<T>(2, &xy, &one(metric::abs_error(x, y)))
             && ok::<T>(3, &xy, &one(metric::rel_error(x, y)))
-            && ok::<T>(4, &xy, &[f64::from_bits(d.unwrap_or(0)), f64::from(u8::from(d.is_some()))])
+            && ok::<T>(
+                4,
+                &xy,
+                &[
+                    f64::from_bits(d.unwrap_or(0)),
+                    f64::from(u8::from(d.is_some())),
+                ],
+            )
             && ok::<T>(5, &xy[..1], &one(ulp::ulp_size(x)))
             && ok::<T>(14, &xy, &one(tolerance::min_abs(x, y)))
             && ok::<T>(15, &xy, &one(tolerance::min_rel(x, y)))
-            && ok::<T>(7, &[1.5, y.to_f64()], &[fractional::ulp_error(1.5, y).unwrap_or(f64::NAN)])
-            && ok::<T>(8, &[1.5, y.to_f64()], &[fractional::signed_ulp_error(1.5, y).unwrap_or(f64::NAN)])
+            && ok::<T>(
+                7,
+                &[1.5, y.to_f64()],
+                &[fractional::ulp_error(1.5, y).unwrap_or(f64::NAN)],
+            )
+            && ok::<T>(
+                8,
+                &[1.5, y.to_f64()],
+                &[fractional::signed_ulp_error(1.5, y).unwrap_or(f64::NAN)],
+            )
     }
     fn texts<T: Float>() -> bool {
         let table_text = "a\tb\n1\t2\n";
@@ -561,11 +726,23 @@ mod tests {
         ok::<T>(6, &bytes("1.5"), &[1.5])
             && ok::<T>(28, &bytes("1.5"), &[1.5])
             && table::parse_table(table_text).is_ok_and(|t| {
-                ok::<T>(10, &bytes(table_text), &[num(t.column_count()), num(t.header_lines()), num(t.record_count())])
+                ok::<T>(
+                    10,
+                    &bytes(table_text),
+                    &[
+                        num(t.column_count()),
+                        num(t.header_lines()),
+                        num(t.record_count()),
+                    ],
+                )
             })
             && ok::<T>(29, &[1.5], &bytes(&repr))
             && ok::<T>(32, &[1.5], &bytes(&repr32))
-            && ok::<T>(26, &cat(&[&[44.0], &bytes("a,bc")]), &cat(&[&[1.0], &bytes("a"), &[2.0], &bytes("bc")]))
+            && ok::<T>(
+                26,
+                &cat(&[&[44.0], &bytes("a,bc")]),
+                &cat(&[&[1.0], &bytes("a"), &[2.0], &bytes("bc")]),
+            )
             && ok::<T>(27, &bytes("NoValue"), &[1.0])
     }
     fn histograms<T: Float>() -> bool {
@@ -574,16 +751,29 @@ mod tests {
         let h = cat(&[&axis, &[1.0], &sample]);
         let two = cat(&[&h, &h]);
         let quantile = cat(&[&[f64::from_bits(1), f64::from_bits(2)], &h]);
-        let Ok(mut into) = Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 8.0 }) else { return false };
+        let Ok(mut into) = Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 8.0 }) else {
+            return false;
+        };
         into.add(0.5, Some(3));
         let q = histogram::error_quantile(&into, 1, 2).unwrap_or(None);
         let from = into.clone();
         let _ = histogram::merge_histograms(&mut into, &from);
-        let cells: Vec<f64> = (0..4).flat_map(|i| (0..8).map(move |j| (i, j))).map(|(i, j)| f64::from_bits(into.cell(i, j))).collect();
+        let cells: Vec<f64> = (0..4)
+            .flat_map(|i| (0..8).map(move |j| (i, j)))
+            .map(|(i, j)| f64::from_bits(into.cell(i, j)))
+            .collect();
         ok::<T>(33, &two, &cells)
             && ok::<T>(34, &h, &[f64::from_bits(1)])
-            && ok::<T>(35, &quantile, &[q.map_or(0.0, num), f64::from(u8::from(q.is_some()))])
-            && ok::<T>(30, &[10.0, f64::from_bits(3), 1.0], &[num(histogram::error_bin(10, Some(3)).unwrap_or(0))])
+            && ok::<T>(
+                35,
+                &quantile,
+                &[q.map_or(0.0, num), f64::from(u8::from(q.is_some()))],
+            )
+            && ok::<T>(
+                30,
+                &[10.0, f64::from_bits(3), 1.0],
+                &[num(histogram::error_bin(10, Some(3)).unwrap_or(0))],
+            )
             && ok::<T>(31, &[0.0, 0.0, 8.0, 4.0, 5.0], &[0.0, num(2)])
     }
 
@@ -598,31 +788,58 @@ mod tests {
     #[test]
     fn score_text_is_the_core_text() {
         let tier = [0.0, 0.5, 0.25, 0.0];
-        let args = cat(&[&tier, &tier, &tier, &[0.0, 0.0, 8.0], &[5.0, 1.0, 1.5, 1.75]]);
-        let t = Tolerance::AbsRel { abs: 0.5, rel: 0.25 };
-        let Ok(h) = Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 8.0 }) else { return };
-        let Ok(mut s) = Score::new([t, t, t], h) else { return };
+        let args = cat(&[
+            &tier,
+            &tier,
+            &tier,
+            &[0.0, 0.0, 8.0],
+            &[5.0, 1.0, 1.5, 1.75],
+        ]);
+        let t = Tolerance::AbsRel {
+            abs: 0.5,
+            rel: 0.25,
+        };
+        let Ok(h) = Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 8.0 }) else {
+            return;
+        };
+        let Ok(mut s) = Score::new([t, t, t], h) else {
+            return;
+        };
         s.add(5, 1.0, 1.5, 1.75);
         let mut want = String::new();
         let _ = score::write_summary(&mut want, &s);
         assert!(ok::<f64>(17, &args, &bytes(&want)));
         let mut md = String::new();
         let _ = report::write_markdown(&mut md, "T", &s);
-        assert!(ok::<f64>(18, &cat(&[&[1.0], &bytes("T"), &args]), &bytes(&md)));
+        assert!(ok::<f64>(
+            18,
+            &cat(&[&[1.0], &bytes("T"), &args]),
+            &bytes(&md)
+        ));
     }
 
     #[test]
     fn core_error_gives_its_c_code_and_detail() {
         let (status, out) = run_call::<f64>(6, &bytes("x"));
         assert!(status & 255 == 1 && out.is_empty());
-        let Err(e) = call::<f64>(6, &bytes("x"), &mut Vec::new()) else { return };
-        assert_eq!(e.detail().field.first().copied(), Some(c_char::from_ne_bytes([b't'])));
+        let Err(e) = call::<f64>(6, &bytes("x"), &mut Vec::new()) else {
+            return;
+        };
+        assert_eq!(
+            e.detail().field.first().copied(),
+            Some(c_char::from_ne_bytes([b't']))
+        );
         assert_eq!(run_call::<f64>(2, &[1.0, f64::NAN]).0 & 255, 1);
     }
 
     #[test]
     fn wrong_count_or_number_is_bad_call() {
-        for (f, args) in [(2_u32, vec![1.0]), (2, vec![1.0, 2.0, 3.0]), (36, vec![]), (u32::MAX, vec![])] {
+        for (f, args) in [
+            (2_u32, vec![1.0]),
+            (2, vec![1.0, 2.0, 3.0]),
+            (36, vec![]),
+            (u32::MAX, vec![]),
+        ] {
             let mut out = vec![1.0];
             let status = call::<f64>(f, &args, &mut out).err().map(|e| e.status());
             assert_eq!(status, Some(RM_VERIFY_WASM_BAD_CALL));
