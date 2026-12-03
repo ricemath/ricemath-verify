@@ -9,3 +9,4 @@ Added explicit C parameter/alias translation and edge-case tests; counted 167 tr
 Full Python suite passed: 4641 tests in 4.85 seconds. All Python Ruff and format checks pass after naming the translation-count constant and using pytest.fail consistently. Full gate remains running.
 Transcript contains 8182 rows: 7067 bound rows replayed, 1115 explicitly unbound rows counted, and 167 statuses translated. The first full gate exited unsuccessfully; inspecting its terminal test output to identify the failing step.
 Gate stopped at Go staticcheck because the default cache path is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under writable /tmp; no source/configuration changes needed.
+Gate retry continues with writable caches; the Python replay implementation and focused checks remain complete. Waiting for all project gate stages to finish.
