@@ -3,6 +3,7 @@
 """Given the C library, Python calls preserve core results and caller-owned errors."""
 
 import ast
+import ctypes as c
 import inspect
 import os
 import struct
@@ -12,6 +13,7 @@ from pathlib import Path
 
 import pytest
 import ricemath_verify as verify
+from ricemath_verify._native import LIB, TYPES
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = Path(
@@ -37,18 +39,8 @@ def equal(got: object, expected: object) -> None:
 def test_core_bits(row: list[str]) -> None:
     """Given core inputs, when Python calls C, then bits and error positions match."""
     _, ty, index, _, arguments, expected, status, field = row
-    names = [
-        "class_",
-        "class_match",
-        "abs_error",
-        "rel_error",
-        "ulp_distance",
-        "ulp_size",
-        "parse_f64",
-        "ulp_error",
-        "signed_ulp_error",
-        "max_ulp_error",
-    ]
+    names = list(verify.FUNCTIONS)
+    names.remove("parse_f32")
     name = "parse_f32" if index == "28" else names[int(index)]
     if ty == "f32" and name != "parse_f32":
         name = "parse_f32" if name == "parse_f64" else name.rstrip("_") + "_f32"
@@ -92,6 +84,11 @@ def test_package() -> None:
     declarations = {node.name: node for node in tree.body if hasattr(node, "name")}
     for name in verify.__all__:
         if name != "__version__":
+            if name not in declarations and not any(
+                isinstance(n, ast.ImportFrom) and any(a.asname == name for a in n.names)
+                for n in tree.body
+            ):
+                pytest.fail(f"Missing stub: {name}")
             node = declarations.get(name)
             if isinstance(node, ast.FunctionDef):
                 equal(
@@ -118,3 +115,39 @@ def test_missing_library(tmp_path: Path) -> None:
     for text in ("LibraryNotFoundError", str(tmp_path / "missing"), "target/release"):
         if text not in result.stderr:
             pytest.fail(result.stderr)
+
+
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
+        ("abs_error", (float("nan"), 1.0)),
+        ("ulp_size", (float("inf"),)),
+        ("parse_f64", ("bad",)),
+        ("ulp_error", (float("inf"), 1.0)),
+    ],
+)
+def test_error_detail(name: str, args: tuple[object, ...]) -> None:
+    """Given invalid module input, when called, then every error field matches C."""
+    detail, output = TYPES["Detail"](), c.c_double()
+    inputs = [args[0].encode(), len(args[0])] if name.startswith("parse") else args
+    code = getattr(LIB, "rm_verify_" + name)(*inputs, c.byref(output), c.byref(detail))
+    with pytest.raises(verify.InvalidInputError) as caught:
+        getattr(verify, name)(*args)
+    equal(
+        (
+            caught.value.status,
+            caught.value.kind,
+            caught.value.kind_name,
+            caught.value.name,
+            caught.value.reason,
+            caught.value.position,
+        ),
+        (
+            code,
+            code & 255,
+            LIB.rm_verify_error_kind_name(code).decode(),
+            detail.field.decode(),
+            detail.reason.decode(),
+            (code >> 8) - 1,
+        ),
+    )

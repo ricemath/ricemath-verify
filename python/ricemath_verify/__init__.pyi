@@ -2,22 +2,11 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from enum import IntEnum
+from ._functions import Class as Class
 
 from ._errors import VerifyError as VerifyError
 
 __version__: str
-
-class Class(IntEnum):
-    Nan = 0
-    NegInfinite = 1
-    NegNormal = 2
-    NegSubnormal = 3
-    NegZero = 4
-    PosZero = 5
-    PosSubnormal = 6
-    PosNormal = 7
-    PosInfinite = 8
 
 @dataclass(frozen=True)
 class UlpMaximum:

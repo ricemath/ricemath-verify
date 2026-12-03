@@ -12,16 +12,9 @@ class LibraryNotFoundError(OSError):
 
 
 # Field schemas mirror the header; pointers and fixed arrays retain native alignment.
-TYPES = {
-    "i": c.c_int32,
-    "u": c.c_uint32,
-    "q": c.c_uint64,
-    "n": c.c_size_t,
-    "d": c.c_double,
-    "f": c.c_float,
-    "a": c.c_char * 32,
-    "b": c.c_char * 128,
-}
+_SCALARS = "i:int32 u:uint32 q:uint64 n:size_t d:double f:float"
+TYPES = {key: getattr(c, "c_" + value) for key, value in (s.split(":") for s in _SCALARS.split())}
+TYPES.update(a=c.c_char * 32, b=c.c_char * 128)
 SCHEMAS = {
     "Detail": (
         "code:i set:u expected:q found:q index:q expected_value:d found_value:d field:a reason:b"
@@ -30,11 +23,11 @@ SCHEMAS = {
     "Tier": "value:n present:i",
     "DistanceMaximum": "value:q index:n",
     "Table": "columns:n header:n records:n",
-    "ToleranceS": "kind:i abs:F rel:F ulps:q",
-    "GrowthS": "exponent:F intercept:F",
-    "AbsMaximumS": "value:F index:n",
-    "CaseS": "index:n input:d expected:F got:F",
-    "Score@": "tiers:ToleranceS[3] axis:i lo:d hi:d cases:*CaseS len:n",
+    "Tolerance@": "kind:i abs:F rel:F ulps:q",
+    "Growth@": "exponent:F intercept:F",
+    "AbsMaximum@": "value:F index:n",
+    "Case@": "index:n input:d expected:F got:F",
+    "Score@": "tiers:Tolerance@[3] axis:i lo:d hi:d cases:*Case@ len:n",
 }
 
 
@@ -50,14 +43,8 @@ def kind(token: str) -> type:
 
 for _suffix, _float in (("", "d"), ("_f32", "f")):
     for _name, _schema in SCHEMAS.items():
-        _fields = (
-            s.split(":")
-            for s in _schema.replace("F", _float)
-            .replace("S", _suffix)
-            .replace("@", _suffix)
-            .split()
-        )
-        TYPES[_name.replace("S", _suffix).replace("@", _suffix)] = type(
+        _fields = (s.split(":") for s in _schema.replace("F", _float).replace("@", _suffix).split())
+        TYPES[_name.replace("@", _suffix)] = type(
             _name,
             (c.Structure,),
             {"_fields_": [(field, kind(token)) for field, token in _fields]},
@@ -70,41 +57,20 @@ TYPES.update(
 )
 
 # Operation pairs retain the export order; parsers have distinct twin names.
-_ABI = """class F *i
-class_match F F *i
-abs_error F F *F
-rel_error F F *F
-ulp_distance F F *q *i
-ulp_size F *F
-parse_f64 text n *F
-ulp_error d F *d
-signed_ulp_error d F *d
-max_ulp_error *d n *F n *Maximum
-parse_table text n *Table
-read_file text n buffer n *n
-check *ToleranceS F F *i
-first_passing *ToleranceS n F F *Tier
-min_abs F F *F
-min_rel F F *F
-growth_fit *F n *F n *GrowthS
-write_summary writer context *Score@ *n
-write_markdown writer context text n *Score@ *n
-l2_norm *F n *F
-l1_norm *F n *F
-rel_l2_error *F n *F n *F
-rel_max_error *F n *F n *F
-max_abs_error *F n *F n *AbsMaximumS
-rel_l1_error *F n *F n *F
-max_ulp_distance *F n *F n *DistanceMaximum"""
+_ABI = """class F *i | class_match F F *i | abs_error F F *F | rel_error F F *F | ulp_distance F F *q *i |
+ulp_size F *F | parse_f64 text n *F | ulp_error d F *d | signed_ulp_error d F *d |
+max_ulp_error *d n *F n *Maximum | parse_table text n *Table | read_file text n buffer n *n |
+check *Tolerance@ F F *i | first_passing *Tolerance@ n F F *Tier | min_abs F F *F |
+min_rel F F *F | growth_fit *F n *F n *Growth@ | write_summary writer context *Score@ *n |
+write_markdown writer context text n *Score@ *n | l2_norm *F n *F | l1_norm *F n *F |
+rel_l2_error *F n *F n *F | rel_max_error *F n *F n *F | max_abs_error *F n *F n *AbsMaximum@ |
+rel_l1_error *F n *F n *F | max_ulp_distance *F n *F n *DistanceMaximum"""
 PROTOTYPES = {}
-for _row in _ABI.splitlines():
-    _name, _schema = _row.split(" ", 1)
+for _row in _ABI.replace("\n", " ").split("|"):
+    _name, _schema = _row.strip().split(" ", 1)
     for _scalar, _suffix in (("d", ""), ("f", "_f32")):
         _export = "parse_f32" if _name == "parse_f64" and _suffix else _name + _suffix
-        PROTOTYPES[_export] = (
-            _schema.replace("F", _scalar).replace("S", _suffix).replace("@", _suffix)
-            + " *Detail -> i"
-        )
+        PROTOTYPES[_export] = _schema.replace("F", _scalar).replace("@", _suffix) + " *Detail -> i"
 PROTOTYPES.update(error_kind="i -> i", error_kind_name="i -> text", version=" -> text")
 
 
