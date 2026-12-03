@@ -212,6 +212,7 @@ Key prefix `VERIFY-`.
 | RELEASE-0-1-DRY-RUN | README table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md` (the owner publishes) | report row |
 | C-LIBRARY-1 to -7 | The C library `capi/`, its tests and `docs/c-api.md` | release rows |
 | WASM-1 to -4 | The WebAssembly module `wasm/`, JavaScript wrapper, types, fixture replay and `docs/wasm.md` with its example | C-LIBRARY-1 to -7 |
+| VERIFY-PYTHON-1 to -4 | The ctypes package `python/`, fixture replay, thread tests and `docs/python.md` with its checked example | C-LIBRARY-1 to -7 |
 
 The six rows without a dependency edit disjoint files and run in parallel. Only the seed and the report
 row edit `src/lib.rs` and `tools/gate.sh`; only the seed and the release row edit `Cargo.toml`,
