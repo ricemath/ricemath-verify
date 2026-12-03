@@ -513,7 +513,7 @@ mod tests {
                             *seen.get_mut(3).unwrap() = true;
                         }
                         name if name == concat!("parse_", stringify!($t)) => {
-                            let value = args.parse::<$t>().unwrap();
+                            let value = <$t as ParseFloat>::parse(args).unwrap();
                             check!($parse, (args.as_ptr(), args.len()), value, 42.0, 3, .to_bits());
                             *seen.get_mut(4).unwrap() = true;
                         }
