@@ -6,8 +6,8 @@ import os
 from collections.abc import Callable
 from dataclasses import make_dataclass
 from enum import IntEnum
-from pathlib import Path
 from inspect import Parameter, Signature
+from pathlib import Path
 
 from ._errors import ERRORS, check
 from ._native import LIB, TYPES
@@ -27,7 +27,9 @@ Tolerance = make_dataclass(
     frozen=True,
 )
 Case = make_dataclass(
-    "Case", [("index", int), ("input", float), ("expected", float), ("got", float)], frozen=True
+    "Case",
+    [("index", int), ("input", float), ("expected", float), ("got", float)],
+    frozen=True,
 )
 Score = make_dataclass(
     "Score",
@@ -76,7 +78,7 @@ public_names = (
 )
 
 
-_SHAPES = {"Tier": None, "Table": Table, "Growth": Growth, "AbsMaximum": AbsMaximum}
+_SHAPES = {"Table": Table, "Growth": Growth, "AbsMaximum": AbsMaximum}
 
 
 def _array(item: type, values: object) -> tuple[object, int]:
@@ -85,97 +87,72 @@ def _array(item: type, values: object) -> tuple[object, int]:
     return (item * max(len(items), 1))(*items), len(items)
 
 
-def _structs(suffix: str, tolerances: object) -> object:
-    """Build C tolerance structures from Tolerance values."""
+def _tolerances(suffix: str, values: object) -> tuple[object, int]:
+    """Copy Tolerance values into a C array."""
     kind = TYPES["Tolerance" + suffix]
-    return [kind(t.kind, t.abs, t.rel, t.ulps) for t in tolerances]
+    return _array(kind, [kind(t.kind, t.abs, t.rel, t.ulps) for t in values])
 
 
-def _extra(name: str, params: tuple[str, ...]) -> Callable[..., object]:
-    """Build a wrapper for the table, tolerance, score, report and vector functions."""
-    native = getattr(LIB, "rm_verify_" + name)
-    signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params])
-    suffix = "_f32" if name.endswith("_f32") else ""
-    base = name.removesuffix("_f32")
-    output = native.argtypes[-2]._type_
+def _score(suffix: str, value: object, keep: list[object]) -> object:
+    """Build a C score descriptor; the arrays stay alive in keep."""
+    case = TYPES["Case" + suffix]
+    cases, count = _array(case, [case(k.index, k.input, k.expected, k.got) for k in value.cases])
+    tiers, _ = _tolerances(suffix, value.tiers)
+    pointer = c.cast(cases, c.POINTER(case))
+    keep += [
+        cases,
+        tiers,
+        TYPES["Score" + suffix](tiers, value.axis, value.lo, value.hi, pointer, count),
+    ]
+    return c.byref(keep[-1])
 
-    def call(*args: object, **kwargs: object) -> object:
-        values = iter(signature.bind(*args, **kwargs).arguments.values())
-        types, inputs, keep = iter(native.argtypes[:-2]), [], []
-        for kind in types:
-            if kind is TYPES["writer"]:
-                sink = next(values)
 
-                def forward(_ctx: object, data: object, size: int, sink: object = sink) -> int:
-                    try:
-                        sink(c.string_at(data, size))
-                    except (OSError, ValueError, TypeError, RuntimeError):
-                        return 1
-                    return 0
+def _writer(kind: type, sink: object) -> object:
+    """Wrap a Python callable taking bytes as a C writer; a failure returns nonzero."""
 
-                inputs.append(kind(forward))
-            elif kind is TYPES["context"]:
-                inputs.append(None)
-            elif kind is TYPES["text"]:
-                text = os.fsdecode(next(values)).encode("utf-8")
-                inputs += [text, len(text)]
-                next(types)
-            elif kind is c.POINTER(TYPES["Score" + suffix]):
-                value = next(values)
-                cases, count = _array(
-                    TYPES["Case" + suffix],
-                    [
-                        TYPES["Case" + suffix](k.index, k.input, k.expected, k.got)
-                        for k in value.cases
-                    ],
-                )
-                tiers = (TYPES["Tolerance" + suffix] * 3)(*_structs(suffix, value.tiers))
-                keep = [
-                    cases,
-                    tiers,
-                    TYPES["Score" + suffix](
-                        tiers,
-                        value.axis,
-                        value.lo,
-                        value.hi,
-                        c.cast(cases, c.POINTER(TYPES["Case" + suffix])),
-                        count,
-                    ),
-                ]
-                inputs.append(c.byref(keep[-1]))
-            elif kind is c.POINTER(TYPES["Tolerance" + suffix]):
-                tiers = _structs(suffix, [next(values)] if base == "check" else next(values))
-                array, count = _array(TYPES["Tolerance" + suffix], tiers)
-                inputs += [array] if base == "check" else [array, count]
-                keep.append(array)
-                if base != "check":
-                    next(types)
-            else:
-                array, count = _array(kind._type_, next(values))
-                inputs += [array, count]
-                next(types)
-        if base == "read_file":
-            capacity = _size(inputs[0])
-            buffer = (c.c_uint8 * max(capacity, 1))()
-            inputs += [buffer, capacity]
-        result, detail = output(), TYPES["Detail"]()
-        check(native(*inputs, c.byref(result), c.byref(detail)), detail)
-        if base == "read_file":
-            return bytes(buffer[: result.value]).decode("utf-8")
-        if base == "first_passing":
-            return result.value if result.present else None
-        if base == "check":
-            return bool(result.value)
-        if base == "max_ulp_distance":
-            return UlpMaximum(result.value, result.index)
-        shape = _SHAPES.get(output.__name__.rstrip("@"))
-        if shape is not None:
-            return shape(**{field: getattr(result, field) for field, _ in result._fields_})
-        return result.value
+    def forward(_ctx: object, data: object, size: int) -> int:
+        try:
+            sink(c.string_at(data, size))
+        except (OSError, ValueError, TypeError, RuntimeError):
+            return 1
+        return 0
 
-    call.__name__, call.__doc__ = name, f"Call C {name}; raise VerifyError on failure."
-    call.__signature__ = signature
-    return call
+    return kind(forward)
+
+
+def _convert(kind: type, values: object, suffix: str, keep: list[object]) -> list[object]:
+    """Convert the next Python value for one C parameter; sizes follow their pointers."""
+    if kind is TYPES["writer"]:
+        return [_writer(kind, next(values))]
+    if kind in {c.c_double, c.c_float}:
+        return [next(values)]
+    if kind is TYPES["text"]:
+        text = os.fsdecode(next(values)).encode("utf-8")
+        return [text, len(text)]
+    if kind is c.POINTER(TYPES["Score" + suffix]):
+        return [_score(suffix, next(values), keep)]
+    if kind is c.POINTER(TYPES["Tolerance" + suffix]):
+        value = next(values)
+        array, count = _tolerances(suffix, value if isinstance(value, (list, tuple)) else [value])
+        keep.append(array)
+        return [array, count] if isinstance(value, (list, tuple)) else [array]
+    array, count = _array(kind._type_, next(values))
+    keep.append(array)
+    return [array, count]
+
+
+def _result(base: str, output: type, result: object) -> object:
+    """Shape the C output into the Python result."""
+    if base == "first_passing":
+        return result.value if result.present else None
+    if base == "check":
+        return bool(result.value)
+    if base == "max_ulp_distance":
+        return UlpMaximum(result.value, result.index)
+    shape = _SHAPES.get(output.__name__.rstrip("@"))
+    if shape is not None:
+        return shape(**{field: getattr(result, field) for field, _ in result._fields_})
+    return result.value
 
 
 def _size(path: bytes) -> int:
@@ -184,6 +161,39 @@ def _size(path: bytes) -> int:
         return Path(os.fsdecode(path)).stat().st_size
     except OSError:
         return 0
+
+
+def _extra(name: str, params: tuple[str, ...]) -> Callable[..., object]:
+    """Build a wrapper for the table, tolerance, score, report and vector functions."""
+    native = getattr(LIB, "rm_verify_" + name)
+    signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params])
+    suffix, base = ("_f32" if name.endswith("_f32") else ""), name.removesuffix("_f32")
+    output = native.argtypes[-2]._type_
+    fixed = native.argtypes[:-2]
+    if base == "read_file":
+        fixed = fixed[:2]
+
+    def call(*args: object, **kwargs: object) -> object:
+        values, inputs, keep = iter(signature.bind(*args, **kwargs).arguments.values()), [], []
+        for kind in fixed:
+            if kind is TYPES["context"]:
+                inputs.append(None)
+            elif kind is not c.c_size_t:
+                inputs += _convert(kind, values, suffix, keep)
+        buffer = None
+        if base == "read_file":
+            capacity = _size(inputs[0])
+            buffer = (c.c_uint8 * max(capacity, 1))()
+            inputs += [buffer, capacity]
+        result, detail = output(), TYPES["Detail"]()
+        check(native(*inputs, c.byref(result), c.byref(detail)), detail)
+        if buffer is not None:
+            return bytes(buffer[: result.value]).decode("utf-8")
+        return _result(base, output, result)
+
+    call.__name__, call.__doc__ = name, f"Call C {name}; raise VerifyError on failure."
+    call.__signature__ = signature
+    return call
 
 
 def factory(name: str, params: tuple[str, ...]) -> Callable[..., object]:
