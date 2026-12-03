@@ -1,0 +1,243 @@
+package verify
+
+import (
+	"math"
+	"math/big"
+	mathbits "math/bits"
+)
+
+// AxisKind selects equal-width input or log10 bins; dimensionless, with no errors.
+type AxisKind uint8
+
+// AxisLinear uses t=(x-lo)/(hi-lo); dimensionless, validated by NewXBin.
+const (
+	AxisLinear AxisKind = iota
+	AxisLog10           // AxisLog10 uses t=(log10(x)-log10(lo))/(log10(hi)-log10(lo)); dimensionless, validated by NewXBin.
+)
+
+// Axis holds inclusive bounds in input units. NewXBin checks finite lo, hi and increasing bounds.
+type Axis struct {
+	Kind   AxisKind
+	Lo, Hi float64
+}
+
+// NewLinearAxis stores bounds for equal-width bins, in input units; validation is deferred to NewXBin.
+func NewLinearAxis(lo, hi float64) Axis { return Axis{Kind: AxisLinear, Lo: lo, Hi: hi} }
+
+// NewLog10Axis stores bounds for equal log10-width bins, in input units; validation is deferred to NewXBin.
+func NewLog10Axis(lo, hi float64) Axis { return Axis{Kind: AxisLog10, Lo: lo, Hi: hi} }
+
+// XBinKind identifies an input bin or an outside class; dimensionless, with no errors.
+type XBinKind uint8
+
+// XBinBin identifies a zero-based input bin; dimensionless, with no errors.
+const (
+	XBinBin   XBinKind = iota
+	XBinUnder          // XBinUnder identifies x<lo; dimensionless, with no errors.
+	XBinOver           // XBinOver identifies x>hi; dimensionless, with no errors.
+	XBinNan            // XBinNan identifies NaN input; dimensionless, with no errors.
+)
+
+// XBin holds a dimensionless bin index when Kind is XBinBin; other kinds ignore Index. No errors.
+type XBin struct {
+	Kind  XBinKind
+	Index int
+}
+
+// NewXBinBin stores a zero-based bin index, dimensionless, without validation or errors.
+func NewXBinBin(index int) XBin { return XBin{Kind: XBinBin, Index: index} }
+
+// NewXBinUnder represents x<lo, dimensionless, without errors.
+func NewXBinUnder() XBin { return XBin{Kind: XBinUnder} }
+
+// NewXBinOver represents x>hi, dimensionless, without errors.
+func NewXBinOver() XBin { return XBin{Kind: XBinOver} }
+
+// NewXBinNan represents a NaN input, dimensionless, without errors.
+func NewXBinNan() XBin { return XBin{Kind: XBinNan} }
+
+// Normalize subnormals before the platform logarithm, preserving their exponent.
+func histogramLog10(x float64) float64 {
+	if x < 0x1p-1022 {
+		return math.Log10(x*0x1p52) - float64(52*math.Log10(2))
+	}
+	return math.Log10(x)
+}
+
+// NewXBin returns dimensionless floor(t*bins), clamped to [0,bins-1], or an outside class; InvalidInputError checks lo, hi, then bins (1..65536).
+func NewXBin(axis Axis, bins int, x float64) (XBin, error) {
+	for _, rule := range []struct {
+		bad          bool
+		name, reason string
+	}{
+		{!isFinite(axis.Lo), "lo", "must be finite"},
+		{axis.Kind == AxisLog10 && axis.Lo <= 0, "lo", "must be greater than 0"},
+		{!isFinite(axis.Hi), "hi", "must be finite"},
+		{axis.Hi <= axis.Lo, "hi", "must be greater than lo"},
+		{axis.Kind == AxisLinear && !isFinite(axis.Hi-axis.Lo), "hi", "hi - lo must be finite"},
+		{axis.Kind != AxisLinear && axis.Kind != AxisLog10, "axis", "unknown kind"},
+	} {
+		if rule.bad {
+			return XBin{}, &InvalidInputError{Name: rule.name, Reason: rule.reason}
+		}
+	}
+	if bins < 1 || bins > 65536 {
+		return XBin{}, &InvalidInputError{Name: "bins", Reason: "must be from 1 to 65536"}
+	}
+	if math.IsNaN(x) {
+		return NewXBinNan(), nil
+	}
+	if x < axis.Lo {
+		return NewXBinUnder(), nil
+	}
+	if x > axis.Hi {
+		return NewXBinOver(), nil
+	}
+	t := 1.0
+	if x < axis.Hi {
+		if axis.Kind == AxisLinear {
+			t = (x - axis.Lo) / (axis.Hi - axis.Lo)
+		} else {
+			start := histogramLog10(axis.Lo)
+			t = (histogramLog10(x) - start) / (histogramLog10(axis.Hi) - start)
+		}
+	}
+	i := math.Floor(t * float64(bins))
+	// Rust max ignores a NaN operand; Go math.Max propagates it.
+	if math.IsNaN(i) || i < 0 {
+		i = 0
+	}
+	i = math.Min(i, float64(bins-1))
+	return NewXBinBin(int(i)), nil
+}
+
+// ErrorBin returns dimensionless min(bit_length(*ulps),bins-2), or bins-1 for nil; InvalidInputError names bins unless 3<=bins<=66.
+func ErrorBin(bins int, ulps *uint64) (int, error) {
+	if bins < 3 || bins > 66 {
+		return 0, &InvalidInputError{Name: "bins", Reason: "must be from 3 to 66"}
+	}
+	if ulps == nil {
+		return bins - 1, nil
+	}
+	return min(mathbits.Len64(*ulps), bins-2), nil
+}
+
+// Histogram counts cases by input and ULP-error bin with MaxUint64 saturation; T selects the scored float type, axis inputs are float64.
+type Histogram[T Float] struct {
+	axis             Axis
+	cells            []uint64
+	xBins, yBins     int
+	under, over, nan uint64
+}
+
+// NewHistogram returns zero case counts; InvalidInputError checks lo, hi, xBins (1..65536), then yBins (3..66), both sizes named bins.
+func NewHistogram[T Float](axis Axis, xBins, yBins int) (*Histogram[T], error) {
+	if _, err := NewXBin(axis, xBins, 0); err != nil {
+		return nil, err
+	}
+	if _, err := ErrorBin(yBins, nil); err != nil {
+		return nil, err
+	}
+	return &Histogram[T]{axis: axis, cells: make([]uint64, xBins*yBins), xBins: xBins, yBins: yBins}, nil
+}
+
+func histogramSaturatingAdd(a, b uint64) uint64 {
+	if b > math.MaxUint64-a {
+		return math.MaxUint64
+	}
+	return a + b
+}
+
+// Add increments one case with MaxUint64 saturation; nil ulps means no finite distance. A zero-value histogram ignores additions. No errors.
+func (h *Histogram[T]) Add(x float64, ulps *uint64) {
+	b, err := NewXBin(h.axis, h.xBins, x)
+	if err != nil {
+		return
+	}
+	count := [...]*uint64{nil, &h.under, &h.over, &h.nan}[b.Kind]
+	if b.Kind == XBinBin {
+		j, err := ErrorBin(h.yBins, ulps)
+		if err != nil {
+			return
+		}
+		count = &h.cells[b.Index*h.yBins+j]
+	}
+	*count = histogramSaturatingAdd(*count, 1)
+}
+
+// Axis returns the inclusive input range and scale, in input units; no errors.
+func (h *Histogram[T]) Axis() Axis { return h.axis }
+
+// Cell returns cases at zero-based (i,j), or zero outside the grid; no errors.
+func (h *Histogram[T]) Cell(i, j int) uint64 {
+	if i < 0 || j < 0 || i >= h.xBins || j >= h.yBins {
+		return 0
+	}
+	return h.cells[i*h.yBins+j]
+}
+
+// Under returns the count of x<lo, in cases; no errors.
+func (h *Histogram[T]) Under() uint64 { return h.under }
+
+// Over returns the count of x>hi, in cases; no errors.
+func (h *Histogram[T]) Over() uint64 { return h.over }
+
+// Nan returns the count of NaN inputs, in cases; no errors.
+func (h *Histogram[T]) Nan() uint64 { return h.nan }
+
+// MergeHistograms adds from to into, saturating at MaxUint64 cases; InvalidInputError names from for unequal axes or dimensions before mutation.
+func MergeHistograms[T Float](into, from *Histogram[T]) error {
+	if into.axis != from.axis {
+		return &InvalidInputError{Name: "from", Reason: "must have the same axis"}
+	}
+	if into.xBins != from.xBins || into.yBins != from.yBins {
+		return &InvalidInputError{Name: "from", Reason: "must have the same dimensions"}
+	}
+	for i, b := range from.cells {
+		into.cells[i] = histogramSaturatingAdd(into.cells[i], b)
+	}
+	into.under = histogramSaturatingAdd(into.under, from.under)
+	into.over = histogramSaturatingAdd(into.over, from.over)
+	into.nan = histogramSaturatingAdd(into.nan, from.nan)
+	return nil
+}
+
+// HistogramTotal returns min(sum(cells)+under+over+nan,MaxUint64), in cases; no errors.
+func HistogramTotal[T Float](h *Histogram[T]) uint64 {
+	n := histogramSaturatingAdd(histogramSaturatingAdd(h.under, h.over), h.nan)
+	for _, v := range h.cells {
+		n = histogramSaturatingAdd(n, v)
+	}
+	return n
+}
+
+// ErrorQuantile returns the first unitless bin reaching max(1,ceil(num*n/den)) inside cases, or false if empty; InvalidInputError checks den!=0, then num<=den.
+func ErrorQuantile[T Float](h *Histogram[T], num, den uint64) (int, bool, error) {
+	if den == 0 {
+		return 0, false, &InvalidInputError{Name: "den", Reason: "must be nonzero"}
+	}
+	if num > den {
+		return 0, false, &InvalidInputError{Name: "num", Reason: "must not exceed den"}
+	}
+	var n, v, rank, divisor, cumulative big.Int
+	for _, count := range h.cells {
+		n.Add(&n, v.SetUint64(count))
+	}
+	// Exact integer arithmetic also handles totals above MaxUint64 and num near MaxUint64.
+	divisor.SetUint64(den)
+	rank.Mul(&n, v.SetUint64(num))
+	rank.Add(&rank, v.SetUint64(den-1))
+	rank.Quo(&rank, &divisor)
+	if rank.Sign() == 0 {
+		rank.SetUint64(1)
+	}
+	for j := range h.yBins {
+		for i := range h.xBins {
+			cumulative.Add(&cumulative, v.SetUint64(h.Cell(i, j)))
+		}
+		if cumulative.Cmp(&rank) >= 0 {
+			return j, true, nil
+		}
+	}
+	return 0, false, nil
+}

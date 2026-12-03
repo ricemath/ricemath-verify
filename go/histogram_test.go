@@ -1,0 +1,148 @@
+package verify
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"reflect"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/ricemath/ricemath-verify-rust/go/internal/fixture"
+)
+
+func histogramDistance(s string) *uint64 {
+	if s == "none" {
+		return nil
+	}
+	d := must(strconv.ParseUint(s, 10, 64))
+	return &d
+}
+
+func histogramBinText(b XBin) string {
+	if b.Kind == XBinBin {
+		return "bin:" + strconv.Itoa(b.Index)
+	}
+	return [...]string{"", "under", "over", "nan"}[b.Kind]
+}
+
+// Given exact.tsv, when NewXBin and ErrorBin replay it, then all 946 rows match both routes and typed errors.
+func TestXBinAndErrorBinReplaysEveryRow(t *testing.T) {
+	r := replayExact(t, "x_bin", "-", func(s string) (string, error) {
+		p := strings.Split(s, ",")
+		a := Axis{Kind: map[string]AxisKind{"linear": AxisLinear, "log10": AxisLog10}[p[0]], Lo: float[float64](p[1]), Hi: float[float64](p[2])}
+		b, err := NewXBin(a, must(strconv.Atoi(p[3])), float[float64](p[4]))
+		return histogramBinText(b), err
+	})
+	t.Logf("x_bin: %+v", r)
+	assertTest(t, r.Rows == 848 && r.ErrorRows == 9 && r.XRows == 424, r)
+	r = replayExact(t, "error_bin", "-", func(s string) (string, error) {
+		p := strings.Split(s, ",")
+		b, err := ErrorBin(must(strconv.Atoi(p[0])), histogramDistance(p[1]))
+		return strconv.Itoa(b), err
+	})
+	t.Logf("error_bin: %+v", r)
+	assertTest(t, r.Rows == 98 && r.ErrorRows == 28 && r.XRows == 55, r)
+}
+
+// Given invalid arguments, when checked together, then errors.As identifies the first Rust input name.
+func TestNewHistogramAndNewXBinValidationOrder(t *testing.T) {
+	_, err := NewHistogram[float64](NewLog10Axis(0, math.NaN()), 0, 2)
+	var invalid *InvalidInputError
+	assertTest(t, errors.As(err, &invalid) && invalid.Name == "lo", err)
+	for _, tc := range []struct {
+		x, y int
+		want string
+	}{{0, 8, "InvalidInput:bins"}, {1, 2, "InvalidInput:bins"}, {1, 67, "InvalidInput:bins"}, {1, 3, "-"}, {1, 66, "-"}} {
+		_, err := NewHistogram[float32](NewLinearAxis(0, 1), tc.x, tc.y)
+		assertTest(t, token(err) == tc.want, tc, err)
+	}
+}
+
+func histogramFromCases(s string, hi float64) *Histogram[float64] {
+	h := must(NewHistogram[float64](NewLinearAxis(0, hi), 4, 8))
+	for _, p := range decodeList(s, func(c string) []string { return strings.Split(c, ":") }) {
+		h.Add(must(strconv.ParseFloat(strings.ReplaceAll(p[0], "nan", "NaN"), 64)), histogramDistance(p[1]))
+	}
+	return h
+}
+
+func histogramCountsText(h *Histogram[float64]) string {
+	counts := append(append([]uint64{}, h.cells...), h.Under(), h.Over(), h.Nan())
+	return strings.Join(strings.Fields(strings.Trim(fmt.Sprint(counts), "[]")), ",")
+}
+
+func histogramMergeReplay(function, s string, mismatch bool) (string, error) {
+	a, b, _ := strings.Cut(s, "|")
+	h := histogramFromCases(a, 4)
+	switch function {
+	case "merge_histograms":
+		hi := 4.0
+		if mismatch {
+			hi = 8
+		}
+		before := histogramCountsText(h)
+		err := MergeHistograms(h, histogramFromCases(b, hi))
+		demand(err == nil || histogramCountsText(h) == before, "merge changed invalid destination")
+		return histogramCountsText(h), err
+	case "histogram_total":
+		return strconv.FormatUint(HistogramTotal(h), 10), nil
+	case "error_quantile":
+		num, den, _ := strings.Cut(b, "/")
+		j, ok, err := ErrorQuantile(h, must(strconv.ParseUint(num, 10, 64)), must(strconv.ParseUint(den, 10, 64)))
+		if !ok {
+			return "none", err
+		}
+		return strconv.Itoa(j), err
+	}
+	panic("unknown histogram function")
+}
+
+// Given generated histogram_merge.tsv, when the other three functions replay it, then all 38 rows match O and X.
+func TestHistogramGeneratedRowsRoutesOAndX(t *testing.T) {
+	rows := must(fixture.Read(repoPath("tests/data/histogram_merge.tsv"))).Rows
+	mismatch := make(map[string]bool)
+	for _, row := range rows {
+		mismatch[row[0]+"|"+row[2]] = row[3] != "-"
+	}
+	for _, tc := range []struct {
+		name         string
+		rows, errors int
+	}{{"merge_histograms", 10, 1}, {"histogram_total", 8, 0}, {"error_quantile", 20, 3}} {
+		r := runReplay(t, tc.name, "-", rows, func(s string) (string, error) {
+			return histogramMergeReplay(tc.name, s, mismatch[tc.name+"|"+s])
+		}, func(row []string, v string) (bool, float64) { return v == row[4] && row[4] == row[5], 0 })
+		t.Logf("%s: %+v", tc.name, r)
+		assertTest(t, r.Rows == tc.rows && r.ErrorRows == tc.errors && r.XRows == tc.rows-tc.errors, r)
+	}
+}
+
+func TestHistogramRoutePMergeAndQuantiles(t *testing.T) {
+	a := histogramFromCases("0.5:0,1.5:2,-1:none,5:0,NaN:none", 4)
+	b := histogramFromCases("3.5:32,2.5:none,0.5:1", 4)
+	ab := histogramFromCases("0.5:0,1.5:2,-1:none,5:0,NaN:none", 4)
+	ba := histogramFromCases("3.5:32,2.5:none,0.5:1", 4)
+	assertTest(t, MergeHistograms(ab, b) == nil && MergeHistograms(ba, a) == nil, "merge")
+	assertTest(t, reflect.DeepEqual(ab, ba) && HistogramTotal(ab) == HistogramTotal(a)+HistogramTotal(b), ab, ba)
+	last := 0
+	for num := uint64(0); num <= 100; num++ {
+		j, ok, err := ErrorQuantile(ab, num, 100)
+		assertTest(t, err == nil && ok && j >= last, num, j, err)
+		last = j
+	}
+	for _, q := range [][3]uint64{{0, 1, 0}, {1, 2, 2}, {1, 1, 7}} {
+		j, ok, err := ErrorQuantile(ab, q[0], q[1])
+		assertTest(t, err == nil && ok && strconv.Itoa(j) == fmt.Sprint(q[2]), q, j, err)
+	}
+	huge := histogramFromCases("0.5:1,3.5:32,-1:0,5:0,NaN:0", 4)
+	for range 65 {
+		assertTest(t, MergeHistograms(huge, huge) == nil, "self merge")
+	}
+	assertTest(t, huge.Cell(0, 1) == math.MaxUint64 && huge.Under() == math.MaxUint64 && huge.Over() == math.MaxUint64 && huge.Nan() == math.MaxUint64, huge)
+	assertTest(t, HistogramTotal(huge) == math.MaxUint64, huge)
+	for _, q := range [][3]uint64{{1, 2, 1}, {math.MaxUint64 - 1, math.MaxUint64, 6}} {
+		j, ok, err := ErrorQuantile(huge, q[0], q[1])
+		assertTest(t, err == nil && ok && strconv.Itoa(j) == fmt.Sprint(q[2]), q, j, err)
+	}
+}
