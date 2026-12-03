@@ -183,15 +183,33 @@ fn finish(result: Result<(), Fault>, detail: *mut RmVerifyErrorDetail) -> i32 {
     }
     d.code
 }
+/// C argument mapping: f64 is double, generic T has double and float exports.
+/// Integers retain width: u64/uint64_t, i64/int64_t, usize/size_t, u32/uint32_t.
+/// Booleans and enums without data are int32_t codes (booleans are 0 or 1).
+/// Slices are non-null pointers plus size_t lengths, including empty slices.
+/// Results use repr(C) mirrors with From; Option uses a value and int32_t flag.
+/// Vec results use caller buffers, capacities and written counts; callbacks use
+/// C function pointers plus void *ctx. Outputs precede the optional detail pointer.
 #[rustfmt::skip]
 macro_rules! abi {
     (float, $float:ty) => { $float };
     (out_i32, $float:ty) => { *mut i32 };
+    (out_float, $float:ty) => { *mut $float };
+    (out_double, $float:ty) => { *mut f64 };
+    (out_u64, $float:ty) => { *mut u64 };
+    (out_maximum, $float:ty) => { *mut RmVerifyUlpMaximum };
+    (bytes, $float:ty) => { *const u8 };
+    (doubles, $float:ty) => { *const f64 };
+    (floats, $float:ty) => { *const $float };
+    (length, $float:ty) => { usize };
+    (double, $float:ty) => { f64 };
 }
 #[rustfmt::skip]
 macro_rules! null {
     ($p:ident, float) => { false };
-    ($p:ident, out_i32) => { $p.is_null() };
+    ($p:ident, double) => { false };
+    ($p:ident, length) => { false };
+    ($p:ident, $kind:ident) => { $p.is_null() };
 }
 #[rustfmt::skip]
 macro_rules! names {
@@ -199,12 +217,12 @@ macro_rules! names {
 }
 macro_rules! export {
     ($doc:literal, $f64:ident, $f32:ident, ($($p:ident: $kind:ident),*), $body:expr) => {
-        #[doc = concat!($doc, "\n\n# Safety\nNon-null pointers must be aligned, writable and valid for their types. Output and detail objects must be disjoint. Detail may be null.")]
+        #[doc = concat!($doc, "\n\n# Safety\nInput pointers must be non-null, aligned and readable for their lengths, even when empty. Each slice must fit within one allocation and isize::MAX bytes. Output pointers must be aligned, writable and valid for their types. Inputs, outputs and detail must be disjoint. Detail may be null.")]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $f64($($p: abi!($kind, f64)),*, detail: *mut RmVerifyErrorDetail) -> i32 {
             finish(run(&[$((null!($p, $kind), stringify!($p))),*], &[$(names!($p, $kind)),*], || ($body)($($p),*)), detail)
         }
-        #[doc = concat!($doc, "\n\n# Safety\nNon-null pointers must be aligned, writable and valid for their types. Output and detail objects must be disjoint. Detail may be null.")]
+        #[doc = concat!($doc, "\n\n# Safety\nInput pointers must be non-null, aligned and readable for their lengths, even when empty. Each slice must fit within one allocation and isize::MAX bytes. Output pointers must be aligned, writable and valid for their types. Inputs, outputs and detail must be disjoint. Detail may be null.")]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $f32($($p: abi!($kind, f32)),*, detail: *mut RmVerifyErrorDetail) -> i32 {
             finish(run(&[$((null!($p, $kind), stringify!($p))),*], &[$(names!($p, $kind)),*], || ($body)($($p),*)), detail)
@@ -226,6 +244,58 @@ fn class_code(value: Class) -> i32 {
     }
 }
 export!("Classifies x; output is a dimensionless tag 0..8 in core Class order.", rm_verify_class, rm_verify_class_f32, (x: float, out: out_i32), |x, out| put(out, Ok(class_code(ricemath_verify::class(x)))));
+/// C mirror of the largest fractional ULP error and its first zero-based index.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmVerifyUlpMaximum {
+    /// Error in fractional ULP units (always double precision).
+    pub value: f64,
+    /// First index attaining this error.
+    pub index: usize,
+}
+impl From<(f64, usize)> for RmVerifyUlpMaximum {
+    fn from((value, index): (f64, usize)) -> Self {
+        Self { value, index }
+    }
+}
+// Only called after the export checks nulls; validity follows the C contract.
+fn borrowed<'a, T>(data: *const T, len: usize) -> &'a [T] {
+    // SAFETY: the caller provides len initialized elements in one valid allocation.
+    unsafe { core::slice::from_raw_parts(data, len) }
+}
+trait ParseFloat: Sized {
+    fn parse(text: &str) -> Result<Self, Error>;
+}
+impl ParseFloat for f64 {
+    fn parse(text: &str) -> Result<Self, Error> {
+        ricemath_verify::field::parse_f64(text)
+    }
+}
+impl ParseFloat for f32 {
+    fn parse(text: &str) -> Result<Self, Error> {
+        ricemath_verify::field::parse_f32(text)
+    }
+}
+fn parse_text<T: ParseFloat>(text: *const u8, len: usize) -> Result<T, Error> {
+    let text = core::str::from_utf8(borrowed(text, len)).map_err(|_| Error::InvalidInput {
+        name: "text",
+        reason: "must be UTF-8",
+    })?;
+    T::parse(text)
+}
+export!("Compares expected and got classes; output is int32_t 0 or 1.", rm_verify_class_match, rm_verify_class_match_f32, (expected: float, got: float, out: out_i32), |expected, got, out| put(out, Ok(i32::from(ricemath_verify::class_match(expected, got)))));
+export!("Absolute error in the input units.", rm_verify_abs_error, rm_verify_abs_error_f32, (expected: float, got: float, out: out_float), |expected, got, out| put(out, ricemath_verify::abs_error(expected, got)));
+export!("Dimensionless relative error.", rm_verify_rel_error, rm_verify_rel_error_f32, (expected: float, got: float, out: out_float), |expected, got, out| put(out, ricemath_verify::rel_error(expected, got)));
+export!("ULP distance; present is 0 for None (out is zero), otherwise 1.", rm_verify_ulp_distance, rm_verify_ulp_distance_f32, (a: float, b: float, out: out_u64, present: out_i32), |a, b, out, present| {
+    let value = ricemath_verify::ulp_distance(a, b);
+    put(out, Ok(value.unwrap_or(0)))?;
+    put(present, Ok(i32::from(value.is_some())))
+});
+export!("ULP spacing in the input units.", rm_verify_ulp_size, rm_verify_ulp_size_f32, (x: float, out: out_float), |x, out| put(out, ricemath_verify::ulp_size(x)));
+export!("Parses len UTF-8 bytes at text with core float grammar.", rm_verify_parse_f64, rm_verify_parse_f32, (text: bytes, len: length, out: out_float), |text, len, out| put(out, parse_text(text, len)));
+export!("Absolute fractional ULP error; oracle and output are double precision.", rm_verify_ulp_error, rm_verify_ulp_error_f32, (oracle: double, got: float, out: out_double), |oracle, got, out| put(out, ricemath_verify::fractional::ulp_error(oracle, got)));
+export!("Signed fractional ULP error; oracle and output are double precision.", rm_verify_signed_ulp_error, rm_verify_signed_ulp_error_f32, (oracle: double, got: float, out: out_double), |oracle, got, out| put(out, ricemath_verify::fractional::signed_ulp_error(oracle, got)));
+export!("Largest fractional ULP error with its first index; lengths count elements.", rm_verify_max_ulp_error, rm_verify_max_ulp_error_f32, (oracle: doubles, oracle_len: length, got: floats, got_len: length, out: out_maximum), |oracle, oracle_len, got, got_len, out| put(out, ricemath_verify::fractional::max_ulp_error(borrowed(oracle, oracle_len), borrowed(got, got_len)).map(RmVerifyUlpMaximum::from)));
 /// Extracts the low-byte error kind from a full return code.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_verify_error_kind(code: i32) -> i32 {
@@ -356,7 +426,7 @@ mod tests {
         assert_eq!(finish(result, &raw mut d), RM_VERIFY_PANIC);
         assert_eq!(text(&d.reason), "the library had an internal error");
     }
-                macro_rules! check {
+    macro_rules! check {
                     ($func:ident, ($($arg:expr),*), $expected:expr, $pos:expr, $($bits_op:tt)*) => {{
                         let expected = $expected;
                         let mut out = expected;
@@ -375,9 +445,9 @@ mod tests {
                         assert_eq!(unsafe { $func($($arg,)* ptr::null_mut(), ptr::null_mut()) }, $pos * 256 + 5);
                     }};
                 }
-                macro_rules! failure {
+    macro_rules! failure {
                     ($t:ty, $func:ident, ($($arg:expr),*), $expected:expr, $position:expr) => {{
-                        let mut out = 42.0;
+                        let mut out: $t = 42.0;
                         let mut d = RmVerifyErrorDetail::default();
                         let expected = fault_of(&$expected, &$position).detail();
                         // SAFETY: valid disjoint outputs; scalar or borrowed inputs are valid.
@@ -477,7 +547,7 @@ mod tests {
                 assert!(seen.into_iter().all(core::convert::identity));
                 failure!($t, $abs, (<$t>::NAN, <$t>::INFINITY), ricemath_verify::abs_error(<$t>::NAN, <$t>::INFINITY).unwrap_err(), [&["expected"][..], &["got"][..]]);
                 failure!($t, $size, (<$t>::INFINITY), ricemath_verify::ulp_size(<$t>::INFINITY).unwrap_err(), [&["x"][..]]);
-                failure!($t, $ulp, (f64::NAN, <$t>::NAN), ricemath_verify::fractional::ulp_error(f64::NAN, <$t>::NAN).unwrap_err(), [&["oracle"][..], &["got"][..]]);
+                failure!(f64, $ulp, (f64::NAN, <$t>::NAN), ricemath_verify::fractional::ulp_error(f64::NAN, <$t>::NAN).unwrap_err(), [&["oracle"][..], &["got"][..]]);
                 failure!($t, $parse, (b"bad".as_ptr(), 3), Error::InvalidInput { name: "text", reason: concat!("invalid ", stringify!($t), " text") }, [&["text"][..]]);
                 let mut out: $t = 42.0;
                 let mut d = RmVerifyErrorDetail::default();
@@ -488,8 +558,34 @@ mod tests {
             }
         };
     }
-    wrapper_tests!(wrappers_f64, f64, u64, rm_verify_class_match, rm_verify_abs_error, rm_verify_rel_error, rm_verify_ulp_distance, rm_verify_ulp_size, rm_verify_parse_f64, rm_verify_ulp_error, rm_verify_signed_ulp_error, rm_verify_max_ulp_error);
-    wrapper_tests!(wrappers_f32, f32, u32, rm_verify_class_match_f32, rm_verify_abs_error_f32, rm_verify_rel_error_f32, rm_verify_ulp_distance_f32, rm_verify_ulp_size_f32, rm_verify_parse_f32, rm_verify_ulp_error_f32, rm_verify_signed_ulp_error_f32, rm_verify_max_ulp_error_f32);
+    wrapper_tests!(
+        wrappers_f64,
+        f64,
+        u64,
+        rm_verify_class_match,
+        rm_verify_abs_error,
+        rm_verify_rel_error,
+        rm_verify_ulp_distance,
+        rm_verify_ulp_size,
+        rm_verify_parse_f64,
+        rm_verify_ulp_error,
+        rm_verify_signed_ulp_error,
+        rm_verify_max_ulp_error
+    );
+    wrapper_tests!(
+        wrappers_f32,
+        f32,
+        u32,
+        rm_verify_class_match_f32,
+        rm_verify_abs_error_f32,
+        rm_verify_rel_error_f32,
+        rm_verify_ulp_distance_f32,
+        rm_verify_ulp_size_f32,
+        rm_verify_parse_f32,
+        rm_verify_ulp_error_f32,
+        rm_verify_signed_ulp_error_f32,
+        rm_verify_max_ulp_error_f32
+    );
     #[test]
     fn maximum_layout() {
         assert_eq!(size_of::<RmVerifyUlpMaximum>(), 16);
