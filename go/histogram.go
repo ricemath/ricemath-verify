@@ -89,6 +89,14 @@ func histogramXCount(bins int) error {
 	return nil
 }
 
+// Normalize subnormals before the platform logarithm, preserving their exponent.
+func histogramLog10(x float64) float64 {
+	if x < 0x1p-1022 {
+		return math.Log10(x*0x1p52) - float64(52*math.Log10(2))
+	}
+	return math.Log10(x)
+}
+
 // NewXBin returns floor(t*bins), clamped to [0,bins-1], or an outside class; the index is dimensionless.
 // It checks axis lo, hi, then 1<=bins<=65536, returning InvalidInputError with the first input name.
 // Linear t=(x-lo)/(hi-lo); log10 t=(log10(x)-log10(lo))/(log10(hi)-log10(lo)). The upper end is the last bin.
@@ -113,8 +121,8 @@ func NewXBin(axis Axis, bins int, x float64) (XBin, error) {
 		if axis.Kind == AxisLinear {
 			t = (x - axis.Lo) / (axis.Hi - axis.Lo)
 		} else {
-			start := math.Log10(axis.Lo)
-			t = (math.Log10(x) - start) / (math.Log10(axis.Hi) - start)
+			start := histogramLog10(axis.Lo)
+			t = (histogramLog10(x) - start) / (histogramLog10(axis.Hi) - start)
 		}
 	}
 	i := math.Floor(t * float64(bins))
