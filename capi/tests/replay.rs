@@ -202,56 +202,45 @@ macro_rules! shape {
     (text, $t:ty, $core:path, $c:path, $p:expr, $a:expr, $l:expr, $d:expr) => {{
         let s = unescape($a);
         let core: Result<$t, Error> = $core(&s);
-        // SAFETY: the pointer and length describe the live string; outputs are valid and disjoint.
-        judge(
-            core,
-            $p,
-            &|o, d| unsafe { $c(s.as_ptr(), s.len(), o, d) },
-            $d,
-            $l,
-        )
+        let call = |o, d| {
+            // SAFETY: the pointer and length describe the live string; outputs are valid and disjoint.
+            unsafe { $c(s.as_ptr(), s.len(), o, d) }
+        };
+        judge(core, $p, &call, $d, $l)
     }};
     (v1, $t:ty, $core:path, $c:path, $p:expr, $a:expr, $l:expr, $d:expr) => {{
         let v = vecs::<$t>($a);
-        // SAFETY: the pointer and length describe the live vector; outputs are valid and disjoint.
-        judge(
-            $core(&v),
-            $p,
-            &|o, d| unsafe { $c(v.as_ptr(), v.len(), o, d) },
-            $d,
-            $l,
-        )
+        let call = |o, d| {
+            // SAFETY: the pointer and length describe the live vector; outputs are valid and disjoint.
+            unsafe { $c(v.as_ptr(), v.len(), o, d) }
+        };
+        judge($core(&v), $p, &call, $d, $l)
     }};
     (vv, $t:ty, $core:path, $c:path, $p:expr, $a:expr, $l:expr, $d:expr) => {{
         let (a, b) = $a.split_once('|').unwrap();
         let (a, b) = (vecs::<$t>(a), vecs::<$t>(b));
-        // SAFETY: pointers and lengths describe live vectors; outputs are valid and disjoint.
-        judge(
-            $core(&a, &b),
-            $p,
-            &|o, d| unsafe { $c(a.as_ptr(), a.len(), b.as_ptr(), b.len(), o, d) },
-            $d,
-            $l,
-        )
+        let call = |o, d| {
+            // SAFETY: pointers and lengths describe live vectors; outputs are valid and disjoint.
+            unsafe { $c(a.as_ptr(), a.len(), b.as_ptr(), b.len(), o, d) }
+        };
+        judge($core(&a, &b), $p, &call, $d, $l)
     }};
     (ov, $t:ty, $core:path, $c:path, $p:expr, $a:expr, $l:expr, $d:expr) => {{
         let (a, b) = $a.split_once('|').unwrap();
         let (a, b) = (vecs::<f64>(a), vecs::<$t>(b));
-        // SAFETY: pointers and lengths describe live vectors; outputs are valid and disjoint.
-        judge(
-            $core(&a, &b),
-            $p,
-            &|o, d| unsafe { $c(a.as_ptr(), a.len(), b.as_ptr(), b.len(), o, d) },
-            $d,
-            $l,
-        )
+        let call = |o, d| {
+            // SAFETY: pointers and lengths describe live vectors; outputs are valid and disjoint.
+            unsafe { $c(a.as_ptr(), a.len(), b.as_ptr(), b.len(), o, d) }
+        };
+        judge($core(&a, &b), $p, &call, $d, $l)
     }};
     (dist, $t:ty, $core:path, $c:path, $p:expr, $a:expr, $l:expr, $d:expr) => {{
         let (a, b) = $a.split_once(',').unwrap();
         let (a, b) = (dec::<$t>(a), dec::<$t>(b));
-        // SAFETY: valid inputs; both outputs are fields of the one valid object that judge owns.
-        let call =
-            |o: *mut Dist, d| unsafe { $c(a, b, &raw mut (*o).value, &raw mut (*o).present, d) };
+        let call = |o: *mut Dist, d| {
+            // SAFETY: valid inputs; both outputs are fields of the one valid object that judge owns.
+            unsafe { $c(a, b, &raw mut (*o).value, &raw mut (*o).present, d) }
+        };
         judge($core(a, b), $p, &call, $d, $l)
     }};
 }
@@ -339,9 +328,9 @@ fn rows_replay_through_c() {
     let (mut diffs, mut done, mut skipped) = (Vec::new(), 0_usize, 0_usize);
     for row in rows() {
         if replay(&row, &mut diffs).is_some() {
-            done += 1
+            done += 1;
         } else {
-            skipped += 1
+            skipped += 1;
         }
     }
     println!("replayed {done} rows, skipped {skipped} rows");
