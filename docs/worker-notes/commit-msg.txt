@@ -1,8 +1,0 @@
-VERIFY-C-LIBRARY-7: C API document, example program, gate step (partial)
-
-Written: capi/examples/example.c, docs/c-api.md, gate step, README, CHANGELOG, PLAN lines.
-Not done: cargo is not installed on this machine, so the example was never built or run.
-The expected-output block in docs/c-api.md is empty and the gate step fails until it is
-filled from a real run. The changed-number try was not made.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
