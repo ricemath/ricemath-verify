@@ -85,9 +85,8 @@ func relativeZero() error {
 // InvalidInputError names nonfinite expected then got; NoValueError means overflow.
 func MinAbs[T Float](expected, got T) (T, error) { return AbsError(expected, got) }
 
-// MinRel returns the smallest unitless relative bound passing the rounded product.
-// InvalidInputError names nonfinite expected then got, then zero expected.
-// NoValueError means difference overflow or no finite bound; bit search handles subnormals.
+// MinRel finds the smallest unitless relative bound passing the rounded product, including subnormals.
+// InvalidInputError names nonfinite expected then got, then zero expected; NoValueError means overflow or no bound.
 func MinRel[T Float](expected, got T) (T, error) {
 	if expected == 0 && isFinite(got) {
 		return 0, relativeZero()

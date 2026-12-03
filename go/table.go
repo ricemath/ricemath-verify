@@ -25,7 +25,7 @@ type Record[T Float] struct {
 }
 
 // ParseTable checks unique nonempty columns and equal record widths, skipping # comments.
-// One trailing CR is removed per line. FormatError names the first bad physical line.
+// It strips one trailing CR; FormatError names the first bad physical line.
 func ParseTable[T Float](text string) (Table[T], error) {
 	var t Table[T]
 	for i, raw := range strings.SplitAfter(text, "\n") {
@@ -71,10 +71,7 @@ func (t Table[T]) ColumnCount() int { return len(t.columns) }
 // Column returns the zero-based name index and true, or false if absent; no errors.
 func (t Table[T]) Column(name string) (int, bool) {
 	i := slices.Index(t.columns, name)
-	if i < 0 {
-		return 0, false
-	}
-	return i, true
+	return max(i, 0), i >= 0
 }
 
 // ColumnName returns the zero-based column name or false outside it; no errors or numeric unit.
@@ -111,11 +108,7 @@ func (r Record[T]) Field(i int) (string, bool) { return tableField(strings.Split
 
 // Get returns the named field or false if absent; no errors or numeric unit.
 func (r Record[T]) Get(t Table[T], name string) (string, bool) {
-	i, ok := t.Column(name)
-	if !ok {
-		return "", false
-	}
-	return r.Field(i)
+	return r.Field(slices.Index(t.columns, name))
 }
 
 // ReadFile reads UTF-8 text, in bytes. IoError reports unreadable files or invalid UTF-8.

@@ -11,3 +11,5 @@ The existing implementation totals 744 lines. I am consolidating table represent
 Table parsing now stores checked records once; MinAbs reuses AbsError with identical validation. The first rewrite script failed before changing tolerance.go and was corrected.
 Focused race tests passed before test consolidation. The four Go files now total 377 lines; all fixture replay counts remain asserted. Rust property-grid ports are omitted under the packet allowance.
 Consolidated replay tests pass with the race detector. The gate reached staticcheck but its default cache is read-only; retrying with XDG_CACHE_HOME under /tmp.
+Final: the four Go files total 395 lines (down from 744); all replay assertions and the focused race tests pass. The gate exits 0 with GATE GREEN using a writable temporary cache; git diff --check passes.
+Budget omissions: fixture_records_match_manifest_columns_and_helper_count, full line_endings_and_format_errors_preserve_physical_lines (physical error checks retained), finite_grid_properties, and route_p_both_types. Fixture-based checks retain special values, errors, and both float widths.
