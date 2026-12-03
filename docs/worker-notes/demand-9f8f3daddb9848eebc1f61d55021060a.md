@@ -9,3 +9,4 @@ Implementation and requested tests total 459 lines after formatting. Focused rac
 All focused race tests pass: 16 summaries and 115 growth rows, including 35 typed error rows. Lint found one built-in name shadow; renamed it and added saturation, copy, and validation-order edge tests.
 Expanded focused race suite passes; golangci-lint reports zero issues. Full gate has passed fixture, specification, report, lint, and standard Rust checks; waiting for remaining stages.
 Gate passed Rust/std/no_std/docs and Go build/format, then staticcheck failed because its default cache is read-only. Rerunning with temporary writable cache locations; no repository settings changed.
+Full gate now passes staticcheck, golangci-lint (zero issues), all Go race tests, and benchmarks. Cross builds are the last running stage; only two Go files plus the required note differ from base.
