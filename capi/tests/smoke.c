@@ -112,15 +112,15 @@ static int32_t reject(void *ctx, const uint8_t *bytes, size_t len)
 static void layouts##S(void) \
 { \
     SIZE(TOL, TS); OFFSET(TOL, kind, 0); OFFSET(TOL, abs, AS); \
-    OFFSET(TOL, rel, RS); OFFSET(TOL, ulps, TS - 8); \
+    OFFSET(TOL, rel, RS); OFFSET(TOL, ulps, (TS) - 8); \
     SIZE(GROWTH, 2 * sizeof(T)); OFFSET(GROWTH, exponent, 0); \
     OFFSET(GROWTH, intercept, sizeof(T)); \
     SIZE(MAXIMUM, 16); OFFSET(MAXIMUM, value, 0); OFFSET(MAXIMUM, index, 8); \
     SIZE(CASE, CS); OFFSET(CASE, index, 0); OFFSET(CASE, input, 8); \
     OFFSET(CASE, expected, 16); OFFSET(CASE, got, 16 + sizeof(T)); \
-    SIZE(SCORE, SS); OFFSET(SCORE, tiers, 0); OFFSET(SCORE, axis, 3 * TS); \
-    OFFSET(SCORE, lo, SS - 32); OFFSET(SCORE, hi, SS - 24); \
-    OFFSET(SCORE, cases, SS - 16); OFFSET(SCORE, len, SS - 8); \
+    SIZE(SCORE, SS); OFFSET(SCORE, tiers, 0); OFFSET(SCORE, axis, (size_t)3 * (TS)); \
+    OFFSET(SCORE, lo, (SS) - 32); OFFSET(SCORE, hi, (SS) - 24); \
+    OFFSET(SCORE, cases, (SS) - 16); OFFSET(SCORE, len, (SS) - 8); \
 } \
 static void scalars##S(void) \
 { \
@@ -143,7 +143,15 @@ static void scalars##S(void) \
     OK(API(signed_ulp_error, S)(1, 1, &fractional, &detail)); CHECK(fractional == 0); \
     OK(API(ulp_distance, S)(NAN, 1, &distance, &present, &detail)); \
     CHECK(distance == 0 && present == 0); \
-    present = 99; \
+} \
+static void scalar_errors##S(void) \
+{ \
+    RmVerifyErrorDetail detail; \
+    T out = 42; \
+    double fractional = 42; \
+    int32_t tag = -1; \
+    int32_t present = 99; \
+    uint64_t distance = 99; \
     BAD(API(ulp_distance, S)(1, 1, NULL, &present, &detail), \
         773, "out", "the pointer is null", 0, 0); CHECK(present == 99); \
     distance = 99; \
@@ -277,6 +285,7 @@ int main(void)
 {
     common_layouts(); layouts(); layouts_f32();
     scalars(); scalars_f32();
+    scalar_errors(); scalar_errors_f32();
     vectors(); vectors_f32();
     tolerances(); tolerances_f32();
     text(); text_f32();
