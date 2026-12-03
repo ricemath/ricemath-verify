@@ -177,7 +177,6 @@ def _extra(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
         fixed = fixed[:2]
 
     def call(*args: Dyn, **kwargs: Dyn) -> Dyn:
-        """Call the C function; raise VerifyError on failure."""
         values, inputs, keep = iter(signature.bind(*args, **kwargs).arguments.values()), [], []
         for kind in fixed:
             if kind is TYPES["context"]:
@@ -196,7 +195,9 @@ def _extra(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
         return _result(base, output, result)
 
     call.__name__ = name
-    call.__dict__["__signature__"] = signature
+    call.__dict__.update(
+        __doc__=f"Call C {name}; raise VerifyError on failure.", __signature__=signature
+    )
     return call
 
 
@@ -209,7 +210,6 @@ def factory(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
     output = native.argtypes[-3 if "distance" in name else -2]._type_
 
     def call(*args: Dyn, **kwargs: Dyn) -> Dyn:
-        """Call the C function; raise VerifyError on failure."""
         bound = signature.bind(*args, **kwargs)
         inputs = list(bound.arguments.values())
         if name.startswith("parse_"):
@@ -233,5 +233,7 @@ def factory(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
         return Class(result.value) if name.startswith("class") else result.value
 
     call.__name__ = name
-    call.__dict__["__signature__"] = signature
+    call.__dict__.update(
+        __doc__=f"Call C {name}; raise VerifyError on failure.", __signature__=signature
+    )
     return call
