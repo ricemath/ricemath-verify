@@ -3,6 +3,7 @@ package verify
 import (
 	"fmt"
 	"io"
+	"strings"
 )
 
 // markdownWriter preserves the first error and never calls the writer afterward.
@@ -22,10 +23,10 @@ func (w *markdownWriter) text(format string, args ...any) {
 	}
 }
 
-func (w *markdownWriter) number(x float64) {
-	if w.err == nil {
-		w.err = WriteReprF64(w.w, x)
-	}
+func markdownNumber(x float64) string {
+	var out strings.Builder
+	_ = WriteReprF64(&out, x) // strings.Builder writes never fail.
+	return out.String()
 }
 
 // WriteMarkdown writes the fixed score table and input/ULP heatmap, in case counts,
@@ -39,18 +40,13 @@ func WriteMarkdown[T Float](w io.Writer, title string, score *Score[T]) error {
 	for t, tier := range score.tiers {
 		out.text("| tier %d: ", t+1)
 		if tier.Kind == ToleranceAbsRel {
-			out.text("abs ")
-			out.number(float64(tier.Abs))
-			out.text(" + rel ")
-			out.number(float64(tier.Rel))
+			out.text("abs %s + rel %s", markdownNumber(float64(tier.Abs)), markdownNumber(float64(tier.Rel)))
 		} else {
 			out.text("%d ULP", tier.Ulps)
 		}
 		out.text(" | %d |\n", score.Passed(t))
 	}
-	out.text("| failed | %d |\n", score.Failed())
-	out.text("| class mismatch | %d |\n", score.ClassMismatches())
-	out.text("| no verdict | %d |\n", score.Unscored())
+	out.text("| failed | %d |\n| class mismatch | %d |\n| no verdict | %d |\n", score.Failed(), score.ClassMismatches(), score.Unscored())
 	if d, i, ok := score.MaxUlps(); ok {
 		out.text("| largest ULP distance | %d (case %d) |\n", d, i)
 	} else {
@@ -58,8 +54,7 @@ func WriteMarkdown[T Float](w io.Writer, title string, score *Score[T]) error {
 	}
 	out.text("| largest absolute error | ")
 	if a, i, ok := score.MaxAbs(); ok {
-		out.number(float64(a))
-		out.text(" (case %d) |\n", i)
+		out.text("%s (case %d) |\n", markdownNumber(float64(a)), i)
 	} else {
 		out.text("- |\n")
 	}
@@ -72,11 +67,7 @@ func writeMarkdownHeatmap[T Float](out *markdownWriter, h *Histogram[T]) {
 	for j := range h.yBins {
 		out.text(" e%d |", j)
 	}
-	out.text("\n|---|")
-	for range h.yBins {
-		out.text("---|")
-	}
-	out.text("\n")
+	out.text("\n|---|%s\n", strings.Repeat("---|", h.yBins))
 	for i := range h.xBins {
 		out.text("| %d |", i)
 		for j := range h.yBins {

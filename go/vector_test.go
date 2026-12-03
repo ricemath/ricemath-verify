@@ -101,8 +101,5 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 			assertTest(t, ports[match[1]] != nil, match[1])
 		}
 	}
-	for name := range ports {
-		assertTest(t, found[name], name)
-	}
 	assertTest(t, len(ports) == 36 && len(found) == 36, len(ports), len(found))
 }
