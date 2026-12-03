@@ -9,7 +9,7 @@ plain C ABI. It has no import and no `wasm-bindgen`. It is not published.
 | --- | --- | --- |
 | 1 | The module `wasm/` with the numbered call exports and this document | written |
 | 2 | The JavaScript wrapper | done |
-| 3 | The gate step with the types check and the fixture replay | not written |
+| 3 | The gate step with the types check and the fixture replay | done |
 | 4 | The document and the example | not written |
 
 ## Module ABI
@@ -150,3 +150,18 @@ try {
   if (e instanceof VerifyError) console.log(e.status, e.code, e.input);
 }
 ```
+
+## Tests and proof of equal bits
+
+Given Node and `wasm32-unknown-unknown`, when `tools/gate.sh` runs, then
+`wasm/tests/check-types.mjs` checks value exports, declarations, all precision members and the private,
+dependency-free package; `wasm/tests/replay.mjs` checks all 8,182 fixture rows across 36 functions.
+The native `wasm/examples/fixture_results.rs` validates fixture error tokens and writes `R` records
+(type, function number, case, argument bits, result bits, status, detail field), then `END <count>`.
+FFT rows call `max_abs_error` with oracle output as expected and input as got, including length errors;
+this scores those vectors without running a transform. Every float slot uses 16 hex digits, including NaNs.
+The four `read_file` paths in exact.tsv expect Io on WebAssembly; native file contents are still emitted.
+Replay checks zero imports, END count, function coverage and three named members against numbered calls.
+Given a missing Node or target, when the gate runs, then this step prints `SKIPPED:` and continues.
+Removed `Functions.class` and exchanged wasm32 `rel_error` arguments each made its script fail;
+both deliberate mutations were restored. Each script runs in under one minute.

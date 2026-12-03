@@ -168,4 +168,4 @@ if have node; then
   fi
 fi
 
-printf '\nGATE GREEN\n' 
+printf '\nGATE GREEN\n'
