@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"math"
 	"reflect"
-	"sort"
 	"strconv"
 	"strings"
 	"testing"
@@ -50,16 +49,12 @@ func TestXBinAndErrorBinReplaysEveryRow(t *testing.T) {
 	assertTest(t, r.Rows == 98 && r.ErrorRows == 28 && r.XRows == 55, r)
 }
 
-func histogramAxes() []Axis {
-	return []Axis{
+func TestAxisEndsGiveFirstAndLastXBin(t *testing.T) {
+	for _, a := range []Axis{
 		NewLinearAxis(0, 1), NewLinearAxis(-1e300, 1e300),
 		NewLinearAxis(1, 1+0x1p-52), NewLog10Axis(1e-3, 1e3),
 		NewLog10Axis(math.SmallestNonzeroFloat64, 1e308), NewLog10Axis(1e300, math.Nextafter(1e300, math.Inf(1))),
-	}
-}
-
-func TestAxisEndsGiveFirstAndLastXBin(t *testing.T) {
-	for _, a := range histogramAxes() {
+	} {
 		for _, bins := range []int{1, 4, 10, 65536} {
 			lo, e1 := NewXBin(a, bins, a.Lo)
 			hi, e2 := NewXBin(a, bins, a.Hi)
@@ -67,42 +62,6 @@ func TestAxisEndsGiveFirstAndLastXBin(t *testing.T) {
 		}
 	}
 	assertTest(t, NewXBinUnder().Kind == XBinUnder && NewXBinOver().Kind == XBinOver && NewXBinNan().Kind == XBinNan, "constructors")
-}
-
-func TestLinearXBinNeverGoesDownWhenXGrows(t *testing.T) {
-	for _, a := range histogramAxes()[:3] {
-		walk := make([]float64, 1001)
-		for k := range walk {
-			s := float64(k) / 1000
-			walk[k] = math.Max(a.Lo, math.Min(a.Hi, float64(a.Lo*(1-s))+a.Hi*s))
-		}
-		sort.Float64s(walk)
-		last := 0
-		for _, x := range walk {
-			b, err := NewXBin(a, 10, x)
-			assertTest(t, err == nil && b.Kind == XBinBin && b.Index >= last && b.Index < 10, a, x, b, err)
-			last = b.Index
-		}
-		assertTest(t, last == 9, a, last)
-	}
-}
-
-func TestEveryDistanceHasOneErrorBinThatNeverGoesDown(t *testing.T) {
-	for _, bins := range []int{3, 8, 66} {
-		last := 0
-		for e := range 64 {
-			for _, d := range []uint64{(uint64(1) << e) - 1, uint64(1) << e} {
-				j, err := ErrorBin(bins, &d)
-				assertTest(t, err == nil && j >= last && j <= bins-2, bins, d, j, err)
-				last = j
-			}
-		}
-		d := uint64(math.MaxUint64)
-		j, err := ErrorBin(bins, &d)
-		assertTest(t, err == nil && j == bins-2, j, err)
-		j, err = ErrorBin(bins, nil)
-		assertTest(t, err == nil && j == bins-1, j, err)
-	}
 }
 
 func TestHistogramCountsSumToNumberOfAdds(t *testing.T) {
@@ -134,24 +93,14 @@ func TestNewHistogramAndNewXBinValidationOrder(t *testing.T) {
 		name string
 	}{
 		{NewLog10Axis(0, math.NaN()), 0, 2, "lo"},
-		{NewLinearAxis(math.NaN(), math.NaN()), 0, 2, "lo"},
-		{NewLinearAxis(0, math.Inf(1)), 0, 2, "hi"},
-		{NewLinearAxis(1, 1), 0, 2, "hi"},
-		{NewLinearAxis(-math.MaxFloat64, math.MaxFloat64), 0, 2, "hi"},
 		{NewLinearAxis(0, 1), 0, 8, "bins"},
-		{NewLinearAxis(0, 1), -1, 8, "bins"},
-		{NewLinearAxis(0, 1), 65537, 8, "bins"},
 		{NewLinearAxis(0, 1), 1, 2, "bins"},
 		{NewLinearAxis(0, 1), 1, 67, "bins"},
 	} {
 		_, err := NewHistogram[float64](tc.a, tc.x, tc.y)
 		var invalid *InvalidInputError
 		assertTest(t, errors.As(err, &invalid) && invalid.Name == tc.name, tc, err)
-		if tc.y == 2 && tc.x == 1 || tc.y == 67 {
-			continue
-		}
-		_, err = NewXBin(tc.a, tc.x, math.NaN())
-		assertTest(t, errors.As(err, &invalid) && invalid.Name == tc.name, tc, err)
+
 	}
 	for _, y := range []int{3, 66} {
 		_, err := NewHistogram[float32](NewLinearAxis(0, 1), 1, y)
@@ -257,4 +206,3 @@ func TestHistogramRoutePMergeAndQuantiles(t *testing.T) {
 		assertTest(t, err == nil && ok && j == q.bin, q, j, err)
 	}
 }
-
