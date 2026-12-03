@@ -537,11 +537,10 @@ def command_run(date: str, name: str) -> int:
     return 0
 
 
-def command_check() -> int:
-    """Check docs/reports/MANIFEST and re-render each report from its results file."""
+def manifest_faults(listed: list[str]) -> list[str]:
+    """Read docs/reports/MANIFEST into listed and return the faults of its digests."""
     faults = []
     manifest = REPORTS / "MANIFEST"
-    listed = []
     for line in manifest.read_text(encoding="utf-8").splitlines():
         if line.startswith("#") or not line.strip():
             continue
@@ -552,15 +551,30 @@ def command_check() -> int:
             faults.append(f"{rel}: listed in MANIFEST but missing")
         elif sha(path) != digest:
             faults.append(f"{rel}: sha256 differs from docs/reports/MANIFEST")
+    return faults
+
+
+def report_fault(path: pathlib.Path) -> str | None:
+    """Return the fault of a results file whose report does not re-render, or None."""
+    meta, rows = read_results(path.read_text(encoding="utf-8"))
+    report = path.with_suffix(".md")
+    if not report.is_file() or report.read_text(encoding="utf-8") != render(meta, rows):
+        return f"docs/reports/{path.name}: the report differs from the render of its results"
+    return None
+
+
+def command_check() -> int:
+    """Check docs/reports/MANIFEST and re-render each report from its results file."""
+    listed: list[str] = []
+    faults = manifest_faults(listed)
     for path in sorted(REPORTS.iterdir()):
         rel = f"docs/reports/{path.name}"
         if path.name != "MANIFEST" and rel not in listed:
             faults.append(f"{rel}: not listed in docs/reports/MANIFEST")
         if path.suffix == ".tsv":
-            meta, rows = read_results(path.read_text(encoding="utf-8"))
-            report = path.with_suffix(".md")
-            if not report.is_file() or report.read_text(encoding="utf-8") != render(meta, rows):
-                faults.append(f"{rel}: the report differs from the render of its results")
+            fault = report_fault(path)
+            if fault:
+                faults.append(fault)
     for f in faults:
         print(f"harness check: {f}", file=sys.stderr)
     if faults:
