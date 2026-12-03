@@ -10,10 +10,8 @@ import (
 type AxisKind uint8
 
 const (
-	// AxisLinear uses t=(x-lo)/(hi-lo); dimensionless, validated by NewXBin.
-	AxisLinear AxisKind = iota
-	// AxisLog10 uses t=(log10(x)-log10(lo))/(log10(hi)-log10(lo)); dimensionless, validated by NewXBin.
-	AxisLog10
+	AxisLinear AxisKind = iota // AxisLinear uses t=(x-lo)/(hi-lo); dimensionless, validated by NewXBin.
+	AxisLog10                  // AxisLog10 uses t=(log10(x)-log10(lo))/(log10(hi)-log10(lo)); dimensionless, validated by NewXBin.
 )
 
 // Axis holds inclusive bounds in input units. NewXBin checks finite lo, hi and increasing bounds.
@@ -32,14 +30,10 @@ func NewLog10Axis(lo, hi float64) Axis { return Axis{Kind: AxisLog10, Lo: lo, Hi
 type XBinKind uint8
 
 const (
-	// XBinBin identifies a zero-based input bin; dimensionless, with no errors.
-	XBinBin XBinKind = iota
-	// XBinUnder identifies x<lo; dimensionless, with no errors.
-	XBinUnder
-	// XBinOver identifies x>hi; dimensionless, with no errors.
-	XBinOver
-	// XBinNan identifies NaN input; dimensionless, with no errors.
-	XBinNan
+	XBinBin   XBinKind = iota // XBinBin identifies a zero-based input bin; dimensionless, with no errors.
+	XBinUnder                 // XBinUnder identifies x<lo; dimensionless, with no errors.
+	XBinOver                  // XBinOver identifies x>hi; dimensionless, with no errors.
+	XBinNan                   // XBinNan identifies NaN input; dimensionless, with no errors.
 )
 
 // XBin holds a dimensionless bin index when Kind is XBinBin; other kinds ignore Index. No errors.
@@ -92,7 +86,6 @@ func histogramLog10(x float64) float64 {
 
 // NewXBin returns floor(t*bins), clamped to [0,bins-1], or an outside class; the index is dimensionless.
 // It checks axis lo, hi, then 1<=bins<=65536, returning InvalidInputError with the first input name.
-// Linear t=(x-lo)/(hi-lo); log10 t=(log10(x)-log10(lo))/(log10(hi)-log10(lo)). The upper end is the last bin.
 func NewXBin(axis Axis, bins int, x float64) (XBin, error) {
 	if err := histogramEnds(axis); err != nil {
 		return XBin{}, err
@@ -168,7 +161,7 @@ func histogramSaturatingAdd(a, b uint64) uint64 {
 }
 
 // Add increments the selected cell or outside count by one case, saturating at MaxUint64; no errors.
-// A nil ulps means no finite ULP distance. A zero-value histogram ignores additions, like an invalid Rust bin lookup.
+// A nil ulps means no finite ULP distance; a zero-value histogram ignores additions.
 func (h *Histogram[T]) Add(x float64, ulps *uint64) {
 	b, err := NewXBin(h.axis, h.xBins, x)
 	if err != nil {
