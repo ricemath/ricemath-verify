@@ -1,17 +1,10 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Stateless exceptions copied from each call's C detail."""
 
-from typing import Protocol
-
-from ._native import LIB
+from ._native import LIB, TYPES
 
 
-class ErrorDetail(Protocol):
-    """Fields read from the caller-owned ctypes detail structure."""
-
-    field: bytes
-    reason: bytes
-    set: int
+ErrorDetail = TYPES["Detail"]
 
 
 class VerifyError(Exception):

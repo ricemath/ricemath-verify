@@ -15,9 +15,7 @@ _SCALARS = "i:int32 u:uint32 q:uint64 n:size_t d:double f:float"
 TYPES = {key: getattr(c, "c_" + value) for key, value in (s.split(":") for s in _SCALARS.split())}
 TYPES.update(a=c.c_char * 32, b=c.c_char * 128)
 SCHEMAS = {
-    "Detail": (
-        "code:i set:u expected:q found:q index:q expected_value:d found_value:d field:a reason:b"
-    ),
+    "Detail": "code:i set:u expected:q found:q index:q expected_value:d found_value:d field:a reason:b",
     "Maximum": "value:d index:n",
     "Tier": "value:n present:i",
     "DistanceMaximum": "value:q index:n",
@@ -56,8 +54,8 @@ TYPES.update(
 )
 
 _ABI = """class F *i | class_match F F *i | abs_error F F *F | rel_error F F *F |
-ulp_distance F F *q *i |
-ulp_size F *F | parse_f64 text n *F | ulp_error d F *d | signed_ulp_error d F *d |
+ulp_distance F F *q *i | ulp_size F *F | parse_f64 text n *F |
+ulp_error d F *d | signed_ulp_error d F *d |
 max_ulp_error *d n *F n *Maximum | parse_table text n *Table | read_file text n buffer n *n |
 check *Tolerance@ F F *i | first_passing *Tolerance@ n F F *Tier | min_abs F F *F |
 min_rel F F *F | growth_fit *F n *F n *Growth@ | write_summary writer context *Score@ *n |
@@ -76,11 +74,8 @@ PROTOTYPES.update(error_kind="i -> i", error_kind_name="i -> text", version=" ->
 def load() -> c.CDLL:
     """Load the explicit path, or the platform library under target/release."""
     filename = {"darwin": "libricemath_verify_capi.dylib", "win32": "ricemath_verify_capi.dll"}
-    default = (
-        Path(__file__).resolve().parents[2]
-        / "target/release"
-        / filename.get(sys.platform, "libricemath_verify_capi.so")
-    )
+    default = Path(__file__).resolve().parents[2] / "target/release"
+    default /= filename.get(sys.platform, "libricemath_verify_capi.so")
     chosen = Path(os.environ.get("RICEMATH_VERIFY_LIB", default)).resolve()
     if not chosen.is_file():
         message = f"Library not found: RICEMATH_VERIFY_LIB={chosen}; repository build={default}"
