@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Table-driven Python calls; each invocation owns its buffers and error detail."""
 
 import ctypes as c

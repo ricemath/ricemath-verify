@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """C ABI mirrors and prototypes, in capi/src/lib.rs export order."""
 
 import ctypes as c
@@ -10,71 +11,36 @@ class LibraryNotFoundError(OSError):
     """Neither the explicit library path nor the repository build is available."""
 
 
-# Field schemas mirror capi/include/ricemath_verify.h; no packing overrides.
+# Field schemas mirror the header; pointers and fixed arrays retain native alignment.
+TYPES = dict(zip("i u q n d f a b".split(), (c.c_int32, c.c_uint32, c.c_uint64,
+    c.c_size_t, c.c_double, c.c_float, c.c_char * 32, c.c_char * 128), strict=True))
 SCHEMAS = {
     "Detail": "code:i set:u expected:q found:q index:q expected_value:d found_value:d field:a reason:b",
-    "Maximum": "value:d index:n",
-    "Tier": "value:n present:i",
-    "DistanceMaximum": "value:q index:n",
-    "Table": "columns:n header:n records:n",
+    "Maximum": "value:d index:n", "Tier": "value:n present:i",
+    "DistanceMaximum": "value:q index:n", "Table": "columns:n header:n records:n",
+    "ToleranceS": "kind:i abs:F rel:F ulps:q", "GrowthS": "exponent:F intercept:F",
+    "AbsMaximumS": "value:F index:n", "CaseS": "index:n input:d expected:F got:F",
+    "ScoreS": "tiers:ToleranceS[3] axis:i lo:d hi:d cases:*CaseS len:n",
 }
-TYPES = dict(
-    i=c.c_int32,
-    u=c.c_uint32,
-    q=c.c_uint64,
-    n=c.c_size_t,
-    d=c.c_double,
-    f=c.c_float,
-    a=c.c_char * 32,
-    b=c.c_char * 128,
-)
-for _name, _schema in SCHEMAS.items():
-    TYPES[_name] = type(
-        _name,
-        (c.Structure,),
-        {
-            "_fields_": [
-                (field, TYPES[kind]) for field, kind in (s.split(":") for s in _schema.split())
-            ]
-        },
-    )
-for _suffix, _float in (("", c.c_double), ("_f32", c.c_float)):
-    TYPES["Tolerance" + _suffix] = type(
-        "Tolerance" + _suffix,
-        (c.Structure,),
-        {"_fields_": [("kind", c.c_int32), ("abs", _float), ("rel", _float), ("ulps", c.c_uint64)]},
-    )
-    for _name, _fields in {
-        "Growth": [("exponent", _float), ("intercept", _float)],
-        "AbsMaximum": [("value", _float), ("index", c.c_size_t)],
-        "Case": [
-            ("index", c.c_size_t),
-            ("input", c.c_double),
-            ("expected", _float),
-            ("got", _float),
-        ],
-    }.items():
-        TYPES[_name + _suffix] = type(_name + _suffix, (c.Structure,), {"_fields_": _fields})
-    TYPES["Score" + _suffix] = type(
-        "Score" + _suffix,
-        (c.Structure,),
-        {
-            "_fields_": [
-                ("tiers", TYPES["Tolerance" + _suffix] * 3),
-                ("axis", c.c_int32),
-                ("lo", c.c_double),
-                ("hi", c.c_double),
-                ("cases", c.POINTER(TYPES["Case" + _suffix])),
-                ("len", c.c_size_t),
-            ]
-        },
-    )
-TYPES.update(
-    text=c.c_char_p,
-    buffer=c.POINTER(c.c_uint8),
-    context=c.c_void_p,
-    writer=c.CFUNCTYPE(c.c_int32, c.c_void_p, c.POINTER(c.c_uint8), c.c_size_t),
-)
+
+
+def kind(token: str) -> type:
+    """Resolve a scalar, structure, fixed array, or pointer from an ABI token."""
+    if token.startswith("*"):
+        return c.POINTER(TYPES[token[1:]])
+    if "[" in token:
+        name, count = token.rstrip("]").split("[")
+        return TYPES[name] * int(count)
+    return TYPES[token]
+
+
+for _suffix, _float in (("", "d"), ("_f32", "f")):
+    for _name, _schema in SCHEMAS.items():
+        _fields = (s.split(":") for s in _schema.replace("F", _float).replace("S", _suffix).split())
+        TYPES[_name.replace("S", _suffix)] = type(_name, (c.Structure,), {
+            "_fields_": [(field, kind(token)) for field, token in _fields]})
+TYPES.update(text=c.c_char_p, buffer=c.POINTER(c.c_uint8), context=c.c_void_p,
+             writer=c.CFUNCTYPE(c.c_int32, c.c_void_p, c.POINTER(c.c_uint8), c.c_size_t))
 
 # Each row expands to f64 then f32, including parsers with their distinct names.
 PROTOTYPES = (
@@ -122,11 +88,7 @@ def load() -> c.CDLL:
     library = c.CDLL(str(chosen))
     for name64, name32, schema in PROTOTYPES:
         for name, scalar, suffix in ((name64, "d", ""), (name32, "f", "_f32")):
-            arguments = []
-            for token in schema.replace("F", scalar).replace("S", suffix).split():
-                arguments.append(
-                    c.POINTER(TYPES[token[1:]]) if token.startswith("*") else TYPES[token]
-                )
+            arguments = [kind(token) for token in schema.replace("F", scalar).replace("S", suffix).split()]
             function = getattr(library, "rm_verify_" + name)
             function.argtypes, function.restype = (
                 [*arguments, c.POINTER(TYPES["Detail"])],

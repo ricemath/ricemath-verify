@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Stateless exceptions copied from each call's C detail."""
 
 from ._native import LIB
@@ -11,7 +12,7 @@ class VerifyError(Exception):
         self.status, self.kind = code, LIB.rm_verify_error_kind(code)
         self.kind_name = LIB.rm_verify_error_kind_name(code).decode()
         self.name, self.reason = detail.field.decode(), detail.reason.decode()
-        self.position = (code >> 8) - 1 if code >= 256 else None
+        self.position = (code >> 8) - 1 if code >> 8 else None
         for bit, name in enumerate(("expected", "found", "index", "expected_value", "found_value")):
             if detail.set & (1 << bit):
                 setattr(self, name, getattr(detail, name))
