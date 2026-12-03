@@ -3,3 +3,4 @@ I will preserve the existing behavior and required fixture and property coverage
 I will run the focused Go race tests and the project gate before handing off.
 Reduced summary formatting and reused slices predicates; next I will consolidate test helpers and run focused tests.
 Focused race tests started. Reused shared writer and histogram helpers; retained every requested Rust test port and replay while removing optional extra tests.
+The two Go files now total 394 lines; all requested Rust ports and 131 fixture rows remain. I am running the gate.

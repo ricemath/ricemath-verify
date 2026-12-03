@@ -165,10 +165,7 @@ func (s *Score[T]) Histogram() *Histogram[T] { h := cloneScoreHistogram(&s.histo
 // first indices (absolute error as T bits), and nonzero histogram cells in input
 // then error order. Unset maxima or empty cells use a dash. Returns writer errors.
 func WriteSummary[T Float](w io.Writer, score *Score[T]) error {
-	passed := make([]string, len(score.passed))
-	for i, count := range score.passed {
-		passed[i] = fmt.Sprint(count)
-	}
+	passed := strings.ReplaceAll(strings.Trim(fmt.Sprint(score.passed), "[]"), " ", ",")
 	ulps, absolute, cells := "-", "-", "-"
 	if score.maxUlpsSet {
 		ulps = fmt.Sprintf("%d@%d", score.maxUlps, score.maxUlpsIndex)
@@ -187,6 +184,6 @@ func WriteSummary[T Float](w io.Writer, score *Score[T]) error {
 		cells = strings.Join(entries, ",")
 	}
 	_, err := fmt.Fprintf(w, "cases=%d;passed=%s;failed=%d;class=%d;unscored=%d;max_ulps=%s;max_abs=%s;cells=%s;under=%d;over=%d;nan=%d",
-		score.cases, strings.Join(passed, ","), score.failed, score.classMismatches, score.unscored, ulps, absolute, cells, h.Under(), h.Over(), h.Nan())
+		score.cases, passed, score.failed, score.classMismatches, score.unscored, ulps, absolute, cells, h.Under(), h.Over(), h.Nan())
 	return err
 }
