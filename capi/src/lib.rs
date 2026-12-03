@@ -192,6 +192,17 @@ fn finish(result: Result<(), Fault>, detail: *mut RmVerifyErrorDetail) -> i32 {
 /// C function pointers plus void *ctx. Outputs precede the optional detail pointer.
 #[rustfmt::skip]
 macro_rules! abi {
+    (tier, $float:ty) => { *const RmVerifyTolerance<$float> };
+    (score, $float:ty) => { *const RmVerifyScore<$float> };
+    (writer, $float:ty) => { Option<Writer> };
+    (context, $float:ty) => { *mut core::ffi::c_void };
+    (buffer, $float:ty) => { *mut u8 };
+    (out_length, $float:ty) => { *mut usize };
+    (out_table, $float:ty) => { *mut RmVerifyTable };
+    (out_tier, $float:ty) => { *mut RmVerifyTier };
+    (out_pair, $float:ty) => { *mut RmVerifyGrowth<$float> };
+    (out_abs, $float:ty) => { *mut RmVerifyAbsMaximum<$float> };
+    (out_distance, $float:ty) => { *mut RmVerifyDistanceMaximum };
     (float, $float:ty) => { $float };
     (out_i32, $float:ty) => { *mut i32 };
     (out_float, $float:ty) => { *mut $float };
@@ -206,6 +217,8 @@ macro_rules! abi {
 }
 #[rustfmt::skip]
 macro_rules! null {
+    ($p:ident, writer) => { $p.is_none() };
+    ($p:ident, context) => { false };
     ($p:ident, float) => { false };
     ($p:ident, double) => { false };
     ($p:ident, length) => { false };
@@ -213,6 +226,8 @@ macro_rules! null {
 }
 #[rustfmt::skip]
 macro_rules! names {
+    ($p:ident, tier) => { &[stringify!($p), "abs", "rel"] };
+    ($p:ident, score) => { &["score", "tiers", "axis", "lo", "hi"] };
     ($p:ident, $kind:ident) => { &[stringify!($p)] };
 }
 macro_rules! export {
@@ -296,6 +311,108 @@ export!("Parses len UTF-8 bytes at text with core float grammar.", rm_verify_par
 export!("Absolute fractional ULP error; oracle and output are double precision.", rm_verify_ulp_error, rm_verify_ulp_error_f32, (oracle: double, got: float, out: out_double), |oracle, got, out| put(out, ricemath_verify::fractional::ulp_error(oracle, got)));
 export!("Signed fractional ULP error; oracle and output are double precision.", rm_verify_signed_ulp_error, rm_verify_signed_ulp_error_f32, (oracle: double, got: float, out: out_double), |oracle, got, out| put(out, ricemath_verify::fractional::signed_ulp_error(oracle, got)));
 export!("Largest fractional ULP error with its first index; lengths count elements.", rm_verify_max_ulp_error, rm_verify_max_ulp_error_f32, (oracle: doubles, oracle_len: length, got: floats, got_len: length, out: out_maximum), |oracle, oracle_len, got, got_len, out| put(out, ricemath_verify::fractional::max_ulp_error(borrowed(oracle, oracle_len), borrowed(got, got_len)).map(RmVerifyUlpMaximum::from)));
+
+use ricemath_verify::{Float, histogram::{Axis, Histogram}, score::Score, tolerance::Tolerance};
+// The mirrors contain only C scalar fields and caller-owned pointers.
+macro_rules! mirror {
+    ($name:ident $(<$t:ident>)?, $doc:literal, {$($field:ident: $kind:ty),*}) => {
+        #[doc = $doc]
+        #[repr(C)]
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        pub struct $name $(<$t>)? { $(#[doc = stringify!($field)] pub $field: $kind),* }
+    };
+}
+mirror!(RmVerifyTolerance<T>, "Tolerance: kind 0 = AbsRel, 1 = Ulps; inactive fields ignored.", {kind: i32, abs: T, rel: T, ulps: u64});
+mirror!(RmVerifyTier, "Optional first passing tier; present is 0 or 1, value is zero for None.", {value: usize, present: i32});
+mirror!(RmVerifyGrowth<T>, "Log2 growth fit: exponent and intercept.", {exponent: T, intercept: T});
+mirror!(RmVerifyAbsMaximum<T>, "Largest absolute error in input units and its first index.", {value: T, index: usize});
+mirror!(RmVerifyDistanceMaximum, "Largest ULP distance and its first index.", {value: u64, index: usize});
+mirror!(RmVerifyTable, "Validated table counts; all text remains caller-owned.", {columns: usize, header: usize, records: usize});
+mirror!(RmVerifyCase<T>, "Score case with caller-selected index and double precision input coordinate.", {index: usize, input: f64, expected: T, got: T});
+mirror!(RmVerifyScore<T>, "Score input: exactly three tiers, a 4 by 8 histogram; axis 0 = linear, 1 = log10. Cases must be non-null even when empty.", {tiers: [RmVerifyTolerance<T>; 3], axis: i32, lo: f64, hi: f64, cases: *const RmVerifyCase<T>, len: usize});
+/// UTF-8 writer callback: return zero on success, nonzero on failure. Bytes are borrowed only during the call.
+pub type Writer = unsafe extern "C" fn(*mut core::ffi::c_void, *const u8, usize) -> i32;
+fn invalid(name: &'static str, reason: &'static str) -> Error { Error::InvalidInput { name, reason } }
+fn utf8<'a>(text: *const u8, len: usize, name: &'static str) -> Result<&'a str, Error> {
+    core::str::from_utf8(borrowed(text, len)).map_err(|_| invalid(name, "must be UTF-8"))
+}
+impl<T: Float> RmVerifyTolerance<T> {
+    fn core(self, name: &'static str) -> Result<Tolerance<T>, Error> {
+        match self.kind {
+            0 => Ok(Tolerance::AbsRel { abs: self.abs, rel: self.rel }),
+            1 => Ok(Tolerance::Ulps(self.ulps)),
+            _ => Err(invalid(name, "unknown tolerance kind")),
+        }
+    }
+}
+fn tier_check<T: Float>(tiers: &[RmVerifyTolerance<T>], expected: T, got: T) -> Result<RmVerifyTier, Error> {
+    if tiers.is_empty() { return Err(invalid("tiers", "must not be empty")); }
+    for (value, tier) in tiers.iter().enumerate() {
+        if ricemath_verify::tolerance::first_passing(&[tier.core("tiers")?], expected, got)?.is_some() {
+            return Ok(RmVerifyTier { value, present: 1 });
+        }
+    }
+    Ok(RmVerifyTier { value: 0, present: 0 })
+}
+fn score_core<T: Float>(score: *const RmVerifyScore<T>) -> Result<Score<T, 3, 4, 8>, Error> {
+    let s = &borrowed(score, 1).first().ok_or_else(|| invalid("score", "missing descriptor"))?;
+    if s.cases.is_null() { return Err(invalid("score", "cases pointer is null")); }
+    let axis = match s.axis {
+        0 => Axis::Linear { lo: s.lo, hi: s.hi },
+        1 => Axis::Log10 { lo: s.lo, hi: s.hi },
+        _ => return Err(invalid("axis", "unknown axis kind")),
+    };
+    let mut tiers = [Tolerance::Ulps(0); 3];
+    for (out, input) in tiers.iter_mut().zip(s.tiers) { *out = input.core("tiers")?; }
+    let mut result = Score::new(tiers, Histogram::new(axis)?)?;
+    for c in borrowed(s.cases, s.len) { result.add(c.index, c.input, c.expected, c.got); }
+    Ok(result)
+}
+struct Callback { writer: Writer, ctx: *mut core::ffi::c_void, count: usize }
+impl core::fmt::Write for Callback {
+    fn write_str(&mut self, text: &str) -> core::fmt::Result {
+        // SAFETY: the export caller supplies a callable writer and its context; text lives through the call.
+        let code = unsafe { (self.writer)(self.ctx, text.as_ptr(), text.len()) };
+        if code != 0 { return Err(core::fmt::Error); }
+        self.count += text.len();
+        Ok(())
+    }
+}
+fn format_score<T: Float>(w: Option<Writer>, ctx: *mut core::ffi::c_void, title: Option<&str>, score: *const RmVerifyScore<T>) -> Result<usize, Error> {
+    let score = score_core(score)?;
+    let mut w = Callback { writer: w.ok_or_else(|| invalid("w", "missing writer"))?, ctx, count: 0 };
+    match title {
+        Some(title) => ricemath_verify::report::write_markdown(&mut w, title, &score),
+        None => ricemath_verify::score::write_summary(&mut w, &score),
+    }.map_err(|_| Error::Io { reason: "the writer failed" })?;
+    Ok(w.count)
+}
+export!("Validates len UTF-8 bytes; returns column, header and record counts.", rm_verify_parse_table, rm_verify_parse_table_f32, (text: bytes, len: length, out: out_table), |text, len, out| {
+    let t = ricemath_verify::table::parse_table(utf8(text, len, "text")?)?;
+    put(out, Ok(RmVerifyTable { columns: t.column_count(), header: t.header_lines(), records: t.record_count() }))
+});
+#[cfg(feature = "std")]
+export!("Reads a UTF-8 path of len bytes into buffer with capacity bytes; out is bytes written, without a terminator. Insufficient capacity leaves buffer and out unchanged.", rm_verify_read_file, rm_verify_read_file_f32, (path: bytes, len: length, buffer: buffer, capacity: length, out: out_length), |path, len, buffer, capacity, out| {
+    let value = ricemath_verify::table::read_file(std::path::Path::new(utf8(path, len, "path")?))?;
+    if value.len() > capacity { return Err(invalid("capacity", "buffer is too small")); }
+    // SAFETY: capacity checked above; the caller supplies a disjoint writable buffer.
+    unsafe { core::ptr::copy_nonoverlapping(value.as_ptr(), buffer, value.len()); }
+    put(out, Ok(value.len()))
+});
+export!("Checks a C tolerance; output is 0 or 1.", rm_verify_check, rm_verify_check_f32, (tolerance: tier, expected: float, got: float, out: out_i32), |tolerance, expected, got, out| put(out, ricemath_verify::tolerance::check(&borrowed(tolerance, 1).first().ok_or_else(|| invalid("tolerance", "missing tolerance"))?.core("tolerance")?, expected, got).map(i32::from)));
+export!("Finds the first passing tolerance in a nonempty list of len tiers.", rm_verify_first_passing, rm_verify_first_passing_f32, (tiers: tier, len: length, expected: float, got: float, out: out_tier), |tiers, len, expected, got, out| put(out, tier_check(borrowed(tiers, len), expected, got)));
+export!("Smallest passing absolute bound in input units.", rm_verify_min_abs, rm_verify_min_abs_f32, (expected: float, got: float, out: out_float), |expected, got, out| put(out, ricemath_verify::tolerance::min_abs(expected, got)));
+export!("Smallest passing dimensionless relative bound.", rm_verify_min_rel, rm_verify_min_rel_f32, (expected: float, got: float, out: out_float), |expected, got, out| put(out, ricemath_verify::tolerance::min_rel(expected, got)));
+export!("Fits log2 errors to log2 sizes, returning exponent and intercept.", rm_verify_growth_fit, rm_verify_growth_fit_f32, (sizes: floats, sizes_len: length, errors: floats, errors_len: length, out: out_pair), |sizes, sizes_len, errors, errors_len, out| put(out, ricemath_verify::score::growth_fit(borrowed(sizes, sizes_len), borrowed(errors, errors_len)).map(|(exponent, intercept)| RmVerifyGrowth { exponent, intercept })));
+export!("Streams summary UTF-8 to w(ctx, bytes, len); out is total bytes on success. Context may be null; callback failures can leave a written prefix.", rm_verify_write_summary, rm_verify_write_summary_f32, (w: writer, ctx: context, score: score, out: out_length), |w, ctx, score, out| put(out, format_score(w, ctx, None, score)));
+export!("Streams markdown UTF-8 to w; title is title_len UTF-8 bytes; out is total bytes on success. Context may be null; callback failures can leave a written prefix.", rm_verify_write_markdown, rm_verify_write_markdown_f32, (w: writer, ctx: context, title: bytes, title_len: length, score: score, out: out_length), |w, ctx, title, title_len, score, out| put(out, format_score(w, ctx, Some(utf8(title, title_len, "title")?), score)));
+export!("l2_norm: lengths count elements; result uses input units.", rm_verify_l2_norm, rm_verify_l2_norm_f32, (x: floats, len: length, out: out_float), |x, len, out| put(out, ricemath_verify::vector::l2_norm(borrowed(x, len))));
+export!("l1_norm: lengths count elements; result uses input units.", rm_verify_l1_norm, rm_verify_l1_norm_f32, (x: floats, len: length, out: out_float), |x, len, out| put(out, ricemath_verify::vector::l1_norm(borrowed(x, len))));
+export!("rel_l2_error: lengths count elements; relative results are dimensionless, maxima keep the first index.", rm_verify_rel_l2_error, rm_verify_rel_l2_error_f32, (expected: floats, expected_len: length, got: floats, got_len: length, out: out_float), |expected, expected_len, got, got_len, out| put(out, ricemath_verify::vector::rel_l2_error(borrowed(expected, expected_len), borrowed(got, got_len))));
+export!("rel_max_error: lengths count elements; relative results are dimensionless, maxima keep the first index.", rm_verify_rel_max_error, rm_verify_rel_max_error_f32, (expected: floats, expected_len: length, got: floats, got_len: length, out: out_float), |expected, expected_len, got, got_len, out| put(out, ricemath_verify::vector::rel_max_error(borrowed(expected, expected_len), borrowed(got, got_len))));
+export!("max_abs_error: lengths count elements; relative results are dimensionless, maxima keep the first index.", rm_verify_max_abs_error, rm_verify_max_abs_error_f32, (expected: floats, expected_len: length, got: floats, got_len: length, out: out_abs), |expected, expected_len, got, got_len, out| put(out, ricemath_verify::vector::max_abs_error(borrowed(expected, expected_len), borrowed(got, got_len)).map(|(value, index)| RmVerifyAbsMaximum { value, index })));
+export!("rel_l1_error: lengths count elements; relative results are dimensionless, maxima keep the first index.", rm_verify_rel_l1_error, rm_verify_rel_l1_error_f32, (expected: floats, expected_len: length, got: floats, got_len: length, out: out_float), |expected, expected_len, got, got_len, out| put(out, ricemath_verify::vector::rel_l1_error(borrowed(expected, expected_len), borrowed(got, got_len))));
+export!("max_ulp_distance: lengths count elements; relative results are dimensionless, maxima keep the first index.", rm_verify_max_ulp_distance, rm_verify_max_ulp_distance_f32, (expected: floats, expected_len: length, got: floats, got_len: length, out: out_distance), |expected, expected_len, got, got_len, out| put(out, ricemath_verify::vector::max_ulp_distance(borrowed(expected, expected_len), borrowed(got, got_len)).map(|(value, index)| RmVerifyDistanceMaximum { value, index })));
 /// Extracts the low-byte error kind from a full return code.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_verify_error_kind(code: i32) -> i32 {
