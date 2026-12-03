@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Print the C example's results through the Python bindings."""
 
@@ -15,7 +16,7 @@ try:
     verify.parse_f64("2.5x")
 except verify.InvalidInputError as error:
     sys.stdout.write(
-        f'parse_f64("2.5x") code {error.status} kind {error.kind} ({error.kind_name})\n'
+        f'parse_f64("2.5x") code {error.status} kind {error.kind} ({error.kind_name})\n',
     )
     sys.stdout.write(f'position {error.position} field "{error.name}" reason "{error.reason}"\n')
 try:
@@ -23,5 +24,5 @@ try:
 except verify.InvalidInputError as error:
     sys.stdout.write(
         f"max_abs_error with 2 and 3 values: code {error.status} kind {error.kind_name} "
-        f'position {error.position} field "{error.name}"\n'
+        f'position {error.position} field "{error.name}"\n',
     )
