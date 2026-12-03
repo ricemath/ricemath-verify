@@ -31,7 +31,7 @@ struct Dist {
 }
 #[rustfmt::skip]
 macro_rules! out {
-    ($([$g:ident])? $t:ty, $s:ident => $bits:expr, $sentinel:expr) => {
+    ($(@ $g:ident:)? $t:ty, $s:ident => $bits:expr, $sentinel:expr) => {
         impl$(<$g: Float>)? Out for $t {
             fn bits(&self) -> Vec<u64> { let $s = self; $bits }
             fn sentinel() -> Self { $sentinel }
@@ -44,7 +44,7 @@ out!(i32, s => vec![u64::from(s.cast_unsigned())], -7);
 out!(Dist, s => vec![s.value, u64::from(s.present.cast_unsigned())], Dist { value: 99, present: -1 });
 out!(RmVerifyUlpMaximum, s => vec![s.value.to_bits(), s.index as u64], Self { value: 42.0, index: 99 });
 out!(RmVerifyDistanceMaximum, s => vec![s.value, s.index as u64], Self { value: 99, index: 98 });
-out!([T] RmVerifyAbsMaximum<T>, s => vec![s.value.to_bits_u64(), s.index as u64], Self { value: T::from_f64(42.0), index: 99 });
+out!(@ T: RmVerifyAbsMaximum<T>, s => vec![s.value.to_bits_u64(), s.index as u64], Self { value: T::from_f64(42.0), index: 99 });
 
 // Expected code from an explicit table: kind, then (position + 1) * 256 for a named argument.
 // A core error that is not in this table is a failure of the test.
