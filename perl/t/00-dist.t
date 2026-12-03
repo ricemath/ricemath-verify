@@ -10,7 +10,8 @@ use File::Find qw(find);
 use File::Spec;
 use File::Temp qw(tempfile);
 use FindBin    qw($Bin);
-use Test2::V0;
+require Test2::V0;
+Test2::V0->import;
 
 my $dist = File::Spec->catdir( $Bin, q{..} );
 
@@ -116,6 +117,6 @@ print {$exception} q{## no} . " critic (Policy::Name) -- explained\n"
 close $exception or croak "Cannot close exception: $!";
 is( run_shell( $exception_setup . $critic )->[0], 0, q{A named and explained exception passes} );
 
-done_testing;
+done_testing();
 
 1;
