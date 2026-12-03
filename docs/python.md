@@ -1,0 +1,131 @@
+# Python
+
+## Status
+
+`python/ricemath_verify/` is a Python 3.10+ package over the C library. It is not published;
+there is no wheel. The package uses only the Python standard library at runtime. The tests use pytest.
+
+## Why ctypes
+
+`ctypes` calls the existing shared C library without a Python extension build or a second implementation
+of the scoring formulas. The C library calls the Rust core. Python owns the argument buffers and copies
+the result and error detail before returning. See [c-api.md](c-api.md) for the C boundary rules.
+
+## Setup
+
+From the repository root, build the C shared library and run the example:
+
+```sh
+cargo build --offline --locked -j 2 --release -p ricemath-verify-capi
+PYTHONPATH=python python3 python/examples/example.py
+```
+
+`PYTHONPATH=python` makes the source package importable. By default it loads the library from the
+repository's `target/release/`: `libricemath_verify_capi.so` on Linux,
+`libricemath_verify_capi.dylib` on macOS, or `ricemath_verify_capi.dll` on Windows.
+Set `RICEMATH_VERIFY_LIB` to the shared library's path before import to override that lookup.
+A missing library raises `LibraryNotFoundError`, with the explicit and default lookup paths.
+
+## API
+
+Import with `import ricemath_verify as verify`. The table names every export in `__all__`.
+Each operation's C name is `rm_verify_` followed by the name shown in the C column. The `_f32`
+variants convert inputs to binary32 and return floating results as Python `float`; other forms use
+binary64. The fractional ULP functions always return binary64. Integers retain their full width.
+Array arguments accept sequences; text arguments accept `str` encoded as UTF-8.
+
+| Python name | C name (after `rm_verify_`) | Result or role |
+|---|---|---|
+| `class_`, `class_f32` | `class`, `class_f32` | `Class` |
+| `class_match`, `class_match_f32` | `class_match`, `class_match_f32` | `bool` |
+| `abs_error`, `abs_error_f32` | `abs_error`, `abs_error_f32` | `float` |
+| `rel_error`, `rel_error_f32` | `rel_error`, `rel_error_f32` | `float` |
+| `ulp_distance`, `ulp_distance_f32` | `ulp_distance`, `ulp_distance_f32` | `int` or `None` |
+| `ulp_size`, `ulp_size_f32` | `ulp_size`, `ulp_size_f32` | `float` |
+| `parse_f64`, `parse_f32` | `parse_f64`, `parse_f32` | `float` |
+| `ulp_error`, `ulp_error_f32` | `ulp_error`, `ulp_error_f32` | `float` |
+| `signed_ulp_error`, `signed_ulp_error_f32` | `signed_ulp_error`, `signed_ulp_error_f32` | `float` |
+| `max_ulp_error`, `max_ulp_error_f32` | `max_ulp_error`, `max_ulp_error_f32` | `UlpMaximum` |
+| `parse_table`, `parse_table_f32` | `parse_table`, `parse_table_f32` | `Table` counts |
+| `read_file`, `read_file_f32` | `read_file`, `read_file_f32` | UTF-8 `str` |
+| `check`, `check_f32` | `check`, `check_f32` | `bool` |
+| `first_passing`, `first_passing_f32` | `first_passing`, `first_passing_f32` | tier index `int` or `None` |
+| `min_abs`, `min_abs_f32` | `min_abs`, `min_abs_f32` | `float` |
+| `min_rel`, `min_rel_f32` | `min_rel`, `min_rel_f32` | `float` |
+| `growth_fit`, `growth_fit_f32` | `growth_fit`, `growth_fit_f32` | `Growth` |
+| `write_summary`, `write_summary_f32` | `write_summary`, `write_summary_f32` | byte count `int` |
+| `write_markdown`, `write_markdown_f32` | `write_markdown`, `write_markdown_f32` | byte count `int` |
+| `l2_norm`, `l2_norm_f32` | `l2_norm`, `l2_norm_f32` | `float` |
+| `l1_norm`, `l1_norm_f32` | `l1_norm`, `l1_norm_f32` | `float` |
+| `rel_l2_error`, `rel_l2_error_f32` | `rel_l2_error`, `rel_l2_error_f32` | `float` |
+| `rel_max_error`, `rel_max_error_f32` | `rel_max_error`, `rel_max_error_f32` | `float` |
+| `max_abs_error`, `max_abs_error_f32` | `max_abs_error`, `max_abs_error_f32` | `AbsMaximum` |
+| `rel_l1_error`, `rel_l1_error_f32` | `rel_l1_error`, `rel_l1_error_f32` | `float` |
+| `max_ulp_distance`, `max_ulp_distance_f32` | `max_ulp_distance`, `max_ulp_distance_f32` | `UlpMaximum` with integer value |
+| `Class` | class tag | Enum: Nan, NegInfinite, NegNormal, NegSubnormal, NegZero, PosZero, PosSubnormal, PosNormal, PosInfinite |
+| `AbsMaximum` | AbsMaximum structure | Frozen record: `value: float`, `index: int` |
+| `UlpMaximum` | Maximum or DistanceMaximum structure | Frozen record: `value`, `index: int` |
+| `Growth` | Growth structure | Frozen record: `exponent: float`, `intercept: float` |
+| `Table` | Table structure | Frozen record: `columns`, `header`, `records` (integers) |
+| `Tolerance` | Tolerance structure | Frozen record: `kind`, `abs=0.0`, `rel=0.0`, `ulps=0`; kind 0 is abs/rel, 1 is ULP |
+| `Case` | Case structure | Frozen record: `index`, `input`, `expected`, `got` |
+| `Score` | Score structure | Frozen record: `tiers`, `axis`, `lo`, `hi`, `cases=()`; exactly three tiers; axis 0 linear, 1 log10 |
+| `__version__` | `version` | Version `str` |
+| `VerifyError` | error detail | Base class of C failures |
+| `InvalidInputError` | kind 1 | Also `ValueError` |
+| `NoValueError` | kind 2 | Also `ArithmeticError` |
+| `FormatError` | kind 3 | Also `ValueError` |
+| `IoError` | kind 4 | Also `OSError` |
+| `NullPointerError` | kind 5 | Also `ValueError` |
+| `PanicError` | kind 6 | Also `RuntimeError` |
+| `UnknownError` | kind 7 | Also `RuntimeError` |
+| `LibraryNotFoundError` | library loading | `OSError`; raised at import, without C error detail |
+
+The operation signatures are in `python/ricemath_verify/__init__.pyi` and available through
+`inspect.signature`. Writer functions take a callable `w(bytes)` and a `Score`; `write_markdown` also
+takes a title between them. They return the total byte count. A callback failure becomes a C failure
+and can leave a written prefix. Give each concurrent writer its own sink.
+
+A `VerifyError` has `status` (the C code), `kind`, `kind_name`, `name` (the argument field), `reason`,
+and `position` (zero-based argument position, or `None`). Numeric fields `expected`, `found`, `index`,
+`expected_value`, `found_value` exist only when the C detail marks them present. Errors carry no shared
+state. Python argument binding and conversion can also raise ordinary Python exceptions.
+
+The unbound Rust operations are `parse_expect`, `list`, `write_repr_f64`, `write_repr_f32`, `x_bin`,
+`error_bin`, `merge_histograms`, `histogram_total` and `error_quantile`: they have no C exports.
+
+## Threads
+
+The C library has no state. Each Python call creates its own detail structure and argument and output
+buffers. `ctypes.CDLL` releases the Python interpreter lock during C calls; Python callbacks acquire it
+again. Do not share a mutable writer sink without synchronization. `python/tests/test_threads.py` uses
+`ThreadPoolExecutor(max_workers=8)` to run every bound fixture transcript row four times, checking each
+result against a serial run by bits and each error by class, `status` and `name`, in under 20 seconds.
+
+## Equal bits
+
+`python/tests/test_replay.py` decodes the `R` lines of `RICEMATH_VERIFY_RESULTS`, produced by the native
+Rust `fixture_results` example. Bound calls must return the same bits, status and named field as that
+transcript, with logical argument positions translated to C parameter positions. Rows without C exports
+are counted and skipped explicitly. This checks transport through the bindings; the core fixture tests
+check the numerical rules against the independent oracle. Signed zeros and NaN payloads are compared
+through their bit encodings where the C result preserves them.
+
+## Example
+
+`python/examples/example.py` calls the same operations as `capi/examples/example.c`, including two
+failures, and writes the same formats with `sys.stdout.write`. Run it with the setup command above.
+`python/tests/test_example.py` runs it in a subprocess, compares the output with this block and then
+compares this block with the C guide. It also checks the API table against `__all__`.
+
+<!-- expected output of python/examples/example.py -->
+```text
+abs_error(1, 1.25) = 0.25
+ulp_distance(1, 1 + eps) = 1 present 1
+l2_norm({3, 4}) = 5
+parse_f64("2.5") = 2.5
+rel_error_f32(1, 1.1) = 0.1
+parse_f64("2.5x") code 257 kind 1 (invalid_input)
+position 0 field "text" reason "invalid f64 text"
+max_abs_error with 2 and 3 values: code 769 kind invalid_input position 2 field "got"
+```

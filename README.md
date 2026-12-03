@@ -193,4 +193,9 @@ The directory `wasm/` holds a WebAssembly module and a JavaScript wrapper for No
 is published, and the JavaScript package is private. See [docs/wasm.md](docs/wasm.md) for the build,
 calling rules and an example whose output the gate compares with the document.
 
+## Python
+
+The package `python/ricemath_verify/` uses ctypes over the C library and is not published.
+See [docs/python.md](docs/python.md) for setup, the API and an example checked by the gate.
+
 Licence: MIT OR Apache-2.0.

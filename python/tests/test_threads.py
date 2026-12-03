@@ -11,7 +11,6 @@ import pytest
 import ricemath_verify as verify
 from test_replay import ARGUMENTS, ROOT, UNBOUND, encoded, names, package_name, transcript
 
-
 LIMIT_SECONDS = 20.0
 
 

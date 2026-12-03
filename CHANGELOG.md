@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `python/`: ctypes package, fixture and thread tests, and `docs/python.md` with an example checked by the gate.
 - `wasm/`: WebAssembly module, private JavaScript wrapper, types, fixture replay and `docs/wasm.md` with an example run by the gate.
 - `capi/`: C99 library with 55 functions, generated header, tests and `docs/c-api.md` with an example run by the gate.
 
