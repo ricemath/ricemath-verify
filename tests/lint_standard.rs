@@ -31,7 +31,7 @@ fn given_valid_copy_when_lint_rules_are_weakened_then_mutations_are_rejected() {
 fn given_attribute_strings_when_counted_then_only_lint_directives_count() {
     python(&[
         "-c",
-        r###"
+        r#"
 import runpy
 checker = runpy.run_path('tools/lint/check_lints.py')
 cases = [
@@ -48,6 +48,6 @@ for source, expected_count, expected_fault in cases:
     faults = []
     count = checker['rust_exceptions'](source, 'src/probe.rs', faults)
     assert (count, bool(faults)) == (expected_count, expected_fault), (source, count, faults)
-"###,
+"#,
     ]);
 }

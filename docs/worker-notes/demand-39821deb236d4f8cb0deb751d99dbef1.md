@@ -4,3 +4,4 @@ Preserve fixture values, computed results, dependencies and the authorized branc
 Run focused lint checks and the full declared gate before handing off.
 Existing standard configuration and checker self-test pass (7 baseline exceptions). Add Rust regressions for attribute parsing: quoted diagnostic text must not be treated as an allow or expect directive.
 Rust regression reproduced false suppression detection in doc strings. Checker now masks literals and nested comments; parsing regression passes. Fixing a Ruff quote-style finding before rerunning checker and gate.
+Focused Rust tests pass, including configuration, baseline and mutation checks. First gate stopped at Clippy's unnecessary raw-string hashes in the new test; corrected without exceptions and rerunning the full gate.
