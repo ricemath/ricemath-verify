@@ -129,8 +129,7 @@ typedef struct RmVerifyScore_f32 {
   const RmVerifyCase_f32 *cases;
   size_t len;
 } RmVerifyScore_f32;
-/* Writer callback: return 0 on success, not 0 on failure. */
-typedef int32_t (*RmVerifyWriter)(void *, const uint8_t *, size_t);
+typedef int32_t (*RmVerifyWriter)(void *, const uint8_t *, size_t); /* 0 is success. */
 /* Classifies x; output is a dimensionless tag 0..8 in core Class order. */
 int32_t rm_verify_class(double x, int32_t *out, RmVerifyErrorDetail *detail);
 int32_t rm_verify_class_f32(float x, int32_t *out, RmVerifyErrorDetail *detail);
