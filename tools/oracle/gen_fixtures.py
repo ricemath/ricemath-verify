@@ -207,8 +207,9 @@ ROWS_EXACT: list[tuple[str, str, str, str, str, str]] = []
 ROWS_VALUES: list[tuple[str, str, str, str, str, str, str]] = []
 
 
-def add_exact(fn: str, ty: str, args: str, err: str, value: str, x: str) -> None:
-    """Add one row to exact.tsv."""
+def add_exact(fn: str, ty: str, args: str, *outcome: str) -> None:
+    """Add one row to exact.tsv; outcome is the three texts err, value and x."""
+    err, value, x = outcome
     ROWS_EXACT.append(
         (fn, ty, args, err or "-", esc(value) if not err else "-", esc(x) if not err else "-")
     )
@@ -217,6 +218,18 @@ def add_exact(fn: str, ty: str, args: str, err: str, value: str, x: str) -> None
 def seed_exact(t: fo.Kind) -> None:
     """Add the rows of ulp_distance, ulp_size, class, class_match and abs_error."""
     sp = special_bits(t)
+    seed_ulp_distance(t, sp)
+    singles = sorted(
+        set(sp + [a for a, _ in wide_pairs(t, 30)] + [a for a, _ in near_pairs(t, 10)])
+    )
+    seed_ulp_size(t, singles)
+    seed_class(t, singles)
+    seed_class_match(t, sp)
+    seed_abs_error(t, sp)
+
+
+def seed_ulp_distance(t: fo.Kind, sp: list[int]) -> None:
+    """Add the rows of ulp_distance."""
     pairs = [(a, b) for a in sp for b in sp]
     pairs += near_pairs(t, 40) + wide_pairs(t, 20) + close_pairs(t, 20)
     for ab, bb in pairs:
@@ -468,23 +481,47 @@ LOG_SKIPPED = [0]
 
 def x_bin_model(kind: str, lo: fo.Val, hi: fo.Val, bins: int, x: fo.Val) -> tuple[str, str]:
     """Route O of histogram::x_bin: the stated float formula (linear) or 50 digits (log10)."""
-    t = F64
+    err = x_bin_invalid(kind, lo, hi, bins)
+    if err:
+        return err, ""
+    outside = x_bin_outside(lo, hi, x)
+    if outside:
+        return "", outside
+    i = x_bin_index(kind, lo, hi, bins, x)
+    if i is None:
+        return "skip", ""
+    return "", f"bin:{min(max(i, 0), bins - 1)}"
+
+
+def x_bin_invalid(kind: str, lo: fo.Val, hi: fo.Val, bins: int) -> str:
+    """Return the InvalidInput text of a bad axis of x_bin, or an empty text."""
     if not lo.is_finite or (kind == "log10" and (lo.neg or lo.mag == 0)):
-        return "InvalidInput:lo", ""
+        return "InvalidInput:lo"
     if not hi.is_finite or hi.value() <= lo.value():
-        return "InvalidInput:hi", ""
-    if kind == "linear" and not fo.round_to(hi.value() - lo.value(), t).is_finite:
-        return "InvalidInput:hi", ""
+        return "InvalidInput:hi"
+    if kind == "linear" and not fo.round_to(hi.value() - lo.value(), F64).is_finite:
+        return "InvalidInput:hi"
     if bins < 1 or bins > 65536:
-        return "InvalidInput:bins", ""
+        return "InvalidInput:bins"
+    return ""
+
+
+def x_bin_outside(lo: fo.Val, hi: fo.Val, x: fo.Val) -> str:
+    """Return nan, under or over for a value outside the bins, or an empty text."""
     if x.kind == "nan":
-        return "", "nan"
+        return "nan"
     if x.kind == "inf":
-        return "", "under" if x.neg else "over"
+        return "under" if x.neg else "over"
     if x.value() < lo.value():
-        return "", "under"
+        return "under"
     if x.value() > hi.value():
-        return "", "over"
+        return "over"
+    return ""
+
+
+def x_bin_index(kind: str, lo: fo.Val, hi: fo.Val, bins: int, x: fo.Val) -> int | None:
+    """Return the unclamped bin index, or None for a log10 value too near a bin edge."""
+    t = F64
     if kind == "linear":
         num = fo.round_to(x.value() - lo.value(), t).mag
         den = fo.round_to(hi.value() - lo.value(), t).mag
@@ -498,9 +535,9 @@ def x_bin_model(kind: str, lo: fo.Val, hi: fo.Val, bins: int, x: fo.Val) -> tupl
             y = tt * bins
             near = abs(y - mpmath.nint(y)) < mpmath.mpf(10) ** -9 and 0 < y < bins
             if near:
-                return "skip", ""
+                return None
             i = int(mpmath.floor(y))
-    return "", f"bin:{min(max(i, 0), bins - 1)}"
+    return i
 
 
 def histogram_rows() -> None:
@@ -1283,49 +1320,66 @@ def itxt(v: list[Fraction]) -> str:
 
 def fft_rows() -> list[str]:
     """Return the data rows of fft.tsv."""
-    rows = []
+    rows: list[str] = []
     checked = 0
     for transform in ("dft", "rfft", "dct2"):
-        for n in range(1, 65):
-            edge = "E02" if n <= 2 else ("E08" if transform == "rfft" and n % 2 else "-")
-            x = [dyadic() for _ in range(2 * n if transform == "dft" else n)]
-            out = make_out(transform, x)
-            if not ff.parseval_ok(transform, n, x, out):
-                msg = f"Parseval fails for {transform} {n}"
-                raise SystemExit(msg)
-            if transform == "dft" and n <= 16:
-                chk = ff.dft_check(x[0::2], x[1::2])
-                if any(abs(a - b) > mpmath.mpf(10) ** -45 for a, b in zip(out, chk, strict=True)):
-                    msg = "dft route S differs"
-                    raise SystemExit(msg)
-                checked += 1
-            rows.append(f"{transform}\trandom-{n}\t{n}\t{edge}\t{itxt(x)}\t{ftxt(out)}")
+        checked += fft_random_rows(transform, rows)
         rows.append(f"{transform}\tempty\t0\tE01\t-\t-")
-        for n, edge in ((1031, "E03"), (2062, "E04")):
-            m = 1 if edge == "E03" else 7
-            x = [Fraction(0)] * (2 * n if transform == "dft" else n)
-            x[2 * m if transform == "dft" else m] = Fraction(1)
-            if transform == "dct2":
-                out = ff.impulse_dct2(n, m)
-            else:
-                full = ff.impulse_dft(n, m)
-                out = full if transform == "dft" else full[: 2 * (n // 2 + 1)]
-            if not ff.parseval_ok(transform, n, x, out):
-                msg = "Parseval fails for an impulse"
-                raise SystemExit(msg)
-            rows.append(f"{transform}\timpulse-{m}-{n}\t{n}\t{edge}\t{itxt(x)}\t{ftxt(out)}")
-        for name, bad in (("nan", "nan"), ("inf", "inf")):
-            n = 8
-            x = [repr(float(dyadic())) for _ in range(2 * n if transform == "dft" else n)]
-            x[0] = bad
-            rows.append(f"{transform}\t{name}-{n}\t{n}\tE06\t{';'.join(x)}\t-")
-        for name, scale in (("huge", Fraction(2) ** 976), ("subnormal", Fraction(1, 2**1054))):
-            n = 16
-            x = [dyadic() * scale for _ in range(2 * n if transform == "dft" else n)]
-            out = make_out(transform, x)
-            rows.append(f"{transform}\t{name}-{n}\t{n}\tE07\t{itxt(x)}\t{ftxt(out)}")
+        fft_impulse_rows(transform, rows)
+        fft_special_rows(transform, rows)
     print(f"fft: {len(rows)} rows, route S checked {checked} rows")
     return rows
+
+
+def fft_random_rows(transform: str, rows: list[str]) -> int:
+    """Append the random rows of a transform; return the count of route S checks."""
+    checked = 0
+    for n in range(1, 65):
+        edge = "E02" if n <= 2 else ("E08" if transform == "rfft" and n % 2 else "-")
+        x = [dyadic() for _ in range(2 * n if transform == "dft" else n)]
+        out = make_out(transform, x)
+        if not ff.parseval_ok(transform, n, x, out):
+            msg = f"Parseval fails for {transform} {n}"
+            raise SystemExit(msg)
+        if transform == "dft" and n <= 16:
+            chk = ff.dft_check(x[0::2], x[1::2])
+            if any(abs(a - b) > mpmath.mpf(10) ** -45 for a, b in zip(out, chk, strict=True)):
+                msg = "dft route S differs"
+                raise SystemExit(msg)
+            checked += 1
+        rows.append(f"{transform}\trandom-{n}\t{n}\t{edge}\t{itxt(x)}\t{ftxt(out)}")
+    return checked
+
+
+def fft_impulse_rows(transform: str, rows: list[str]) -> None:
+    """Append the impulse rows of a transform."""
+    for n, edge in ((1031, "E03"), (2062, "E04")):
+        m = 1 if edge == "E03" else 7
+        x = [Fraction(0)] * (2 * n if transform == "dft" else n)
+        x[2 * m if transform == "dft" else m] = Fraction(1)
+        if transform == "dct2":
+            out = ff.impulse_dct2(n, m)
+        else:
+            full = ff.impulse_dft(n, m)
+            out = full if transform == "dft" else full[: 2 * (n // 2 + 1)]
+        if not ff.parseval_ok(transform, n, x, out):
+            msg = "Parseval fails for an impulse"
+            raise SystemExit(msg)
+        rows.append(f"{transform}\timpulse-{m}-{n}\t{n}\t{edge}\t{itxt(x)}\t{ftxt(out)}")
+
+
+def fft_special_rows(transform: str, rows: list[str]) -> None:
+    """Append the non-finite, huge and subnormal rows of a transform."""
+    for name, bad in (("nan", "nan"), ("inf", "inf")):
+        n = 8
+        x = [repr(float(dyadic())) for _ in range(2 * n if transform == "dft" else n)]
+        x[0] = bad
+        rows.append(f"{transform}\t{name}-{n}\t{n}\tE06\t{';'.join(x)}\t-")
+    for name, scale in (("huge", Fraction(2) ** 976), ("subnormal", Fraction(1, 2**1054))):
+        n = 16
+        x = [dyadic() * scale for _ in range(2 * n if transform == "dft" else n)]
+        out = make_out(transform, x)
+        rows.append(f"{transform}\t{name}-{n}\t{n}\tE07\t{itxt(x)}\t{ftxt(out)}")
 
 
 def make_out(transform: str, x: list[Fraction]) -> list[mpmath.mpf]:
