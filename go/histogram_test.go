@@ -31,10 +31,7 @@ func histogramBinText(b XBin) string {
 func TestXBinAndErrorBinReplaysEveryRow(t *testing.T) {
 	r := replayExact(t, "x_bin", "-", func(s string) (string, error) {
 		p := strings.Split(s, ",")
-		a := NewLinearAxis(float[float64](p[1]), float[float64](p[2]))
-		if p[0] == "log10" {
-			a = NewLog10Axis(a.Lo, a.Hi)
-		}
+		a := Axis{Kind: map[string]AxisKind{"linear": AxisLinear, "log10": AxisLog10}[p[0]], Lo: float[float64](p[1]), Hi: float[float64](p[2])}
 		b, err := NewXBin(a, must(strconv.Atoi(p[3])), float[float64](p[4]))
 		return histogramBinText(b), err
 	})
@@ -51,23 +48,15 @@ func TestXBinAndErrorBinReplaysEveryRow(t *testing.T) {
 
 // Given invalid arguments, when checked together, then errors.As identifies the first Rust input name.
 func TestNewHistogramAndNewXBinValidationOrder(t *testing.T) {
+	_, err := NewHistogram[float64](NewLog10Axis(0, math.NaN()), 0, 2)
+	var invalid *InvalidInputError
+	assertTest(t, errors.As(err, &invalid) && invalid.Name == "lo", err)
 	for _, tc := range []struct {
-		a    Axis
 		x, y int
-		name string
-	}{
-		{NewLog10Axis(0, math.NaN()), 0, 2, "lo"},
-		{NewLinearAxis(0, 1), 0, 8, "bins"},
-		{NewLinearAxis(0, 1), 1, 2, "bins"},
-		{NewLinearAxis(0, 1), 1, 67, "bins"},
-	} {
-		_, err := NewHistogram[float64](tc.a, tc.x, tc.y)
-		var invalid *InvalidInputError
-		assertTest(t, errors.As(err, &invalid) && invalid.Name == tc.name, tc, err)
-	}
-	for _, y := range []int{3, 66} {
-		_, err := NewHistogram[float32](NewLinearAxis(0, 1), 1, y)
-		assertTest(t, err == nil, err)
+		want string
+	}{{0, 8, "InvalidInput:bins"}, {1, 2, "InvalidInput:bins"}, {1, 67, "InvalidInput:bins"}, {1, 3, "-"}, {1, 66, "-"}} {
+		_, err := NewHistogram[float32](NewLinearAxis(0, 1), tc.x, tc.y)
+		assertTest(t, token(err) == tc.want, tc, err)
 	}
 }
 
@@ -99,9 +88,7 @@ func histogramMergeReplay(function, s string, mismatch bool) (string, error) {
 		}
 		before := histogramCountsText(h)
 		err := MergeHistograms(h, histogramFromCases(b, hi))
-		if err != nil {
-			demand(histogramCountsText(h) == before, "merge changed invalid destination")
-		}
+		demand(err == nil || histogramCountsText(h) == before, "merge changed invalid destination")
 		return histogramCountsText(h), err
 	case "histogram_total":
 		return strconv.FormatUint(HistogramTotal(h), 10), nil
