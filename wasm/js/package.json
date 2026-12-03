@@ -1,0 +1,16 @@
+{
+  "name": "@ricemath/verify",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "JavaScript wrapper of the ricemath-verify WebAssembly module.",
+  "main": "verify.js",
+  "types": "verify.d.ts",
+  "exports": {
+    ".": {
+      "types": "./verify.d.ts",
+      "default": "./verify.js"
+    }
+  },
+  "license": "MIT OR Apache-2.0"
+}

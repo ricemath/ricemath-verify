@@ -8,7 +8,7 @@ plain C ABI. It has no import and no `wasm-bindgen`. It is not published.
 | Part | Content | State |
 | --- | --- | --- |
 | 1 | The module `wasm/` with the numbered call exports and this document | written |
-| 2 | The JavaScript wrapper | not written |
+| 2 | The JavaScript wrapper | done |
 | 3 | The gate step with the types check and the fixture replay | not written |
 | 4 | The document and the example | not written |
 
@@ -86,3 +86,67 @@ Function numbers, arguments and results (T is f64 or f32 by the call):
 
 Functions 0 to 25 are the export lines of the C library in order. Functions 26 to 35 have no C export
 yet; their call uses the Rust core directly.
+
+## JavaScript wrapper
+
+The folder `wasm/js/` holds `verify.js` (ES module for Node 22 and browsers, JSDoc types, no import, no
+network), `verify.d.ts` (hand-written declarations) and `package.json` (`@ricemath/verify`, private).
+The wrapper computes nothing: every number comes from the module.
+
+Exports of `verify.js`:
+
+- `STATUS`: frozen object with the C kinds (`OK` 0 to `UNKNOWN_ERROR` 7) and `BAD_CALL: 100`.
+- `VerifyError extends Error`: `status` (full status), `code` (kind name, such as `invalid_input` or `bad_call`), `input` (the detail field: the argument name) and `reason`.
+- `load(source)`: `source` is an `ArrayBuffer`, a typed array or a `WebAssembly.Module`. It returns exactly `version`, `exports`, `functionNames`, `f64` and `f32`.
+
+A function number is found by its name in `functionNames`; the wrapper has no table of numbers. Each
+precision object has `call(name, args)` and one member per function. `call` takes the argument slots (a
+`bigint` is a bit pattern) and returns a `Float64Array` copy of the result list; an unknown name throws
+status 100 and makes no call. The memory views are made again after each export call, because the memory can
+grow. A failed call throws `VerifyError`. A result struct is a frozen object.
+
+Member table (all members are in `f64` and `f32`; the member is made from one table in `verify.js`):
+
+| Member | Function | Arguments | Result |
+| --- | --- | --- | --- |
+| `class` | class | x | tag 0..8 |
+| `classMatch` | class_match | expected, got | boolean |
+| `absError` `relError` `minAbs` `minRel` | abs_error, rel_error, min_abs, min_rel | expected, got | number |
+| `ulpDistance` | ulp_distance | a, b | `bigint` or `null` |
+| `ulpSize` | ulp_size | x | number |
+| `parseF64` `parseF32` | parse_f64, parse_f32 | text | number |
+| `ulpError` `signedUlpError` | ulp_error, signed_ulp_error | oracle, got | number |
+| `maxUlpError` `maxAbsError` | max_ulp_error, max_abs_error | oracle or expected (array), got (array) | `{value, index}` |
+| `parseTable` | parse_table | text | `{columns, headerLines, records}` |
+| `readFile` | read_file | path | string |
+| `check` | check | tolerance, expected, got | boolean |
+| `firstPassing` | first_passing | expected, got, tiers | number or `null` |
+| `growthFit` | growth_fit | sizes, errors | `{exponent, intercept}` |
+| `writeSummary` `writeMarkdown` | write_summary, write_markdown | (title,) score | string |
+| `l2Norm` `l1Norm` | l2_norm, l1_norm | x (array) | number |
+| `relL2Error` `relMaxError` `relL1Error` | rel_l2_error, rel_max_error, rel_l1_error | expected, got (arrays) | number |
+| `maxUlpDistance` | max_ulp_distance | expected, got (arrays) | `{distance, index}` |
+| `list` | list | separator, text | array of strings |
+| `parseExpect` | parse_expect | text | `{tag, name?, line?}` |
+| `writeReprF64` `writeReprF32` | write_repr_f64, write_repr_f32 | x | string |
+| `errorBin` | error_bin | bins, ulps or `null` | bin |
+| `xBin` | x_bin | axis, bins, x | `{kind, index}` |
+| `mergeHistograms` | merge_histograms | into, from | 4 rows of 8 `bigint` cells |
+| `histogramTotal` | histogram_total | h | `bigint` |
+| `errorQuantile` | error_quantile | num, den, h | bin or `null` |
+
+A tolerance is `{abs, rel}` or `{ulps}`, an axis is `{scale: 'linear' | 'log10', lo, hi}`, a histogram is
+`{axis, samples: [{x, ulps}]}` and a score is `{tiers, axis, cases: [{index, input, expected, got}]}`.
+
+```js
+import { readFile } from 'node:fs/promises';
+import { load, VerifyError } from './wasm/js/verify.js';
+
+const m = await load(await readFile('target/wasm32-unknown-unknown/release/ricemath_verify_wasm.wasm'));
+console.log(m.version, m.f64.absError(1.5, 1.75), m.f32.relError(1.5, 1.75));
+try {
+  m.f64.parseF64('x');
+} catch (e) {
+  if (e instanceof VerifyError) console.log(e.status, e.code, e.input);
+}
+```
