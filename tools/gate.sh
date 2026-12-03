@@ -115,4 +115,26 @@ if have_go "cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-end
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
 
+step "C library: header is generated"
+python3 -I tools/gen_capi.py --check
+
+step "C library: release build"
+cargo build --offline --locked $J --release -p ricemath-verify-capi
+mkdir -p target/capi
+
+step "C library: header names equal the exported symbols"
+if have nm; then
+  diff -u <(grep -oE '\brm_verify_[a-z0-9_]+\(' capi/include/ricemath_verify.h | tr -d '(' | sort -u) \
+    <(nm -D --defined-only target/release/libricemath_verify_capi.so | awk '{print $3}' | grep '^rm_verify_' | sort -u)
+fi
+
+step "C library: header is valid C99 and C++11"
+printf '#include "ricemath_verify.h"\nint main(void) { return RM_VERIFY_OK; }\n' | tee target/capi/check.c > target/capi/check.cpp
+for spec in cc:c99:c c++:c++11:cpp; do
+  IFS=: read -r cmd std ext <<< "$spec"
+  if have "$cmd"; then
+    "$cmd" "-std=$std" -Wall -Wextra -Werror -pedantic -I capi/include -c "target/capi/check.$ext" -o "target/capi/check_$ext.o"
+  fi
+done
+
 printf '\nGATE GREEN\n'
