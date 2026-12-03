@@ -4,10 +4,7 @@ func checkVector[T Float](name string, v []T) error {
 	if len(v) == 0 {
 		return &InvalidInputError{Name: name, Reason: "must not be empty"}
 	}
-	return checkVectorFinite(name, v)
-}
 
-func checkVectorFinite[T Float](name string, v []T) error {
 	for _, x := range v {
 		if !isFinite(x) {
 			return &InvalidInputError{Name: name, Reason: "must be finite"}
@@ -23,7 +20,7 @@ func checkVectorPair[T Float](expected, got []T) error {
 	if len(got) != len(expected) {
 		return &InvalidInputError{Name: "got", Reason: "must have the length of expected"}
 	}
-	return checkVectorFinite("got", got)
+	return checkVector("got", got)
 }
 
 func vectorMax[T Float](v []T) T {
@@ -32,18 +29,6 @@ func vectorMax[T Float](v []T) T {
 		m = max(m, abs(x))
 	}
 	return m
-}
-
-func vectorDifferences[T Float](expected, got []T) ([]T, error) {
-	d := make([]T, len(expected))
-	for i, e := range expected {
-		v, err := finiteValue(T(got[i] - e))
-		if err != nil {
-			return nil, err
-		}
-		d[i] = v
-	}
-	return d, nil
 }
 
 // vectorNorm accumulates absolute entries in index order: kind 1 is L1, 2 is L2, 0 is max.
@@ -85,9 +70,13 @@ func vectorRelative[T Float](expected, got []T, kind int) (T, error) {
 	if vectorMax(expected) == 0 {
 		return 0, &InvalidInputError{Name: "expected", Reason: "must not be all 0 for a relative error"}
 	}
-	d, err := vectorDifferences(expected, got)
-	if err != nil {
-		return 0, err
+	d := make([]T, len(expected))
+	for i, e := range expected {
+		var err error
+		d[i], err = finiteValue(T(got[i] - e))
+		if err != nil {
+			return 0, err
+		}
 	}
 	numerator, err := vectorNorm(d, kind)
 	if err != nil {
