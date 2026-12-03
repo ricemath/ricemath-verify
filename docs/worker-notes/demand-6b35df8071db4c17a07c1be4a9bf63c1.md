@@ -7,3 +7,4 @@ Wrote all requested Rust test ports first; confirmed focused Go tests fail on mi
 Focused race tests passed: 1,570 exact table/tolerance rows, 160 minimum-bound rows, 346 additional MinAbs reference rows, and every requested property-test port. Full project gate is running.
 The gate passed Rust lint, std/no_std tests, documentation and microcontroller build. Go build, vet and formatting passed; static analysis is now running. Only the four assigned Go files and mandatory worker notes differ from the dependency head.
 Gate stopped because staticcheck attempted its read-only default cache. Re-running the unchanged gate with XDG_CACHE_HOME, STATICCHECK_CACHE and GOLANGCI_LINT_CACHE under /tmp.
+Gate found four Go lint issues: repeated comparison, builtin shadowing, boolean simplification, and dynamic file-read path. Fixing without lint exceptions or baseline changes.
