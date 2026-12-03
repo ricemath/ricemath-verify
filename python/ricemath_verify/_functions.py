@@ -16,7 +16,8 @@ Class = IntEnum(
     start=0,
 )
 UlpMaximum = make_dataclass("UlpMaximum", [("value", float), ("index", int)], frozen=True)
-_PARAMETERS = """class_ x | class_match expected got | abs_error expected got | rel_error expected got |
+_PARAMETERS = """class_ x | class_match expected got | abs_error expected got |
+rel_error expected got |
 ulp_distance a b | ulp_size x | parse_f64 text | parse_f32 text |
 ulp_error oracle got | signed_ulp_error oracle got | max_ulp_error oracle got"""
 FUNCTIONS = {
