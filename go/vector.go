@@ -58,48 +58,43 @@ func vectorDifferences[T Float](expected, got []T) ([]T, error) {
 	return d, nil
 }
 
-func vectorScaledNorm[T Float](v []T) (T, error) {
+// vectorNorm accumulates absolute entries in index order: kind 1 is L1, 2 is L2, 0 is max.
+func vectorNorm[T Float](v []T, kind int) (T, error) {
 	m := vectorMax(v)
-	if m == 0 {
-		return 0, nil
+	if kind == 0 || m == 0 {
+		return m, nil
 	}
 	var s T
 	for _, x := range v {
-		q := abs(x) / m
-		s = T(q*q) + s
+		if kind == 1 {
+			s += abs(x)
+		} else {
+			q := abs(x) / m
+			s = T(q*q) + s
+		}
 	}
-	return finiteValue(T(m * sqrt(s)))
-}
-
-func vectorSumAbs[T Float](v []T) (T, error) {
-	var s T
-	for _, x := range v {
-		s += abs(x)
+	if kind == 2 {
+		s = T(m * sqrt(s))
 	}
 	return finiteValue(s)
 }
 
-// L2Norm returns m*sqrt(sum((abs(x[i])/m)^2)), or zero for all zeros,
-// in input units. InvalidInputError names x for empty/nonfinite inputs;
-// NoValueError means the norm is nonfinite. Operations round in T, in index order.
-func L2Norm[T Float](x []T) (T, error) {
+func vectorInputNorm[T Float](x []T, kind int) (T, error) {
 	if err := checkVector("x", x); err != nil {
 		return 0, err
 	}
-	return vectorScaledNorm(x)
+	return vectorNorm(x, kind)
 }
+
+// L2Norm returns m*sqrt(sum((abs(x[i])/m)^2)) in input units, rounded in T.
+// InvalidInputError names empty/nonfinite x; NoValueError means a nonfinite norm.
+func L2Norm[T Float](x []T) (T, error) { return vectorInputNorm(x, 2) }
 
 // L1Norm sums abs(x[i]) in T and index order, in input units.
-// InvalidInputError names x for empty/nonfinite inputs; NoValueError means
-// the sum is nonfinite.
-func L1Norm[T Float](x []T) (T, error) {
-	if err := checkVector("x", x); err != nil {
-		return 0, err
-	}
-	return vectorSumAbs(x)
-}
+// InvalidInputError names empty/nonfinite x; NoValueError means a nonfinite sum.
+func L1Norm[T Float](x []T) (T, error) { return vectorInputNorm(x, 1) }
 
-func vectorRelative[T Float](expected, got []T, norm func([]T) (T, error)) (T, error) {
+func vectorRelative[T Float](expected, got []T, kind int) (T, error) {
 	if err := checkVectorRelative(expected, got); err != nil {
 		return 0, err
 	}
@@ -107,47 +102,28 @@ func vectorRelative[T Float](expected, got []T, norm func([]T) (T, error)) (T, e
 	if err != nil {
 		return 0, err
 	}
-	numerator, err := norm(d)
+	numerator, err := vectorNorm(d, kind)
 	if err != nil {
 		return 0, err
 	}
-	denominator, err := norm(expected)
+	denominator, err := vectorNorm(expected, kind)
 	if err != nil {
 		return 0, err
 	}
 	return finiteValue(T(numerator / denominator))
 }
 
-// RelL2Error returns the dimensionless L2Norm(got-expected)/L2Norm(expected).
-// InvalidInputError checks expected empty/nonfinite, got length/nonfinite,
-// then expected all-zero, in that order. NoValueError means a nonfinite
-// difference, norm or quotient. Each operation rounds in T.
-func RelL2Error[T Float](expected, got []T) (T, error) {
-	return vectorRelative(expected, got, vectorScaledNorm[T])
-}
+// RelL2Error returns dimensionless L2(got-expected)/L2(expected), rounded in T.
+// InvalidInputError checks expected empty/nonfinite, got length/nonfinite, then zero expected; NoValueError means nonfinite arithmetic.
+func RelL2Error[T Float](expected, got []T) (T, error) { return vectorRelative(expected, got, 2) }
 
-// RelL1Error returns the dimensionless L1Norm(got-expected)/L1Norm(expected).
-// InvalidInputError checks expected empty/nonfinite, got length/nonfinite,
-// then expected all-zero, in that order. NoValueError means a nonfinite
-// difference, sum or quotient. Each operation rounds in T and index order.
-func RelL1Error[T Float](expected, got []T) (T, error) {
-	return vectorRelative(expected, got, vectorSumAbs[T])
-}
+// RelL1Error returns dimensionless L1(got-expected)/L1(expected), rounded in T and index order.
+// InvalidInputError checks expected empty/nonfinite, got length/nonfinite, then zero expected; NoValueError means nonfinite arithmetic.
+func RelL1Error[T Float](expected, got []T) (T, error) { return vectorRelative(expected, got, 1) }
 
-// RelMaxError returns max(abs(got-expected))/max(abs(expected)), dimensionless.
-// InvalidInputError checks expected empty/nonfinite, got length/nonfinite,
-// then expected all-zero, in that order. NoValueError means a nonfinite
-// difference or quotient; differences and division round in T.
-func RelMaxError[T Float](expected, got []T) (T, error) {
-	if err := checkVectorRelative(expected, got); err != nil {
-		return 0, err
-	}
-	d, err := vectorDifferences(expected, got)
-	if err != nil {
-		return 0, err
-	}
-	return finiteValue(T(vectorMax(d) / vectorMax(expected)))
-}
+// RelMaxError returns dimensionless max(abs(got-expected))/max(abs(expected)), rounded in T.
+// InvalidInputError checks expected empty/nonfinite, got length/nonfinite, then zero expected; NoValueError means nonfinite arithmetic.
+func RelMaxError[T Float](expected, got []T) (T, error) { return vectorRelative(expected, got, 0) }
 
 // MaxAbsError returns max(abs(got-expected)) in input units and its first index.
 // InvalidInputError checks expected empty/nonfinite, then got length/nonfinite;
