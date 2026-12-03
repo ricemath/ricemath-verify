@@ -82,13 +82,6 @@ func histogramEnds(a Axis) error {
 	return nil
 }
 
-func histogramXCount(bins int) error {
-	if bins < 1 || bins > 65536 {
-		return &InvalidInputError{Name: "bins", Reason: "must be from 1 to 65536"}
-	}
-	return nil
-}
-
 // Normalize subnormals before the platform logarithm, preserving their exponent.
 func histogramLog10(x float64) float64 {
 	if x < 0x1p-1022 {
@@ -104,8 +97,8 @@ func NewXBin(axis Axis, bins int, x float64) (XBin, error) {
 	if err := histogramEnds(axis); err != nil {
 		return XBin{}, err
 	}
-	if err := histogramXCount(bins); err != nil {
-		return XBin{}, err
+	if bins < 1 || bins > 65536 {
+		return XBin{}, &InvalidInputError{Name: "bins", Reason: "must be from 1 to 65536"}
 	}
 	if math.IsNaN(x) {
 		return NewXBinNan(), nil
@@ -158,10 +151,7 @@ type Histogram[T Float] struct {
 // NewHistogram returns zero counts on axis, with xBins*yBins cells, in cases.
 // InvalidInputError checks lo, hi, then xBins (1..65536) and yBins (3..66), both named bins.
 func NewHistogram[T Float](axis Axis, xBins, yBins int) (*Histogram[T], error) {
-	if err := histogramEnds(axis); err != nil {
-		return nil, err
-	}
-	if err := histogramXCount(xBins); err != nil {
+	if _, err := NewXBin(axis, xBins, 0); err != nil {
 		return nil, err
 	}
 	if _, err := ErrorBin(yBins, nil); err != nil {
