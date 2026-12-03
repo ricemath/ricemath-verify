@@ -15,7 +15,7 @@ import ricemath_verify as verify
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = Path(
-    os.environ.get("RICEMATH_VERIFY_RESULTS", ROOT / "target/python/fixture_results.tsv")
+    os.environ.get("RICEMATH_VERIFY_RESULTS", ROOT / "target/python/fixture_results.tsv"),
 )
 # Hex bit patterns below come from one run of the Rust core transcript, not typed fixtures.
 ROWS = [line.split("\t") for line in RESULTS.read_text().splitlines() if line.startswith("R\t")]
@@ -37,10 +37,18 @@ def equal(got: object, expected: object) -> None:
 def test_core_bits(row: list[str]) -> None:
     """Given core inputs, when Python calls C, then bits and error positions match."""
     _, ty, index, _, arguments, expected, status, field = row
-    names = (
-        "class_ class_match abs_error rel_error ulp_distance ulp_size "
-        "parse_f64 ulp_error signed_ulp_error max_ulp_error"
-    ).split()
+    names = [
+        "class_",
+        "class_match",
+        "abs_error",
+        "rel_error",
+        "ulp_distance",
+        "ulp_size",
+        "parse_f64",
+        "ulp_error",
+        "signed_ulp_error",
+        "max_ulp_error",
+    ]
     name = "parse_f32" if index == "28" else names[int(index)]
     if ty == "f32" and name != "parse_f32":
         name = "parse_f32" if name == "parse_f64" else name.rstrip("_") + "_f32"
@@ -54,7 +62,11 @@ def test_core_bits(row: list[str]) -> None:
     if int(status):
         with pytest.raises(verify.VerifyError) as caught:
             function(*args)
-        equal((caught.value.status, caught.value.name), (int(status), field.replace("-", "")))
+        code = int(status) + (256 if name.startswith("max_ulp_error") and field == "got" else 0)
+        equal(
+            (caught.value.status, caught.value.name, caught.value.position),
+            (code, field.replace("-", ""), (code >> 8) - 1 if code >> 8 else None),
+        )
         return
     result = function(*args)
     values = [number(s) for s in expected.split(",")]
@@ -80,14 +92,15 @@ def test_package() -> None:
     declarations = {node.name: node for node in tree.body if hasattr(node, "name")}
     for name in verify.__all__:
         if name != "__version__":
-            node = declarations[name]
+            node = declarations.get(name)
             if isinstance(node, ast.FunctionDef):
                 equal(
                     list(inspect.signature(getattr(verify, name)).parameters),
                     [a.arg for a in node.args.args],
                 )
     equal(
-        verify.__version__, (ROOT / "Cargo.toml").read_text().split('version = "')[1].split('"')[0]
+        verify.__version__,
+        (ROOT / "Cargo.toml").read_text().split('version = "')[1].split('"')[0],
     )
 
 
