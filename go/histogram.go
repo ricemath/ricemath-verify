@@ -55,23 +55,20 @@ func NewXBinOver() XBin { return XBin{Kind: XBinOver} }
 func NewXBinNan() XBin { return XBin{Kind: XBinNan} }
 
 func histogramEnds(a Axis) error {
-	if !isFinite(a.Lo) {
-		return &InvalidInputError{Name: "lo", Reason: "must be finite"}
-	}
-	if a.Kind == AxisLog10 && a.Lo <= 0 {
-		return &InvalidInputError{Name: "lo", Reason: "must be greater than 0"}
-	}
-	if !isFinite(a.Hi) {
-		return &InvalidInputError{Name: "hi", Reason: "must be finite"}
-	}
-	if a.Hi <= a.Lo {
-		return &InvalidInputError{Name: "hi", Reason: "must be greater than lo"}
-	}
-	if a.Kind == AxisLinear && !isFinite(a.Hi-a.Lo) {
-		return &InvalidInputError{Name: "hi", Reason: "hi - lo must be finite"}
-	}
-	if a.Kind != AxisLinear && a.Kind != AxisLog10 {
-		return &InvalidInputError{Name: "axis", Reason: "unknown kind"}
+	for _, rule := range []struct {
+		bad          bool
+		name, reason string
+	}{
+		{!isFinite(a.Lo), "lo", "must be finite"},
+		{a.Kind == AxisLog10 && a.Lo <= 0, "lo", "must be greater than 0"},
+		{!isFinite(a.Hi), "hi", "must be finite"},
+		{a.Hi <= a.Lo, "hi", "must be greater than lo"},
+		{a.Kind == AxisLinear && !isFinite(a.Hi-a.Lo), "hi", "hi - lo must be finite"},
+		{a.Kind != AxisLinear && a.Kind != AxisLog10, "axis", "unknown kind"},
+	} {
+		if rule.bad {
+			return &InvalidInputError{Name: rule.name, Reason: rule.reason}
+		}
 	}
 	return nil
 }
@@ -167,24 +164,15 @@ func (h *Histogram[T]) Add(x float64, ulps *uint64) {
 	if err != nil {
 		return
 	}
-	var count *uint64
-	switch b.Kind {
-	case XBinBin:
+	count := [...]*uint64{nil, &h.under, &h.over, &h.nan}[b.Kind]
+	if b.Kind == XBinBin {
 		j, err := ErrorBin(h.yBins, ulps)
 		if err != nil {
 			return
 		}
 		count = &h.cells[b.Index*h.yBins+j]
-	case XBinUnder:
-		count = &h.under
-	case XBinOver:
-		count = &h.over
-	case XBinNan:
-		count = &h.nan
 	}
-	if count != nil {
-		*count = histogramSaturatingAdd(*count, 1)
-	}
+	*count = histogramSaturatingAdd(*count, 1)
 }
 
 // Axis returns the inclusive input range and scale, in input units; no errors.
