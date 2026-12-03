@@ -7,3 +7,5 @@ Read Rust APIs and fixture replay helpers. Added all requested replay/property t
 Focused tests failed on missing Score/NewScore/WriteSummary, as required. Implemented the port and defensive copies; next format and run race tests.
 Implementation and requested tests total 459 lines after formatting. Focused race tests and Go lint are running; no scope changes.
 All focused race tests pass: 16 summaries and 115 growth rows, including 35 typed error rows. Lint found one built-in name shadow; renamed it and added saturation, copy, and validation-order edge tests.
+Expanded focused race suite passes; golangci-lint reports zero issues. Full gate has passed fixture, specification, report, lint, and standard Rust checks; waiting for remaining stages.
+Gate passed Rust/std/no_std/docs and Go build/format, then staticcheck failed because its default cache is read-only. Rerunning with temporary writable cache locations; no repository settings changed.
