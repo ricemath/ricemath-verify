@@ -15,3 +15,4 @@ Gate revealed goimports drops the unaliased module import (path ends in go); mad
 Both final formatter checks are clean with the explicit import alias; rerunning the gate against the final files.
 Final gate passed formatting, then staticcheck could not write its default cache under the sandbox. Rerunning with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under /tmp.
 Gate lint found G304 in the new file reader; changed it to the repository fixture reader pattern using os.DirFS and fs.ReadFile, without suppressions.
+Final focused race run passes all five examples and both document tests; full gate continues with writable linter caches.
