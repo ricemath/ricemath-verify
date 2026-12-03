@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""ctypes bindings over the repository C library (Python 3.10+).
+"""ctypes bindings over the repository C library (Python 3.10+); class_ binds C class.
 
 Not yet bound: parse_expect, list, write_repr_f64, write_repr_f32, x_bin,
 error_bin, merge_histograms, histogram_total, error_quantile: no C exports.
