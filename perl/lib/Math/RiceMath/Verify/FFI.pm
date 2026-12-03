@@ -73,28 +73,9 @@ Math::RiceMath::Verify::FFI - internal FFI::Platypus plumbing
 
 =head1 DESCRIPTION
 
-This module is internal. It finds the C library and declares the record types.
-The library is the file named by C<RICEMATH_VERIFY_LIB>, else
-C<target/release/libricemath_verify_capi.so> (C<.dylib> on macOS) under the
-repository root. When neither exists it throws
+Internal. Finds the C library (C<RICEMATH_VERIFY_LIB>, else
+C<target/release/libricemath_verify_capi.so> under the repository root) and
+declares the record types. When neither exists it throws
 C<Math::RiceMath::Verify::Error::LibraryNotFound>.
-
-=head1 FUNCTIONS
-
-=over 4
-
-=item library_path
-
-The path of the C library.
-
-=item platypus
-
-The shared FFI::Platypus object, made on first use.
-
-=back
-
-=head1 LICENSE
-
-MIT OR Apache-2.0. You may use this software under either license.
 
 =cut

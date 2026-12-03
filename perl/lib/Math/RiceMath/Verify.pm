@@ -112,18 +112,11 @@ __END__
 
 Math::RiceMath::Verify - Perl bindings for the RiceMath verification C library
 
-=head1 SYNOPSIS
-
-    use Math::RiceMath::Verify qw(abs_error ulp_distance);
-    my $e = abs_error( 1, 1.25 );    # 0.25
-
 =head1 DESCRIPTION
 
-This module calls the C library through FFI::Platypus 2.x. Each public function
-is one line of one table. A function with an C<_f32> twin takes and returns
-single precision numbers; the result is a Perl number. C<max_ulp_error> returns a
-hash ref with C<value> and C<index>. C<ulp_distance> returns undef when the
-distance is not defined. Array arguments are array refs.
+Calls the C library through FFI::Platypus. Each function is one table line; an
+C<_f32> twin uses single precision. C<max_ulp_error> returns a hash ref with
+C<value> and C<index>; C<ulp_distance> returns undef when undefined.
 
 =head1 FUNCTIONS
 
@@ -131,65 +124,39 @@ distance is not defined. Array arguments are array refs.
 
 =item class(x), class_f32(x)
 
-The class tag 0 to 8 of C<x>.
-
 =item class_match(expected, got), class_match_f32(expected, got)
-
-1 when both classes agree, else 0.
 
 =item abs_error(expected, got), abs_error_f32(expected, got)
 
-The absolute error.
-
 =item rel_error(expected, got), rel_error_f32(expected, got)
-
-The relative error.
 
 =item ulp_distance(a, b), ulp_distance_f32(a, b)
 
-The distance in ULPs, or undef.
-
 =item ulp_size(x), ulp_size_f32(x)
-
-The ULP spacing at C<x>.
 
 =item parse_f64(text)
 
-Parses C<text> as double.
-
 =item parse_f32(text)
-
-Parses C<text> as float.
 
 =item ulp_error(oracle, got), ulp_error_f32(oracle, got)
 
-The absolute fractional ULP error.
-
 =item signed_ulp_error(oracle, got), signed_ulp_error_f32(oracle, got)
-
-The signed fractional ULP error.
 
 =item max_ulp_error(oracle, got), max_ulp_error_f32(oracle, got)
 
-The largest fractional ULP error and its first index.
+Each is the C function of the same name; see the C API document.
 
 =back
 
 =head1 NOT YET BOUND
 
-The C library does not export these functions yet, so this version does not
-bind them: C<parse_expect>, C<list>, C<write_repr_f64>, C<write_repr_f32>,
-C<x_bin>, C<error_bin>, C<merge_histograms>, C<histogram_total> and
-C<error_quantile>.
+Not exported by the C library yet, so not bound: C<parse_expect>, C<list>,
+C<write_repr_f64>, C<write_repr_f32>, C<x_bin>, C<error_bin>,
+C<merge_histograms>, C<histogram_total>, C<error_quantile>.
 
 =head1 ERRORS
 
 A non-zero code throws a subclass of L<Math::RiceMath::Verify::Error> with the
-fields of the C detail. A missing library throws
-C<Math::RiceMath::Verify::Error::LibraryNotFound>.
-
-=head1 LICENSE
-
-MIT OR Apache-2.0. You may use this software under either license.
+fields of the C detail; a missing library throws its C<LibraryNotFound>.
 
 =cut
