@@ -1,4 +1,4 @@
-# generator: tools/oracle/gen_fixtures.py 1.0; date 2026-12-01; python 3.14.4; mpmath 1.4.1; numpy 2.5.5
+# generator: tools/oracle/gen_fixtures.py 1.0; date 2026-12-01; python 3.14.4; mpmath 1.3.0; numpy 2.3.5
 # FFT reference outputs for the report harness tools/verify/harness.py (not crate input)
 # route O: mpmath direct sums at 50 digits (twiddle tables at 60), impulse rows by the closed form exp(-2 pi i k m / n); route S: mpmath expjpi sums at 60 digits (dft, n <= 16) and the energy identity of every transform to 40 digits
 # dft: forward, sign -, no scaling; rfft: the first n // 2 + 1 outputs of the dft of a real input; dct2: y_k = 2 sum_j x_j cos(pi k (2 j + 1) / (2 n)) (no scaling)

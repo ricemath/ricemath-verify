@@ -1,4 +1,4 @@
-# generator: tools/oracle/gen_fixtures.py 1.0; date 2026-12-01; python 3.14.4; mpmath 1.4.1; numpy 2.5.5
+# generator: tools/oracle/gen_fixtures.py 1.0; date 2026-12-01; python 3.14.4; mpmath 1.3.0; numpy 2.3.5
 # float results; args: the bit patterns of the arguments (0x and 16 or 8 hex digits) in the order of the signature, ',' between them; a vector argument is a ',' list ('-': empty); two vector arguments are separated by '|'
 # o: the exact result rounded to float64 (route O: Python Fraction, exact; the square roots exactly rounded by integer arithmetic)
 # bound: |y - o| <= k * (eps * |o| + tiny); eps = 2^-52 (f64) or 2^-23 (f32); tiny = the smallest normal value of the type of the result (ulp_error: the result is f64 in every row, the type column is the type of got); k: the smallest power of two at least 4 times the largest error of the float mirror of the stated method (formulas.py), at least 4
