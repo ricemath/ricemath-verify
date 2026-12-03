@@ -92,7 +92,7 @@ func TestRepresentationsReplaysEveryRow(t *testing.T) {
 		var b strings.Builder
 		e := WriteReprF32(&b, float[float32](s))
 		return b.String(), e
-	}, func(row []string, v string) (bool, float64) { return v == row[4] && v == row[5], 0 })
+	}, func(row []string, v string) (bool, float64) { return v == row[4] && row[4] == row[5], 0 })
 	t.Logf("repr f32: %+v", r)
 	assertTest(t, r.Rows == 40 && r.XRows == 40, r)
 }
@@ -115,6 +115,13 @@ func TestExpectTokensAndListProperties(t *testing.T) {
 		_, e := ParseExpect(s)
 		assertTest(t, token(e) == "InvalidInput:text", s)
 	}
+	for _, name := range []string{"x", "a_0", "Z9", "123"} {
+		assertTest(t, must(ParseExpect("InvalidInput:"+name)) == NewExpectInvalidInput(name), name)
+	}
+	copied := must(NewList(" a,b;c", ','))
+	first := copied
+	_, _ = first.Next()
+	assertTest(t, strings.Join(listItems(copied), "|") == " a|b;c" && strings.Join(listItems(first), "|") == "b;c", "copy position")
 	maxLine := ^uint(0)
 	s := fmt.Sprintf("Format:%d", maxLine)
 	assertTest(t, must(ParseExpect(s)) == NewExpectFormat(maxLine), s)
@@ -139,6 +146,12 @@ func TestFiniteRepresentationsRoundTrip(t *testing.T) {
 				var out strings.Builder
 				assertTest(t, WriteReprF64(&out, math.Float64frombits(b)) == nil, b)
 				assertTest(t, bits(must(ParseF64(out.String()))) == b, out.String())
+				if strings.Contains(out.String(), "e") {
+					digits := func(s string) int {
+						return len(strings.ReplaceAll(strings.TrimPrefix(strings.Split(s, "e")[0], "-"), ".", ""))
+					}
+					assertTest(t, digits(out.String()) == digits(strconv.FormatFloat(math.Float64frombits(b), 'e', -1, 64)), out.String())
+				}
 			}
 		}
 	}
