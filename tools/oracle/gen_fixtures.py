@@ -965,25 +965,34 @@ def text_rows() -> None:
     for text in numbers:
         for fn, t in (("parse_f64", F64), ("parse_f32", F32)):
             err, value = parse_model(text, t)
-            x = "-"
-            if not err:
-                try:
-                    pv = float(text)
-                except ValueError:
-                    pv = None
-                if pv is not None:
-                    if math.isnan(pv):
-                        x = "nan"
-                    elif t is F64:
-                        x = fo.hexbits(fo.bits_of_float(pv, t), t)
-                    else:
-                        with np.errstate(all="ignore"):
-                            x32 = fo.hexbits(np_bits(np.float32(pv), t), t)
-                        x = x32 if x32 == value else "-"
-                    if x not in ("-", value):
-                        msg = f"{fn} X {x} != {value} for {text!r}"
-                        raise SystemExit(msg)
+            x = "-" if err else parse_x(fn, text, t, value)
             add_exact(fn, t.name, esc(text), err, value, x)
+    parse_misc_rows()
+    repr_rows()
+
+
+def parse_x(fn: str, text: str, t: fo.Kind, value: str) -> str:
+    """Route X of parse_f64 and parse_f32: the Python float() of the text, or '-'."""
+    try:
+        pv = float(text)
+    except ValueError:
+        return "-"
+    if math.isnan(pv):
+        x = "nan"
+    elif t is F64:
+        x = fo.hexbits(fo.bits_of_float(pv, t), t)
+    else:
+        with np.errstate(all="ignore"):
+            x32 = fo.hexbits(np_bits(np.float32(pv), t), t)
+        x = x32 if x32 == value else "-"
+    if x not in ("-", value):
+        msg = f"{fn} X {x} != {value} for {text!r}"
+        raise SystemExit(msg)
+    return x
+
+
+def parse_misc_rows() -> None:
+    """Add the rows of parse_expect and list."""
     expects = [
         "-",
         "NoValue",
@@ -1022,6 +1031,10 @@ def text_rows() -> None:
     for sep, text in lists:
         err, value = list_model(sep, text)
         add_exact("list", "-", esc(f"{sep}|{text}"), err, value, "-")
+
+
+def repr_rows() -> None:
+    """Add the rows of write_repr_f64."""
     reprs = [
         0.0,
         -0.0,
