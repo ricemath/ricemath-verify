@@ -42,20 +42,16 @@ for my $suffix ( q{}, q{_f32} ) {
 }
 
 # Given two numbers, when the ULP functions run, then they return the core values.
-is( call( 'ulp_distance', 1, 1 ),         0, q{ulp_distance 1 1} );
-is( call( 'ulp_distance', 1, 1 + $eps64 ), 1, q{ulp_distance 1 1+eps} );
-is( call( 'ulp_distance_f32', 1, 1 ),         0, q{ulp_distance_f32 1 1} );
-is( call( 'ulp_distance_f32', 1, 1 + $eps32 ), 1, q{ulp_distance_f32 1 1+eps} );
-same_bits( call( 'ulp_size',     1 ), $eps64,     q{d}, q{ulp_size 1} );
-same_bits( call( 'ulp_size',     2 ), 2 * $eps64, q{d}, q{ulp_size 2} );
-same_bits( call( 'ulp_size_f32', 1 ), $eps32,     q{f}, q{ulp_size_f32 1} );
-same_bits( call( 'ulp_size_f32', 2 ), 2 * $eps32, q{f}, q{ulp_size_f32 2} );
-
-# Given text, when the parsers run, then they return the number.
-same_bits( call( 'parse_f64', q{2.5} ),    2.5,    q{d}, q{parse_f64 2.5} );
-same_bits( call( 'parse_f64', q{-0.125} ), -0.125, q{d}, q{parse_f64 -0.125} );
-same_bits( call( 'parse_f32', q{2.5} ),    2.5,    q{f}, q{parse_f32 2.5} );
-same_bits( call( 'parse_f32', q{-0.125} ), -0.125, q{f}, q{parse_f32 -0.125} );
+for my $suffix ( q{}, q{_f32} ) {
+    my ( $t, $eps ) = $suffix ? ( q{f}, $eps32 ) : ( q{d}, $eps64 );
+    is( call( "ulp_distance$suffix", 1, 1 ),        0, "ulp_distance$suffix 1 1" );
+    is( call( "ulp_distance$suffix", 1, 1 + $eps ), 1, "ulp_distance$suffix 1 1+eps" );
+    same_bits( call( "ulp_size$suffix", 1 ), $eps,     $t, "ulp_size$suffix 1" );
+    same_bits( call( "ulp_size$suffix", 2 ), 2 * $eps, $t, "ulp_size$suffix 2" );
+    my $parse = $suffix ? q{parse_f32} : q{parse_f64};
+    same_bits( call( $parse, q{2.5} ),    2.5,    $t, "$parse 2.5" );
+    same_bits( call( $parse, q{-0.125} ), -0.125, $t, "$parse -0.125" );
+}
 
 # Given an oracle and a result, when the fractional functions run, then they return the core values.
 for my $suffix ( q{}, q{_f32} ) {
