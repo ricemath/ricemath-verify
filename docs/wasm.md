@@ -156,8 +156,7 @@ try {
 Given Node and `wasm32-unknown-unknown`, when `tools/gate.sh` runs, then
 `wasm/tests/check-types.mjs` checks value exports, declarations, all precision members and the private,
 dependency-free package; `wasm/tests/replay.mjs` checks all 8,182 fixture rows across 36 functions.
-The native `wasm/examples/fixture_results.rs` validates fixture error tokens and writes `R` records
-(type, function number, case, argument bits, result bits, status, detail field), then `END <count>`.
+The native `wasm/examples/fixture_results.rs` validates fixture error tokens and writes `R` records (type, function number, case, argument bits, result bits, status, detail field), then `END <count>`.
 FFT rows call `max_abs_error` with oracle output as expected and input as got, including length errors;
 this scores those vectors without running a transform. Every float slot uses 16 hex digits, including NaNs.
 The four `read_file` paths in exact.tsv expect Io on WebAssembly; native file contents are still emitted.
