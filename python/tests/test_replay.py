@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Kevin J. Rice
+"""Given the Rust core transcript, every fixture row replays through Python with equal bits."""
+
+import os
+import re
+import struct
+from collections.abc import Callable
+from functools import cache
+from pathlib import Path
+from typing import Any, TypeAlias
+
+import pytest
+import ricemath_verify as verify
+
+Dyn: TypeAlias = Any
+
+ROOT = Path(__file__).resolve().parents[2]
+VARIABLE = "RICEMATH_VERIFY_RESULTS"
+# Functions with no C export: their rows are counted and skipped (owner answer 2026-12-03).
+UNBOUND = (
+    "parse_expect",
+    "list",
+    "write_repr_f64",
+    "write_repr_f32",
+    "x_bin",
+    "error_bin",
+    "merge_histograms",
+    "histogram_total",
+    "error_quantile",
+)
+SKIPPED_ROWS = 1115
+
+
+def real(slot: int) -> float:
+    """Reinterpret a 64 bit slot as a binary64 value."""
+    return struct.unpack("<d", struct.pack("<Q", slot))[0]
+
+
+def slot_of(value: float) -> int:
+    """Return the 64 bit pattern of a binary64 value."""
+    return struct.unpack("<Q", struct.pack("<d", value))[0]
+
+
+def count(slot: int) -> int:
+    """Read an integer count carried as a float slot."""
+    return int(real(slot))
+
+
+def text(slots: list[int]) -> str:
+    """Decode a list of byte-valued slots as UTF-8."""
+    return bytes(count(s) for s in slots).decode("utf-8")
+
+
+def floats(slots: list[int]) -> list[float]:
+    """Decode slots as binary64 values."""
+    return [real(s) for s in slots]
+
+
+def pair(a: list[int]) -> tuple[list[float], list[float]]:
+    """Split a length prefix, the first list and the rest."""
+    n = count(a[0])
+    return floats(a[1 : 1 + n]), floats(a[1 + n :])
+
+
+def tiers(a: list[int]) -> list[Dyn]:
+    """Decode tolerance records of four slots: kind, abs, rel, ulps bits."""
+    return [
+        verify.Tolerance(count(k), real(x), real(r), u)
+        for k, x, r, u in (a[i : i + 4] for i in range(0, len(a), 4))
+    ]
+
+
+def score(a: list[int]) -> Dyn:
+    """Decode three tiers, the axis and the cases."""
+    cases = tuple(
+        verify.Case(count(i), real(x), real(e), real(g))
+        for i, x, e, g in (a[j : j + 4] for j in range(15, len(a), 4))
+    )
+    return verify.Score(tuple(tiers(a[:12])), count(a[12]), real(a[13]), real(a[14]), cases)
+
+
+def markdown(a: list[int]) -> tuple[str, Dyn]:
+    """Decode the title and the score of a markdown report."""
+    n = count(a[0])
+    return text(a[1 : 1 + n]), score(a[1 + n :])
+
+
+# Argument layout of each bound function: name -> decoder of the slots to a call argument tuple.
+ARGUMENTS: dict[str, Callable[[list[int]], tuple[Dyn, ...]]] = {
+    **dict.fromkeys(
+        (
+            "class",
+            "class_match",
+            "abs_error",
+            "rel_error",
+            "ulp_distance",
+            "ulp_size",
+            "ulp_error",
+            "signed_ulp_error",
+            "min_abs",
+            "min_rel",
+        ),
+        lambda a: tuple(floats(a)),
+    ),
+    **dict.fromkeys(("parse_f64", "parse_f32", "parse_table"), lambda a: (text(a),)),
+    **dict.fromkeys(("l2_norm", "l1_norm"), lambda a: (floats(a),)),
+    **dict.fromkeys(
+        (
+            "max_ulp_error",
+            "growth_fit",
+            "rel_l2_error",
+            "rel_max_error",
+            "max_abs_error",
+            "rel_l1_error",
+            "max_ulp_distance",
+        ),
+        pair,
+    ),
+    "read_file": lambda a: (text(a),),
+    "check": lambda a: (tiers(a[:4])[0], real(a[4]), real(a[5])),
+    "first_passing": lambda a: (tiers(a[2:]), real(a[0]), real(a[1])),
+    "write_summary": lambda a: (score(a),),
+    "write_markdown": markdown,
+}
+
+
+def encoded(function: str, value: Dyn) -> list[int]:
+    """Turn a package result into the result slots of the transcript."""
+    to = slot_of
+    if function in {"ulp_error", "signed_ulp_error"} or isinstance(value, float):
+        return [to(value)]
+    if function == "class":
+        return [to(float(int(value)))]
+    if function in {"class_match", "check"}:
+        return [to(float(value))]
+    if function == "ulp_distance":
+        return [value or 0, to(float(value is not None))]
+    if function == "first_passing":
+        return [to(float(value or 0)), to(float(value is not None))]
+    if function == "max_ulp_distance":
+        return [value.value, to(float(value.index))]
+    if function == "parse_table":
+        return [to(float(n)) for n in (value.columns, value.header, value.records)]
+    if function == "growth_fit":
+        return [to(value.exponent), to(value.intercept)]
+    if isinstance(value, str):
+        return [to(float(b)) for b in value.encode("utf-8")]
+    return [to(value.value), to(float(value.index))]
+
+
+def package_name(function: str, kind: str) -> str:
+    """Name the package function: `class_` for class, the `_f32` twin for f32 lines."""
+    name = "class_" if function == "class" else function
+    if kind != "f32" or function == "parse_f32":
+        return name
+    return "parse_f32" if function == "parse_f64" else name.rstrip("_") + "_f32"
+
+
+@cache
+def names() -> list[str]:
+    """Read the function names, in number order, from the Rust core declaration."""
+    source = (ROOT / "wasm/src/lib.rs").read_text()
+    block = source.split("FUNCTION_NAMES", 1)[1].split("];", 1)[0]
+    return re.findall(r'c"([a-z0-9_]+)"', block)
+
+
+@cache
+def transcript() -> tuple[list[list[str]], int]:
+    """Return the `R` lines and the `END` count; fail when the variable is unset."""
+    path = os.environ.get(VARIABLE)
+    if not path:
+        pytest.fail(f"{VARIABLE} is unset: set it to the fixture_results.tsv of the Rust core")
+    lines = Path(path).read_text().splitlines()
+    rows = [line.split("\t") for line in lines if line.startswith("R\t")]
+    ends = [int(line.split()[1]) for line in lines if line.startswith("END ")]
+    if len(ends) != 1:
+        pytest.fail(f"{VARIABLE} file has {len(ends)} END lines")
+    return rows, ends[0]
+
+
+def differences(row: list[str]) -> str | None:
+    """Replay one `R` line through the package; return a description of a difference."""
+    _, kind, number, case, arguments, results, status, field = row
+    function = names()[int(number)]
+    slots = [int(s, 16) for s in arguments.split(",")] if arguments != "-" else []
+    expected = [int(s, 16) for s in results.split(",")] if results != "-" else []
+    call = getattr(verify, package_name(function, kind))
+    args = ARGUMENTS[function](slots)
+    if function == "read_file":
+        args = (str(ROOT / args[0]) if not Path(args[0]).is_absolute() else args[0],)
+    try:
+        got, code, name = encoded(function, call(*args)), 0, "-"
+    except verify.VerifyError as error:
+        got, code, name = [], error.status, error.name or "-"
+    if (code, name, got) == (int(status), field, expected):
+        return None
+    return f"{case} {kind} {function}: got {code} {name} {got}, line {status} {field} {expected}"
+
+
+def test_fixture_rows_replay() -> None:
+    """Given the transcript, when each row is replayed, then status, bits and detail agree."""
+    rows, _ = transcript()
+    found = [d for row in rows if names()[int(row[2])] not in UNBOUND for d in [differences(row)]]
+    bad = [d for d in found if d]
+    if bad:
+        pytest.fail(f"{len(bad)} differences; first ten:\n" + "\n".join(bad[:10]))
+
+
+def test_every_function_covered() -> None:
+    """Given the file, then every function is bound or listed, and the R count equals END."""
+    rows, end = transcript()
+    missing = [n for n in names() if n not in ARGUMENTS and n not in UNBOUND]
+    if missing:
+        pytest.fail(f"functions without a table entry: {missing}")
+    if len(rows) != end:
+        pytest.fail(f"R count {len(rows)} != END {end}")
+    skipped = sum(names()[int(row[2])] in UNBOUND for row in rows)
+    if skipped != SKIPPED_ROWS:
+        pytest.fail(f"skipped rows {skipped} != {SKIPPED_ROWS}")
