@@ -10,9 +10,7 @@ use Math::RiceMath::Verify ();
 require Test2::V0;
 Test2::V0->import;
 
-# The expected numbers below are exact IEEE 754 facts (powers of two) and the results
-# printed in docs/c-api.md for the C example; they were not typed from a fixture file.
-# The Rust core was not run for this file; the C library returns the Rust bits.
+# Expected numbers are exact IEEE 754 powers of two; the Rust core was not run for this file.
 my $eps64 = 2**-52;
 my $eps32 = 2**-23;
 
@@ -87,7 +85,6 @@ isa_ok( $failure, ['Math::RiceMath::Verify::Error::LibraryNotFound'], q{library 
 my $source = $INC{'Math/RiceMath/Verify.pm'};
 open my $input, q{<}, $source or croak "Cannot open $source: $!";
 my $text = do { local $INPUT_RECORD_SEPARATOR = undef; <$input> };
-close $input or croak "Cannot close $source: $!";
 my @exports = @Math::RiceMath::Verify::EXPORT_OK;
 is( scalar @exports, 20, q{twenty names are exported} );
 for my $name (@exports) {
