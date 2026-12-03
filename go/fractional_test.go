@@ -31,13 +31,14 @@ func TestSignedUlpErrorAndMaxUlpErrorData(t *testing.T) {
 		}
 		r := strings.Split(line, "\t")
 		assertTest(t, len(r) == 8, line)
-		if r[7] != "ok" {
+		switch {
+		case r[7] != "ok":
 			counts[3]++
-		} else if r[0] == "max_ulp_error" {
+		case r[0] == "max_ulp_error":
 			counts[2]++
-		} else if r[1] == "f64" {
+		case r[1] == "f64":
 			counts[0]++
-		} else {
+		default:
 			counts[1]++
 		}
 		if r[1] == "f64" {
@@ -90,7 +91,7 @@ func signedRow[T Float](t *testing.T, r []string) {
 	}
 	o := float[float64](r[3])
 	k := float[float64](r[5])
-	bound := k * (toF64(epsilon[T]())*math.Abs(o) + 0x1p-1022)
+	bound := k * (float64(toF64(epsilon[T]())*math.Abs(o)) + 0x1p-1022)
 	assertTest(t, math.Abs(y-o) <= bound, r, y)
 	if r[4] != "-" {
 		x := float[float64](r[4])
@@ -147,7 +148,7 @@ func TestF32UlpErrorArithmeticSpacingAndRounding(t *testing.T) {
 		x := float32(math.Ldexp(1.5, exponent))
 		u := float64(must(UlpSize(x)))
 		for _, fraction := range []float64{-.5, -.25, 0, .25, .5} {
-			o := float64(x) + fraction*u
+			o := float64(fraction*u) + float64(x)
 			assertTest(t, must(UlpError(o, float32(o))) <= .5, o)
 		}
 	}
