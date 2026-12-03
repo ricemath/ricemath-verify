@@ -31,7 +31,7 @@ replace github.com/ricemath/ricemath-verify-rust/go => /absolute/path/to/ricemat
 Import it with:
 
 ```go
-import "github.com/ricemath/ricemath-verify-rust/go"
+import verify "github.com/ricemath/ricemath-verify-rust/go"
 ```
 
 ## API
