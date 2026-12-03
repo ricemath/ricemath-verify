@@ -28,8 +28,9 @@ Do not edit it by hand.
 ## Names
 
 The `f64` function is `rm_verify_<name>`; the `f32` function is `rm_verify_<name>_f32`. Arrays are a pointer
-and a length counted in elements. Text is UTF-8 bytes and a length. Every function returns a code and writes
-its result through an output pointer.
+and a length counted in elements. Text is UTF-8 bytes and a length. The 52 operation functions return a
+code and write their results through output pointers; the three helpers return their values directly.
+The parser names are `rm_verify_parse_f64` and `rm_verify_parse_f32`.
 
 ## Codes and detail
 
@@ -38,7 +39,9 @@ its result through an output pointer.
 fault, or 0 when none is named; the zero-based position is `code / 256 - 1`. The last parameter of each
 function is `RmVerifyErrorDetail *detail` (caller-owned or `NULL`): the code, the presence bits
 `RM_VERIFY_DETAIL_*` in `set`, the numbers `expected`, `found`, `index`, `expected_value`, `found_value`, and
-the texts `field` and `reason`. Unset fields are zero.
+the texts `field[32]` and `reason[128]`. Unset fields are zero. Success clears every detail field.
+The texts are zero-terminated UTF-8, shortened at character boundaries when needed. The fixed helpers
+`rm_verify_error_kind`, `rm_verify_error_kind_name` and `rm_verify_version` have no detail argument.
 
 ## Threads
 
@@ -46,9 +49,48 @@ The library stores no state; calls from different threads with different buffers
 
 ## Functions
 
-See `capi/include/ricemath_verify.h` for each C signature. The Rust function of a pair is the name without
-the prefix `rm_verify_` and without `_f32`, in the crate `ricemath_verify`. The outputs are the `out`
-parameter (a value, a struct such as `RmVerifyUlpMaximum`, or a count) and `detail`.
+The table names 26 operation pairs and three helpers. Each operation name below also has an `_f32`
+variant, except the parser pair whose names are shown together. `T` means `double` for the first form
+and `float` for the second. Structs with floating fields have corresponding `_f32` forms where the header
+declares them. Arguments omit output pointers and the final optional `detail` pointer; outputs name the
+values written through those pointers. Each operation also returns its code. Rust paths are relative to
+`ricemath_verify`. See `capi/include/ricemath_verify.h` for the complete C types and pointer requirements.
+
+| C function | Arguments | Outputs | Rust function |
+|---|---|---|---|
+| `rm_verify_class` | `T x` | `int32_t` class tag 0..8 | `metric::class` |
+| `rm_verify_class_match` | `T expected, got` | `int32_t` 0 or 1 | `metric::class_match` |
+| `rm_verify_abs_error` | `T expected, got` | `T` | `metric::abs_error` |
+| `rm_verify_rel_error` | `T expected, got` | `T` | `metric::rel_error` |
+| `rm_verify_ulp_distance` | `T a, b` | `uint64_t`, `int32_t present` | `ulp::ulp_distance` |
+| `rm_verify_ulp_size` | `T x` | `T` | `ulp::ulp_size` |
+| `rm_verify_parse_f64`, `rm_verify_parse_f32` | UTF-8 `text, len` | `double` or `float` | `field::parse_f64`, `field::parse_f32` |
+| `rm_verify_ulp_error` | `double oracle`, `T got` | `double` | `fractional::ulp_error` |
+| `rm_verify_signed_ulp_error` | `double oracle`, `T got` | `double` | `fractional::signed_ulp_error` |
+| `rm_verify_max_ulp_error` | `double *oracle, oracle_len`, `T *got, got_len` | `RmVerifyUlpMaximum` | `fractional::max_ulp_error` |
+| `rm_verify_parse_table` | UTF-8 `text, len` | `RmVerifyTable` counts | `table::parse_table` |
+| `rm_verify_read_file` | UTF-8 `path, len`, `buffer, capacity` | buffer bytes, `size_t` byte count | `table::read_file` |
+| `rm_verify_check` | tolerance pointer, `T expected, got` | `int32_t` 0 or 1 | `tolerance::check` |
+| `rm_verify_first_passing` | tolerance array `tiers, len`, `T expected, got` | `RmVerifyTier` | `tolerance::first_passing` |
+| `rm_verify_min_abs` | `T expected, got` | `T` | `tolerance::min_abs` |
+| `rm_verify_min_rel` | `T expected, got` | `T` | `tolerance::min_rel` |
+| `rm_verify_growth_fit` | `T *sizes, sizes_len`, `T *errors, errors_len` | `RmVerifyGrowth` | `score::growth_fit` |
+| `rm_verify_write_summary` | writer, context, score pointer | callback bytes, `size_t` byte count | `score::write_summary` |
+| `rm_verify_write_markdown` | writer, context, UTF-8 `title, title_len`, score pointer | callback bytes, `size_t` byte count | `report::write_markdown` |
+| `rm_verify_l2_norm` | `T *x, len` | `T` | `vector::l2_norm` |
+| `rm_verify_l1_norm` | `T *x, len` | `T` | `vector::l1_norm` |
+| `rm_verify_rel_l2_error` | `T *expected, expected_len`, `T *got, got_len` | `T` | `vector::rel_l2_error` |
+| `rm_verify_rel_max_error` | `T *expected, expected_len`, `T *got, got_len` | `T` | `vector::rel_max_error` |
+| `rm_verify_max_abs_error` | `T *expected, expected_len`, `T *got, got_len` | `RmVerifyAbsMaximum` | `vector::max_abs_error` |
+| `rm_verify_rel_l1_error` | `T *expected, expected_len`, `T *got, got_len` | `T` | `vector::rel_l1_error` |
+| `rm_verify_max_ulp_distance` | `T *expected, expected_len`, `T *got, got_len` | `RmVerifyDistanceMaximum` | `vector::max_ulp_distance` |
+| `rm_verify_error_kind` | `int32_t code` | return: low-byte kind | C boundary helper |
+| `rm_verify_error_kind_name` | `int32_t code` | return: static `const char *` | C boundary helper |
+| `rm_verify_version` | none | return: static `const char *` | `VERSION` |
+
+Array inputs are read-only. Text returned by the two string helpers remains library-owned. Writer
+callbacks return 0 on success; a failed callback can leave a written prefix. File reads write bytes
+without a terminator; insufficient capacity leaves the buffer and output count unchanged.
 
 ## Example
 
