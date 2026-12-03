@@ -1,4 +1,4 @@
-package Math::RiceMath::Verify::Test::Dist;
+package main;
 
 use 5.020;
 use strict;
