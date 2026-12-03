@@ -23,30 +23,26 @@ for (const line of transcript.trimEnd().split("\n")) {
     end = true;
     continue;
   }
-  const c = line.split("\t");
-  assert.equal(c.length, 8, "R columns");
+  const c = line.split("\t"); assert.equal(c.length, 8, "R columns");
   const [tag, ty, f, id, input, output, code, detail] = c;
   assert.equal(tag, "R");
   assert(["f64", "f32", "-"].includes(ty));
   const name = m.functionNames[Number(f)];
   assert(name, "unknown function number");
-  seen.add(Number(f));
-  const args = slots(input);
+  seen.add(Number(f)); const args = slots(input);
   slots(output);
   let status = 0, actual = "-", field = "-";
   try { actual = hex(m[ty === "f32" ? "f32" : "f64"].call(name, args)); }
   catch (e) {
     if (!(e instanceof VerifyError)) throw e;
-    status = e.status;
-    field = e.input || "-";
+    status = e.status; field = e.input || "-";
   }
   let expected = Number(code), expectedOutput = output, expectedField = detail;
   if (name === "read_file") {
-    const bytes = new BigUint64Array(args);
-    const values = new Float64Array(bytes.buffer);
+    const values = new Float64Array(new BigUint64Array(args).buffer);
     const path = String.fromCharCode(...values);
     assert(hostFiles.has(path), "unlisted host-only file");
-    expected = 4; expectedOutput = "-"; expectedField = "-";
+    expected = 4; expectedOutput = expectedField = "-";
   }
   if (status !== expected || actual !== expectedOutput || field !== expectedField) {
     if (differences++ < 20) console.error(id, ty, name, {status, expected, actual, expectedOutput, field, expectedField});

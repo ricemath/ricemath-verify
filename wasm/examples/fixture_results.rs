@@ -220,18 +220,14 @@ fn rows(s: &str) -> impl Iterator<Item = (usize, &str)> {
     })
 }
 fn main() -> Result<()> {
+    let signed = include_str!("../../tests/data/fractional_signed.tsv");
+    let merge = include_str!("../../tests/data/histogram_merge.tsv");
     let tables = [
         ("exact", include_str!("../../tests/fixtures/exact.tsv")),
         ("values", include_str!("../../tests/fixtures/values.tsv")),
-        (
-            "signed",
-            include_str!("../../tests/data/fractional_signed.tsv"),
-        ),
+        ("signed", signed),
         ("growth", include_str!("../../tests/data/growth.tsv")),
-        (
-            "merge",
-            include_str!("../../tests/data/histogram_merge.tsv"),
-        ),
+        ("merge", merge),
         ("repr_f32", include_str!("../../tests/data/repr_f32.tsv")),
         ("min", include_str!("../../tests/data/tolerance_min.tsv")),
         ("vector_l1", include_str!("../../tests/data/vector_l1.tsv")),
@@ -241,14 +237,10 @@ fn main() -> Result<()> {
     for (file, data) in tables {
         for (i, line) in rows(data) {
             let c: Vec<_> = line.split('\t').collect();
-            let [f, ty, s, error, ..] = c.as_slice() else {
+            let [f, ty, s, ..] = c.as_slice() else {
                 return Err("columns".into());
             };
-            let error = if file == "signed" {
-                c.last().ok_or("expect")?
-            } else {
-                error
-            };
+            let error = c.get(if file == "signed" { 7 } else { 3 }).ok_or("error")?;
             let id = format!("{file}:{}", i + 1);
             emit(&mut w, ty, f, &id, &args(f, &unescape(s)?, error)?, error)?;
             total += 1;
