@@ -66,8 +66,27 @@ fn text(chars: &[core::ffi::c_char]) -> String {
         .collect();
     String::from_utf8_lossy(&b).into_owned()
 }
+/// A core result: a plain value is a success.
+trait Reference<O> {
+    fn result(self) -> Result<O, Error>;
+}
+impl<O> Reference<O> for Result<O, Error> {
+    fn result(self) -> Result<O, Error> {
+        self
+    }
+}
+impl Reference<i32> for i32 {
+    fn result(self) -> Result<i32, Error> {
+        Ok(self)
+    }
+}
+impl Reference<Dist> for Dist {
+    fn result(self) -> Result<Dist, Error> {
+        Ok(self)
+    }
+}
 fn judge<O: Out>(
-    core: Result<O, Error>,
+    reference: impl Reference<O>,
     params: &[&str],
     call: &dyn Fn(*mut O, *mut RmVerifyErrorDetail) -> i32,
     diffs: &mut Vec<String>,
@@ -80,7 +99,7 @@ fn judge<O: Out>(
     };
     let code = call(&raw mut out, &raw mut d);
     let mut miss = |m: String| diffs.push(format!("{label}: {m}"));
-    match &core {
+    match &reference.result() {
         Ok(v) => {
             if code != 0 || d != RmVerifyErrorDetail::default() {
                 miss(format!("core Ok, C code {code}"));
@@ -120,8 +139,8 @@ impl Parse for f32 { fn parse(text: &str) -> Result<Self, Error> { ricemath_veri
 fn parse_core<T: Parse>(s: &str) -> Result<T, Error> {
     T::parse(s)
 }
-fn class_core<T: Float>(x: T) -> Result<i32, Error> {
-    Ok(match ricemath_verify::class(x) {
+fn class_core<T: Float>(x: T) -> i32 {
+    match ricemath_verify::class(x) {
         Class::Nan => 0,
         Class::NegInfinite => 1,
         Class::NegNormal => 2,
@@ -132,15 +151,15 @@ fn class_core<T: Float>(x: T) -> Result<i32, Error> {
         Class::PosNormal => 7,
         Class::PosInfinite => 8,
         _ => -1,
-    })
+    }
 }
-fn match_core<T: Float>(a: T, b: T) -> Result<i32, Error> {
-    Ok(i32::from(ricemath_verify::class_match(a, b)))
+fn match_core<T: Float>(a: T, b: T) -> i32 {
+    i32::from(ricemath_verify::class_match(a, b))
 }
 #[rustfmt::skip]
-fn dist_core<T: Float>(a: T, b: T) -> Result<Dist, Error> {
+fn dist_core<T: Float>(a: T, b: T) -> Dist {
     let v = ricemath_verify::ulp_distance(a, b);
-    Ok(Dist { value: v.unwrap_or(0), present: i32::from(v.is_some()) })
+    Dist { value: v.unwrap_or(0), present: i32::from(v.is_some()) }
 }
 #[rustfmt::skip]
 fn abs_max<T: Float>(a: &[T], b: &[T]) -> Result<RmVerifyAbsMaximum<T>, Error> {
