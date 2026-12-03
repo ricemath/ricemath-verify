@@ -22,13 +22,12 @@ extern "C" {
  * C99 interface to the ricemath accuracy scoring core. Every function returns a code.
  * Code rule: code & 255 is the kind (RM_VERIFY_OK is 0); code >> 8 is the one-based position
  * of the parameter at fault, or 0 when no parameter is named.
- * Kinds: RM_VERIFY_OK, RM_VERIFY_INVALID_INPUT, RM_VERIFY_NO_VALUE, RM_VERIFY_FORMAT,
- * RM_VERIFY_IO, RM_VERIFY_NULL_POINTER, RM_VERIFY_PANIC, RM_VERIFY_UNKNOWN_ERROR.
- * Detail: the last parameter of each export is RmVerifyErrorDetail *detail, caller-owned,
- * or NULL. It receives the code, the presence bits RM_VERIFY_DETAIL_*, the numbers, the
- * argument name and the reason. Unset fields are zero.
- * Error texts cross only through detail. No function returns or allocates an error text.
- * Names ending _f32 take float where the plain name takes double.
+ * Kinds: RM_VERIFY_OK, _INVALID_INPUT, _NO_VALUE, _FORMAT, _IO, _NULL_POINTER, _PANIC,
+ * _UNKNOWN_ERROR (all RM_VERIFY_ names, listed below).
+ * Detail: the last parameter of each export is RmVerifyErrorDetail *detail (caller-owned or
+ * NULL). It receives the code, the presence bits RM_VERIFY_DETAIL_*, the numbers, the argument
+ * name and the reason. Unset fields are zero. Error texts cross only through detail; no
+ * function returns or allocates an error text. Names ending _f32 take float, not double.
  */
 """
 WRITER = """\
