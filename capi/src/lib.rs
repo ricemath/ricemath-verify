@@ -872,7 +872,7 @@ mod tests {
     // Given fixture arguments, when either precision runs, then results, nulls and details match.
     #[rustfmt::skip]
     macro_rules! part3_tests {
-        ($test:ident, $t:ty, $table:ident, $file:ident, $check:ident, $first:ident, $abs:ident, $rel:ident, $growth:ident, $summary:ident, $markdown:ident, $l2:ident, $rl2:ident, $rmax:ident, $max:ident, $l1:ident, $rl1:ident, $distance:ident) => {
+        ($test:ident, $errors:ident, $t:ty, $table:ident, $file:ident, $check:ident, $first:ident, $abs:ident, $rel:ident, $growth:ident, $summary:ident, $markdown:ident, $l2:ident, $rl2:ident, $rmax:ident, $max:ident, $l1:ident, $rl1:ident, $distance:ident) => {
             #[test]
             fn $test() {
                 let mut seen = [false; 16];
@@ -947,6 +947,9 @@ mod tests {
                     }
                 }
                 assert!(seen.into_iter().all(core::convert::identity));
+            }
+            #[test]
+            fn $errors() {
                 failure!($t, $abs, (<$t>::NAN,0.0), ricemath_verify::tolerance::min_abs(<$t>::NAN,0.0).unwrap_err(), [&["expected"][..],&["got"][..]]);
                 rejected!($table, (b"".as_ptr(),0), RmVerifyTable { columns: 99,header: 99,records: 99 }, ricemath_verify::table::parse_table("").unwrap_err(), []);
                 let t = RmVerifyTolerance { kind: 0, abs: -1.0, rel: 0.0, ulps: 0 };
@@ -964,64 +967,30 @@ mod tests {
             }
         };
     }
-    part3_tests!(
-        part3_f64,
-        f64,
-        rm_verify_parse_table,
-        rm_verify_read_file,
-        rm_verify_check,
-        rm_verify_first_passing,
-        rm_verify_min_abs,
-        rm_verify_min_rel,
-        rm_verify_growth_fit,
-        rm_verify_write_summary,
-        rm_verify_write_markdown,
-        rm_verify_l2_norm,
-        rm_verify_rel_l2_error,
-        rm_verify_rel_max_error,
-        rm_verify_max_abs_error,
-        rm_verify_l1_norm,
-        rm_verify_rel_l1_error,
-        rm_verify_max_ulp_distance
-    );
-    part3_tests!(
-        part3_f32,
-        f32,
-        rm_verify_parse_table_f32,
-        rm_verify_read_file_f32,
-        rm_verify_check_f32,
-        rm_verify_first_passing_f32,
-        rm_verify_min_abs_f32,
-        rm_verify_min_rel_f32,
-        rm_verify_growth_fit_f32,
-        rm_verify_write_summary_f32,
-        rm_verify_write_markdown_f32,
-        rm_verify_l2_norm_f32,
-        rm_verify_rel_l2_error_f32,
-        rm_verify_rel_max_error_f32,
-        rm_verify_max_abs_error_f32,
-        rm_verify_l1_norm_f32,
-        rm_verify_rel_l1_error_f32,
-        rm_verify_max_ulp_distance_f32
-    );
-    // Given C result mirrors, when inspected, then sizes and every field offset match the ABI.
-    #[test]
-    fn part3_layouts() {
-        macro_rules! layout { ($t:ty, $size:expr, $($field:ident:$offset:expr),*) => {
-            assert_eq!(size_of::<$t>(), $size); $(assert_eq!(core::mem::offset_of!($t,$field),$offset);)*
-        }; }
-        layout!(RmVerifyTable,24,columns:0,header:8,records:16);
-        layout!(RmVerifyTier,16,value:0,present:8);
-        layout!(RmVerifyGrowth<f64>,16,exponent:0,intercept:8);
-        layout!(RmVerifyGrowth<f32>,8,exponent:0,intercept:4);
-        layout!(RmVerifyAbsMaximum<f64>,16,value:0,index:8);
-        layout!(RmVerifyAbsMaximum<f32>,16,value:0,index:8);
-        layout!(RmVerifyDistanceMaximum,16,value:0,index:8);
-        layout!(RmVerifyTolerance<f64>,32,kind:0,abs:8,rel:16,ulps:24);
-        layout!(RmVerifyTolerance<f32>,24,kind:0,abs:4,rel:8,ulps:16);
-        layout!(RmVerifyCase<f64>,32,index:0,input:8,expected:16,got:24);
-        layout!(RmVerifyCase<f32>,24,index:0,input:8,expected:16,got:20);
-        layout!(RmVerifyScore<f64>,136,tiers:0,axis:96,lo:104,hi:112,cases:120,len:128);
-        layout!(RmVerifyScore<f32>,112,tiers:0,axis:72,lo:80,hi:88,cases:96,len:104);
+    #[rustfmt::skip]
+    part3_tests!(part3_f64, part3_errors_f64, f64, rm_verify_parse_table, rm_verify_read_file, rm_verify_check, rm_verify_first_passing, rm_verify_min_abs, rm_verify_min_rel, rm_verify_growth_fit, rm_verify_write_summary, rm_verify_write_markdown, rm_verify_l2_norm, rm_verify_rel_l2_error, rm_verify_rel_max_error, rm_verify_max_abs_error, rm_verify_l1_norm, rm_verify_rel_l1_error, rm_verify_max_ulp_distance);
+    #[rustfmt::skip]
+    part3_tests!(part3_f32, part3_errors_f32, f32, rm_verify_parse_table_f32, rm_verify_read_file_f32, rm_verify_check_f32, rm_verify_first_passing_f32, rm_verify_min_abs_f32, rm_verify_min_rel_f32, rm_verify_growth_fit_f32, rm_verify_write_summary_f32, rm_verify_write_markdown_f32, rm_verify_l2_norm_f32, rm_verify_rel_l2_error_f32, rm_verify_rel_max_error_f32, rm_verify_max_abs_error_f32, rm_verify_l1_norm_f32, rm_verify_rel_l1_error_f32, rm_verify_max_ulp_distance_f32);
+    // Given C mirrors, when inspected, then every field has its documented ABI offset.
+    macro_rules! layout {
+        ($test:ident, $t:ty, $size:expr, $($field:ident:$offset:expr),*) => {
+            #[test] fn $test() {
+                assert_eq!(size_of::<$t>(), $size);
+                $(assert_eq!(core::mem::offset_of!($t,$field),$offset);)*
+            }
+        };
     }
+    layout!(layout_0,RmVerifyTable,24,columns:0,header:8,records:16);
+    layout!(layout_1,RmVerifyTier,16,value:0,present:8);
+    layout!(layout_2,RmVerifyGrowth<f64>,16,exponent:0,intercept:8);
+    layout!(layout_3,RmVerifyGrowth<f32>,8,exponent:0,intercept:4);
+    layout!(layout_4,RmVerifyAbsMaximum<f64>,16,value:0,index:8);
+    layout!(layout_5,RmVerifyAbsMaximum<f32>,16,value:0,index:8);
+    layout!(layout_6,RmVerifyDistanceMaximum,16,value:0,index:8);
+    layout!(layout_7,RmVerifyTolerance<f64>,32,kind:0,abs:8,rel:16,ulps:24);
+    layout!(layout_8,RmVerifyTolerance<f32>,24,kind:0,abs:4,rel:8,ulps:16);
+    layout!(layout_9,RmVerifyCase<f64>,32,index:0,input:8,expected:16,got:24);
+    layout!(layout_10,RmVerifyCase<f32>,24,index:0,input:8,expected:16,got:20);
+    layout!(layout_11,RmVerifyScore<f64>,136,tiers:0,axis:96,lo:104,hi:112,cases:120,len:128);
+    layout!(layout_12,RmVerifyScore<f32>,112,tiers:0,axis:72,lo:80,hi:88,cases:96,len:104);
 }
