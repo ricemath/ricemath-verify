@@ -3,33 +3,14 @@
 use ricemath_verify::{Error, Float, metric::Class};
 use ricemath_verify_capi::*;
 
-// Each file with the zero-based column that holds the error name.
-const FILES: [(&str, &str, usize); 5] = [
-    (
-        "exact.tsv",
-        include_str!("../../tests/fixtures/exact.tsv"),
-        3,
-    ),
-    (
-        "values.tsv",
-        include_str!("../../tests/fixtures/values.tsv"),
-        3,
-    ),
-    (
-        "fractional_signed.tsv",
-        include_str!("../../tests/data/fractional_signed.tsv"),
-        7,
-    ),
-    (
-        "vector_l1.tsv",
-        include_str!("../../tests/data/vector_l1.tsv"),
-        3,
-    ),
-    (
-        "tolerance_min.tsv",
-        include_str!("../../tests/data/tolerance_min.tsv"),
-        3,
-    ),
+// The fixture files of the named functions.
+#[rustfmt::skip]
+const FILES: [(&str, &str); 5] = [
+    ("exact.tsv", include_str!("../../tests/fixtures/exact.tsv")),
+    ("values.tsv", include_str!("../../tests/fixtures/values.tsv")),
+    ("fractional_signed.tsv", include_str!("../../tests/data/fractional_signed.tsv")),
+    ("vector_l1.tsv", include_str!("../../tests/data/vector_l1.tsv")),
+    ("tolerance_min.tsv", include_str!("../../tests/data/tolerance_min.tsv")),
 ];
 
 /// What a C call returns: the full code and the bits of every output.
@@ -43,79 +24,27 @@ trait Out: Copy {
     fn bits(&self) -> Vec<u64>;
     fn sentinel() -> Self;
 }
-impl Out for f64 {
-    fn bits(&self) -> Vec<u64> {
-        vec![self.to_bits()]
-    }
-    fn sentinel() -> Self {
-        42.0
-    }
-}
-impl Out for f32 {
-    fn bits(&self) -> Vec<u64> {
-        vec![u64::from(self.to_bits())]
-    }
-    fn sentinel() -> Self {
-        42.0
-    }
-}
-impl Out for i32 {
-    fn bits(&self) -> Vec<u64> {
-        vec![u64::from(self.cast_unsigned())]
-    }
-    fn sentinel() -> Self {
-        -7
-    }
-}
 #[derive(Clone, Copy)]
 struct Dist {
     value: u64,
     present: i32,
 }
-impl Out for Dist {
-    fn bits(&self) -> Vec<u64> {
-        vec![self.value, u64::from(self.present.cast_unsigned())]
-    }
-    fn sentinel() -> Self {
-        Self {
-            value: 99,
-            present: -1,
+#[rustfmt::skip]
+macro_rules! out {
+    ($($g:ident)? $t:ty, $s:ident => $bits:expr, $sentinel:expr) => {
+        impl$(<$g: Float>)? Out for $t {
+            fn bits(&self) -> Vec<u64> { let $s = self; $bits }
+            fn sentinel() -> Self { $sentinel }
         }
-    }
+    };
 }
-impl Out for RmVerifyUlpMaximum {
-    fn bits(&self) -> Vec<u64> {
-        vec![self.value.to_bits(), self.index as u64]
-    }
-    fn sentinel() -> Self {
-        Self {
-            value: 42.0,
-            index: 99,
-        }
-    }
-}
-impl Out for RmVerifyDistanceMaximum {
-    fn bits(&self) -> Vec<u64> {
-        vec![self.value, self.index as u64]
-    }
-    fn sentinel() -> Self {
-        Self {
-            value: 99,
-            index: 98,
-        }
-    }
-}
-impl<T: Float> Out for RmVerifyAbsMaximum<T> {
-    fn bits(&self) -> Vec<u64> {
-        vec![self.value.to_bits_u64(), self.index as u64]
-    }
-    fn sentinel() -> Self {
-        Self {
-            value: T::from_f64(42.0),
-            index: 99,
-        }
-    }
-}
+out!(f64, s => vec![s.to_bits()], 42.0);
+out!(f32, s => vec![u64::from(s.to_bits())], 42.0);
+out!(i32, s => vec![u64::from(s.cast_unsigned())], -7);
+out!(Dist, s => vec![s.value, u64::from(s.present.cast_unsigned())], Dist { value: 99, present: -1 });
+out!(RmVerifyUlpMaximum, s => vec![s.value.to_bits(), s.index as u64], Self { value: 42.0, index: 99 });
+out!(RmVerifyDistanceMaximum, s => vec![s.value, s.index as u64], Self { value: 99, index: 98 });
+out!(T RmVerifyAbsMaximum<T>, s => vec![s.value.to_bits_u64(), s.index as u64], Self { value: T::from_f64(42.0), index: 99 });
 
 // Expected code from an explicit table: kind, then (position + 1) * 256 for a named argument.
 // A core error that is not in this table is a failure of the test.
@@ -261,6 +190,7 @@ fn unescape(s: &str) -> String {
 
 // Every input shape: the core call and the C call take the same parsed arguments.
 // Each C call is unsafe: inputs are live locals, the output and detail are disjoint buffers of the call.
+#[rustfmt::skip]
 macro_rules! shape {
     (x, $t:ty, $core:path, $c:path, $p:expr, $a:expr, $l:expr, $d:expr) => {{
         let x = dec::<$t>($a);
@@ -337,6 +267,7 @@ macro_rules! shape {
 }
 
 // One table: the core function and the C function of each float type are named once per row.
+#[rustfmt::skip]
 macro_rules! table {
     ($($name:literal: $shape:ident $core:path, $c64:path, $c32:path, $p:expr;)*) => {
         fn call64(name: &str, args: &str, label: &str, d: &mut Vec<String>) -> Option<Obs> {
@@ -395,7 +326,7 @@ fn replay(row: &Row, diffs: &mut Vec<String>) -> Option<Obs> {
 // Every row of every file; rows of other functions or without a float type are skipped.
 fn rows() -> Vec<Row> {
     let mut all = Vec::new();
-    for (file, body, _) in FILES {
+    for (file, body) in FILES {
         for (n, line) in body.lines().enumerate() {
             let cols: Vec<&'static str> = line.split('\t').collect();
             if let [name, ty, args, ..] = cols[..] {
