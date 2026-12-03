@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 import ricemath_verify as verify
+from ricemath_verify._functions import FUNCTIONS
 from ricemath_verify._native import LIB, TYPES
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,7 +39,7 @@ def equal(got: object, expected: object) -> None:
 def test_core_bits(row: list[str]) -> None:
     """Given core inputs, when Python calls C, then bits and error positions match."""
     _, ty, index, _, arguments, expected, status, field = row
-    names = list(verify.FUNCTIONS)
+    names = list(FUNCTIONS)
     names.remove("parse_f32")
     name = "parse_f32" if index == "28" else names[int(index)]
     if ty == "f32" and name != "parse_f32":
@@ -72,12 +73,17 @@ def test_core_bits(row: list[str]) -> None:
 def test_package() -> None:
     """Given exports, when inspected, then stubs, signatures, and core version agree."""
     tree = ast.parse((ROOT / "python/ricemath_verify/__init__.pyi").read_text())
-    declarations = {node.name: node for node in tree.body if hasattr(node, "name")}
+    declarations = {
+        node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
+    }
     imported = {a.asname for n in tree.body if isinstance(n, ast.ImportFrom) for a in n.names}
     equal(set(verify.__all__) - set(declarations) - imported - {"__version__"}, set())
     for name, node in declarations.items():
         if isinstance(node, ast.FunctionDef):
-            params = list(inspect.signature(getattr(verify, name)).parameters)
+            function = getattr(verify, name)
+            equal(inspect.signature(function), function.__signature__)
+            equal(function.__doc__, f"Call C {name}; raise VerifyError on failure.")
+            params = list(inspect.signature(function).parameters)
             equal(params, [a.arg for a in node.args.args])
     version = (ROOT / "Cargo.toml").read_text().split('version = "')[1].split('"')[0]
     equal(verify.__version__, version)
@@ -91,7 +97,7 @@ def test_missing_library(tmp_path: Path) -> None:
         capture_output=True,
         text=True,
         timeout=10,
-        env={**os.environ, "RICEMATH_VERIFY_LIB": str(tmp_path / "missing")},
+        env=os.environ | {"RICEMATH_VERIFY_LIB": str(tmp_path / "missing")},
     )
     equal(result.returncode, 1)
     for text in ("LibraryNotFoundError", str(tmp_path / "missing"), "target/release"):
@@ -111,7 +117,12 @@ ERROR_INPUTS = [
 def test_error_detail(name: str, args: tuple[object, ...]) -> None:
     """Given invalid module input, when called, then every error field matches C."""
     detail, output = TYPES["Detail"](), c.c_double()
-    inputs = [args[0].encode(), len(args[0])] if name.startswith("parse") else args
+    inputs = args
+    if name.startswith("parse"):
+        text = args[0]
+        assert isinstance(text, str)
+        inputs = (text.encode(), len(text))
+    equal(getattr(LIB, "rm_verify_" + name).restype, c.c_int32)
     code = getattr(LIB, "rm_verify_" + name)(*inputs, c.byref(output), c.byref(detail))
     with pytest.raises(verify.InvalidInputError) as caught:
         getattr(verify, name)(*args)
