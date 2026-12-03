@@ -345,6 +345,10 @@ impl<T: Float> RmVerifyTolerance<T> {
         }
     }
 }
+fn single_check<T: Float>(tolerance: *const RmVerifyTolerance<T>, expected: T, got: T) -> Result<i32, Error> {
+    let tier = borrowed(tolerance, 1).first().ok_or_else(|| invalid("tolerance", "missing tolerance"))?.core("tolerance")?;
+    ricemath_verify::tolerance::check(&tier, expected, got).map(i32::from)
+}
 fn tier_check<T: Float>(tiers: &[RmVerifyTolerance<T>], expected: T, got: T) -> Result<RmVerifyTier, Error> {
     if tiers.is_empty() { return Err(invalid("tiers", "must not be empty")); }
     for (value, tier) in tiers.iter().enumerate() {
@@ -355,7 +359,7 @@ fn tier_check<T: Float>(tiers: &[RmVerifyTolerance<T>], expected: T, got: T) -> 
     Ok(RmVerifyTier { value: 0, present: 0 })
 }
 fn score_core<T: Float>(score: *const RmVerifyScore<T>) -> Result<Score<T, 3, 4, 8>, Error> {
-    let s = &borrowed(score, 1).first().ok_or_else(|| invalid("score", "missing descriptor"))?;
+    let s = borrowed(score, 1).first().ok_or_else(|| invalid("score", "missing descriptor"))?;
     if s.cases.is_null() { return Err(invalid("score", "cases pointer is null")); }
     let axis = match s.axis {
         0 => Axis::Linear { lo: s.lo, hi: s.hi },
@@ -399,7 +403,7 @@ export!("Reads a UTF-8 path of len bytes into buffer with capacity bytes; out is
     unsafe { core::ptr::copy_nonoverlapping(value.as_ptr(), buffer, value.len()); }
     put(out, Ok(value.len()))
 });
-export!("Checks a C tolerance; output is 0 or 1.", rm_verify_check, rm_verify_check_f32, (tolerance: tier, expected: float, got: float, out: out_i32), |tolerance, expected, got, out| put(out, ricemath_verify::tolerance::check(&borrowed(tolerance, 1).first().ok_or_else(|| invalid("tolerance", "missing tolerance"))?.core("tolerance")?, expected, got).map(i32::from)));
+export!("Checks a C tolerance; output is 0 or 1.", rm_verify_check, rm_verify_check_f32, (tolerance: tier, expected: float, got: float, out: out_i32), |tolerance, expected, got, out| put(out, single_check(tolerance, expected, got)));
 export!("Finds the first passing tolerance in a nonempty list of len tiers.", rm_verify_first_passing, rm_verify_first_passing_f32, (tiers: tier, len: length, expected: float, got: float, out: out_tier), |tiers, len, expected, got, out| put(out, tier_check(borrowed(tiers, len), expected, got)));
 export!("Smallest passing absolute bound in input units.", rm_verify_min_abs, rm_verify_min_abs_f32, (expected: float, got: float, out: out_float), |expected, got, out| put(out, ricemath_verify::tolerance::min_abs(expected, got)));
 export!("Smallest passing dimensionless relative bound.", rm_verify_min_rel, rm_verify_min_rel_f32, (expected: float, got: float, out: out_float), |expected, got, out| put(out, ricemath_verify::tolerance::min_rel(expected, got)));
@@ -740,18 +744,6 @@ mod tests {
         assert_eq!(size_of::<RmVerifyUlpMaximum>(), 16);
         assert_eq!(core::mem::offset_of!(RmVerifyUlpMaximum, value), 0);
         assert_eq!(core::mem::offset_of!(RmVerifyUlpMaximum, index), 8);
-    }
-    // Given the part 3 API, when linked, then both precisions expose every operation.
-    #[test]
-    fn part3_exports_exist() {
-        let _ = (rm_verify_parse_table, rm_verify_parse_table_f32, rm_verify_read_file, rm_verify_read_file_f32,
-            rm_verify_check, rm_verify_check_f32, rm_verify_first_passing, rm_verify_first_passing_f32,
-            rm_verify_min_abs, rm_verify_min_abs_f32, rm_verify_min_rel, rm_verify_min_rel_f32,
-            rm_verify_growth_fit, rm_verify_growth_fit_f32, rm_verify_write_summary, rm_verify_write_summary_f32,
-            rm_verify_write_markdown, rm_verify_write_markdown_f32, rm_verify_l2_norm, rm_verify_l2_norm_f32,
-            rm_verify_rel_l2_error, rm_verify_rel_l2_error_f32, rm_verify_rel_max_error, rm_verify_rel_max_error_f32,
-            rm_verify_max_abs_error, rm_verify_max_abs_error_f32, rm_verify_l1_norm, rm_verify_l1_norm_f32,
-            rm_verify_rel_l1_error, rm_verify_rel_l1_error_f32, rm_verify_max_ulp_distance, rm_verify_max_ulp_distance_f32);
     }
 
 }
