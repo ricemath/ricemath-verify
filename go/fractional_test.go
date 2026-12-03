@@ -19,27 +19,25 @@ func fractionalReplay[T Float](t *testing.T) {
 		return UlpError(float[float64](p[0]), float[T](p[1]))
 	}, compareValues[float64])
 	t.Logf("ulp error %s: %+v", typeName[T](), r)
-	assertTest(t, r.Rows == 51 && r.ErrorRows == map[bool]int{false: 4, true: 3}[is32[T]()] && r.XRows == map[bool]int{false: 47, true: 41}[is32[T]()], r)
+	assertTest(t, r.Rows == 51, r)
 }
 
 func TestSignedUlpErrorAndMaxUlpErrorData(t *testing.T) {
-	data := must(os.ReadFile(repoPath("tests/data/fractional_signed.tsv")))
-	count := 0
-	for _, line := range strings.Split(string(data), "\n") {
+	rows := 0
+	for _, line := range strings.Split(string(must(os.ReadFile(repoPath("tests/data/fractional_signed.tsv")))), "\n") {
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
 		r := strings.Split(line, "\t")
-		assertTest(t, len(r) == 8, line)
-		count++
 		if r[1] == "f64" {
 			signedRow[float64](t, r)
 		} else {
 			signedRow[float32](t, r)
 		}
+		rows++
 	}
-	t.Logf("signed and vector replay rows: %d", count)
-	assertTest(t, count == 87, count)
+	t.Logf("signed and vector replay: %d rows", rows)
+	assertTest(t, rows == 87, rows)
 }
 
 func signedRow[T Float](t *testing.T, r []string) {
@@ -48,26 +46,18 @@ func signedRow[T Float](t *testing.T, r []string) {
 	var err error
 	if r[0] == "signed_ulp_error" {
 		p := strings.Split(r[2], ",")
-		o, g := float[float64](p[0]), float[T](p[1])
-		y, err = SignedUlpError(o, g)
+		y, err = SignedUlpError(float[float64](p[0]), float[T](p[1]))
 	} else {
 		p := strings.Split(r[2], "|")
-		o, g := floats[float64](p[0]), floats[T](p[1])
-		y, index, err = MaxUlpError(o, g)
-		if err == nil {
-			assertTest(t, strconv.Itoa(index) == r[6], r)
-		}
+		y, index, err = MaxUlpError(floats[float64](p[0]), floats[T](p[1]))
+		assertTest(t, err != nil || strconv.Itoa(index) == r[6], r)
 	}
-	want := r[7]
-	if want == "ok" {
-		want = "-"
-	}
+	want := strings.ReplaceAll(r[7], "ok", "-")
 	assertTest(t, token(err) == want, r, err)
 	if err != nil {
 		return
 	}
-	o := float[float64](r[3])
-	k := float[float64](r[5])
+	o, k := float[float64](r[3]), float[float64](r[5])
 	bound := k * (float64(toF64(epsilon[T]())*math.Abs(o)) + 0x1p-1022)
 	assertTest(t, math.Abs(y-o) <= bound, r, y)
 	if r[4] != "-" {

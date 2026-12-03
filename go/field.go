@@ -99,36 +99,33 @@ func ParseExpect(text string) (Expect, error) {
 }
 
 // List iterates verbatim text items without units or errors; copies have independent positions.
-type List struct {
-	text      string
-	separator string
-	done      bool
-}
+type List struct{ items []string }
 
-// NewList splits text at separator; the exact text "-" gives an empty iterator.
-// InvalidInputError checks separator (comma or semicolon), then text (no empty items).
+// NewList splits unitless text at comma or semicolon; "-" gives an empty list.
+// InvalidInputError checks separator first, then text for empty items.
 func NewList(text string, separator rune) (List, error) {
 	if separator != ',' && separator != ';' {
 		return List{}, &InvalidInputError{Name: "separator", Reason: "must be comma or semicolon"}
 	}
 	if text == "-" {
-		return List{done: true}, nil
+		return List{}, nil
 	}
-	sep := string(separator)
-	if text == "" || strings.HasPrefix(text, sep) || strings.HasSuffix(text, sep) || strings.Contains(text, sep+sep) {
-		return List{}, &InvalidInputError{Name: "text", Reason: "list items must not be empty"}
+	items := strings.Split(text, string(separator))
+	for _, item := range items {
+		if item == "" {
+			return List{}, &InvalidInputError{Name: "text", Reason: "list items must not be empty"}
+		}
 	}
-	return List{text: text, separator: sep}, nil
+	return List{items: items}, nil
 }
 
 // Next returns a verbatim unitless item, or false at exhaustion, without errors.
 func (l *List) Next() (string, bool) {
-	if l.done || l.separator == "" {
+	if len(l.items) == 0 {
 		return "", false
 	}
-	item, rest, found := strings.Cut(l.text, l.separator)
-	l.text = rest
-	l.done = !found
+	item := l.items[0]
+	l.items = l.items[1:]
 	return item, true
 }
 
