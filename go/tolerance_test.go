@@ -64,9 +64,9 @@ func toleranceMax[T Float]() T {
 }
 
 func toleranceGrid[T Float](t *testing.T) {
-	max := toleranceMax[T]()
-	grid := []T{-max, -2, -1, -minPositive[T](), fromF64[T](math.Copysign(0, -1)), 0, fromBits[T](1), minPositive[T](), 1, 2, max}
-	bounds := []T{0, epsilon[T](), 1, max}
+	largest := toleranceMax[T]()
+	grid := []T{-largest, -2, -1, -minPositive[T](), fromF64[T](math.Copysign(0, -1)), 0, fromBits[T](1), minPositive[T](), 1, 2, largest}
+	bounds := []T{0, epsilon[T](), 1, largest}
 	zero := NewUlps[T](0)
 	for _, e := range grid {
 		for _, g := range grid {
@@ -98,7 +98,7 @@ func toleranceGridCase[T Float](t *testing.T, e, g, a, r T, bounds []T) {
 			i, ok, err := FirstPassing([]Tolerance[T]{tight, loose}, e, g)
 			assertTest(t, err == nil && ok && i == 0, i, err)
 		}
-		if larger >= r && !(e == 0 && a == 0 && larger > 0) {
+		if larger >= r && (e != 0 || a != 0 || larger <= 0) {
 			assertTest(t, must(Check(must(NewAbsRel(a, larger)), e, g)), e, g)
 		}
 	}
@@ -236,7 +236,7 @@ func replayMinimum[T Float](t *testing.T) {
 		}, func(row []string, v T) (bool, float64) {
 			a := floats[T](row[2])
 			passingMinimum(t, a[0], a[1], v, tc.name == "min_rel")
-			return hex(v) == row[4] && hex(v) == row[5], 0
+			return hex(v) == row[4] && row[4] == row[5], 0
 		})
 		t.Logf("%s %s: %+v", tc.name, typeName[T](), r)
 		assertTest(t, r.Rows == 40 && r.ErrorRows == tc.errors && r.XRows == 40-tc.errors, fmt.Sprint(r))
