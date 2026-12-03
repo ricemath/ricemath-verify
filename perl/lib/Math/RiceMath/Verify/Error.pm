@@ -49,23 +49,15 @@ sub from_detail {
     return $class->throw(%arg);
 }
 
-sub status   { return $_[0]{status} }
-sub field    { return $_[0]{field} }
-sub reason   { return $_[0]{reason} }
 sub position { return defined $_[0]{status} ? $_[0]{status} >> 8 : 0 }
-
-sub kind {
-    my ($self) = @_;
-    return defined $self->{status} ? $self->{status} & 255 : undef;
-}
+sub kind      { return defined $_[0]{status} ? $_[0]{status} & 255 : undef }
 
 sub kind_name {
-    my ($self) = @_;
-    my $kind = $self->kind;
+    my $kind = $_[0]->kind;
     return defined $kind ? ( $KIND_NAMES[$kind] // 'unknown_error' ) : 'library_not_found';
 }
 
-for my $number (@NUMBERS) {
+for my $number ( @NUMBERS, qw(status field reason) ) {
     ## no critic (TestingAndDebugging::ProhibitNoStrict) -- the loop installs one reader per number field
     no strict 'refs';
     *{ __PACKAGE__ . q{::} . $number } = sub { return $_[0]{$number} };
