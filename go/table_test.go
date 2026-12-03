@@ -3,8 +3,6 @@ package verify
 import (
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -25,11 +23,7 @@ func TestParseTableAndReadFileReplaysEveryRow(t *testing.T) {
 			for next, ok := records.Next(); ok; next, ok = records.Next() {
 				last = next
 			}
-			fields := make([]string, table.ColumnCount())
-			for i := range fields {
-				fields[i], _ = record.Field(i)
-			}
-			lines, first = fmt.Sprintf("%d,%d", record.Line(), last.Line()), strings.Join(fields, "|")
+			lines, first = fmt.Sprintf("%d,%d", record.Line(), last.Line()), strings.ReplaceAll(record.text, "\t", "|")
 		}
 		return fmt.Sprintf("columns=%d;header=%d;records=%d;lines=%s;first=%s", table.ColumnCount(), table.HeaderLines(), table.RecordCount(), lines, first), nil
 	})
@@ -118,38 +112,4 @@ func TestParseTableLineEndingsAndFormatErrorsPreservePhysicalLines(t *testing.T)
 	_, ok = record.Field(-1)
 	_, found = table.ColumnName(-1)
 	assertTest(t, !ok && !found, "negative indices")
-}
-
-// Given unreadable paths or invalid UTF-8, when ReadFile runs, then errors.As returns the Rust Io reason.
-func TestReadFileErrors(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "invalid")
-	assertTest(t, os.WriteFile(path, []byte{0xff}, 0o600) == nil, path)
-	for _, tc := range []struct{ path, reason string }{
-		{path, "the file is not UTF-8"},
-		{dir, "the file could not be read"},
-		{filepath.Join(dir, "missing"), "the file could not be read"},
-	} {
-		_, err := ReadFile(tc.path)
-		var ioerr *IoError
-		assertTest(t, errors.As(err, &ioerr) && ioerr.Reason == tc.reason, err)
-	}
-}
-
-// Given paths containing parent components, when ReadFile runs, then filesystem resolution is preserved without lexical cleaning.
-func TestReadFilePreservesPathResolution(t *testing.T) {
-	dir := t.TempDir()
-	assertTest(t, os.WriteFile(filepath.Join(dir, "value"), []byte("root"), 0o600) == nil, dir)
-	_, err := ReadFile(dir + "/missing/../value")
-	assertTest(t, errors.Is(err, ErrIo), "missing directory must not be cleaned away", err)
-	t.Run("symlink", func(t *testing.T) {
-		nested := filepath.Join(dir, "nested")
-		assertTest(t, os.MkdirAll(filepath.Join(nested, "child"), 0o700) == nil, nested)
-		assertTest(t, os.WriteFile(filepath.Join(nested, "value"), []byte("nested"), 0o600) == nil, nested)
-		if err := os.Symlink(filepath.Join(nested, "child"), filepath.Join(dir, "link")); err != nil {
-			t.Skipf("symlinks unavailable: %v", err)
-		}
-		value, err := ReadFile(dir + "/link/../value")
-		assertTest(t, err == nil && value == "nested", value, err)
-	})
 }

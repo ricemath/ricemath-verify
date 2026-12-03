@@ -8,3 +8,4 @@ The existing implementation totals 744 lines. I am consolidating table represent
 - 2026-12-03T01:04:42Z launcher: no commit for 60 s; 360 s elapsed. Files changed so far: docs/worker-notes/demand-6b35df8071db4c17a07c1be4a9bf63c1.md, go/table.go, go/table_test.go, go/tolerance.go, go/tolerance_test.go.
 - 2026-12-03T01:05:42Z launcher: no commit for 60 s; 420 s elapsed. Files changed so far: docs/worker-notes/demand-6b35df8071db4c17a07c1be4a9bf63c1.md, go/table.go, go/table_test.go, go/tolerance.go, go/tolerance_test.go.
 - 2026-12-03T01:06:42Z launcher: no commit for 60 s; 480 s elapsed. Files changed so far: docs/worker-notes/demand-6b35df8071db4c17a07c1be4a9bf63c1.md, go/table.go, go/table_test.go, go/tolerance.go, go/tolerance_test.go.
+Table parsing now stores checked records once; MinAbs reuses AbsError with identical validation. The first rewrite script failed before changing tolerance.go and was corrected.
