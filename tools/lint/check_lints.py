@@ -130,23 +130,40 @@ def significant(text: str) -> list[str]:
     ]
 
 
-def rust_attributes(text: str) -> Iterator[str]:
-    """Extract complete attributes, ignoring comments and ordinary string literals."""
-    token = re.compile(r'//[^\n]*|/\*.*?\*/|r(\#*)".*?"\1|"(?:\\.|[^"\\])*"|#\s*!?\s*\[', re.DOTALL)
+def rust_code(text: str) -> str:
+    """Mask comments and literals while preserving source offsets for diagnostics."""
+    token = re.compile(
+        r"""//[^\n]*|/\*|r(\#*)".*?"\1|"(?:\\.|[^"\\])*"|""" r"'(?:\\.|[^'\\\n])'",
+        re.DOTALL,
+    )
+    chunks = []
     position = 0
     while match := token.search(text, position):
-        position = match.end()
-        if not match.group().startswith("#"):
-            continue
+        chunks.append(text[position : match.start()])
+        end = match.end()
+        if match.group() == "/*":
+            depth = 1
+            while depth and (comment := re.search(r"/\*|\*/", text[end:])):
+                depth += 1 if comment.group() == "/*" else -1
+                end += comment.end()
+            if depth:
+                end = len(text)
+        chunks.append(" " * (end - match.start()))
+        position = end
+    chunks.append(text[position:])
+    return "".join(chunks)
+
+
+def rust_attributes(text: str) -> Iterator[str]:
+    """Extract complete attributes, ignoring comments and string literals."""
+    code = rust_code(text)
+    position = 0
+    while match := re.search(r"#\s*!?\s*\[", code[position:]):
+        start = position + match.end()
+        position = start
         depth = 1
-        start = position
-        while position < len(text) and depth:
-            if text[position] == '"':
-                string = re.match(r'"(?:\\.|[^"\\])*"', text[position:], re.DOTALL)
-                if string:
-                    position += string.end()
-                    continue
-            depth += (text[position] == "[") - (text[position] == "]")
+        while position < len(code) and depth:
+            depth += (code[position] == "[") - (code[position] == "]")
             position += 1
         yield text[start : position - 1]
 
@@ -228,13 +245,16 @@ def rust_exceptions(text: str, name: str, faults: list[str]) -> int:
     """Count expected lints and reject forbidden or unexplained attributes."""
     count = 0
     for attribute in rust_attributes(text):
-        if re.search(r"\ballow\s*\(", attribute):
+        code = rust_code(attribute)
+        if re.search(r"\ballow\s*\(", code):
             faults.append(f"check_lints: {name}: allow attribute is forbidden")
-        for match in re.finditer(r"\bexpect\s*\((.*?)\)", attribute, re.DOTALL):
+        for match in re.finditer(r"\bexpect\s*\((.*?)\)", code, re.DOTALL):
             body = match.group(1)
-            if not re.search(r'\breason\s*=\s*"', body):
+            reason = re.search(r"\breason\s*=", body)
+            original = attribute[match.start(1) : match.end(1)]
+            if reason is None or not original[reason.end() :].lstrip().startswith('"'):
                 faults.append(f"check_lints: {name}: expect attribute needs a reason string")
-            lints = re.split(r"\breason\s*=", body)[0]
+            lints = body[: reason.start()] if reason else body
             count += len([lint for lint in lints.split(",") if lint.strip()])
     return count
 
