@@ -42,10 +42,7 @@ func GrowthFit[T Float](sizes, errors []T) (T, T, error) {
 		return 0, 0, err
 	}
 	intercept, err := finiteValue(T(wbar - float64(p*ubar)))
-	if err != nil {
-		return 0, 0, err
-	}
-	return slope, intercept, nil
+	return slope, intercept, err
 }
 
 func growthInvalid[T Float](v T) bool { return !isFinite(v) || v <= 0 }
@@ -67,12 +64,10 @@ type Score[T Float] struct {
 	histogram                                Histogram[T]
 	cases, failed, classMismatches, unscored uint64
 	passed                                   []uint64
-	maxUlps                                  uint64
-	maxUlpsIndex                             uint64
-	maxUlpsSet                               bool
+	maxUlps, maxUlpsIndex                    uint64
+	maxUlpsSet, maxAbsSet                    bool
 	maxAbs                                   T
 	maxAbsIndex                              uint64
-	maxAbsSet                                bool
 }
 
 func cloneScoreHistogram[T Float](h *Histogram[T]) Histogram[T] {
@@ -89,14 +84,12 @@ func NewScore[T Float](tiers []Tolerance[T], histogram *Histogram[T]) (*Score[T]
 		return nil, &InvalidInputError{Name: "tiers", Reason: "must not be empty"}
 	}
 	for _, tier := range tiers {
-		switch tier.Kind {
-		case ToleranceAbsRel:
-			if _, err := NewAbsRel(tier.Abs, tier.Rel); err != nil {
-				return nil, &InvalidInputError{Name: "tiers", Reason: "bounds must be finite and not below 0"}
+		if _, err := Check(tier, T(1), T(1)); err != nil {
+			reason := "bounds must be finite and not below 0"
+			if tier.Kind != ToleranceAbsRel && tier.Kind != ToleranceUlps {
+				reason = "unknown kind"
 			}
-		case ToleranceUlps:
-		default:
-			return nil, &InvalidInputError{Name: "tiers", Reason: "unknown kind"}
+			return nil, &InvalidInputError{Name: "tiers", Reason: reason}
 		}
 	}
 	if histogram == nil {
@@ -185,11 +178,9 @@ func WriteSummary[T Float](w io.Writer, score *Score[T]) error {
 	}
 	h := &score.histogram
 	var entries []string
-	for i := range h.xBins {
-		for j := range h.yBins {
-			if count := h.Cell(i, j); count > 0 {
-				entries = append(entries, fmt.Sprintf("%d:%d:%d", i, j, count))
-			}
+	for cell, count := range h.cells {
+		if count > 0 {
+			entries = append(entries, fmt.Sprintf("%d:%d:%d", cell/h.yBins, cell%h.yBins, count))
 		}
 	}
 	if len(entries) > 0 {

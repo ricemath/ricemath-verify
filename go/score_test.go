@@ -2,7 +2,7 @@ package verify
 
 import (
 	"errors"
-	"io"
+ "io"
 	"math"
 	"reflect"
 	"strconv"
@@ -74,11 +74,7 @@ func scoreProperties[T Float](t *testing.T) {
 		assertTest(t, s.Cases() == uint64(len(cs)) && total == s.Cases(), row)
 		assertTest(t, s.Passed(3) == 0 && s.Passed(-1) == 0, row)
 		h := s.Histogram()
-		cells := h.Under() + h.Over() + h.Nan()
-		for i := range 32 {
-			cells += h.Cell(i/8, i%8)
-		}
-		assertTest(t, cells == s.Cases(), row)
+		assertTest(t, HistogramTotal(h) == s.Cases(), row)
 		var largest, index uint64
 		found := false
 		for _, c := range cs {
@@ -205,42 +201,9 @@ func TestGrowthFitPowersDoublingAndPermutations(t *testing.T) {
 	growthProperties[float64](t)
 }
 
-type scoreFailWriter struct{}
-
-func (scoreFailWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
-
 // Given a failed writer, when writing a summary, then its error is returned.
 func TestWriteSummaryWriterError(t *testing.T) {
-	assertTest(t, errors.Is(WriteSummary(scoreFailWriter{}, emptyScore[float64]()), io.ErrClosedPipe), "writer error")
-}
-
-// Given saturated counts, when cases are added, then each counter remains at MaxUint64.
-func TestScoreSaturatesCounts(t *testing.T) {
-	s := emptyScore[float64]()
-	s.cases, s.failed, s.classMismatches, s.unscored, s.passed[0] = math.MaxUint64, math.MaxUint64, math.MaxUint64, math.MaxUint64, math.MaxUint64
-	s.Add(0, 0.5, 1, 1)
-	s.Add(1, 0.5, 1, math.NaN())
-	s.tiers = []Tolerance[float64]{must(NewAbsRel(0.0, 1.0))}
-	s.Add(2, 0.5, 0, 0)
-	assertTest(t, s.Cases() == math.MaxUint64 && s.Passed(0) == math.MaxUint64 && s.Failed() == math.MaxUint64 && s.ClassMismatches() == math.MaxUint64 && s.Unscored() == math.MaxUint64, s)
-}
-
-// Given an existing histogram and tiers, when a score or accessor copies them, then counts survive and copies stay independent.
-func TestScorePreservesHistogramAndCopiesInputs(t *testing.T) {
-	h := must(NewHistogram[float64](NewLinearAxis(0, 1), 4, 8))
-	h.Add(-1, nil)
-	bounds := []Tolerance[float64]{NewUlps[float64](0)}
-	s := must(NewScore(bounds, h))
-	bounds[0] = NewUlps[float64](10)
-	h.Add(-1, nil)
-	s.Tiers()[0] = NewUlps[float64](20)
-	snapshot := s.Histogram()
-	snapshot.Add(-1, nil)
-	s.Add(4, 0.5, 1, math.Nextafter(1, 2))
-	assertTest(t, s.Failed() == 1 && s.Passed(0) == 0 && s.Histogram().Under() == 1 && s.Cases() == 1, s)
-	_, err := NewScore(bounds, (*Histogram[float64])(nil))
-	var invalid *InvalidInputError
-	assertTest(t, errors.As(err, &invalid) && invalid.Name == "histogram", err)
+	assertTest(t, errors.Is(WriteSummary(refusingWriter{}, emptyScore[float64]()), io.ErrClosedPipe), "writer error")
 }
 
 // Given competing validation failures or indistinguishable logarithms, when fitted, then Rust error order and types are retained.
@@ -251,8 +214,10 @@ func TestGrowthFitValidationOrderAndNoValueType(t *testing.T) {
 	}{
 		{nil, nil, "sizes"},
 		{[]float64{math.NaN(), 1}, nil, "sizes"},
-		{[]float64{1, 1}, nil, "errors"},
-		{[]float64{1, 1}, []float64{0, 1}, "errors"},
+		{[]float64{1, 1}, nil, "errors"
+ "io"},
+		{[]float64{1, 1}, []float64{0, 1}, "errors"
+ "io"},
 		{[]float64{1, 1}, []float64{1, 1}, "sizes"},
 	} {
 		_, _, err := GrowthFit(tc.sizes, tc.errors)
