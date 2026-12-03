@@ -16,9 +16,8 @@ import ricemath_verify as verify
 from ricemath_verify._native import LIB, TYPES
 
 ROOT = Path(__file__).resolve().parents[2]
-RESULTS = Path(
-    os.environ.get("RICEMATH_VERIFY_RESULTS", ROOT / "target/python/fixture_results.tsv")
-)
+TRANSCRIPT = ROOT / "target/python/fixture_results.tsv"
+RESULTS = Path(os.environ.get("RICEMATH_VERIFY_RESULTS", TRANSCRIPT))
 # Hex bit patterns below come from one run of the Rust core transcript, not typed fixtures.
 ROWS = [line.split("\t") for line in RESULTS.read_text().splitlines() if line.startswith("R\t")]
 ROWS = [row for row in ROWS if row[2] in {str(i) for i in range(10)} or row[2] == "28"]
@@ -62,10 +61,8 @@ def test_core_bits(row: list[str]) -> None:
     if name.startswith("ulp_distance"):
         equal(result, struct.unpack("<Q", struct.pack("<d", values[0]))[0] if values[1] else None)
     elif name.startswith("max_ulp_error"):
-        equal(
-            (struct.pack("<d", result.value).hex(), result.index),
-            (struct.pack("<d", values[0]).hex(), int(values[1])),
-        )
+        wanted = struct.pack("<dQ", values[0], int(values[1]))
+        equal(struct.pack("<dQ", result.value, result.index), wanted)
     else:
         narrow = ty == "f32" and name.startswith(("abs_", "rel_", "ulp_size", "parse_"))
         fmt = "<f" if narrow else "<d"

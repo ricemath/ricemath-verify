@@ -19,17 +19,13 @@ class VerifyError(Exception):
         super().__init__(f"{self.kind_name}: {self.name}: {self.reason}")
 
 
+_NAMES = (
+    "InvalidInputError NoValueError FormatError IoError NullPointerError PanicError UnknownError"
+)
+_BASES = (ValueError, ArithmeticError, ValueError, OSError, ValueError, RuntimeError, RuntimeError)
 ERRORS = tuple(
     type(name, (VerifyError, base), {"__doc__": f"C {name} failure."})
-    for name, base in (
-        ("InvalidInputError", ValueError),
-        ("NoValueError", ArithmeticError),
-        ("FormatError", ValueError),
-        ("IoError", OSError),
-        ("NullPointerError", ValueError),
-        ("PanicError", RuntimeError),
-        ("UnknownError", RuntimeError),
-    )
+    for name, base in zip(_NAMES.split(), _BASES, strict=True)
 )
 
 
