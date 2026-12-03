@@ -22,17 +22,14 @@ extern "C" {
  * C99 interface to the ricemath accuracy scoring core. Every function returns a code.
  * Code rule: code & 255 is the kind (RM_VERIFY_OK is 0); code >> 8 is the one-based position
  * of the parameter at fault, or 0 when no parameter is named.
- * Kinds: RM_VERIFY_OK, _INVALID_INPUT, _NO_VALUE, _FORMAT, _IO, _NULL_POINTER, _PANIC,
- * _UNKNOWN_ERROR (all RM_VERIFY_ names, listed below).
+ * Kinds: RM_VERIFY_OK (0) to RM_VERIFY_UNKNOWN_ERROR (7), defined below.
  * Detail: the last parameter of each export is RmVerifyErrorDetail *detail (caller-owned or
  * NULL). It receives the code, the presence bits RM_VERIFY_DETAIL_*, the numbers, the argument
- * name and the reason. Unset fields are zero. Error texts cross only through detail; no
- * function returns or allocates an error text. Names ending _f32 take float, not double.
+ * name and the reason. Unset fields are zero. Error texts cross only through detail.
+ * Names ending _f32 take float, not double.
  */
 """
-WRITER = """\
-/* Writer callback: return 0 on success, not 0 on failure. */
-typedef int32_t (*RmVerifyWriter)(void *, const uint8_t *, size_t);"""
+WRITER = "typedef int32_t (*RmVerifyWriter)(void *, const uint8_t *, size_t); /* 0 is success. */"
 MIRROR = r'^mirror!\((\w+)(<T>)?, "(.*?)", \{(.*)\}\);$'
 FIXED = r"^/// ([^\n]*)\n#\[unsafe\(no_mangle\)\]\npub extern \"C\" fn (\w+)\((.*?)\) -> (.+) \{$"
 STRUCT = r"^/// ([^\n]*)\n#\[repr\(C\)\]\n(?:#\[derive[^\n]*\n)?pub struct (\w+) \{\n(.*?)^\}$"
@@ -66,9 +63,8 @@ def declarator(rust: str, name: str, *, single: bool, generic: set[str], item: s
     """Return a C declarator for a field or a parameter."""
     array = re.fullmatch(r"\[(.+); (\d+)\]", rust.strip())
     base = ctype(array[1] if array else rust, single=single, generic=generic, item=item)
-    if array:
-        return f"{base} {name}[{array[2]}]"
-    return f"{base}{'' if base.endswith('*') else ' '}{name}"
+    gap = "" if base.endswith("*") else " "
+    return f"{base} {name}[{array[2]}]" if array else f"{base}{gap}{name}"
 
 
 def structs(src: str) -> tuple[list[str], set[str]]:
@@ -96,8 +92,7 @@ def structs(src: str) -> tuple[list[str], set[str]]:
                 f"  {declarator(t, f, single=single, generic=generic, item=name)};"
                 + (f" /* {d} */" if d != f else "")
                 for f, t, d in fields
-            ]
-            lines.append(f"}} {cname};")
+            ] + [f"}} {cname};"]
     return lines, generic
 
 
@@ -136,7 +131,7 @@ def build() -> str:
         if name in names:
             fail(f"{name}: two equal names")
         names.append(name)
-    defines = [f"#define {name} {value} /* {doc} */" for doc, name, value in consts]
+    defines = [f"#define {n} {v} /* {d} */" for d, n, v in consts]
     return (
         PREAMBLE
         + "\n".join([*defines, *struct_text, WRITER, *lines])
