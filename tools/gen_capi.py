@@ -3,6 +3,7 @@
 import re
 import sys
 from pathlib import Path
+from typing import NoReturn
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "capi" / "src" / "lib.rs"
@@ -26,7 +27,6 @@ extern "C" {
  * Detail: the last parameter of each export is RmVerifyErrorDetail *detail (caller-owned or
  * NULL). It receives the code, the presence bits RM_VERIFY_DETAIL_*, the numbers, the argument
  * name and the reason. Unset fields are zero. Error texts cross only through detail.
- * Names ending _f32 take float, not double.
  */
 """
 WRITER = "typedef int32_t (*RmVerifyWriter)(void *, const uint8_t *, size_t); /* 0 is success. */"
@@ -35,7 +35,7 @@ FIXED = r"^/// ([^\n]*)\n#\[unsafe\(no_mangle\)\]\npub extern \"C\" fn (\w+)\((.
 STRUCT = r"^/// ([^\n]*)\n#\[repr\(C\)\]\n(?:#\[derive[^\n]*\n)?pub struct (\w+) \{\n(.*?)^\}$"
 
 
-def fail(message: str) -> None:
+def fail(message: str) -> NoReturn:
     """Raise ValueError with the message that names the item."""
     raise ValueError(message)
 
@@ -128,9 +128,7 @@ def build() -> str:
         ret_c = ctype(ret, single=False, generic=generic, item=name)
         decl = f"{ret_c}{'' if ret_c.endswith('*') else ' '}{name}({', '.join(cparams) or 'void'});"
         lines += ([] if single else [f"/* {doc} */"]) + [decl]
-        if name in names:
-            fail(f"{name}: two equal names")
-        names.append(name)
+        names += [name] if name not in names else fail(f"{name}: two equal names")
     defines = [f"#define {n} {v} /* {d} */" for d, n, v in consts]
     return (
         PREAMBLE
