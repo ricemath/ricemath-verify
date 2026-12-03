@@ -554,7 +554,7 @@ def manifest_faults(listed: list[str]) -> list[str]:
     return faults
 
 
-def report_fault(path: Path) -> str | None:
+def report_fault(path: pathlib.Path) -> str | None:
     """Return the fault of a results file whose report does not re-render, or None."""
     meta, rows = read_results(path.read_text(encoding="utf-8"))
     report = path.with_suffix(".md")
