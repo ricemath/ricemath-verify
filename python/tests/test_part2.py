@@ -168,7 +168,6 @@ ERRORS = [
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
-@pytest.mark.parametrize("suffix", ["", "_f32"])
 @pytest.mark.parametrize("case", ERRORS)
 def test_error_detail(case: tuple, suffix: str) -> None:
     """Given an error input, when a function runs, then the class and C detail come back."""
