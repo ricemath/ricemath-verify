@@ -3,7 +3,7 @@ package verify
 import (
 	"math"
 	"math/big"
-	"math/bits"
+	mathbits "math/bits"
 )
 
 // AxisKind selects equal-width input or log10 bins; dimensionless, with no errors.
@@ -135,7 +135,7 @@ func ErrorBin(bins int, ulps *uint64) (int, error) {
 	if ulps == nil {
 		return bins - 1, nil
 	}
-	return min(bits.Len64(*ulps), bins-2), nil
+	return min(mathbits.Len64(*ulps), bins-2), nil
 }
 
 // Histogram counts cases by input and ULP-error bin, saturating each count at MaxUint64.
