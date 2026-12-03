@@ -113,7 +113,7 @@ def _writer(kind: type, sink: object) -> object:
     def forward(_ctx: object, data: object, size: int) -> int:
         try:
             sink(c.string_at(data, size))
-        except (OSError, ValueError, TypeError, RuntimeError):
+        except (ArithmeticError, LookupError, OSError, TypeError, ValueError, RuntimeError):
             return 1
         return 0
 
