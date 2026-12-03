@@ -161,8 +161,12 @@ fn main() -> Result<()> {
         let [_,_,_,_,input,oracle] = c.as_slice() else {return Err("fft columns".into())};
         let a = pair(&[*oracle,*input].join("|"))?;
         // Score the reference output against the input; this crate does not run transforms.
-        let expected = if *oracle == "-" || *input == "-" {"InvalidInput:expected"}
-            else if a.iter().any(|v| !v.is_finite()) {"InvalidInput:got"} else {"-"};
+        let e = list(oracle)?;
+        let g = list(input)?;
+        let expected = if e.is_empty() {"InvalidInput:expected"}
+            else if e.len() != g.len() {"InvalidInput:got"}
+            else if e.iter().any(|v| !v.is_finite()) {"InvalidInput:expected"}
+            else if g.iter().any(|v| !v.is_finite()) {"InvalidInput:got"} else {"-"};
         emit(&mut w,"f64","max_abs_error",&format!("fft:{}",i+1),&a,expected)?;
         total += 1;
     }
