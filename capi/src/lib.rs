@@ -624,4 +624,17 @@ mod tests {
         assert_eq!(core::mem::offset_of!(RmVerifyUlpMaximum, value), 0);
         assert_eq!(core::mem::offset_of!(RmVerifyUlpMaximum, index), 8);
     }
+    // Given the part 3 API, when linked, then both precisions expose every operation.
+    #[test]
+    fn part3_exports_exist() {
+        let _ = (rm_verify_parse_table, rm_verify_parse_table_f32, rm_verify_read_file, rm_verify_read_file_f32,
+            rm_verify_check, rm_verify_check_f32, rm_verify_first_passing, rm_verify_first_passing_f32,
+            rm_verify_min_abs, rm_verify_min_abs_f32, rm_verify_min_rel, rm_verify_min_rel_f32,
+            rm_verify_growth_fit, rm_verify_growth_fit_f32, rm_verify_write_summary, rm_verify_write_summary_f32,
+            rm_verify_write_markdown, rm_verify_write_markdown_f32, rm_verify_l2_norm, rm_verify_l2_norm_f32,
+            rm_verify_rel_l2_error, rm_verify_rel_l2_error_f32, rm_verify_rel_max_error, rm_verify_rel_max_error_f32,
+            rm_verify_max_abs_error, rm_verify_max_abs_error_f32, rm_verify_l1_norm, rm_verify_l1_norm_f32,
+            rm_verify_rel_l1_error, rm_verify_rel_l1_error_f32, rm_verify_max_ulp_distance, rm_verify_max_ulp_distance_f32);
+    }
+
 }
