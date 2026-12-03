@@ -1,0 +1,122 @@
+package main;
+
+use 5.020;
+use strict;
+use warnings;
+
+use Carp       qw(croak);
+use English    qw(-no_match_vars $CHILD_ERROR);
+use File::Find qw(find);
+use File::Spec;
+use File::Temp qw(tempfile);
+use FindBin    qw($Bin);
+require Test2::V0;
+Test2::V0->import;
+
+my $dist = File::Spec->catdir( $Bin, q{..} );
+
+sub read_lines {
+    my ($path) = @_;
+    open my $input, q{<}, $path or croak "Cannot open $path: $!";
+    my @lines = <$input>;
+    close $input or croak "Cannot close $path: $!";
+    return @lines;
+}
+
+# Given the source dist, when its manifest is read, then both file sets agree.
+my @manifest = read_lines( File::Spec->catfile( $dist, q{MANIFEST} ) );
+chomp @manifest;
+my @files;
+find(
+    {   no_chdir => 1,
+        wanted   => sub {
+            return if !-f $File::Find::name;
+            push @files, File::Spec->abs2rel( $File::Find::name, $dist );
+        },
+    },
+    $dist,
+);
+is( [ sort @files ], [ sort @manifest ], q{MANIFEST lists every distribution file} );
+for my $file (@manifest) {
+    ok( -f File::Spec->catfile( $dist, $file ), "MANIFEST entry exists: $file" );
+}
+
+# Given the module, when loaded, then its version equals the Cargo package version.
+require Math::RiceMath::Verify;
+pass(q{Module loads});
+my @cargo = read_lines( File::Spec->catfile( $dist, q{..}, q{Cargo.toml} ) );
+my ($version) = map { /^version\s*=\s*"([^"]+)"/msx ? $1 : () } @cargo;
+ok( defined $version, q{Cargo package version is present} );
+is( $Math::RiceMath::Verify::VERSION, $version, q{Perl and Cargo versions agree} );
+
+my $gate = join q{}, read_lines( File::Spec->catfile( $dist, q{..}, q{tools}, q{gate.sh} ) );
+
+sub gate_step {
+    my ($name) = @_;
+    my $start  = qr/^step[ ]"Perl:[ ]\Q$name\E"\n/msx;
+    my $end    = qr/^step[ ]|^printf[ ]'\\nGATE[ ]GREEN/msx;
+    my ($body) = $gate =~ /$start (.*?) (?=$end)/msx;
+    croak "Missing Perl gate step: $name" if !defined $body;
+    return $body;
+}
+
+sub run_shell {
+    my ($script) = @_;
+    open my $output, q{-|}, q{bash}, q{-c}, "exec 2>&1\nset -euo pipefail\n$script"
+        or croak "Cannot start shell: $!";
+    my @lines = <$output>;
+    my $text  = join q{}, @lines;
+    close $output;
+    return [ $CHILD_ERROR >> 8, $text ];
+}
+
+# Given Error.pm, when POD is clean, then its name causes no failure.
+my $syntax    = gate_step(q{perl -c and podchecker (perl/)});
+my $pod_setup = "PERL_FILES=perl/Error.pm\nperl() { :; }\n";
+is( run_shell( $pod_setup . "podchecker() { echo 'perl/Error.pm pod syntax OK.'; }\n" . $syntax ),
+    [ 0, q{} ],
+    q{POD success is judged by diagnostics rather than the filename},
+);
+for my $kind (qw(ERROR WARNING)) {
+    my $result
+        = run_shell( $pod_setup . "podchecker() { echo '*** $kind: invalid POD'; }\n" . $syntax );
+    is( $result->[0], 1, "POD $kind fails even with zero exit status" );
+}
+is( run_shell( $pod_setup . "podchecker() { return 2; }\n" . $syntax )->[0],
+    1, q{A nonzero POD checker status fails},
+);
+
+# Given absent optional tools or modules, when their steps run, then they skip.
+my $critic       = gate_step(q{perlcritic severity 3 with perl/.perlcriticrc});
+my $tidy         = gate_step(q{perltidy -st shows no change});
+my $tests        = gate_step(q{tests under prove});
+my $missing_tool = 'PERL_FILES=; have() { echo "SKIPPED: $1 is not installed"; return 1; };' . "\n";
+for my $case ( [ perlcritic => $critic ], [ perltidy => $tidy ] ) {
+    is( run_shell( $missing_tool . $case->[1] ),
+        [ 0, "SKIPPED: $case->[0] is not installed\n" ],
+        "Missing $case->[0] skips successfully",
+    );
+}
+for my $module (qw(FFI::Platypus=2.00 Test2::V0)) {
+    my $script = "perl() { [[ \"\$1\" != '-M$module' ]]; }\n";
+    is( run_shell( $script . $tests . "printf '\\nGATE GREEN\\n'\n" ),
+        [ 0, "SKIPPED: $module is not installed; Perl tests under prove\n\nGATE GREEN\n" ],
+        "Missing $module skips and reaches GATE GREEN",
+    );
+}
+
+# Given a lint exception, when the linter is absent, then its syntax is still checked.
+my ( $exception, $exception_path ) = tempfile( UNLINK => 1 );
+print {$exception} q{## no} . " critic\n" or croak "Cannot write exception: $!";
+close $exception                          or croak "Cannot close exception: $!";
+my $exception_setup = $missing_tool . "PERL_FILES='$exception_path'\n";
+isnt( run_shell( $exception_setup . $critic )->[0], 0, q{An unrestricted lint exception fails} );
+open $exception, q{>}, $exception_path or croak "Cannot reopen exception: $!";
+print {$exception} q{## no} . " critic (Policy::Name) -- explained\n"
+    or croak "Cannot write exception: $!";
+close $exception or croak "Cannot close exception: $!";
+is( run_shell( $exception_setup . $critic )->[0], 0, q{A named and explained exception passes} );
+
+done_testing();
+
+1;
