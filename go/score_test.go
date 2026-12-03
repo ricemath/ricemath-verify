@@ -71,8 +71,7 @@ func scoreProperties[T Float](t *testing.T) {
 		}
 		assertTest(t, s.Cases() == uint64(len(cs)) && total == s.Cases(), row)
 		assertTest(t, s.Passed(3) == 0 && s.Passed(-1) == 0, row)
-		h := s.Histogram()
-		assertTest(t, HistogramTotal(h) == s.Cases(), row)
+		assertTest(t, HistogramTotal(s.Histogram()) == s.Cases(), row)
 		var largest, index uint64
 		found := false
 		for _, c := range cs {
@@ -89,7 +88,7 @@ func scoreProperties[T Float](t *testing.T) {
 			reversed.Add(c.Index, c.Input, c.Expected, c.Got)
 		}
 		counts := func(s *Score[T]) string { return strings.Split(scoreSummary(s), ";max_")[0] }
-		assertTest(t, counts(s) == counts(reversed) && reflect.DeepEqual(h, reversed.Histogram()), row)
+		assertTest(t, counts(s) == counts(reversed) && reflect.DeepEqual(s.Histogram(), reversed.Histogram()), row)
 	}
 }
 
