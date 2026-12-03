@@ -125,28 +125,33 @@ ARGUMENTS: dict[str, Callable[[list[int]], tuple[Dyn, ...]]] = {
 }
 
 
+def number(value: float) -> int:
+    """Return the slot of an integer or flag carried as a float."""
+    return slot_of(float(value))
+
+
+# Result slots of each function whose package result is not a plain float or a text.
+RESULTS: dict[str, Callable[[Dyn], list[int]]] = {
+    "class": lambda v: [number(int(v))],
+    "class_match": lambda v: [number(v)],
+    "check": lambda v: [number(v)],
+    "ulp_distance": lambda v: [v or 0, number(v is not None)],
+    "first_passing": lambda v: [number(v or 0), number(v is not None)],
+    "max_ulp_distance": lambda v: [v.value, number(v.index)],
+    "parse_table": lambda v: [number(n) for n in (v.columns, v.header, v.records)],
+    "growth_fit": lambda v: [slot_of(v.exponent), slot_of(v.intercept)],
+}
+
+
 def encoded(function: str, value: Dyn) -> list[int]:
     """Turn a package result into the result slots of the transcript."""
-    to = slot_of
-    if function in {"ulp_error", "signed_ulp_error"} or isinstance(value, float):
-        return [to(value)]
-    if function == "class":
-        return [to(float(int(value)))]
-    if function in {"class_match", "check"}:
-        return [to(float(value))]
-    if function == "ulp_distance":
-        return [value or 0, to(float(value is not None))]
-    if function == "first_passing":
-        return [to(float(value or 0)), to(float(value is not None))]
-    if function == "max_ulp_distance":
-        return [value.value, to(float(value.index))]
-    if function == "parse_table":
-        return [to(float(n)) for n in (value.columns, value.header, value.records)]
-    if function == "growth_fit":
-        return [to(value.exponent), to(value.intercept)]
+    if function in RESULTS:
+        return RESULTS[function](value)
+    if isinstance(value, float):
+        return [slot_of(value)]
     if isinstance(value, str):
-        return [to(float(b)) for b in value.encode("utf-8")]
-    return [to(value.value), to(float(value.index))]
+        return [number(b) for b in value.encode("utf-8")]
+    return [slot_of(value.value), number(value.index)]
 
 
 def package_name(function: str, kind: str) -> str:
