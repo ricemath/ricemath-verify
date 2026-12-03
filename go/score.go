@@ -42,7 +42,10 @@ func GrowthFit[T Float](sizes, errors []T) (T, T, error) {
 		return 0, 0, err
 	}
 	intercept, err := finiteValue(T(wbar - float64(p*ubar)))
-	return slope, intercept, err
+	if err != nil {
+		return 0, 0, err
+	}
+	return slope, intercept, nil
 }
 
 func growthInvalid[T Float](v T) bool { return !isFinite(v) || v <= 0 }
@@ -56,18 +59,16 @@ func growthLog2(x float64) float64 {
 }
 
 // Score counts first-passing tolerance tiers and ULP-error histogram cells.
-// Counts saturate at MaxUint64 cases; maxima retain the first case index on ties.
-// Absolute error has input units; ULP distance counts representable steps.
-// NewScore validates tiers; Add accepts every input without errors.
+// Counts saturate at MaxUint64; maxima keep the first index on ties. Absolute
+// error has input units, ULP distance counts steps. NewScore validates; Add never errors.
 type Score[T Float] struct {
 	tiers                                    []Tolerance[T]
 	histogram                                Histogram[T]
 	cases, failed, classMismatches, unscored uint64
 	passed                                   []uint64
-	maxUlps, maxUlpsIndex                    uint64
+	maxUlps, maxUlpsIndex, maxAbsIndex       uint64
 	maxUlpsSet, maxAbsSet                    bool
 	maxAbs                                   T
-	maxAbsIndex                              uint64
 }
 
 func cloneScoreHistogram[T Float](h *Histogram[T]) Histogram[T] {
@@ -76,9 +77,8 @@ func cloneScoreHistogram[T Float](h *Histogram[T]) Histogram[T] {
 	return cloned
 }
 
-// NewScore starts zero score counts, preserving existing histogram case counts.
-// Tiers and histogram are copied. InvalidInputError names tiers for an empty
-// list, invalid AbsRel bounds, or an unknown kind; nil histogram names histogram.
+// NewScore copies tiers and histogram, preserving histogram counts and zeroing score counts.
+// InvalidInputError names tiers for empty/invalid bounds or kind, then histogram for nil.
 func NewScore[T Float](tiers []Tolerance[T], histogram *Histogram[T]) (*Score[T], error) {
 	if len(tiers) == 0 {
 		return nil, &InvalidInputError{Name: "tiers", Reason: "must not be empty"}
@@ -98,9 +98,8 @@ func NewScore[T Float](tiers []Tolerance[T], histogram *Histogram[T]) (*Score[T]
 	return &Score[T]{tiers: slices.Clone(tiers), histogram: cloneScoreHistogram(histogram), passed: make([]uint64, len(tiers))}, nil
 }
 
-// Add counts one case, class mismatch, first passing tier (or failure/unscored),
-// largest ULP distance and absolute error, then histogram cell. Every input is
-// accepted; counts saturate, equal errors keep their first index. No errors.
+// Add counts case, class mismatch, first passing tier (or failure/unscored), maxima, then histogram.
+// All inputs accepted; counts saturate, equal errors keep their first index. No errors.
 func (s *Score[T]) Add(index uint64, input float64, expected, got T) {
 	s.cases = histogramSaturatingAdd(s.cases, 1)
 	if !ClassMatch(expected, got) {
@@ -161,9 +160,9 @@ func (s *Score[T]) Tiers() []Tolerance[T] { return slices.Clone(s.tiers) }
 // Histogram returns a copy of the ULP-error versus input histogram, in cases; no errors.
 func (s *Score[T]) Histogram() *Histogram[T] { h := cloneScoreHistogram(&s.histogram); return &h }
 
-// WriteSummary writes one line without newline: case/tier counts, maxima with
-// first indices (absolute error as T bits), and nonzero histogram cells in input
-// then error order. Unset maxima or empty cells use a dash. Returns writer errors.
+// WriteSummary writes case/tier counts, maxima with first indices (absolute error as T bits),
+// then nonzero cells in input/error order, without newline. Unset maxima/empty cells use dashes.
+// Returns writer errors.
 func WriteSummary[T Float](w io.Writer, score *Score[T]) error {
 	passed := strings.ReplaceAll(strings.Trim(fmt.Sprint(score.passed), "[]"), " ", ",")
 	ulps, absolute, cells := "-", "-", "-"
