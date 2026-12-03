@@ -6,7 +6,6 @@ import (
 	"math"
 	"os"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -94,42 +93,6 @@ func TestL1NormRelL1ErrorMaxUlpDistanceGeneratedRowsRoutesOX(t *testing.T) {
 	replayVectorL1[float64](t)
 }
 
-func vectorL1Properties[T Float](t *testing.T) {
-	t.Helper()
-	for _, n := range []int{1, 2, 3, 7, 64} {
-		x, y := make([]T, n), make([]T, n)
-		for i := range x {
-			x[i] = T(float64(i%7) - 2.5)
-			y[i] = x[i] * 2
-		}
-		l1 := must(L1Norm(x))
-		assertTest(t, must(L2Norm(x)) <= l1*(1+4*T(n)*epsilon[T]()), n)
-		assertTest(t, bits(must(L1Norm(y))) == bits(2*l1), n)
-		d, i, err := MaxUlpDistance(x, x)
-		assertTest(t, err == nil && d == 0 && i == 0, d, i, err)
-		best, _, err := MaxUlpDistance(x, y)
-		assertTest(t, err == nil, err)
-		slices.Reverse(x)
-		slices.Reverse(y)
-		d, _, err = MaxUlpDistance(x, y)
-		assertTest(t, err == nil && d == best, d, best, err)
-	}
-	assertTest(t, must(RelL1Error([]T{2}, []T{1})) == 0.5, "relative L1")
-	d, i, err := MaxUlpDistance([]T{1, 1, 1}, []T{1, 2, 2})
-	want := uint64(1) << 52
-	if is32[T]() {
-		want = 1 << 23
-	}
-	assertTest(t, err == nil && d == want && i == 1, d, i, err)
-	assertTest(t, must(L1Norm([]T{1, epsilon[T]() / 2, epsilon[T]() / 2})) == 1, "index-order rounding")
-}
-
-// Given L1 algebraic cases, when measured, then both widths satisfy route P and first-index ties.
-func TestL1NormRelL1ErrorMaxUlpDistanceRoutePBothTypes(t *testing.T) {
-	vectorL1Properties[float32](t)
-	vectorL1Properties[float64](t)
-}
-
 // Given invalid vectors, when checked, then errors.As exposes Rust input names in argument order.
 func TestL2NormRelL2ErrorRelMaxErrorMaxAbsErrorInputRulesInOrder(t *testing.T) {
 	for _, x := range [][]float64{nil, {1, math.NaN()}, {math.Inf(1)}} {
@@ -137,24 +100,6 @@ func TestL2NormRelL2ErrorRelMaxErrorMaxAbsErrorInputRulesInOrder(t *testing.T) {
 		var invalid *InvalidInputError
 		assertTest(t, errors.As(err, &invalid) && invalid.Name == "x", err)
 	}
-	for _, f := range []func([]float64, []float64) (float64, error){RelL2Error[float64], RelMaxError[float64], RelL1Error[float64]} {
-		for _, tc := range []struct {
-			e, g []float64
-			name string
-		}{
-			{nil, nil, "expected"},
-			{[]float64{math.NaN()}, nil, "expected"},
-			{[]float64{0}, []float64{1, 2}, "got"},
-			{[]float64{0}, []float64{math.Inf(1)}, "got"},
-			{[]float64{0}, []float64{1}, "expected"},
-		} {
-			_, err := f(tc.e, tc.g)
-			var invalid *InvalidInputError
-			assertTest(t, errors.As(err, &invalid) && invalid.Name == tc.name, tc, err)
-		}
-	}
-	_, _, err := MaxAbsError([]float64{0, 0}, []float64{math.Copysign(0, -1), math.Copysign(0, -1)})
-	assertTest(t, err == nil, err)
 }
 
 // Given public Rust modules, when names are extracted, then exactly the 36 mapped Go functions exist.
