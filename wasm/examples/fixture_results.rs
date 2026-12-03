@@ -225,19 +225,16 @@ fn main() -> Result<()> {
         ("exact", include_str!("../../tests/fixtures/exact.tsv")),
         ("values", include_str!("../../tests/fixtures/values.tsv")),
         (
-            "fractional_signed",
+            "signed",
             include_str!("../../tests/data/fractional_signed.tsv"),
         ),
         ("growth", include_str!("../../tests/data/growth.tsv")),
         (
-            "histogram_merge",
+            "merge",
             include_str!("../../tests/data/histogram_merge.tsv"),
         ),
         ("repr_f32", include_str!("../../tests/data/repr_f32.tsv")),
-        (
-            "tolerance_min",
-            include_str!("../../tests/data/tolerance_min.tsv"),
-        ),
+        ("min", include_str!("../../tests/data/tolerance_min.tsv")),
         ("vector_l1", include_str!("../../tests/data/vector_l1.tsv")),
     ];
     let mut w = io::BufWriter::new(io::stdout().lock());
@@ -248,19 +245,13 @@ fn main() -> Result<()> {
             let [f, ty, s, error, ..] = c.as_slice() else {
                 return Err("columns".into());
             };
-            let error = if file == "fractional_signed" {
+            let error = if file == "signed" {
                 c.last().ok_or("expect")?
             } else {
                 error
             };
-            emit(
-                &mut w,
-                ty,
-                f,
-                &format!("{file}:{}", i + 1),
-                &args(f, &unescape(s)?, error)?,
-                error,
-            )?;
+            let id = format!("{file}:{}", i + 1);
+            emit(&mut w, ty, f, &id, &args(f, &unescape(s)?, error)?, error)?;
             total += 1;
         }
     }
@@ -273,25 +264,15 @@ fn main() -> Result<()> {
         // Score the reference output against the input; this crate does not run transforms.
         let e = list(oracle)?;
         let g = list(input)?;
-        let expected = if e.is_empty() {
+        let expected = if e.is_empty() || e.iter().any(|v| !v.is_finite()) {
             "InvalidInput:expected"
-        } else if e.len() != g.len() {
-            "InvalidInput:got"
-        } else if e.iter().any(|v| !v.is_finite()) {
-            "InvalidInput:expected"
-        } else if g.iter().any(|v| !v.is_finite()) {
+        } else if e.len() != g.len() || g.iter().any(|v| !v.is_finite()) {
             "InvalidInput:got"
         } else {
             "-"
         };
-        emit(
-            &mut w,
-            "f64",
-            "max_abs_error",
-            &format!("fft:{}", i + 1),
-            &a,
-            expected,
-        )?;
+        let id = format!("fft:{}", i + 1);
+        emit(&mut w, "f64", "max_abs_error", &id, &a, expected)?;
         total += 1;
     }
     writeln!(w, "END {total}")?;
