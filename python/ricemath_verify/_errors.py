@@ -1,4 +1,5 @@
 """Stateless exceptions copied from each call's C detail."""
+
 from ._native import LIB
 
 
@@ -17,11 +18,18 @@ class VerifyError(Exception):
         super().__init__(f"{self.kind_name}: {self.name}: {self.reason}")
 
 
-ERRORS = tuple(type(name, (VerifyError, base), {"__doc__": f"C {name} failure."})
-              for name, base in (("InvalidInputError", ValueError), ("NoValueError", ArithmeticError),
-                                 ("FormatError", ValueError), ("IoError", OSError),
-                                 ("NullPointerError", ValueError), ("PanicError", RuntimeError),
-                                 ("UnknownError", RuntimeError)))
+ERRORS = tuple(
+    type(name, (VerifyError, base), {"__doc__": f"C {name} failure."})
+    for name, base in (
+        ("InvalidInputError", ValueError),
+        ("NoValueError", ArithmeticError),
+        ("FormatError", ValueError),
+        ("IoError", OSError),
+        ("NullPointerError", ValueError),
+        ("PanicError", RuntimeError),
+        ("UnknownError", RuntimeError),
+    )
+)
 
 
 def check(code: int, detail: object) -> None:
