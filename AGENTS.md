@@ -116,7 +116,6 @@ rows).
 | `spec/` | One spec per module |
 
 ## C library error details
-
 The last argument is caller-owned error detail; null is allowed.
 The fixed kind, kind-name and version functions have no detail argument.
 `Fault` describes a failure; `finish` writes the whole detail once and returns its code.

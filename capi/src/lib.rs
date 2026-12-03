@@ -1,9 +1,7 @@
 //! Stateless C boundary for the accuracy scoring core.
 #![cfg_attr(not(feature = "std"), no_std)]
-
 use core::ffi::c_char;
 use ricemath_verify::{Error, metric::Class};
-
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
 fn panic_handler(_: &core::panic::PanicInfo<'_>) -> ! {
@@ -11,7 +9,6 @@ fn panic_handler(_: &core::panic::PanicInfo<'_>) -> ! {
         core::hint::spin_loop();
     }
 }
-
 /// The operation succeeded.
 pub const RM_VERIFY_OK: i32 = 0;
 /// A core argument is invalid (`Error::InvalidInput`).
@@ -38,7 +35,6 @@ pub const RM_VERIFY_DETAIL_INDEX: u32 = 4;
 pub const RM_VERIFY_DETAIL_EXPECTED_VALUE: u32 = 8;
 /// The found value is present.
 pub const RM_VERIFY_DETAIL_FOUND_VALUE: u32 = 16;
-
 /// Caller-owned failure information; unset fields are zero.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -95,29 +91,23 @@ fn positioned(kind: i32, position: Option<usize>) -> i32 {
 /// Maps a core error to its kind and first matching C parameter position.
 #[must_use]
 pub fn error_code(e: &Error, params: &[&[&str]]) -> i32 {
-    let (kind, name) = match e {
-        Error::InvalidInput { name, .. } => (RM_VERIFY_INVALID_INPUT, Some(*name)),
-        Error::NoValue { .. } => (RM_VERIFY_NO_VALUE, None),
-        Error::Format { .. } => (RM_VERIFY_FORMAT, None),
-        Error::Io { .. } => (RM_VERIFY_IO, None),
-        _ => (RM_VERIFY_UNKNOWN_ERROR, None),
-    };
-    positioned(
-        kind,
-        name.and_then(|n| params.iter().position(|aliases| aliases.contains(&n))),
-    )
+    fault_of(e, params).code
 }
 /// Preserves a core error's field, reason and numeric information.
 #[must_use]
 pub fn fault_of(e: &Error, params: &[&[&str]]) -> Fault {
-    let (field, reason, index) = match e {
-        Error::InvalidInput { name, reason } => (*name, *reason, None),
-        Error::NoValue { reason } | Error::Io { reason } => ("", *reason, None),
-        Error::Format { line, reason } => ("", *reason, Some(*line)),
-        _ => ("", "unknown error", None),
+    let (kind, field, reason, index) = match e {
+        Error::InvalidInput { name, reason } => (1, *name, *reason, None),
+        Error::NoValue { reason } => (2, "", *reason, None),
+        Error::Format { line, reason } => (3, "", *reason, Some(*line)),
+        Error::Io { reason } => (4, "", *reason, None),
+        _ => (7, "", "unknown error", None),
     };
+    let position = matches!(e, Error::InvalidInput { .. })
+        .then(|| params.iter().position(|aliases| aliases.contains(&field)))
+        .flatten();
     Fault {
-        code: error_code(e, params),
+        code: positioned(kind, position),
         field,
         reason: (reason, index),
     }
@@ -209,18 +199,12 @@ macro_rules! names {
 }
 macro_rules! export {
     ($doc:literal, $f64:ident, $f32:ident, ($($p:ident: $kind:ident),*), $body:expr) => {
-        #[doc = $doc]
-        /// # Safety
-        /// Non-null pointers must be aligned, writable and valid for their types.
-        /// Output and detail objects must be disjoint. Detail may be null.
+        #[doc = concat!($doc, "\n\n# Safety\nNon-null pointers must be aligned, writable and valid for their types. Output and detail objects must be disjoint. Detail may be null.")]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $f64($($p: abi!($kind, f64)),*, detail: *mut RmVerifyErrorDetail) -> i32 {
             finish(run(&[$((null!($p, $kind), stringify!($p))),*], &[$(names!($p, $kind)),*], || ($body)($($p),*)), detail)
         }
-        #[doc = $doc]
-        /// # Safety
-        /// Non-null pointers must be aligned, writable and valid for their types.
-        /// Output and detail objects must be disjoint. Detail may be null.
+        #[doc = concat!($doc, "\n\n# Safety\nNon-null pointers must be aligned, writable and valid for their types. Output and detail objects must be disjoint. Detail may be null.")]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $f32($($p: abi!($kind, f32)),*, detail: *mut RmVerifyErrorDetail) -> i32 {
             finish(run(&[$((null!($p, $kind), stringify!($p))),*], &[$(names!($p, $kind)),*], || ($body)($($p),*)), detail)
@@ -242,7 +226,6 @@ fn class_code(value: Class) -> i32 {
     }
 }
 export!("Classifies x; output is a dimensionless tag 0..8 in core Class order.", rm_verify_class, rm_verify_class_f32, (x: float, out: out_i32), |x, out| put(out, Ok(class_code(ricemath_verify::class(x)))));
-
 /// Extracts the low-byte error kind from a full return code.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_verify_error_kind(code: i32) -> i32 {
@@ -264,25 +247,12 @@ pub extern "C" fn rm_verify_error_kind_name(code: i32) -> *const c_char {
     }
     .as_ptr()
 }
-const fn version_bytes() -> [u8; ricemath_verify::VERSION.len() + 1] {
-    let mut bytes = [0; ricemath_verify::VERSION.len() + 1];
-    let mut src = ricemath_verify::VERSION.as_bytes();
-    let mut dest: &mut [u8] = &mut bytes;
-    while let (Some((byte, rest)), Some((slot, tail))) = (src.split_first(), dest.split_first_mut())
-    {
-        *slot = *byte;
-        src = rest;
-        dest = tail;
-    }
-    bytes
-}
-static VERSION: [u8; ricemath_verify::VERSION.len() + 1] = version_bytes();
+static VERSION: &[u8] = concat!(env!("CARGO_PKG_VERSION"), "\0").as_bytes();
 /// Returns the core version as a static terminated string.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_verify_version() -> *const c_char {
     VERSION.as_ptr().cast()
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
