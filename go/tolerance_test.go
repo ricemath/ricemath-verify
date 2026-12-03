@@ -1,6 +1,7 @@
 package verify
 
 import (
+	"math"
 	"strconv"
 	"strings"
 	"testing"
@@ -70,4 +71,21 @@ func replayTolerance[T Float](t *testing.T) {
 func TestCheckFirstPassingMinAbsMinRelReplays(t *testing.T) {
 	replayTolerance[float32](t)
 	replayTolerance[float64](t)
+}
+
+// Given invalid inputs and ordered tiers, when checked, then validation and short circuiting follow Rust order.
+func TestCheckFirstPassingMinAbsMinRelValidation(t *testing.T) {
+	bad := Tolerance[float64]{Abs: -1}
+	_, err := Check(bad, math.NaN(), math.NaN())
+	assertTest(t, token(err) == "InvalidInput:abs", err)
+	i, ok, err := FirstPassing([]Tolerance[float64]{NewUlps[float64](0), bad}, 1, 1)
+	assertTest(t, err == nil && ok && i == 0, i, ok, err)
+	_, _, err = FirstPassing([]Tolerance[float64]{NewUlps[float64](0), bad}, 1, 2)
+	assertTest(t, token(err) == "InvalidInput:abs", err)
+	for _, f := range []func(float64, float64) (float64, error){MinAbs[float64], MinRel[float64]} {
+		_, err := f(math.NaN(), math.Inf(1))
+		assertTest(t, token(err) == "InvalidInput:expected", err)
+		_, err = f(0, math.Inf(1))
+		assertTest(t, token(err) == "InvalidInput:got", err)
+	}
 }
