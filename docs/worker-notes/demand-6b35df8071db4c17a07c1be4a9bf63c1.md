@@ -13,3 +13,4 @@ Focused race tests passed before test consolidation. The four Go files now total
 Consolidated replay tests pass with the race detector. The gate reached staticcheck but its default cache is read-only; retrying with XDG_CACHE_HOME under /tmp.
 Final: the four Go files total 395 lines (down from 744); all replay assertions and the focused race tests pass. The gate exits 0 with GATE GREEN using a writable temporary cache; git diff --check passes.
 Budget omissions: fixture_records_match_manifest_columns_and_helper_count, full line_endings_and_format_errors_preserve_physical_lines (physical error checks retained), finite_grid_properties, and route_p_both_types. Fixture-based checks retain special values, errors, and both float widths.
+Final reuse pass reduces Go files to 384 lines (400 including this 16-line work record). Column and Get reuse slices.Index. The final gate confirms the complete change.

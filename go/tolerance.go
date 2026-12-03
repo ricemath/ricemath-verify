@@ -19,8 +19,7 @@ type Tolerance[T Float] struct {
 	Ulps     uint64
 }
 
-// NewAbsRel constructs abs + rel*|expected|; abs has input units, rel is unitless.
-// InvalidInputError names nonfinite or negative abs, then rel; negative zero is valid.
+// NewAbsRel constructs abs + rel*|expected| (input units). InvalidInputError names nonfinite or negative abs then rel; -0 is valid.
 func NewAbsRel[T Float](abs, rel T) (Tolerance[T], error) {
 	for i, v := range []T{abs, rel} {
 		if !isFinite(v) || v < 0 {
@@ -59,8 +58,7 @@ func Check[T Float](tolerance Tolerance[T], expected, got T) (bool, error) {
 	return abs(T(got-expected)) <= tolerance.Abs+T(tolerance.Rel*abs(expected)), nil
 }
 
-// FirstPassing returns the first passing index and true, or false; no numeric unit.
-// InvalidInputError names empty tiers; otherwise the first Check error returns.
+// FirstPassing returns the first passing index and true, or false (unitless). InvalidInputError names empty tiers; otherwise the first Check error returns.
 func FirstPassing[T Float](tiers []Tolerance[T], expected, got T) (int, bool, error) {
 	if len(tiers) == 0 {
 		return 0, false, &InvalidInputError{Name: "tiers", Reason: "must not be empty"}
@@ -81,8 +79,7 @@ func relativeZero() error {
 	return &InvalidInputError{Name: "expected", Reason: "is 0 and the tolerance is relative only"}
 }
 
-// MinAbs returns rounded |got-expected| in input units, positive zero for equality.
-// InvalidInputError names nonfinite expected then got; NoValueError means overflow.
+// MinAbs returns rounded |got-expected| in input units, +0 for equality. InvalidInputError names nonfinite expected then got; NoValueError means overflow.
 func MinAbs[T Float](expected, got T) (T, error) { return AbsError(expected, got) }
 
 // MinRel finds the smallest unitless relative bound passing the rounded product, including subnormals.
