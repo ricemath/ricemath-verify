@@ -2,15 +2,13 @@ package verify
 
 import "math"
 
-// UlpError returns |float64(got)-oracle|/u, in ULPs of T at |oracle|.
-// InvalidInputError checks finite oracle within T's range, then finite got; NoValueError means f64 overflow.
+// UlpError returns |float64(got)-oracle|/u, in ULPs of T at |oracle|. InvalidInputError checks finite oracle within T's range, then finite got; NoValueError means f64 overflow.
 func UlpError[T Float](oracle float64, got T) (float64, error) {
 	v, err := SignedUlpError(oracle, got)
 	return math.Abs(v), err
 }
 
-// SignedUlpError returns (float64(got)-oracle)/u, in signed ULPs of T at |oracle|.
-// InvalidInputError checks finite oracle within T's range, then finite got; NoValueError means f64 overflow.
+// SignedUlpError returns (float64(got)-oracle)/u, in signed ULPs of T at |oracle|. InvalidInputError checks finite oracle within T's range, then finite got; NoValueError means f64 overflow.
 func SignedUlpError[T Float](oracle float64, got T) (float64, error) {
 	u, err := checkedSpacing(oracle, got)
 	if err != nil {
@@ -19,8 +17,7 @@ func SignedUlpError[T Float](oracle float64, got T) (float64, error) {
 	return finiteValue((toF64(got) - oracle) / u)
 }
 
-// MaxUlpError returns max(UlpError(oracle[i],got[i])) in ULPs, with its first index.
-// InvalidInputError checks empty oracle then got length; entry errors propagate in index order; first maximum wins ties.
+// MaxUlpError returns max(UlpError(oracle[i],got[i])) in ULPs, with its first index. InvalidInputError checks empty oracle then got length; entry errors propagate in index order; first maximum wins ties.
 func MaxUlpError[T Float](oracle []float64, got []T) (float64, int, error) {
 	if len(oracle) == 0 {
 		return 0, 0, &InvalidInputError{Name: "oracle", Reason: "must not be empty"}
