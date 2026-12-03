@@ -17,8 +17,9 @@ from ricemath_verify._functions import FUNCTIONS
 from ricemath_verify._native import LIB, TYPES
 
 ROOT = Path(__file__).resolve().parents[2]
-TRANSCRIPT = ROOT / "target/python/fixture_results.tsv"
-RESULTS = Path(os.environ.get("RICEMATH_VERIFY_RESULTS", TRANSCRIPT))
+RESULTS = Path(
+    os.environ.get("RICEMATH_VERIFY_RESULTS", ROOT / "target/python/fixture_results.tsv")
+)
 # Hex bit patterns below come from one run of the Rust core transcript, not typed fixtures.
 ROWS = [line.split("\t") for line in RESULTS.read_text().splitlines() if line.startswith("R\t")]
 ROWS = [row for row in ROWS if row[2] in {str(i) for i in range(10)} or row[2] == "28"]
@@ -121,8 +122,7 @@ def test_error_detail(name: str, args: tuple[object, ...]) -> None:
     with pytest.raises(verify.InvalidInputError) as caught:
         getattr(verify, name)(*args)
     error = caught.value
-    equal(error.status, code)
-    equal(error.kind, code & 255)
+    equal((error.status, error.kind), (code, code & 255))
     equal(error.kind_name, LIB.rm_verify_error_kind_name(code).decode())
     equal((error.name, error.reason), (detail.field.decode(), detail.reason.decode()))
     equal(error.position, (code >> 8) - 1)
