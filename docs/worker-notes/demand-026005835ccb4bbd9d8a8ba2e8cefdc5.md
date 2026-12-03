@@ -4,3 +4,4 @@ I will run the focused lint and pytest checks, then the declared project gate.
 This required worker note records progress and validation evidence for the launcher.
 Reproduced INP001, then matched the existing Python test scripts with a shebang and executable mode; all Python Ruff checks now pass. Building native inputs for the focused pytest run.
 Focused pytest exposed an existing missing writer callback in replay; adapted summary/report calls to collect the streamed bytes. Verified unset RICEMATH_VERIFY_RESULTS fails explicitly as required. Next checking remaining replay differences.
+After fixing writer invocation, replay reports 167 differences. They include the authorized logical-to-C error-position translation; implementing an explicit parameter/alias table before rerunning all Python tests.
