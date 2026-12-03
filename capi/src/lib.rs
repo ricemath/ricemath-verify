@@ -890,7 +890,8 @@ mod tests {
                             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(args);
                             let input = path.to_str().unwrap(); let expected = ricemath_verify::table::read_file(&path).unwrap(); let mut buffer = vec![0; expected.len()];
                             check!($file, (input.as_ptr(), input.len(), buffer.as_mut_ptr(), buffer.len()), expected.len(), usize::MAX, 5, );
-                            assert_eq!(buffer, expected.as_bytes()); seen[1] = true;
+                            assert_eq!(buffer, expected.as_bytes());
+                            if !expected.is_empty() { rejected!($file, (input.as_ptr(),input.len(),buffer.as_mut_ptr(),0), usize::MAX, invalid("capacity","buffer is too small"), [&[][..],&[][..],&[][..],&["capacity"][..]]); assert_eq!(buffer, expected.as_bytes()); } seen[1] = true;
                         }
                         "check" | "first_passing" => {
                             let mut parts: Vec<_> = args.split(',').collect(); let got: $t = number(parts.pop().unwrap()); let expected: $t = number(parts.pop().unwrap());
@@ -913,6 +914,7 @@ mod tests {
                             check!($growth, (a.as_ptr(),a.len(),b.as_ptr(),b.len()), RmVerifyGrowth { exponent: expected.0, intercept: expected.1 }, RmVerifyGrowth { exponent: 42.0, intercept: 42.0 }, 5, .intercept.to_bits()); seen[6] = true;
                         }
                         "write_summary" | "write_markdown" => {
+                            let decoded = unescape(args); let args = decoded.as_str();
                             let (title,args) = if p[0] == "write_markdown" { args.split_once('|').unwrap() } else { ("",args) };
                             let parts: Vec<_> = args.split('|').collect(); let tiers: Vec<_> = parts[0].split(',').map(tier::<$t>).collect(); let axis: Vec<_> = parts[1].split(',').collect();
                             let cases: Vec<_> = parts[2].split(',').filter(|s| *s != "-").map(|c| { let p: Vec<_> = c.split(':').collect(); RmVerifyCase { index: p[0].parse().unwrap(), input: number::<f64>(p[1]), expected: number::<$t>(p[2]), got: number::<$t>(p[3]) } }).collect();
@@ -925,7 +927,7 @@ mod tests {
                                 ricemath_verify::report::write_markdown(&mut expected,title,&core).unwrap();
                                 check!($markdown, (Some(collect),ctx,title.as_ptr(),title.len(),&raw const score), expected.len(), usize::MAX, 6, ); seen[8] = true;
                             }
-                            assert_eq!(output, expected.repeat(2));
+                            assert_eq!(expected, unescape(p[4])); assert_eq!(output, expected.repeat(2));
                         }
                         "l2_norm" => {
                             let x = vector::<$t>(args);
