@@ -194,8 +194,14 @@ def differences(row: list[str]) -> str | None:
     args = ARGUMENTS[function](slots)
     if function == "read_file":
         args = (str(ROOT / args[0]) if not Path(args[0]).is_absolute() else args[0],)
+    chunks: list[bytes] = []
+    if function in {"write_summary", "write_markdown"}:
+        args = (chunks.append, *args)
     try:
-        got, code, name = encoded(function, call(*args)), 0, "-"
+        value = call(*args)
+        if function in {"write_summary", "write_markdown"}:
+            value = b"".join(chunks).decode("utf-8")
+        got, code, name = encoded(function, value), 0, "-"
     except verify.VerifyError as error:
         got, code, name = [], error.status, error.name or "-"
     if (code, name, got) == (int(status), field, expected):
