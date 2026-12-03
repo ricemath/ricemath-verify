@@ -1,8 +1,7 @@
 package verify
 
 // UlpDistance counts representable steps between a and b, joining signed zeros.
-// It returns false for NaNs or unequal infinities; equal infinities give zero.
-// The count is in ULP steps; there are no errors.
+// In ULP steps without errors: false for NaNs or unequal infinities; equal infinities give zero.
 func UlpDistance[T Float](a, b T) (uint64, bool) {
 	if isNan(a) || isNan(b) {
 		return 0, false
@@ -21,8 +20,7 @@ func UlpDistance[T Float](a, b T) (uint64, bool) {
 }
 
 // UlpSize returns 2^(max(e,emin)-p+1), in input units, for the binade of |x|.
-// Zero and subnormals use the smallest subnormal step; MAX has finite spacing.
-// InvalidInputError names x when x is nonfinite.
+// Zero/subnormals use the smallest step, MAX is finite; InvalidInputError names nonfinite x.
 func UlpSize[T Float](x T) (T, error) {
 	if !isFinite(x) {
 		return 0, &InvalidInputError{Name: "x", Reason: "must be finite"}
