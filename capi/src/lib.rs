@@ -427,38 +427,38 @@ mod tests {
         assert_eq!(text(&d.reason), "the library had an internal error");
     }
     macro_rules! check {
-                    ($func:ident, ($($arg:expr),*), $expected:expr, $pos:expr, $($bits_op:tt)*) => {{
-                        let expected = $expected;
-                        let mut out = expected;
-                        let mut d = RmVerifyErrorDetail { code: 99, ..Default::default() };
-                        // SAFETY: inputs and disjoint output objects are valid.
-                        assert_eq!(unsafe { $func($($arg,)* &raw mut out, &raw mut d) }, 0);
-                        assert_eq!(out$($bits_op)*, expected$($bits_op)*);
-                        assert_eq!(d, RmVerifyErrorDetail::default());
-                        // SAFETY: detail may be null; all other pointers are valid.
-                        assert_eq!(unsafe { $func($($arg,)* &raw mut out, ptr::null_mut()) }, 0);
-                        // SAFETY: null output is checked before dereferencing.
-                        assert_eq!(unsafe { $func($($arg,)* ptr::null_mut(), &raw mut d) }, $pos * 256 + 5);
-                        assert_eq!(text(&d.field), "out");
-                        assert_eq!(text(&d.reason), "the pointer is null");
-                        // SAFETY: output is checked and detail is optional.
-                        assert_eq!(unsafe { $func($($arg,)* ptr::null_mut(), ptr::null_mut()) }, $pos * 256 + 5);
-                    }};
-                }
+        ($func:ident, ($($arg:expr),*), $expected:expr, $initial:expr, $pos:expr, $($bits_op:tt)*) => {{
+            let expected = $expected;
+            let mut out = $initial;
+            let mut d = RmVerifyErrorDetail { code: 99, ..Default::default() };
+            // SAFETY: inputs and disjoint output objects are valid.
+            assert_eq!(unsafe { $func($($arg,)* &raw mut out, &raw mut d) }, 0);
+            assert_eq!(out$($bits_op)*, expected$($bits_op)*);
+            assert_eq!(d, RmVerifyErrorDetail::default());
+            // SAFETY: detail may be null; all other pointers are valid.
+            assert_eq!(unsafe { $func($($arg,)* &raw mut out, ptr::null_mut()) }, 0);
+            // SAFETY: null output is checked before dereferencing.
+            assert_eq!(unsafe { $func($($arg,)* ptr::null_mut(), &raw mut d) }, $pos * 256 + 5);
+            assert_eq!(text(&d.field), "out");
+            assert_eq!(text(&d.reason), "the pointer is null");
+            // SAFETY: output is checked and detail is optional.
+            assert_eq!(unsafe { $func($($arg,)* ptr::null_mut(), ptr::null_mut()) }, $pos * 256 + 5);
+        }};
+    }
     macro_rules! failure {
-                    ($t:ty, $func:ident, ($($arg:expr),*), $expected:expr, $position:expr) => {{
-                        let mut out: $t = 42.0;
-                        let mut d = RmVerifyErrorDetail::default();
-                        let expected = fault_of(&$expected, &$position).detail();
-                        // SAFETY: valid disjoint outputs; scalar or borrowed inputs are valid.
-                        assert_eq!(unsafe { $func($($arg,)* &raw mut out, &raw mut d) }, expected.code);
-                        assert_eq!(d, expected);
-                        assert_eq!(out.to_bits(), <$t>::to_bits(42.0));
-                        // SAFETY: null detail is optional and out is valid.
-                        assert_eq!(unsafe { $func($($arg,)* &raw mut out, ptr::null_mut()) }, expected.code);
-                        assert_eq!(out.to_bits(), <$t>::to_bits(42.0));
-                    }};
-                }
+        ($t:ty, $func:ident, ($($arg:expr),*), $expected:expr, $position:expr) => {{
+            let mut out: $t = 42.0;
+            let mut d = RmVerifyErrorDetail::default();
+            let expected = fault_of(&$expected, &$position).detail();
+            // SAFETY: valid disjoint outputs; scalar or borrowed inputs are valid.
+            assert_eq!(unsafe { $func($($arg,)* &raw mut out, &raw mut d) }, expected.code);
+            assert_eq!(d, expected);
+            assert_eq!(out.to_bits(), <$t>::to_bits(42.0));
+            // SAFETY: null detail is optional and out is valid.
+            assert_eq!(unsafe { $func($($arg,)* &raw mut out, ptr::null_mut()) }, expected.code);
+            assert_eq!(out.to_bits(), <$t>::to_bits(42.0));
+        }};
+    }
     // Given fixture inputs, when C exports run, then bits and details match the core.
     macro_rules! wrapper_tests {
         ($test:ident, $errors:ident, $t:ty, $bits:ty, $class:ident, $abs:ident, $rel:ident,
@@ -478,16 +478,16 @@ mod tests {
                             let (a, b) = args.split_once(',').unwrap();
                             let (a, b) = (decode(a), decode(b));
                             if name == "class_match" {
-                                check!($class, (a, b), i32::from(ricemath_verify::class_match(a, b)), 3,);
+                                check!($class, (a, b), i32::from(ricemath_verify::class_match(a, b)), -1, 3,);
                                 *seen.get_mut(0).unwrap() = true;
                             } else {
-                                check!($abs, (a, b), ricemath_verify::abs_error(a, b).unwrap(), 3, .to_bits());
+                                check!($abs, (a, b), ricemath_verify::abs_error(a, b).unwrap(), 42.0, 3, .to_bits());
                                 *seen.get_mut(1).unwrap() = true;
                             }
                         }
                         "ulp_size" => {
                             let x = decode(args);
-                            check!($size, (x), ricemath_verify::ulp_size(x).unwrap(), 2, .to_bits());
+                            check!($size, (x), ricemath_verify::ulp_size(x).unwrap(), 42.0, 2, .to_bits());
                             *seen.get_mut(2).unwrap() = true;
                         }
                         "ulp_distance" => {
@@ -514,7 +514,7 @@ mod tests {
                         }
                         name if name == concat!("parse_", stringify!($t)) => {
                             let value = args.parse::<$t>().unwrap();
-                            check!($parse, (args.as_ptr(), args.len()), value, 3, .to_bits());
+                            check!($parse, (args.as_ptr(), args.len()), value, 42.0, 3, .to_bits());
                             *seen.get_mut(4).unwrap() = true;
                         }
                         _ => {}
@@ -529,18 +529,22 @@ mod tests {
                     if name == "rel_error" {
                         let (a, b) = args.split_once(',').unwrap();
                         let (a, b) = (decode(a), decode(b));
-                        check!($rel, (a, b), ricemath_verify::rel_error(a, b).unwrap(), 3, .to_bits());
+                        check!($rel, (a, b), ricemath_verify::rel_error(a, b).unwrap(), 42.0, 3, .to_bits());
                         *seen.get_mut(5).unwrap() = true;
                     } else if name == "ulp_error" {
                         let (a, b) = args.split_once(',').unwrap();
                         let a = f64::from_bits(u64::from_str_radix(a.strip_prefix("0x").unwrap(), 16).unwrap());
                         let b = decode(b);
-                        check!($ulp, (a, b), ricemath_verify::fractional::ulp_error(a, b).unwrap(), 3, .to_bits());
-                        check!($signed, (a, b), ricemath_verify::fractional::signed_ulp_error(a, b).unwrap(), 3, .to_bits());
+                        check!($ulp, (a, b), ricemath_verify::fractional::ulp_error(a, b).unwrap(), 42.0, 3, .to_bits());
+                        check!($signed, (a, b), ricemath_verify::fractional::signed_ulp_error(a, b).unwrap(), 42.0, 3, .to_bits());
                         let oracle = [a, a];
                         let got = [b, b];
                         let expected = ricemath_verify::fractional::max_ulp_error(&oracle, &got).unwrap();
-                        check!($max, (oracle.as_ptr(), oracle.len(), got.as_ptr(), got.len()), RmVerifyUlpMaximum::from(expected), 5,);
+                        check!($max, (oracle.as_ptr(), oracle.len(), got.as_ptr(), got.len()), RmVerifyUlpMaximum::from(expected), RmVerifyUlpMaximum { value: -1.0, index: usize::MAX }, 5, .value.to_bits());
+                        let mut maximum = RmVerifyUlpMaximum { value: -1.0, index: usize::MAX };
+                        // SAFETY: input arrays and the disjoint output are valid; detail is optional.
+                        assert_eq!(unsafe { $max(oracle.as_ptr(), 2, got.as_ptr(), 2, &raw mut maximum, ptr::null_mut()) }, 0);
+                        assert_eq!(maximum.index, expected.1);
                         for slot in seen.iter_mut().skip(6) { *slot = true; }
                     }
                 }
