@@ -31,7 +31,7 @@ struct Dist {
 }
 #[rustfmt::skip]
 macro_rules! out {
-    ($($g:ident)? $t:ty, $s:ident => $bits:expr, $sentinel:expr) => {
+    ($(<$g:ident>)? $t:ty, $s:ident => $bits:expr, $sentinel:expr) => {
         impl$(<$g: Float>)? Out for $t {
             fn bits(&self) -> Vec<u64> { let $s = self; $bits }
             fn sentinel() -> Self { $sentinel }
@@ -44,7 +44,7 @@ out!(i32, s => vec![u64::from(s.cast_unsigned())], -7);
 out!(Dist, s => vec![s.value, u64::from(s.present.cast_unsigned())], Dist { value: 99, present: -1 });
 out!(RmVerifyUlpMaximum, s => vec![s.value.to_bits(), s.index as u64], Self { value: 42.0, index: 99 });
 out!(RmVerifyDistanceMaximum, s => vec![s.value, s.index as u64], Self { value: 99, index: 98 });
-out!(T RmVerifyAbsMaximum<T>, s => vec![s.value.to_bits_u64(), s.index as u64], Self { value: T::from_f64(42.0), index: 99 });
+out!(<T> RmVerifyAbsMaximum<T>, s => vec![s.value.to_bits_u64(), s.index as u64], Self { value: T::from_f64(42.0), index: 99 });
 
 // Expected code from an explicit table: kind, then (position + 1) * 256 for a named argument.
 // A core error that is not in this table is a failure of the test.
@@ -59,12 +59,12 @@ fn expected(params: &[&str], e: &Error) -> Option<(i32, &'static str)> {
     }
 }
 fn text(chars: &[core::ffi::c_char]) -> String {
-    let bytes: Vec<u8> = chars
+    let b: Vec<u8> = chars
         .iter()
         .take_while(|c| **c != 0)
         .map(|c| c.cast_unsigned())
         .collect();
-    String::from_utf8_lossy(&bytes).into_owned()
+    String::from_utf8_lossy(&b).into_owned()
 }
 fn judge<O: Out>(
     core: Result<O, Error>,
@@ -94,11 +94,9 @@ fn judge<O: Out>(
                 if code != want || d.code != want {
                     miss(format!("code C {code} expected {want} for {e:?}"));
                 }
-                if text(&d.field) != field {
-                    miss(format!(
-                        "detail.field {:?} expected {field:?}",
-                        text(&d.field)
-                    ));
+                let got = text(&d.field);
+                if got != field {
+                    miss(format!("detail.field {got:?} expected {field:?}"));
                 }
                 if out.bits() != O::sentinel().bits() {
                     miss("*out was written on failure".to_string());
@@ -115,16 +113,10 @@ fn judge<O: Out>(
 trait Parse: Sized {
     fn parse(text: &str) -> Result<Self, Error>;
 }
-impl Parse for f64 {
-    fn parse(text: &str) -> Result<Self, Error> {
-        ricemath_verify::field::parse_f64(text)
-    }
-}
-impl Parse for f32 {
-    fn parse(text: &str) -> Result<Self, Error> {
-        ricemath_verify::field::parse_f32(text)
-    }
-}
+#[rustfmt::skip]
+impl Parse for f64 { fn parse(text: &str) -> Result<Self, Error> { ricemath_verify::field::parse_f64(text) } }
+#[rustfmt::skip]
+impl Parse for f32 { fn parse(text: &str) -> Result<Self, Error> { ricemath_verify::field::parse_f32(text) } }
 fn parse_core<T: Parse>(s: &str) -> Result<T, Error> {
     T::parse(s)
 }
@@ -145,20 +137,18 @@ fn class_core<T: Float>(x: T) -> Result<i32, Error> {
 fn match_core<T: Float>(a: T, b: T) -> Result<i32, Error> {
     Ok(i32::from(ricemath_verify::class_match(a, b)))
 }
+#[rustfmt::skip]
 fn dist_core<T: Float>(a: T, b: T) -> Result<Dist, Error> {
     let v = ricemath_verify::ulp_distance(a, b);
-    Ok(Dist {
-        value: v.unwrap_or(0),
-        present: i32::from(v.is_some()),
-    })
+    Ok(Dist { value: v.unwrap_or(0), present: i32::from(v.is_some()) })
 }
+#[rustfmt::skip]
 fn abs_max<T: Float>(a: &[T], b: &[T]) -> Result<RmVerifyAbsMaximum<T>, Error> {
-    ricemath_verify::vector::max_abs_error(a, b)
-        .map(|(value, index)| RmVerifyAbsMaximum { value, index })
+    ricemath_verify::vector::max_abs_error(a, b).map(|(value, index)| RmVerifyAbsMaximum { value, index })
 }
+#[rustfmt::skip]
 fn dist_max<T: Float>(a: &[T], b: &[T]) -> Result<RmVerifyDistanceMaximum, Error> {
-    ricemath_verify::vector::max_ulp_distance(a, b)
-        .map(|(value, index)| RmVerifyDistanceMaximum { value, index })
+    ricemath_verify::vector::max_ulp_distance(a, b).map(|(value, index)| RmVerifyDistanceMaximum { value, index })
 }
 fn ulp_max<T: Float>(a: &[f64], b: &[T]) -> Result<RmVerifyUlpMaximum, Error> {
     ricemath_verify::fractional::max_ulp_error(a, b).map(RmVerifyUlpMaximum::from)
