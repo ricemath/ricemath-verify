@@ -99,4 +99,12 @@ shared library and compares the output with the block.
 
 <!-- expected output of capi/examples/example.c -->
 ```text
+abs_error(1, 1.25) = 0.25
+ulp_distance(1, 1 + eps) = 1 present 1
+l2_norm({3, 4}) = 5
+parse_f64("2.5") = 2.5
+rel_error_f32(1, 1.1) = 0.1
+parse_f64("2.5x") code 257 kind 1 (invalid_input)
+position 0 field "text" reason "invalid f64 text"
+max_abs_error with 2 and 3 values: code 769 kind invalid_input position 2 field "got"
 ```
