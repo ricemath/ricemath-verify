@@ -12,14 +12,34 @@ class LibraryNotFoundError(OSError):
 
 
 # Field schemas mirror the header; pointers and fixed arrays retain native alignment.
-TYPES = dict(zip("i u q n d f a b".split(), (c.c_int32, c.c_uint32, c.c_uint64,
-    c.c_size_t, c.c_double, c.c_float, c.c_char * 32, c.c_char * 128), strict=True))
+TYPES = dict(
+    zip(
+        ["i", "u", "q", "n", "d", "f", "a", "b"],
+        (
+            c.c_int32,
+            c.c_uint32,
+            c.c_uint64,
+            c.c_size_t,
+            c.c_double,
+            c.c_float,
+            c.c_char * 32,
+            c.c_char * 128,
+        ),
+        strict=True,
+    ),
+)
 SCHEMAS = {
-    "Detail": "code:i set:u expected:q found:q index:q expected_value:d found_value:d field:a reason:b",
-    "Maximum": "value:d index:n", "Tier": "value:n present:i",
-    "DistanceMaximum": "value:q index:n", "Table": "columns:n header:n records:n",
-    "ToleranceS": "kind:i abs:F rel:F ulps:q", "GrowthS": "exponent:F intercept:F",
-    "AbsMaximumS": "value:F index:n", "CaseS": "index:n input:d expected:F got:F",
+    "Detail": (
+        "code:i set:u expected:q found:q index:q expected_value:d found_value:d field:a reason:b"
+    ),
+    "Maximum": "value:d index:n",
+    "Tier": "value:n present:i",
+    "DistanceMaximum": "value:q index:n",
+    "Table": "columns:n header:n records:n",
+    "ToleranceS": "kind:i abs:F rel:F ulps:q",
+    "GrowthS": "exponent:F intercept:F",
+    "AbsMaximumS": "value:F index:n",
+    "CaseS": "index:n input:d expected:F got:F",
     "ScoreS": "tiers:ToleranceS[3] axis:i lo:d hi:d cases:*CaseS len:n",
 }
 
@@ -37,10 +57,17 @@ def kind(token: str) -> type:
 for _suffix, _float in (("", "d"), ("_f32", "f")):
     for _name, _schema in SCHEMAS.items():
         _fields = (s.split(":") for s in _schema.replace("F", _float).replace("S", _suffix).split())
-        TYPES[_name.replace("S", _suffix)] = type(_name, (c.Structure,), {
-            "_fields_": [(field, kind(token)) for field, token in _fields]})
-TYPES.update(text=c.c_char_p, buffer=c.POINTER(c.c_uint8), context=c.c_void_p,
-             writer=c.CFUNCTYPE(c.c_int32, c.c_void_p, c.POINTER(c.c_uint8), c.c_size_t))
+        TYPES[_name.replace("S", _suffix)] = type(
+            _name,
+            (c.Structure,),
+            {"_fields_": [(field, kind(token)) for field, token in _fields]},
+        )
+TYPES.update(
+    text=c.c_char_p,
+    buffer=c.POINTER(c.c_uint8),
+    context=c.c_void_p,
+    writer=c.CFUNCTYPE(c.c_int32, c.c_void_p, c.POINTER(c.c_uint8), c.c_size_t),
+)
 
 # Each row expands to f64 then f32, including parsers with their distinct names.
 PROTOTYPES = (
@@ -88,7 +115,9 @@ def load() -> c.CDLL:
     library = c.CDLL(str(chosen))
     for name64, name32, schema in PROTOTYPES:
         for name, scalar, suffix in ((name64, "d", ""), (name32, "f", "_f32")):
-            arguments = [kind(token) for token in schema.replace("F", scalar).replace("S", suffix).split()]
+            arguments = [
+                kind(token) for token in schema.replace("F", scalar).replace("S", suffix).split()
+            ]
             function = getattr(library, "rm_verify_" + name)
             function.argtypes, function.restype = (
                 [*arguments, c.POINTER(TYPES["Detail"])],
