@@ -12,7 +12,7 @@ import (
 	"github.com/ricemath/ricemath-verify-rust/go/internal/fixture"
 )
 
-func TestParseNumbersReplaysEveryRow(t *testing.T) {
+func TestParseF64AndParseF32ReplaysEveryRow(t *testing.T) {
 	for _, tc := range []struct {
 		name, ty string
 		parse    func(string) (string, error)
