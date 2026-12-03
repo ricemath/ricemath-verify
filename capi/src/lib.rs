@@ -1024,5 +1024,4 @@ mod tests {
         layout!(RmVerifyScore<f64>,136,tiers:0,axis:96,lo:104,hi:112,cases:120,len:128);
         layout!(RmVerifyScore<f32>,112,tiers:0,axis:72,lo:80,hi:88,cases:96,len:104);
     }
-
 }
