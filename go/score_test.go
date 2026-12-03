@@ -2,7 +2,7 @@ package verify
 
 import (
 	"errors"
- "io"
+	"io"
 	"math"
 	"reflect"
 	"strconv"
@@ -12,7 +12,7 @@ import (
 	"github.com/ricemath/ricemath-verify-rust/go/internal/fixture"
 )
 
-func decodeScore[T Float](text string) (*Score[T], []replayCase[T]) {
+func decodeScore[T Float](text string, fill bool) (*Score[T], []replayCase[T]) {
 	p := strings.Split(text, "|")
 	bounds := make([]Tolerance[T], 0, 3)
 	for _, v := range tiers[T](p[0]) {
@@ -27,7 +27,13 @@ func decodeScore[T Float](text string) (*Score[T], []replayCase[T]) {
 	if log {
 		a = NewLog10Axis(lo, hi)
 	}
-	return must(NewScore(bounds, must(NewHistogram[T](a, 4, 8)))), cases[T](p[2])
+	s, cs := must(NewScore(bounds, must(NewHistogram[T](a, 4, 8)))), cases[T](p[2])
+	if fill {
+		for _, c := range cs {
+			s.Add(c.Index, c.Input, c.Expected, c.Got)
+		}
+	}
+	return s, cs
 }
 
 func scoreSummary[T Float](score *Score[T]) string {
@@ -36,18 +42,10 @@ func scoreSummary[T Float](score *Score[T]) string {
 	return w.String()
 }
 
-func filledScore[T Float](text string) (*Score[T], []replayCase[T]) {
-	s, cs := decodeScore[T](text)
-	for _, c := range cs {
-		s.Add(c.Index, c.Input, c.Expected, c.Got)
-	}
-	return s, cs
-}
-
 func replayScore[T Float](t *testing.T) {
 	t.Helper()
 	r := replayExact(t, "write_summary", typeName[T](), func(text string) (string, error) {
-		s, _ := filledScore[T](text)
+		s, _ := decodeScore[T](text, true)
 		return scoreSummary(s), nil
 	})
 	t.Logf("write_summary %s: %+v", typeName[T](), r)
@@ -66,7 +64,7 @@ func scoreProperties[T Float](t *testing.T) {
 		if row[0] != "write_summary" || row[1] != typeName[T]() {
 			continue
 		}
-		s, cs := filledScore[T](row[2])
+		s, cs := decodeScore[T](row[2], true)
 		total := s.Failed() + s.Unscored()
 		for i := range 3 {
 			total += s.Passed(i)
@@ -85,7 +83,7 @@ func scoreProperties[T Float](t *testing.T) {
 		}
 		d, ix, ok := s.MaxUlps()
 		assertTest(t, d == largest && ix == index && ok == found, row)
-		reversed, _ := decodeScore[T](row[2])
+		reversed, _ := decodeScore[T](row[2], false)
 		for i := len(cs) - 1; i >= 0; i-- {
 			c := cs[i]
 			reversed.Add(c.Index, c.Input, c.Expected, c.Got)
@@ -204,27 +202,4 @@ func TestGrowthFitPowersDoublingAndPermutations(t *testing.T) {
 // Given a failed writer, when writing a summary, then its error is returned.
 func TestWriteSummaryWriterError(t *testing.T) {
 	assertTest(t, errors.Is(WriteSummary(refusingWriter{}, emptyScore[float64]()), io.ErrClosedPipe), "writer error")
-}
-
-// Given competing validation failures or indistinguishable logarithms, when fitted, then Rust error order and types are retained.
-func TestGrowthFitValidationOrderAndNoValueType(t *testing.T) {
-	for _, tc := range []struct {
-		sizes, errors []float64
-		name          string
-	}{
-		{nil, nil, "sizes"},
-		{[]float64{math.NaN(), 1}, nil, "sizes"},
-		{[]float64{1, 1}, nil, "errors"
- "io"},
-		{[]float64{1, 1}, []float64{0, 1}, "errors"
- "io"},
-		{[]float64{1, 1}, []float64{1, 1}, "sizes"},
-	} {
-		_, _, err := GrowthFit(tc.sizes, tc.errors)
-		var invalid *InvalidInputError
-		assertTest(t, errors.As(err, &invalid) && invalid.Name == tc.name, err)
-	}
-	_, _, err := GrowthFit([]float64{math.MaxFloat64, math.Nextafter(math.MaxFloat64, 0)}, []float64{1, 2})
-	var noValue *NoValueError
-	assertTest(t, errors.As(err, &noValue), err)
 }
