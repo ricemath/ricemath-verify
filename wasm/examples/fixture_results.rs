@@ -224,15 +224,9 @@ fn main() -> Result<()> {
     let tables = [
         ("exact", include_str!("../../tests/fixtures/exact.tsv")),
         ("values", include_str!("../../tests/fixtures/values.tsv")),
-        (
-            "signed",
-            include_str!("../../tests/data/fractional_signed.tsv"),
-        ),
+        ("signed", include_str!("../../tests/data/fractional_signed.tsv")),
         ("growth", include_str!("../../tests/data/growth.tsv")),
-        (
-            "merge",
-            include_str!("../../tests/data/histogram_merge.tsv"),
-        ),
+        ("merge", include_str!("../../tests/data/histogram_merge.tsv")),
         ("repr_f32", include_str!("../../tests/data/repr_f32.tsv")),
         ("min", include_str!("../../tests/data/tolerance_min.tsv")),
         ("vector_l1", include_str!("../../tests/data/vector_l1.tsv")),
