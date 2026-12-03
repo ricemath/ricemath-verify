@@ -6,35 +6,36 @@ use warnings;
 
 use File::Basename qw(dirname);
 use File::Spec;
-use FFI::Platypus 2.00;
 use Math::RiceMath::Verify::Error ();
 
 our $VERSION = '0.1.0';
 
 # Layouts follow capi/include/ricemath_verify.h field by field.
+# FFI::Platypus loads on first use, so the modules compile without it.
 ## no critic (Modules::ProhibitMultiplePackages) -- the record classes belong with their layouts
-{
+sub declare_records {
+    require FFI::Platypus::Record;
+    {
 
-    package Math::RiceMath::Verify::FFI::Detail;
-    use FFI::Platypus::Record qw(record_layout_1);
-    record_layout_1(
-        int32         => 'code',
-        uint32        => 'set',
-        uint64        => 'expected',
-        uint64        => 'found',
-        uint64        => 'index',
-        double        => 'expected_value',
-        double        => 'found_value',
-        'string(32)'  => 'field',
-        'string(128)' => 'reason',
-    );
-}
+        package Math::RiceMath::Verify::FFI::Detail;
+        FFI::Platypus::Record::record_layout_1(
+            int32         => 'code',
+            uint32        => 'set',
+            uint64        => 'expected',
+            uint64        => 'found',
+            uint64        => 'index',
+            double        => 'expected_value',
+            double        => 'found_value',
+            'string(32)'  => 'field',
+            'string(128)' => 'reason',
+        );
+    }
+    {
 
-{
-
-    package Math::RiceMath::Verify::FFI::UlpMaximum;
-    use FFI::Platypus::Record qw(record_layout_1);
-    record_layout_1( double => 'value', size_t => 'index' );
+        package Math::RiceMath::Verify::FFI::UlpMaximum;
+        FFI::Platypus::Record::record_layout_1( double => 'value', size_t => 'index' );
+    }
+    return 1;
 }
 
 my $ffi;
@@ -55,6 +56,9 @@ sub library_path {
 
 sub platypus {
     return $ffi if defined $ffi;
+    require FFI::Platypus;
+    FFI::Platypus->VERSION(2.00);
+    declare_records();
     my $new = FFI::Platypus->new( api => 2, lib => [ library_path() ] );
     $new->type( 'record(Math::RiceMath::Verify::FFI::Detail)'     => 'detail_t' );
     $new->type( 'record(Math::RiceMath::Verify::FFI::UlpMaximum)' => 'ulp_maximum_t' );

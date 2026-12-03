@@ -7,7 +7,6 @@ use warnings;
 use Carp qw(croak);
 use Encode qw(encode);
 use Exporter qw(import);
-use FFI::Platypus::Buffer qw(scalar_to_buffer);
 
 use Math::RiceMath::Verify::Error ();
 use Math::RiceMath::Verify::FFI   ();
@@ -55,7 +54,8 @@ sub _lower {
     my $text   = $kind eq 'text';
     my $buffer = $text ? encode( 'UTF-8', $value ) : pack( $kind eq 'Tarr' && $precision eq 'float' ? 'f*' : 'd*', @{$value} );
     push @{$keep}, $buffer;
-    my ( $pointer, $size ) = scalar_to_buffer($buffer);
+    require FFI::Platypus::Buffer;
+    my ( $pointer, $size ) = FFI::Platypus::Buffer::scalar_to_buffer($buffer);
     return ( $pointer, $text ? $size : scalar @{$value} );
 }
 
