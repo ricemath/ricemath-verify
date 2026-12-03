@@ -856,6 +856,19 @@ mod tests {
     macro_rules! pair {
         ($a:ident,$b:ident,$f:ident,$e:expr,$initial:expr,$($op:tt)*) => { check!($f,($a.as_ptr(),$a.len(),$b.as_ptr(),$b.len()),$e,$initial,5,$($op)*); };
     }
+    // Given any failing call, then the complete detail and all output bytes stay correct.
+    macro_rules! rejected {
+        ($f:ident, ($($a:expr),*), $initial:expr, $error:expr, $params:expr) => {{
+            let initial = $initial; let mut out = initial; let mut detail = RmVerifyErrorDetail::default();
+            let expected = fault_of(&$error, &$params).detail();
+            // SAFETY: inputs and disjoint outputs are valid; error values are checked by the core.
+            assert_eq!(unsafe { $f($($a,)* &raw mut out, &raw mut detail) }, expected.code);
+            assert_eq!(detail, expected); assert_eq!(out, initial);
+            // SAFETY: detail is optional; all other pointers are valid.
+            assert_eq!(unsafe { $f($($a,)* &raw mut out, ptr::null_mut()) }, expected.code);
+            assert_eq!(out, initial);
+        }};
+    }
     // Given fixture arguments, when either precision runs, then results, nulls and details match.
     #[rustfmt::skip]
     macro_rules! part3_tests {
@@ -935,7 +948,11 @@ mod tests {
                 }
                 assert!(seen.into_iter().all(core::convert::identity));
                 failure!($t, $abs, (<$t>::NAN,0.0), ricemath_verify::tolerance::min_abs(<$t>::NAN,0.0).unwrap_err(), [&["expected"][..],&["got"][..]]);
+                rejected!($table, (b"".as_ptr(),0), RmVerifyTable { columns: 99,header: 99,records: 99 }, ricemath_verify::table::parse_table("").unwrap_err(), []);
+                let t = RmVerifyTolerance { kind: 0, abs: -1.0, rel: 0.0, ulps: 0 };
+                rejected!($check, (&raw const t,1.0,1.0), -1, ricemath_verify::tolerance::check(&Tolerance::<$t>::AbsRel { abs: -1.0,rel: 0.0 },1.0,1.0).unwrap_err(), [&["tolerance","abs","rel"][..]]);
                 let x: [$t;1] = [1.0];
+                rejected!($growth, (x.as_ptr(),0,x.as_ptr(),0), RmVerifyGrowth { exponent: 42.0,intercept: 42.0 }, ricemath_verify::score::growth_fit(&x[..0],&x[..0]).unwrap_err(), [&["sizes"][..]]);
                 failure!($t, $l2, (x.as_ptr(),0), ricemath_verify::vector::l2_norm(&x[..0]).unwrap_err(), [&["x"][..]]);
                 let mut out = 99_usize; let mut d = RmVerifyErrorDetail::default();
                 let score = RmVerifyScore { tiers: [tier::<$t>("ulps:0");3], axis: 0,lo: 0.0,hi: 1.0,cases: core::ptr::NonNull::dangling().as_ptr(),len: 0 };
@@ -987,4 +1004,25 @@ mod tests {
         rm_verify_rel_l1_error_f32,
         rm_verify_max_ulp_distance_f32
     );
+    // Given C result mirrors, when inspected, then sizes and every field offset match the ABI.
+    #[test]
+    fn part3_layouts() {
+        macro_rules! layout { ($t:ty, $size:expr, $($field:ident:$offset:expr),*) => {
+            assert_eq!(size_of::<$t>(), $size); $(assert_eq!(core::mem::offset_of!($t,$field),$offset);)*
+        }; }
+        layout!(RmVerifyTable,24,columns:0,header:8,records:16);
+        layout!(RmVerifyTier,16,value:0,present:8);
+        layout!(RmVerifyGrowth<f64>,16,exponent:0,intercept:8);
+        layout!(RmVerifyGrowth<f32>,8,exponent:0,intercept:4);
+        layout!(RmVerifyAbsMaximum<f64>,16,value:0,index:8);
+        layout!(RmVerifyAbsMaximum<f32>,16,value:0,index:8);
+        layout!(RmVerifyDistanceMaximum,16,value:0,index:8);
+        layout!(RmVerifyTolerance<f64>,32,kind:0,abs:8,rel:16,ulps:24);
+        layout!(RmVerifyTolerance<f32>,24,kind:0,abs:4,rel:8,ulps:16);
+        layout!(RmVerifyCase<f64>,32,index:0,input:8,expected:16,got:24);
+        layout!(RmVerifyCase<f32>,24,index:0,input:8,expected:16,got:20);
+        layout!(RmVerifyScore<f64>,136,tiers:0,axis:96,lo:104,hi:112,cases:120,len:128);
+        layout!(RmVerifyScore<f32>,112,tiers:0,axis:72,lo:80,hi:88,cases:96,len:104);
+    }
+
 }
