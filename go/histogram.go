@@ -54,25 +54,6 @@ func NewXBinOver() XBin { return XBin{Kind: XBinOver} }
 // NewXBinNan represents a NaN input, dimensionless, without errors.
 func NewXBinNan() XBin { return XBin{Kind: XBinNan} }
 
-func histogramEnds(a Axis) error {
-	for _, rule := range []struct {
-		bad          bool
-		name, reason string
-	}{
-		{!isFinite(a.Lo), "lo", "must be finite"},
-		{a.Kind == AxisLog10 && a.Lo <= 0, "lo", "must be greater than 0"},
-		{!isFinite(a.Hi), "hi", "must be finite"},
-		{a.Hi <= a.Lo, "hi", "must be greater than lo"},
-		{a.Kind == AxisLinear && !isFinite(a.Hi-a.Lo), "hi", "hi - lo must be finite"},
-		{a.Kind != AxisLinear && a.Kind != AxisLog10, "axis", "unknown kind"},
-	} {
-		if rule.bad {
-			return &InvalidInputError{Name: rule.name, Reason: rule.reason}
-		}
-	}
-	return nil
-}
-
 // Normalize subnormals before the platform logarithm, preserving their exponent.
 func histogramLog10(x float64) float64 {
 	if x < 0x1p-1022 {
@@ -84,8 +65,20 @@ func histogramLog10(x float64) float64 {
 // NewXBin returns floor(t*bins), clamped to [0,bins-1], or an outside class; the index is dimensionless.
 // It checks axis lo, hi, then 1<=bins<=65536, returning InvalidInputError with the first input name.
 func NewXBin(axis Axis, bins int, x float64) (XBin, error) {
-	if err := histogramEnds(axis); err != nil {
-		return XBin{}, err
+	for _, rule := range []struct {
+		bad          bool
+		name, reason string
+	}{
+		{!isFinite(axis.Lo), "lo", "must be finite"},
+		{axis.Kind == AxisLog10 && axis.Lo <= 0, "lo", "must be greater than 0"},
+		{!isFinite(axis.Hi), "hi", "must be finite"},
+		{axis.Hi <= axis.Lo, "hi", "must be greater than lo"},
+		{axis.Kind == AxisLinear && !isFinite(axis.Hi-axis.Lo), "hi", "hi - lo must be finite"},
+		{axis.Kind != AxisLinear && axis.Kind != AxisLog10, "axis", "unknown kind"},
+	} {
+		if rule.bad {
+			return XBin{}, &InvalidInputError{Name: rule.name, Reason: rule.reason}
+		}
 	}
 	if bins < 1 || bins > 65536 {
 		return XBin{}, &InvalidInputError{Name: "bins", Reason: "must be from 1 to 65536"}
@@ -129,8 +122,7 @@ func ErrorBin(bins int, ulps *uint64) (int, error) {
 	return min(mathbits.Len64(*ulps), bins-2), nil
 }
 
-// Histogram counts cases by input and ULP-error bin, saturating each count at MaxUint64.
-// T selects the scored float type; input axes remain float64. Construct with NewHistogram for validated dimensions.
+// Histogram counts cases by input and ULP-error bin with MaxUint64 saturation; T selects the scored float type, axis inputs are float64.
 type Histogram[T Float] struct {
 	axis             Axis
 	cells            []uint64
@@ -138,8 +130,7 @@ type Histogram[T Float] struct {
 	under, over, nan uint64
 }
 
-// NewHistogram returns zero counts on axis, with xBins*yBins cells, in cases.
-// InvalidInputError checks lo, hi, then xBins (1..65536) and yBins (3..66), both named bins.
+// NewHistogram returns zero case counts; InvalidInputError checks lo, hi, xBins (1..65536), then yBins (3..66), both sizes named bins.
 func NewHistogram[T Float](axis Axis, xBins, yBins int) (*Histogram[T], error) {
 	if _, err := NewXBin(axis, xBins, 0); err != nil {
 		return nil, err
