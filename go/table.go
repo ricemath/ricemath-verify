@@ -4,174 +4,121 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
 
-// Table holds checked tab-separated text. Counts are unitless; ParseTable reports format errors.
-// T identifies the consumer's float width; fields remain text without numeric conversion.
+// Table holds checked TSV text; counts are unitless. ParseTable reports format errors.
 type Table[T Float] struct {
-	text, columns            string
-	columnLine, width, count int
+	header, columns []string
+	records         []Record[T]
 }
 
-// Records iterates validated records in physical line order, skipping comments; it cannot fail.
-type Records[T Float] struct {
-	remaining string
-	line      int
-}
+// Records iterates checked records in physical line order without errors.
+type Records[T Float] struct{ remaining []Record[T] }
 
-// Record holds tab-separated fields and a physical line number, starting at 1; accessors cannot fail.
+// Record holds text and its one-based physical line number; accessors cannot fail.
 type Record[T Float] struct {
 	line int
 	text string
 }
 
-func tableLine(text string) (line, rest string, ok bool) {
-	if text == "" {
-		return "", "", false
-	}
-	line, rest, _ = strings.Cut(text, "\n")
-	return strings.TrimSuffix(line, "\r"), rest, true
-}
-
-// ParseTable checks every line, removing one trailing CR per line. Initial # lines
-// are headers; the next line has unique nonempty columns. Later # lines are skipped.
-// Records must be nonempty with the column field count; fields may be empty.
-// Counts have no unit. FormatError identifies the first bad physical line, or the
-// next line when columns are missing. Input must be UTF-8, as for Rust strings.
+// ParseTable checks unique nonempty columns and equal record widths, skipping # comments.
+// One trailing CR is removed per line. FormatError names the first bad physical line.
 func ParseTable[T Float](text string) (Table[T], error) {
-	var table Table[T]
-	rest := text
-	for {
-		line, next, ok := tableLine(rest)
-		if !ok {
-			return table, &FormatError{Line: table.columnLine + 1, Reason: "missing column line"}
-		}
-		table.columnLine++
-		rest = next
-		if !strings.HasPrefix(line, "#") {
-			table.columns = line
-			break
-		}
-	}
-	names := strings.Split(table.columns, "\t")
-	seen := make(map[string]bool, len(names))
-	for _, name := range names {
-		if name == "" || seen[name] {
-			return Table[T]{}, &FormatError{Line: table.columnLine, Reason: "empty or repeated column name"}
-		}
-		seen[name] = true
-	}
-	table.width = len(names)
-	lineNumber := table.columnLine
-	for {
-		line, next, ok := tableLine(rest)
-		if !ok {
-			break
-		}
-		rest = next
-		lineNumber++
-		if strings.HasPrefix(line, "#") {
+	var t Table[T]
+	for i, raw := range strings.SplitAfter(text, "\n") {
+		if raw == "" {
 			continue
 		}
-		if line == "" || strings.Count(line, "\t")+1 != table.width {
-			return Table[T]{}, &FormatError{Line: lineNumber, Reason: "empty record or wrong field count"}
+		line := strings.TrimSuffix(strings.TrimSuffix(raw, "\n"), "\r")
+		if strings.HasPrefix(line, "#") {
+			if t.columns == nil {
+				t.header = append(t.header, line)
+			}
+			continue
 		}
-		table.count++
+		if t.columns == nil {
+			t.columns = strings.Split(line, "\t")
+			for j, name := range t.columns {
+				if name == "" || slices.Contains(t.columns[:j], name) {
+					return Table[T]{}, &FormatError{Line: i + 1, Reason: "empty or repeated column name"}
+				}
+			}
+		} else {
+			if line == "" || strings.Count(line, "\t")+1 != len(t.columns) {
+				return Table[T]{}, &FormatError{Line: i + 1, Reason: "empty record or wrong field count"}
+			}
+			t.records = append(t.records, Record[T]{line: i + 1, text: line})
+		}
 	}
-	table.text = text
-	return table, nil
+	if t.columns == nil {
+		return t, &FormatError{Line: len(t.header) + 1, Reason: "missing column line"}
+	}
+	return t, nil
 }
 
-// HeaderLines counts initial # lines; the unit is lines, with no errors on a validated table.
-func (t Table[T]) HeaderLines() int { return t.columnLine - 1 }
+// HeaderLines counts initial # lines, in lines, without errors.
+func (t Table[T]) HeaderLines() int { return len(t.header) }
 
 // Header returns initial # lines with one trailing CR removed; no errors or numeric unit.
-func (t Table[T]) Header() []string {
-	header := make([]string, 0, t.HeaderLines())
-	rest := t.text
-	for range t.HeaderLines() {
-		line, next, _ := tableLine(rest)
-		header = append(header, line)
-		rest = next
-	}
-	return header
-}
+func (t Table[T]) Header() []string { return slices.Clone(t.header) }
 
-// ColumnCount counts tab-separated names; the unit is columns, with no errors.
-func (t Table[T]) ColumnCount() int { return t.width }
+// ColumnCount counts column names, in columns, without errors.
+func (t Table[T]) ColumnCount() int { return len(t.columns) }
 
-// Column returns the zero-based exact name index and true, or false if absent; no errors.
+// Column returns the zero-based name index and true, or false if absent; no errors.
 func (t Table[T]) Column(name string) (int, bool) {
-	for i, column := range strings.Split(t.columns, "\t") {
-		if column == name {
-			return i, true
-		}
+	i := slices.Index(t.columns, name)
+	if i < 0 {
+		return 0, false
 	}
-	return 0, false
+	return i, true
 }
 
-// ColumnName returns the name at a zero-based index, or false beyond the columns; no errors.
-func (t Table[T]) ColumnName(index int) (string, bool) { return tableField(t.columns, index) }
+// ColumnName returns the zero-based column name or false outside it; no errors or numeric unit.
+func (t Table[T]) ColumnName(i int) (string, bool) { return tableField(t.columns, i) }
 
-// RecordCount counts noncomment records; the unit is records, with no errors.
-func (t Table[T]) RecordCount() int { return t.count }
+// RecordCount counts records excluding comments, in records, without errors.
+func (t Table[T]) RecordCount() int { return len(t.records) }
 
-// Records returns an independent iterator over checked records; no errors or numeric unit.
-func (t Table[T]) Records() Records[T] {
-	rest := t.text
-	for range t.columnLine {
-		_, rest, _ = tableLine(rest)
-	}
-	return Records[T]{remaining: rest, line: t.columnLine}
-}
+// Records returns an independent iterator; no errors or numeric unit.
+func (t Table[T]) Records() Records[T] { return Records[T]{remaining: t.records} }
 
-// Next returns the next record and true, or false at exhaustion; physical line units, no errors.
+// Next returns the next record or false at exhaustion; no errors or numeric unit.
 func (r *Records[T]) Next() (Record[T], bool) {
-	for {
-		line, rest, ok := tableLine(r.remaining)
-		if !ok {
-			return Record[T]{}, false
-		}
-		r.remaining = rest
-		r.line++
-		if !strings.HasPrefix(line, "#") {
-			return Record[T]{line: r.line, text: line}, true
-		}
+	if len(r.remaining) == 0 {
+		return Record[T]{}, false
 	}
+	first := r.remaining[0]
+	r.remaining = r.remaining[1:]
+	return first, true
 }
 
-// Line returns the physical line number, starting at 1 and counting comments; no errors.
+// Line returns the one-based physical line number, in lines, without errors.
 func (r Record[T]) Line() int { return r.line }
 
-func tableField(text string, index int) (string, bool) {
-	if index < 0 {
+func tableField(fields []string, i int) (string, bool) {
+	if i < 0 || i >= len(fields) {
 		return "", false
 	}
-	for i, field := range strings.Split(text, "\t") {
-		if i == index {
-			return field, true
-		}
-	}
-	return "", false
+	return fields[i], true
 }
 
-// Field returns a possibly empty field at a zero-based index, or false outside it; no errors or numeric unit.
-func (r Record[T]) Field(index int) (string, bool) { return tableField(r.text, index) }
+// Field returns the zero-based field or false outside it; no errors or numeric unit.
+func (r Record[T]) Field(i int) (string, bool) { return tableField(strings.Split(r.text, "\t"), i) }
 
-// Get returns the field named by table, or false for missing names; no errors or numeric unit.
-func (r Record[T]) Get(table Table[T], name string) (string, bool) {
-	index, ok := table.Column(name)
+// Get returns the named field or false if absent; no errors or numeric unit.
+func (r Record[T]) Get(t Table[T], name string) (string, bool) {
+	i, ok := t.Column(name)
 	if !ok {
 		return "", false
 	}
-	return r.Field(index)
+	return r.Field(i)
 }
 
-// ReadFile reads the whole file as UTF-8 text without parsing. Length is in bytes.
-// IoError reports "the file is not UTF-8" for invalid encoding, otherwise
-// "the file could not be read" for read failures, including missing files and directories.
+// ReadFile reads UTF-8 text, in bytes. IoError reports unreadable files or invalid UTF-8.
 func ReadFile(path string) (string, error) {
 	directory, name := filepath.Split(path)
 	if directory == "" {
