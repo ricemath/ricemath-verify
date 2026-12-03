@@ -322,7 +322,7 @@ macro_rules! mirror {
         pub struct $name $(<$t>)? { $(#[doc = stringify!($field)] pub $field: $kind),* }
     };
 }
-mirror!(RmVerifyTolerance<T>, "Tolerance: kind 0 = AbsRel, 1 = Ulps; inactive fields ignored.", {kind: i32, abs: T, rel: T, ulps: u64});
+mirror!(RmVerifyTolerance<T>, "Tolerance: kind 0 = `AbsRel`, 1 = `Ulps`; inactive fields ignored.", {kind: i32, abs: T, rel: T, ulps: u64});
 mirror!(RmVerifyTier, "Optional first passing tier; present is 0 or 1, value is zero for None.", {value: usize, present: i32});
 mirror!(RmVerifyGrowth<T>, "Log2 growth fit: exponent and intercept.", {exponent: T, intercept: T});
 mirror!(RmVerifyAbsMaximum<T>, "Largest absolute error in input units and its first index.", {value: T, index: usize});
@@ -745,5 +745,129 @@ mod tests {
         assert_eq!(core::mem::offset_of!(RmVerifyUlpMaximum, value), 0);
         assert_eq!(core::mem::offset_of!(RmVerifyUlpMaximum, index), 8);
     }
+
+    fn number<T: Float>(text: &str) -> T {
+        T::from_bits_u64(u64::from_str_radix(text.strip_prefix("0x").unwrap(), 16).unwrap())
+    }
+    fn vector<T: Float>(text: &str) -> Vec<T> {
+        if text == "-" { return Vec::new(); }
+        text.split(',').map(number).collect()
+    }
+    fn unescape(text: &str) -> String {
+        let mut out = String::new();
+        let mut chars = text.chars();
+        while let Some(c) = chars.next() {
+            out.push(if c == '\\' { match chars.next().unwrap() { 'n' => '\n', 't' => '\t', 'r' => '\r', c => c } } else { c });
+        }
+        out
+    }
+    fn tier<T: Float>(text: &str) -> RmVerifyTolerance<T> {
+        let p: Vec<_> = text.split(':').collect();
+        if p[0] == "ulps" { RmVerifyTolerance { kind: 1, abs: T::ZERO, rel: T::ZERO, ulps: p[1].parse().unwrap() } }
+        else { RmVerifyTolerance { kind: 0, abs: number(p[1]), rel: number(p[2]), ulps: 0 } }
+    }
+    unsafe extern "C" fn collect(ctx: *mut core::ffi::c_void, data: *const u8, len: usize) -> i32 {
+        // SAFETY: tests pass a live String as the callback context.
+        let out = unsafe { &mut *ctx.cast::<String>() };
+        out.push_str(core::str::from_utf8(borrowed(data, len)).unwrap());
+        0
+    }
+    unsafe extern "C" fn reject(_: *mut core::ffi::c_void, _: *const u8, _: usize) -> i32 { 1 }
+    macro_rules! pair {
+        ($a:ident,$b:ident,$f:ident,$e:expr,$initial:expr,$($op:tt)*) => { check!($f,($a.as_ptr(),$a.len(),$b.as_ptr(),$b.len()),$e,$initial,5,$($op)*); };
+    }
+    // Given fixture arguments, when either precision runs, then results, nulls and details match.
+    #[rustfmt::skip]
+    macro_rules! part3_tests {
+        ($test:ident, $t:ty, $table:ident, $file:ident, $check:ident, $first:ident, $abs:ident, $rel:ident, $growth:ident, $summary:ident, $markdown:ident, $l2:ident, $rl2:ident, $rmax:ident, $max:ident, $l1:ident, $rl1:ident, $distance:ident) => {
+            #[test]
+            fn $test() {
+                let mut seen = [false; 16];
+                let sources = [include_str!("../../tests/fixtures/exact.tsv"), include_str!("../../tests/fixtures/values.tsv"), include_str!("../../tests/data/growth.tsv"), include_str!("../../tests/data/tolerance_min.tsv")];
+                for line in sources.into_iter().flat_map(str::lines) {
+                    let p: Vec<_> = line.split('\t').collect();
+                    if p.len() < 5 || p[3] != "-" || ![stringify!($t), "-"].contains(&p[1]) { continue; }
+                    let args = p[2];
+                    match p[0] {
+                        "parse_table" => {
+                            let input = unescape(args); let t = ricemath_verify::table::parse_table(&input).unwrap();
+                            check!($table, (input.as_ptr(), input.len()), RmVerifyTable { columns: t.column_count(), header: t.header_lines(), records: t.record_count() }, RmVerifyTable { columns: 0, header: 0, records: 0 }, 3, ); seen[0] = true;
+                        }
+                        "read_file" => {
+                            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(args);
+                            let input = path.to_str().unwrap(); let expected = ricemath_verify::table::read_file(&path).unwrap(); let mut buffer = vec![0; expected.len()];
+                            check!($file, (input.as_ptr(), input.len(), buffer.as_mut_ptr(), buffer.len()), expected.len(), usize::MAX, 5, );
+                            assert_eq!(buffer, expected.as_bytes()); seen[1] = true;
+                        }
+                        "check" | "first_passing" => {
+                            let mut parts: Vec<_> = args.split(',').collect(); let got: $t = number(parts.pop().unwrap()); let expected: $t = number(parts.pop().unwrap());
+                            let tiers: Vec<_> = parts.into_iter().map(tier::<$t>).collect(); let core: Vec<_> = tiers.iter().map(|t| t.core("tiers").unwrap()).collect();
+                            if p[0] == "check" {
+                                check!($check, (tiers.as_ptr(), expected, got), i32::from(ricemath_verify::tolerance::check(&core[0], expected, got).unwrap()), -1, 4, ); seen[2] = true;
+                            } else {
+                                let result = ricemath_verify::tolerance::first_passing(&core, expected, got).unwrap();
+                                check!($first, (tiers.as_ptr(), tiers.len(), expected, got), RmVerifyTier { value: result.unwrap_or(0), present: i32::from(result.is_some()) }, RmVerifyTier { value: 99, present: -1 }, 5, ); seen[3] = true;
+                            }
+                        }
+                        "min_abs" | "min_rel" => {
+                            let (a, b) = args.split_once(',').unwrap(); let (a,b): ($t,$t) = (number(a),number(b));
+                            if p[0] == "min_abs" { check!($abs, (a,b), ricemath_verify::tolerance::min_abs(a,b).unwrap(), 42.0, 3, .to_bits()); seen[4] = true; }
+                            else { check!($rel, (a,b), ricemath_verify::tolerance::min_rel(a,b).unwrap(), 42.0, 3, .to_bits()); seen[5] = true; }
+                        }
+                        "growth_fit" => {
+                            let (a,b) = args.split_once('|').unwrap(); let (a,b) = (vector::<$t>(a), vector::<$t>(b)); let expected = ricemath_verify::score::growth_fit(&a,&b).unwrap();
+                            check!($growth, (a.as_ptr(),a.len(),b.as_ptr(),b.len()), RmVerifyGrowth { exponent: expected.0, intercept: expected.1 }, RmVerifyGrowth { exponent: 42.0, intercept: 42.0 }, 5, .exponent.to_bits());
+                            check!($growth, (a.as_ptr(),a.len(),b.as_ptr(),b.len()), RmVerifyGrowth { exponent: expected.0, intercept: expected.1 }, RmVerifyGrowth { exponent: 42.0, intercept: 42.0 }, 5, .intercept.to_bits()); seen[6] = true;
+                        }
+                        "write_summary" | "write_markdown" => {
+                            let (title,args) = if p[0] == "write_markdown" { args.split_once('|').unwrap() } else { ("",args) };
+                            let parts: Vec<_> = args.split('|').collect(); let tiers: Vec<_> = parts[0].split(',').map(tier::<$t>).collect(); let axis: Vec<_> = parts[1].split(',').collect();
+                            let cases: Vec<_> = parts[2].split(',').filter(|s| *s != "-").map(|c| { let p: Vec<_> = c.split(':').collect(); RmVerifyCase { index: p[0].parse().unwrap(), input: number::<f64>(p[1]), expected: number::<$t>(p[2]), got: number::<$t>(p[3]) } }).collect();
+                            let score = RmVerifyScore { tiers: tiers.try_into().unwrap(), axis: i32::from(axis[0] == "log10"), lo: number(axis[1]), hi: number(axis[2]), cases: cases.as_ptr(), len: cases.len() };
+                            let core = score_core(&raw const score).unwrap(); let mut expected = String::new(); let mut output = String::new(); let ctx = (&raw mut output).cast();
+                            if p[0] == "write_summary" {
+                                ricemath_verify::score::write_summary(&mut expected,&core).unwrap();
+                                check!($summary, (Some(collect),ctx,&raw const score), expected.len(), usize::MAX, 4, ); seen[7] = true;
+                            } else {
+                                ricemath_verify::report::write_markdown(&mut expected,title,&core).unwrap();
+                                check!($markdown, (Some(collect),ctx,title.as_ptr(),title.len(),&raw const score), expected.len(), usize::MAX, 6, ); seen[8] = true;
+                            }
+                            assert_eq!(output, expected.repeat(2));
+                        }
+                        "l2_norm" => {
+                            let x = vector::<$t>(args);
+                            if let Ok(e) = ricemath_verify::vector::l1_norm(&x) { check!($l1, (x.as_ptr(),x.len()), e, 42.0, 3, .to_bits()); seen[13] = true; }
+                            check!($l2, (x.as_ptr(),x.len()), ricemath_verify::vector::l2_norm(&x).unwrap(), 42.0, 3, .to_bits()); seen[9] = true;
+                        }
+                        "rel_l2_error" | "rel_max_error" | "max_abs_error" => {
+                            let (a,b) = args.split_once('|').unwrap(); let (a,b) = (vector::<$t>(a),vector::<$t>(b));
+                            if let Ok(e) = ricemath_verify::vector::rel_l2_error(&a,&b) { pair!(a,b,$rl2,e,42.0,.to_bits()); seen[10] = true; }
+                            if let Ok(e) = ricemath_verify::vector::rel_max_error(&a,&b) { pair!(a,b,$rmax,e,42.0,.to_bits()); seen[11] = true; }
+                            if let Ok(e) = ricemath_verify::vector::rel_l1_error(&a,&b) { pair!(a,b,$rl1,e,42.0,.to_bits()); seen[14] = true; }
+                            let e = ricemath_verify::vector::max_abs_error(&a,&b).unwrap();
+                            pair!(a,b,$max,RmVerifyAbsMaximum { value: e.0,index: e.1 },RmVerifyAbsMaximum { value: 42.0,index: 99 },.value.to_bits());
+                            pair!(a,b,$max,RmVerifyAbsMaximum { value: e.0,index: e.1 },RmVerifyAbsMaximum { value: 42.0,index: 99 },.index); seen[12] = true;
+                            let e = ricemath_verify::vector::max_ulp_distance(&a,&b).unwrap();
+                            pair!(a,b,$distance,RmVerifyDistanceMaximum { value: e.0,index: e.1 },RmVerifyDistanceMaximum { value: 99,index: 99 },); seen[15] = true;
+                        }
+                        _ => {}
+                    }
+                }
+                assert!(seen.into_iter().all(core::convert::identity));
+                failure!($t, $abs, (<$t>::NAN,0.0), ricemath_verify::tolerance::min_abs(<$t>::NAN,0.0).unwrap_err(), [&["expected"][..],&["got"][..]]);
+                let x: [$t;1] = [1.0];
+                failure!($t, $l2, (x.as_ptr(),0), ricemath_verify::vector::l2_norm(&x[..0]).unwrap_err(), [&["x"][..]]);
+                let mut out = 99_usize; let mut d = RmVerifyErrorDetail::default();
+                let score = RmVerifyScore { tiers: [tier::<$t>("ulps:0");3], axis: 0,lo: 0.0,hi: 1.0,cases: core::ptr::NonNull::dangling().as_ptr(),len: 0 };
+                // SAFETY: the descriptor and outputs are valid; rejecting callback does not use ctx.
+                assert_eq!(unsafe { $summary(Some(reject),ptr::null_mut(),&raw const score,&raw mut out,&raw mut d) },4);
+                assert_eq!(d, fault_of(&Error::Io { reason: "the writer failed" },&[]).detail()); assert_eq!(out,99);
+                // SAFETY: title and descriptor are valid; optional detail is null.
+                assert_eq!(unsafe { $markdown(Some(reject),ptr::null_mut(),b"title".as_ptr(),5,&raw const score,&raw mut out,ptr::null_mut()) },4); assert_eq!(out,99);
+            }
+        };
+    }
+    part3_tests!(part3_f64, f64, rm_verify_parse_table, rm_verify_read_file, rm_verify_check, rm_verify_first_passing, rm_verify_min_abs, rm_verify_min_rel, rm_verify_growth_fit, rm_verify_write_summary, rm_verify_write_markdown, rm_verify_l2_norm, rm_verify_rel_l2_error, rm_verify_rel_max_error, rm_verify_max_abs_error, rm_verify_l1_norm, rm_verify_rel_l1_error, rm_verify_max_ulp_distance);
+    part3_tests!(part3_f32, f32, rm_verify_parse_table_f32, rm_verify_read_file_f32, rm_verify_check_f32, rm_verify_first_passing_f32, rm_verify_min_abs_f32, rm_verify_min_rel_f32, rm_verify_growth_fit_f32, rm_verify_write_summary_f32, rm_verify_write_markdown_f32, rm_verify_l2_norm_f32, rm_verify_rel_l2_error_f32, rm_verify_rel_max_error_f32, rm_verify_max_abs_error_f32, rm_verify_l1_norm_f32, rm_verify_rel_l1_error_f32, rm_verify_max_ulp_distance_f32);
 
 }
