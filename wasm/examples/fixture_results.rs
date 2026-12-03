@@ -1,5 +1,4 @@
 //! Native fixture transcript for cross-language replay.
-use core::fmt::Write as _;
 use ricemath_verify_wasm::{FUNCTION_NAMES, Fault, call};
 use std::io::{self, Write as _};
 type Result<T> = core::result::Result<T, Box<dyn core::error::Error>>;
@@ -147,15 +146,15 @@ fn args(f: &str, s: &str, error: &str) -> Result<Vec<f64>> {
         _ => list(s),
     }
 }
-fn hex(v: &[f64]) -> Result<String> {
-    let mut s = String::new();
-    for (i, v) in v.iter().enumerate() {
-        if i != 0 {
-            s.push(',');
-        }
-        write!(s, "{:016x}", v.to_bits())?;
+fn hex(values: &[f64]) -> String {
+    if values.is_empty() {
+        return "-".into();
     }
-    Ok(if s.is_empty() { "-".into() } else { s })
+    values
+        .iter()
+        .map(|v| format!("{:016x}", v.to_bits()))
+        .collect::<Vec<_>>()
+        .join(",")
 }
 fn emit(
     w: &mut impl io::Write,
@@ -207,8 +206,8 @@ fn emit(
     writeln!(
         w,
         "R\t{ty}\t{index}\t{id}\t{}\t{}\t{status}\t{detail}",
-        hex(a)?,
-        hex(&out)?
+        hex(a),
+        hex(&out)
     )?;
     Ok(())
 }
@@ -224,9 +223,15 @@ fn main() -> Result<()> {
     let tables = [
         ("exact", include_str!("../../tests/fixtures/exact.tsv")),
         ("values", include_str!("../../tests/fixtures/values.tsv")),
-        ("signed", include_str!("../../tests/data/fractional_signed.tsv")),
+        (
+            "signed",
+            include_str!("../../tests/data/fractional_signed.tsv"),
+        ),
         ("growth", include_str!("../../tests/data/growth.tsv")),
-        ("merge", include_str!("../../tests/data/histogram_merge.tsv")),
+        (
+            "merge",
+            include_str!("../../tests/data/histogram_merge.tsv"),
+        ),
         ("repr_f32", include_str!("../../tests/data/repr_f32.tsv")),
         ("min", include_str!("../../tests/data/tolerance_min.tsv")),
         ("vector_l1", include_str!("../../tests/data/vector_l1.tsv")),
