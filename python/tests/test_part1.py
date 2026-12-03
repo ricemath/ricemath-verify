@@ -17,9 +17,8 @@ from ricemath_verify._functions import FUNCTIONS
 from ricemath_verify._native import LIB, TYPES
 
 ROOT = Path(__file__).resolve().parents[2]
-RESULTS = Path(
-    os.environ.get("RICEMATH_VERIFY_RESULTS", ROOT / "target/python/fixture_results.tsv")
-)
+TRANSCRIPT = ROOT / "target/python/fixture_results.tsv"
+RESULTS = Path(os.environ.get("RICEMATH_VERIFY_RESULTS", TRANSCRIPT))
 # Hex bit patterns below come from one run of the Rust core transcript, not typed fixtures.
 ROWS = [line.split("\t") for line in RESULTS.read_text().splitlines() if line.startswith("R\t")]
 ROWS = [row for row in ROWS if row[2] in {str(i) for i in range(10)} or row[2] == "28"]
