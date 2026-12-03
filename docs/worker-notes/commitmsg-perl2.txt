@@ -1,0 +1,5 @@
+VERIFY-PERL-2: cut Perl part 2 to the 400 line budget
+
+Shorter POD, one loop per precision in the tests, fewer accessors.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
