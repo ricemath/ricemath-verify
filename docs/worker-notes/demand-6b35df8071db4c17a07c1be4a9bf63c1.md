@@ -3,3 +3,5 @@ Read the Rust implementations and tests to preserve validation order and error d
 Write failing Go tests first, replay generated fixtures, then run the focused race tests and project gate.
 Rust source and replay helpers reviewed; the supplied CodeGraph index has no symbols, so direct source reads are required. Use generic table types as requested and preserve Rust numeric rounding.
 - 2026-12-03T00:53:07Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-6b35df8071db4c17a07c1be4a9bf63c1.md.
+Wrote all requested Rust test ports first; confirmed focused Go tests fail on missing APIs. Implemented table parsing, record iteration, tolerance tiers and minimum bounds; running fixture replays with race detection.
+Focused race tests passed: 1,570 exact table/tolerance rows, 160 minimum-bound rows, 346 additional MinAbs reference rows, and every requested property-test port. Full project gate is running.
