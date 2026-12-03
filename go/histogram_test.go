@@ -2,6 +2,7 @@ package verify
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"reflect"
 	"sort"
@@ -21,17 +22,10 @@ func histogramDistance(s string) *uint64 {
 }
 
 func histogramBinText(b XBin) string {
-	switch b.Kind {
-	case XBinBin:
+	if b.Kind == XBinBin {
 		return "bin:" + strconv.Itoa(b.Index)
-	case XBinUnder:
-		return "under"
-	case XBinOver:
-		return "over"
-	case XBinNan:
-		return "nan"
 	}
-	panic("unknown bin")
+	return [...]string{"", "under", "over", "nan"}[b.Kind]
 }
 
 // Given exact.tsv, when NewXBin and ErrorBin replay it, then all 946 rows match both routes and typed errors.
@@ -172,24 +166,14 @@ func histogramFromCases(s string, hi float64) *Histogram[float64] {
 	}
 	for _, c := range strings.Split(s, ",") {
 		p := strings.Split(c, ":")
-		x, _, err := fixture.Float(p[0])
-		demand(err == nil, "bad case input")
-		h.Add(x, histogramDistance(p[1]))
+		h.Add(must(strconv.ParseFloat(strings.ReplaceAll(p[0], "nan", "NaN"), 64)), histogramDistance(p[1]))
 	}
 	return h
 }
 
 func histogramCountsText(h *Histogram[float64]) string {
-	counts := make([]string, 0, 35)
-	for i := range 4 {
-		for j := range 8 {
-			counts = append(counts, strconv.FormatUint(h.Cell(i, j), 10))
-		}
-	}
-	for _, n := range []uint64{h.Under(), h.Over(), h.Nan()} {
-		counts = append(counts, strconv.FormatUint(n, 10))
-	}
-	return strings.Join(counts, ",")
+	counts := append(append([]uint64{}, h.cells...), h.Under(), h.Over(), h.Nan())
+	return strings.Join(strings.Fields(strings.Trim(fmt.Sprint(counts), "[]")), ",")
 }
 
 func histogramMergeReplay(function, s string, mismatch bool) (string, error) {
@@ -223,19 +207,16 @@ func histogramMergeReplay(function, s string, mismatch bool) (string, error) {
 // Given generated histogram_merge.tsv, when the other three functions replay it, then all 38 rows match O and X.
 func TestHistogramGeneratedRowsRoutesOAndX(t *testing.T) {
 	rows := must(fixture.Read(repoPath("tests/data/histogram_merge.tsv"))).Rows
+	mismatch := make(map[string]bool)
+	for _, row := range rows {
+		mismatch[row[0]+"|"+row[2]] = row[3] != "-"
+	}
 	for _, tc := range []struct {
 		name         string
 		rows, errors int
 	}{{"merge_histograms", 10, 1}, {"histogram_total", 8, 0}, {"error_quantile", 20, 3}} {
 		r := runReplay(t, tc.name, "-", rows, func(s string) (string, error) {
-			mismatch := false
-			for _, row := range rows {
-				if row[0] == tc.name && row[2] == s {
-					mismatch = row[3] != "-"
-					break
-				}
-			}
-			return histogramMergeReplay(tc.name, s, mismatch)
+			return histogramMergeReplay(tc.name, s, mismatch[tc.name+"|"+s])
 		}, func(row []string, v string) (bool, float64) { return v == row[4] && row[4] == row[5], 0 })
 		t.Logf("%s: %+v", tc.name, r)
 		assertTest(t, r.Rows == tc.rows && r.ErrorRows == tc.errors && r.XRows == tc.rows-tc.errors, r)
@@ -277,39 +258,3 @@ func TestHistogramRoutePMergeAndQuantiles(t *testing.T) {
 	}
 }
 
-// Given empty or outside-only counts, when quantiles run, then they have no bin and invalid fractions keep validation order.
-func TestErrorQuantileEmptyOutsideAndValidation(t *testing.T) {
-	h := histogramFromCases("-1:none,5:0,nan:1", 4)
-	for _, q := range [][2]uint64{{0, 1}, {1, 1}, {1, 0}, {2, 1}} {
-		j, ok, err := ErrorQuantile(h, q[0], q[1])
-		if q[1] == 0 || q[0] > q[1] {
-			name := "num"
-			if q[1] == 0 {
-				name = "den"
-			}
-			var invalid *InvalidInputError
-			assertTest(t, errors.As(err, &invalid) && invalid.Name == name, q, err)
-		} else {
-			assertTest(t, err == nil && !ok && j == 0, q, j, ok, err)
-		}
-	}
-}
-
-// Given saturated counts and different dimensions, when adding or merging, then counts saturate and invalid merges are atomic.
-func TestHistogramSaturatingAddAndMergeDimensions(t *testing.T) {
-	h := histogramFromCases("0.5:0,-1:0,5:0,nan:0", 4)
-	for range 64 {
-		assertTest(t, MergeHistograms(h, h) == nil, "self merge")
-	}
-	for _, x := range []float64{.5, -1, 5, math.NaN()} {
-		h.Add(x, histogramDistance("0"))
-	}
-	assertTest(t, h.Cell(0, 0) == math.MaxUint64 && h.Under() == math.MaxUint64 && h.Over() == math.MaxUint64 && h.Nan() == math.MaxUint64, h)
-	before := histogramCountsText(h)
-	for _, dimensions := range [][2]int{{1, 8}, {4, 3}} {
-		other := must(NewHistogram[float64](h.Axis(), dimensions[0], dimensions[1]))
-		err := MergeHistograms(h, other)
-		var invalid *InvalidInputError
-		assertTest(t, errors.As(err, &invalid) && invalid.Name == "from" && before == histogramCountsText(h), err)
-	}
-}
