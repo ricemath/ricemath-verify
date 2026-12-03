@@ -4,8 +4,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import IntEnum
 
+from ._errors import VerifyError as VerifyError
+
 __version__: str
-__all__ = ["Class", "LibraryNotFoundError", "UlpMaximum", "VerifyError", "__version__"]
 
 class Class(IntEnum):
     Nan = 0
@@ -24,19 +25,6 @@ class UlpMaximum:
     index: int
 
 class LibraryNotFoundError(OSError): ...
-
-class VerifyError(Exception):
-    status: int
-    kind: int
-    kind_name: str
-    name: str
-    reason: str
-    position: int | None
-    expected: int
-    found: int
-    index: int
-    expected_value: float
-    found_value: float
 
 class InvalidInputError(VerifyError, ValueError): ...
 class NoValueError(VerifyError, ArithmeticError): ...
