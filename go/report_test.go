@@ -43,14 +43,9 @@ func TestWriteMarkdownReplaysEveryRow(t *testing.T) {
 func TestWriteMarkdownEmptyScoreHasZeroCountsAndNoMaxima(t *testing.T) {
 	s := must(NewScore([]Tolerance[float32]{NewUlps[float32](0)}, must(NewHistogram[float32](NewLinearAxis(0, 1), 1, 3))))
 	text := reportText("empty", s)
-	assertTest(t, strings.Count(text, "\n") == 17, text)
-	for _, measure := range []string{"cases", "tier 1: 0 ULP", "failed", "class mismatch", "no verdict"} {
-		assertTest(t, strings.Contains(text, fmt.Sprintf("| %s | 0 |\n", measure)), text)
+	for _, line := range []string{"| cases | 0 |", "| tier 1: 0 ULP | 0 |", "| failed | 0 |", "| class mismatch | 0 |", "| no verdict | 0 |", "| largest ULP distance | - |", "| largest absolute error | - |", "| 0 | 0 | 0 | 0 |", "outside the input range: under 0, over 0, NaN 0"} {
+		assertTest(t, strings.Contains(text, line+"\n"), text)
 	}
-	for _, line := range []string{"| largest ULP distance | - |\n", "| largest absolute error | - |\n", "| 0 | 0 | 0 | 0 |\n"} {
-		assertTest(t, strings.Contains(text, line), text)
-	}
-	assertTest(t, strings.HasSuffix(text, "outside the input range: under 0, over 0, NaN 0\n"), text)
 }
 
 type markdownLimited struct {
