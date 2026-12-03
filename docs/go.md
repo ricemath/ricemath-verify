@@ -28,11 +28,7 @@ require github.com/ricemath/ricemath-verify-rust/go v0.0.0
 replace github.com/ricemath/ricemath-verify-rust/go => /absolute/path/to/ricemath-verify-rust/go
 ```
 
-Import it with:
-
-```go
-import verify "github.com/ricemath/ricemath-verify-rust/go"
-```
+Import `verify "github.com/ricemath/ricemath-verify-rust/go"`.
 
 ## API
 
@@ -86,34 +82,20 @@ These 36 Rust free functions map to package `verify`:
 | `Float` | `Float` | `float32`, `float64`, or types with those underlying types |
 | `Class` | `Class` | `NewClass`, `String` (Rust `name`) |
 | `Class::Nan` | `ClassNan` | any NaN payload or sign |
-| `Class::NegInfinite`, `Class::PosInfinite` | `ClassNegInfinite`, `ClassPosInfinite` | signed infinities |
-| `Class::NegNormal`, `Class::PosNormal` | `ClassNegNormal`, `ClassPosNormal` | signed normal values |
-| `Class::NegSubnormal`, `Class::PosSubnormal` | `ClassNegSubnormal`, `ClassPosSubnormal` | signed subnormals |
-| `Class::NegZero`, `Class::PosZero` | `ClassNegZero`, `ClassPosZero` | signed zeros |
+| `Class::NegInfinite` / `PosInfinite`, `NegNormal` / `PosNormal`, `NegSubnormal` / `PosSubnormal`, `NegZero` / `PosZero` | `ClassNegInfinite` / `ClassPosInfinite`, `ClassNegNormal` / `ClassPosNormal`, `ClassNegSubnormal` / `ClassPosSubnormal`, `ClassNegZero` / `ClassPosZero` | signed infinities, normals, subnormals and zeros |
 | `Tolerance<T>` | `Tolerance[T]`, `ToleranceKind` | `NewAbsRel`, `NewUlps`; `ToleranceAbsRel`, `ToleranceUlps` |
 | `Axis::Linear`, `Axis::Log10` | `Axis`, `AxisKind` | `NewLinearAxis`, `NewLog10Axis`; `AxisLinear`, `AxisLog10` |
 | `XBin` | `XBin`, `XBinKind` | `Kind` and `Index` |
-| `XBin::Bin` | `XBinBin` | `NewXBinBin` |
-| `XBin::Under` | `XBinUnder` | `NewXBinUnder` |
-| `XBin::Over` | `XBinOver` | `NewXBinOver` |
-| `XBin::Nan` | `XBinNan` | `NewXBinNan` |
+| `XBin::Bin`, `Under`, `Over`, `Nan` | `XBinBin`, `XBinUnder`, `XBinOver`, `XBinNan` | `NewXBinBin`, `NewXBinUnder`, `NewXBinOver`, `NewXBinNan` |
 | `Histogram<X, Y>` | `Histogram[T]` | `NewHistogram`; runtime bin dimensions, `Add`, `Axis`, `Cell`, `Under`, `Over`, `Nan` |
 | `Score<T, N, X, Y>` | `Score[T]` | `NewScore`; runtime tiers and dimensions, `Add`, `Cases`, `Passed`, `Failed`, `ClassMismatches`, `Unscored`, `MaxUlps`, `MaxAbs`, `Tiers`, `Histogram` |
 | `Table` | `Table[T]` | `HeaderLines`, `Header`, `ColumnCount`, `Column`, `ColumnName`, `RecordCount`, `Records` |
 | `Records` | `Records[T]` | `Next` returns a record and availability boolean |
 | `Record` | `Record[T]` | `Line`, `Field`, `Get` |
 | `Expect` | `Expect`, `ExpectKind` | `Kind`, `Name`, `Line` |
-| `Expect::Value` | `ExpectValue` | `NewExpectValue` |
-| `Expect::NoValue` | `ExpectNoValue` | `NewExpectNoValue` |
-| `Expect::InvalidInput` | `ExpectInvalidInput` | `NewExpectInvalidInput` |
-| `Expect::Format` | `ExpectFormat` | `NewExpectFormat` |
-| `Expect::Io` | `ExpectIo` | `NewExpectIo` |
+| `Expect::Value`, `NoValue`, `InvalidInput`, `Format`, `Io` | `ExpectValue`, `ExpectNoValue`, `ExpectInvalidInput`, `ExpectFormat`, `ExpectIo` | `NewExpectValue`, `NewExpectNoValue`, `NewExpectInvalidInput`, `NewExpectFormat`, `NewExpectIo` |
 | `List` | `List` | `NewList`, `Next` |
 | `Error` | `error` | the four concrete pointer types below |
-| `Error::InvalidInput` | `InvalidInputError` | `Name`, `Reason` |
-| `Error::NoValue` | `NoValueError` | `Reason` |
-| `Error::Format` | `FormatError` | `Line`, `Reason` |
-| `Error::Io` | `IoError` | `Reason` |
 
 Go returns errors as the final result. Optional results use an availability boolean; `UlpDistance` returns false for
 NaNs or unequal infinities, and zero/true for equal infinities. Signed zeros share one ULP point. `FirstPassing` and
@@ -124,14 +106,14 @@ tables, histograms and scores.
 ## Errors
 
 Use `errors.Is` to identify a category, including through wrapping with `%w`. Use `errors.As` to read the corresponding
-pointer type's fields. The error strings match Rust `Display`; braces below mark substituted field values.
+pointer type's fields. The error strings match Rust `Display`; braces below mark substituted fields: `name`, `reason`, and physical `line`.
 
-| Sentinel | Concrete type | Text |
-|---|---|---|
-| `ErrInvalidInput` | `*InvalidInputError` | `invalid input {name}: {reason}` |
-| `ErrNoValue` | `*NoValueError` | `no value: {reason}` |
-| `ErrFormat` | `*FormatError` | `format error on line {line}: {reason}` |
-| `ErrIo` | `*IoError` | `input or output error: {reason}` |
+| Rust variant | Go sentinel | Concrete type | Rust Display text |
+|---|---|---|---|
+| `Error::InvalidInput` | `ErrInvalidInput` | `*InvalidInputError` | `invalid input {name}: {reason}` |
+| `Error::NoValue` | `ErrNoValue` | `*NoValueError` | `no value: {reason}` |
+| `Error::Format` | `ErrFormat` | `*FormatError` | `format error on line {line}: {reason}` |
+| `Error::Io` | `ErrIo` | `*IoError` | `input or output error: {reason}` |
 
 Invalid input identifies an argument outside its domain. No value means valid arguments produced a nonfinite result.
 Format errors identify malformed fixture text; I/O errors identify unreadable files or invalid UTF-8. Writer errors
@@ -155,11 +137,7 @@ The Go tests replay `tests/fixtures/exact.tsv` and `tests/fixtures/values.tsv`, 
 and `tests/data/repr_f32.tsv`. The `fft.tsv` fixture is input to the separate report harness, not a Go replay. Tests
 cover both float widths, typed errors, properties and first-index tie rules.
 
-Run the complete project gate from the repository root:
-
-```sh
-nice -n 10 tools/gate.sh
-```
+Run `nice -n 10 tools/gate.sh` from the repository root.
 
 The Go steps run the following commands from `go/` (formatter paths are shown from the repository root, as in the gate).
 Optional tools print SKIPPED when absent.
