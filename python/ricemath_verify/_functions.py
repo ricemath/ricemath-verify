@@ -32,7 +32,7 @@ def factory(name: str, params: tuple[str, ...]) -> Callable[..., object]:
     """Build a signature-aware wrapper from the public table and typed C prototype."""
     native = getattr(LIB, "rm_verify_" + name.rstrip("_"))
     signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params])
-    output = native.argtypes[-2]._type_ if "distance" not in name else c.c_uint64
+    output = native.argtypes[-3 if "distance" in name else -2]._type_
 
     def call(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs)
