@@ -52,7 +52,9 @@ for _suffix, _float in (("", "d"), ("_f32", "f")):
     for _name, _schema in SCHEMAS.items():
         _fields = (s.split(":") for s in _schema.replace("F", _float).replace("S", _suffix).split())
         TYPES[_name.replace("S", _suffix)] = type(
-            _name, (c.Structure,), {"_fields_": [(field, kind(token)) for field, token in _fields]}
+            _name,
+            (c.Structure,),
+            {"_fields_": [(field, kind(token)) for field, token in _fields]},
         )
 TYPES.update(
     text=c.c_char_p,
@@ -62,33 +64,40 @@ TYPES.update(
 )
 
 # Each row expands to f64 then f32, including parsers with their distinct names.
-PROTOTYPES = (
-    ("class", "class_f32", "F *i"),
-    ("class_match", "class_match_f32", "F F *i"),
-    ("abs_error", "abs_error_f32", "F F *F"),
-    ("rel_error", "rel_error_f32", "F F *F"),
-    ("ulp_distance", "ulp_distance_f32", "F F *q *i"),
-    ("ulp_size", "ulp_size_f32", "F *F"),
-    ("parse_f64", "parse_f32", "text n *F"),
-    ("ulp_error", "ulp_error_f32", "d F *d"),
-    ("signed_ulp_error", "signed_ulp_error_f32", "d F *d"),
-    ("max_ulp_error", "max_ulp_error_f32", "*d n *F n *Maximum"),
-    ("parse_table", "parse_table_f32", "text n *Table"),
-    ("read_file", "read_file_f32", "text n buffer n *n"),
-    ("check", "check_f32", "*ToleranceS F F *i"),
-    ("first_passing", "first_passing_f32", "*ToleranceS n F F *Tier"),
-    ("min_abs", "min_abs_f32", "F F *F"),
-    ("min_rel", "min_rel_f32", "F F *F"),
-    ("growth_fit", "growth_fit_f32", "*F n *F n *GrowthS"),
-    ("write_summary", "write_summary_f32", "writer context *ScoreS *n"),
-    ("write_markdown", "write_markdown_f32", "writer context text n *ScoreS *n"),
-    ("l2_norm", "l2_norm_f32", "*F n *F"),
-    ("l1_norm", "l1_norm_f32", "*F n *F"),
-    ("rel_l2_error", "rel_l2_error_f32", "*F n *F n *F"),
-    ("rel_max_error", "rel_max_error_f32", "*F n *F n *F"),
-    ("max_abs_error", "max_abs_error_f32", "*F n *F n *AbsMaximumS"),
-    ("rel_l1_error", "rel_l1_error_f32", "*F n *F n *F"),
-    ("max_ulp_distance", "max_ulp_distance_f32", "*F n *F n *DistanceMaximum"),
+PROTOTYPES = tuple(
+    (
+        row.split()[0],
+        "parse_f32" if row.split()[0] == "parse_f64" else row.split()[0] + "_f32",
+        " ".join(row.split()[1:]),
+    )
+    for row in [
+        "class F *i ",
+        " class_match F F *i ",
+        " abs_error F F *F ",
+        " rel_error F F *F ",
+        "\nulp_distance F F *q *i ",
+        " ulp_size F *F ",
+        " parse_f64 text n *F ",
+        " ulp_error d F *d ",
+        "\nsigned_ulp_error d F *d ",
+        " max_ulp_error *d n *F n *Maximum ",
+        " parse_table text n *Table ",
+        "\nread_file text n buffer n *n ",
+        " check *ToleranceS F F *i ",
+        "\nfirst_passing *ToleranceS n F F *Tier ",
+        " min_abs F F *F ",
+        " min_rel F F *F ",
+        "\ngrowth_fit *F n *F n *GrowthS ",
+        " write_summary writer context *ScoreS *n ",
+        "\nwrite_markdown writer context text n *ScoreS *n ",
+        " l2_norm *F n *F ",
+        " l1_norm *F n *F ",
+        "\nrel_l2_error *F n *F n *F ",
+        " rel_max_error *F n *F n *F ",
+        " max_abs_error *F n *F n *AbsMaximumS ",
+        "\nrel_l1_error *F n *F n *F ",
+        " max_ulp_distance *F n *F n *DistanceMaximum",
+    ]
 )
 
 
