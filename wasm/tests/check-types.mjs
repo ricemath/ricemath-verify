@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import * as api from "../js/verify.js";
+const source = await readFile(new URL("../js/verify.js", import.meta.url), "utf8");
+const types = await readFile(new URL("../js/verify.d.ts", import.meta.url), "utf8");
+const pkg = JSON.parse(await readFile(new URL("../js/package.json", import.meta.url), "utf8"));
+const names = (text, pattern) => [...text.matchAll(pattern)].map(m => m[1]).sort();
+assert(!/export\s*(\{|default\b)/u.test(source));
+const exports = names(source, /^export (?:async )?(?:const|class|function) (\w+)/gmu);
+assert.deepEqual(exports, Object.keys(api).sort());
+assert.deepEqual(exports, names(types, /^export (?:const|class|function) (\w+)/gmu));
+const m = await api.load(await readFile(process.argv[2] ?? "target/wasm/ricemath_verify_wasm.wasm"));
+const functions = types.match(/export interface Functions \{([^}]+)\}/u);
+assert(functions, "Functions interface missing");
+assert.deepEqual(names(functions[1], /^  (\w+)\(/gmu), Object.keys(m.f64).sort());
+assert.deepEqual(Object.keys(m.f32).sort(), Object.keys(m.f64).sort());
+assert.equal(pkg.private, true);
+for (const key of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"])
+  assert.equal(Object.keys(pkg[key] ?? {}).length, 0, key);
+console.log(`types check: ${exports.length} value exports; ${Object.keys(m.f64).length} members`);

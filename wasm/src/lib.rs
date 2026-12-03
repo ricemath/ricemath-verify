@@ -151,7 +151,7 @@ fn count_of(v: f64) -> Result<usize, Fault> {
     format!("{v}")
         .parse::<usize>()
         .ok()
-        .filter(|&n| n <= MAX_VALUES << 20)
+        .filter(|&n| u64::try_from(n).is_ok_and(|n| n <= 1_u64 << 53))
         .ok_or(Fault::BadCall("not a count"))
 }
 
