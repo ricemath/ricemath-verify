@@ -34,7 +34,7 @@ SCHEMAS = {
     "GrowthS": "exponent:F intercept:F",
     "AbsMaximumS": "value:F index:n",
     "CaseS": "index:n input:d expected:F got:F",
-    "ScoreS": "tiers:ToleranceS[3] axis:i lo:d hi:d cases:*CaseS len:n",
+    "Score@": "tiers:ToleranceS[3] axis:i lo:d hi:d cases:*CaseS len:n",
 }
 
 
@@ -50,8 +50,14 @@ def kind(token: str) -> type:
 
 for _suffix, _float in (("", "d"), ("_f32", "f")):
     for _name, _schema in SCHEMAS.items():
-        _fields = (s.split(":") for s in _schema.replace("F", _float).replace("S", _suffix).split())
-        TYPES[_name.replace("S", _suffix)] = type(
+        _fields = (
+            s.split(":")
+            for s in _schema.replace("F", _float)
+            .replace("S", _suffix)
+            .replace("@", _suffix)
+            .split()
+        )
+        TYPES[_name.replace("S", _suffix).replace("@", _suffix)] = type(
             _name,
             (c.Structure,),
             {"_fields_": [(field, kind(token)) for field, token in _fields]},
@@ -63,42 +69,43 @@ TYPES.update(
     writer=c.CFUNCTYPE(c.c_int32, c.c_void_p, c.POINTER(c.c_uint8), c.c_size_t),
 )
 
-# Each row expands to f64 then f32, including parsers with their distinct names.
-PROTOTYPES = tuple(
-    (
-        row.split()[0],
-        "parse_f32" if row.split()[0] == "parse_f64" else row.split()[0] + "_f32",
-        " ".join(row.split()[1:]),
-    )
-    for row in [
-        "class F *i ",
-        " class_match F F *i ",
-        " abs_error F F *F ",
-        " rel_error F F *F ",
-        "\nulp_distance F F *q *i ",
-        " ulp_size F *F ",
-        " parse_f64 text n *F ",
-        " ulp_error d F *d ",
-        "\nsigned_ulp_error d F *d ",
-        " max_ulp_error *d n *F n *Maximum ",
-        " parse_table text n *Table ",
-        "\nread_file text n buffer n *n ",
-        " check *ToleranceS F F *i ",
-        "\nfirst_passing *ToleranceS n F F *Tier ",
-        " min_abs F F *F ",
-        " min_rel F F *F ",
-        "\ngrowth_fit *F n *F n *GrowthS ",
-        " write_summary writer context *ScoreS *n ",
-        "\nwrite_markdown writer context text n *ScoreS *n ",
-        " l2_norm *F n *F ",
-        " l1_norm *F n *F ",
-        "\nrel_l2_error *F n *F n *F ",
-        " rel_max_error *F n *F n *F ",
-        " max_abs_error *F n *F n *AbsMaximumS ",
-        "\nrel_l1_error *F n *F n *F ",
-        " max_ulp_distance *F n *F n *DistanceMaximum",
-    ]
-)
+# Operation pairs retain the export order; parsers have distinct twin names.
+_ABI = """class F *i
+class_match F F *i
+abs_error F F *F
+rel_error F F *F
+ulp_distance F F *q *i
+ulp_size F *F
+parse_f64 text n *F
+ulp_error d F *d
+signed_ulp_error d F *d
+max_ulp_error *d n *F n *Maximum
+parse_table text n *Table
+read_file text n buffer n *n
+check *ToleranceS F F *i
+first_passing *ToleranceS n F F *Tier
+min_abs F F *F
+min_rel F F *F
+growth_fit *F n *F n *GrowthS
+write_summary writer context *Score@ *n
+write_markdown writer context text n *Score@ *n
+l2_norm *F n *F
+l1_norm *F n *F
+rel_l2_error *F n *F n *F
+rel_max_error *F n *F n *F
+max_abs_error *F n *F n *AbsMaximumS
+rel_l1_error *F n *F n *F
+max_ulp_distance *F n *F n *DistanceMaximum"""
+PROTOTYPES = {}
+for _row in _ABI.splitlines():
+    _name, _schema = _row.split(" ", 1)
+    for _scalar, _suffix in (("d", ""), ("f", "_f32")):
+        _export = "parse_f32" if _name == "parse_f64" and _suffix else _name + _suffix
+        PROTOTYPES[_export] = (
+            _schema.replace("F", _scalar).replace("S", _suffix).replace("@", _suffix)
+            + " *Detail -> i"
+        )
+PROTOTYPES.update(error_kind="i -> i", error_kind_name="i -> text", version=" -> text")
 
 
 def load() -> c.CDLL:
@@ -114,23 +121,10 @@ def load() -> c.CDLL:
         message = f"Library not found: RICEMATH_VERIFY_LIB={chosen}; repository build={default}"
         raise LibraryNotFoundError(message)
     library = c.CDLL(str(chosen))
-    for name64, name32, schema in PROTOTYPES:
-        for name, scalar, suffix in ((name64, "d", ""), (name32, "f", "_f32")):
-            arguments = [
-                kind(token) for token in schema.replace("F", scalar).replace("S", suffix).split()
-            ]
-            function = getattr(library, "rm_verify_" + name)
-            function.argtypes, function.restype = (
-                [*arguments, c.POINTER(TYPES["Detail"])],
-                c.c_int32,
-            )
-    for name, args, result in (
-        ("error_kind", [c.c_int32], c.c_int32),
-        ("error_kind_name", [c.c_int32], c.c_char_p),
-        ("version", [], c.c_char_p),
-    ):
+    for name, schema in PROTOTYPES.items():
+        arguments, result = schema.split(" -> ")
         function = getattr(library, "rm_verify_" + name)
-        function.argtypes, function.restype = args, result
+        function.argtypes, function.restype = [kind(t) for t in arguments.split()], kind(result)
     return library
 
 
