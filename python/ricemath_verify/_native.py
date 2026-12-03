@@ -11,7 +11,6 @@ class LibraryNotFoundError(OSError):
     """Neither the explicit library path nor the repository build is available."""
 
 
-# Field schemas mirror the header; pointers and fixed arrays retain native alignment.
 _SCALARS = "i:int32 u:uint32 q:uint64 n:size_t d:double f:float"
 TYPES = {key: getattr(c, "c_" + value) for key, value in (s.split(":") for s in _SCALARS.split())}
 TYPES.update(a=c.c_char * 32, b=c.c_char * 128)
@@ -56,7 +55,6 @@ TYPES.update(
     writer=c.CFUNCTYPE(c.c_int32, c.c_void_p, c.POINTER(c.c_uint8), c.c_size_t),
 )
 
-# Operation pairs retain the export order; parsers have distinct twin names.
 _ABI = """class F *i | class_match F F *i | abs_error F F *F | rel_error F F *F |
 ulp_distance F F *q *i |
 ulp_size F *F | parse_f64 text n *F | ulp_error d F *d | signed_ulp_error d F *d |
