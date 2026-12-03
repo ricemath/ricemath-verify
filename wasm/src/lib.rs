@@ -263,7 +263,8 @@ fn class_code(c: Class) -> Result<f64, Fault> {
 }
 
 fn dispatch<T: Float>(f: usize, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
-    let mut a = Args(args);    let ce = |e: Error| core_fault(&e, f);
+    let mut a = Args(args);
+    let ce = |e: Error| core_fault(&e, f);
     match f {
         0 => {
             let x = a.float::<T>()?;
