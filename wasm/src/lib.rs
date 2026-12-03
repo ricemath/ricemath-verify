@@ -263,8 +263,7 @@ fn class_code(c: Class) -> Result<f64, Fault> {
 }
 
 fn dispatch<T: Float>(f: usize, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
-    let mut a = Args(args);
-    let ce = |e: Error| core_fault(&e, f);
+    let mut a = Args(args);    let ce = |e: Error| core_fault(&e, f);
     match f {
         0 => {
             let x = a.float::<T>()?;
@@ -313,6 +312,14 @@ fn dispatch<T: Float>(f: usize, args: &[f64], out: &mut Vec<f64>) -> Result<(), 
             let (v, i) = fractional::max_ulp_error(oracle, &floats::<T>(got)).map_err(ce)?;
             out.extend([v, num(i)]);
         }
+        _ => return part_text::<T>(f, a, out),
+    }
+    Ok(())
+}
+
+fn part_text<T: Float>(f: usize, mut a: Args<'_>, out: &mut Vec<f64>) -> Result<(), Fault> {
+    let ce = |e: Error| core_fault(&e, f);
+    match f {
         10 => {
             let text = a.text()?;
             let t = table::parse_table(&text).map_err(ce)?;
@@ -343,6 +350,14 @@ fn dispatch<T: Float>(f: usize, args: &[f64], out: &mut Vec<f64>) -> Result<(), 
             let r = tolerance::first_passing(&tiers, e, g).map_err(ce)?;
             out.extend([r.map_or(0.0, num), f64::from(u8::from(r.is_some()))]);
         }
+        _ => return part_list::<T>(f, a, out),
+    }
+    Ok(())
+}
+
+fn part_list<T: Float>(f: usize, mut a: Args<'_>, out: &mut Vec<f64>) -> Result<(), Fault> {
+    let ce = |e: Error| core_fault(&e, f);
+    match f {
         16 => {
             let (sizes, errors) = a.pair()?;
             let (k, b) =
@@ -396,6 +411,14 @@ fn dispatch<T: Float>(f: usize, args: &[f64], out: &mut Vec<f64>) -> Result<(), 
             let (v, i) = vector::max_ulp_distance(&floats::<T>(e), &floats::<T>(g)).map_err(ce)?;
             out.extend([f64::from_bits(v), num(i)]);
         }
+        _ => return part_core(f, a, out),
+    }
+    Ok(())
+}
+
+fn part_core(f: usize, mut a: Args<'_>, out: &mut Vec<f64>) -> Result<(), Fault> {
+    let ce = |e: Error| core_fault(&e, f);
+    match f {
         26 => {
             let separator = u32::try_from(a.count()?)
                 .ok()
@@ -827,7 +850,7 @@ mod tests {
         };
         assert_eq!(
             e.detail().field.first().copied(),
-            Some(c_char::from_ne_bytes([b't']))
+            Some(c_char::from_ne_bytes(*b"t"))
         );
         assert_eq!(run_call::<f64>(2, &[1.0, f64::NAN]).0 & 255, 1);
     }
@@ -843,7 +866,7 @@ mod tests {
             let mut out = vec![1.0];
             let status = call::<f64>(f, &args, &mut out).err().map(|e| e.status());
             assert_eq!(status, Some(RM_VERIFY_WASM_BAD_CALL));
-            assert!(out.is_empty());
+            assert_eq!(out.len(), 0);
         }
         let mut out = Vec::new();
         assert!(call::<f64>(19, &vec![0.0; MAX_VALUES + 1], &mut out).is_err());
