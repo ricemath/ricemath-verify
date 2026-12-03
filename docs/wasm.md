@@ -7,10 +7,49 @@ plain C ABI. It has no import and no `wasm-bindgen`. It is not published.
 
 | Part | Content | State |
 | --- | --- | --- |
-| 1 | The module `wasm/` with the numbered call exports and this document | written |
+| 1 | The module `wasm/` with the numbered call exports and this document | done |
 | 2 | The JavaScript wrapper | done |
 | 3 | The gate step with the types check and the fixture replay | done |
-| 4 | The document and the example | not written |
+| 4 | The document and the example | done |
+
+## Build
+
+The owner installs the target once with `rustup target add wasm32-unknown-unknown`.
+From the repository root, build the module with:
+
+```sh
+nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-verify-wasm --target wasm32-unknown-unknown
+```
+
+The output is `target/wasm32-unknown-unknown/release/ricemath_verify_wasm.wasm`.
+The build uses no `wasm-bindgen` or JavaScript package installation.
+
+## Use from Node
+
+Use Node 22 or later. From the repository root, run:
+
+```sh
+node wasm/js/example.mjs target/wasm32-unknown-unknown/release/ricemath_verify_wasm.wasm
+```
+
+The example reads the path from `process.argv[2]`, reads the module bytes with
+`node:fs/promises` and passes them to `load` from `wasm/js/verify.js`.
+Use the returned `f64` or `f32` object to call members; failed calls throw `VerifyError`
+with `status`, `code`, `input` and `reason`. The wrapper API and argument shapes are listed below.
+
+## Rules
+
+- Use one instance per thread. Its argument buffer, result buffer and error detail belong to that instance
+  and are replaced by later calls; do not share an instance between concurrent callers.
+- The WebAssembly import list is empty (`[]`); `load` instantiates it with `{}`. The wrapper itself has no
+  imports or network access. The Node example imports `node:fs/promises` and the local wrapper.
+- The `f32` form rounds float arguments to f32 in the module and returns their results in JavaScript
+  numbers. Counts, indices and u64 bit slots keep their ABI meaning; the parsing and formatting exceptions
+  are listed under Value rules below.
+- An argument list may contain at most 16,777,216 f64 slots, including encoded text and slice prefixes.
+  A larger list gives `BAD_CALL` (100). U64 values use `bigint` in the wrapper to preserve all bits.
+- A panic traps and appears as a `WebAssembly.RuntimeError`; it is not a `VerifyError` status.
+- The module is not published. The JavaScript package `@ricemath/verify` is private.
 
 ## Module ABI
 
@@ -164,3 +203,22 @@ Replay checks zero imports, END count, function coverage and three named members
 Given a missing Node or target, when the gate runs, then this step prints `SKIPPED:` and continues.
 Removed `Functions.class` and exchanged wasm32 `rel_error` arguments each made its script fail;
 both deliberate mutations were restored. Each script runs in under one minute.
+
+## Example
+
+The program `wasm/js/example.mjs` calls five members from different core modules and prints one
+invalid-input error. Every reported number comes from the module. The gate compares its output with
+this block.
+
+<!-- expected output of wasm/js/example.mjs -->
+```text
+f32.absError = 0.25
+f64.ulpDistance = 1
+f64.l2Norm = 5
+f64.parseF64 = 2.5
+f64.errorBin = 2
+error: status=257 code=invalid_input input=text reason=invalid f64 text
+```
+
+Given Node and the target, when the gate runs the example, then its output equals this block.
+Given a changed number in this block, when the example step runs, then the comparison fails.
