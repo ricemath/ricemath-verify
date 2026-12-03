@@ -34,7 +34,7 @@ FUNCTIONS.update(
         (name.rstrip("_") + "_f32"): params
         for name, params in tuple(FUNCTIONS.items())
         if not name.startswith("parse_")
-    }
+    },
 )
 
 

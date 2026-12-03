@@ -11,8 +11,8 @@ from ._functions import FUNCTIONS, Class, UlpMaximum, factory
 from ._native import LIB, LibraryNotFoundError
 
 __version__ = LIB.rm_verify_version().decode()
-__all__ = ["Class", "UlpMaximum", "VerifyError", "LibraryNotFoundError", "__version__"]
-__all__.extend(error.__name__ for error in ERRORS)
-__all__.extend(FUNCTIONS)
+__all__ = ["Class", "LibraryNotFoundError", "UlpMaximum", "VerifyError", "__version__"]
+__all__ += [error.__name__ for error in ERRORS]
+__all__ += list(FUNCTIONS)
 globals().update({error.__name__: error for error in ERRORS})
 globals().update({name: factory(name, params) for name, params in FUNCTIONS.items()})
