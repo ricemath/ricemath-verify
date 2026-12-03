@@ -7,3 +7,4 @@ Rust regression reproduced false suppression detection in doc strings. Checker n
 Focused Rust tests pass, including configuration, baseline and mutation checks. First gate stopped at Clippy's unnecessary raw-string hashes in the new test; corrected without exceptions and rerunning the full gate.
 Full gate passed manifest, reports, formatting, Clippy and all five lint stages; Rust suite is compiling. Baseline remains 7; Cargo.lock, fixtures and report files are unchanged.
 Default and no_std Rust suites pass, including all three new tests; validation report is byte-identical. Documentation passes; microcontroller target is unavailable and skipped. Gate is finishing Go checks.
+Gate reached Go staticcheck but its default cache is read-only here. Rerun unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under /tmp; no lint policy change.
