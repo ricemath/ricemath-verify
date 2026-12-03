@@ -9,6 +9,11 @@ SOURCE = ROOT / "capi" / "src" / "lib.rs"
 HEADER = ROOT / "capi" / "include" / "ricemath_verify.h"
 HEADER_NAME = "capi/include/ricemath_verify.h"
 DETAIL = "RmVerifyErrorDetail"
+WRITER_RUST = (
+    'pub type Writer = unsafe extern "C" fn(*mut core::ffi::c_void, *const u8, usize)'
+    " -> i32;"
+)
+WRITER_DOC = "/* Writer callback: return 0 on success, not 0 on failure. */"
 
 BASE = {
     "i32": "int32_t",
@@ -65,12 +70,12 @@ def read_source() -> str:
     return head
 
 
-def ctype(rust: str, single: bool, generic: set[str], item: str) -> str:
+def ctype(rust: str, *, single: bool, generic: set[str], item: str) -> str:
     """Map one Rust type text to a C type text, or fail naming the item."""
     rust = rust.strip()
     for prefix, lead in (("*const ", "const "), ("*mut ", "")):
         if rust.startswith(prefix):
-            return f"{lead}{ctype(rust[len(prefix):], single, generic, item)} *"
+            return f"{lead}{ctype(rust[len(prefix):], single=single, generic=generic, item=item)} *"
     if rust in {"T", "$float"}:
         return "float" if single else "double"
     if rust == "Option<Writer>":
@@ -88,19 +93,19 @@ def ctype(rust: str, single: bool, generic: set[str], item: str) -> str:
     raise GenError(message)
 
 
-def declarator(rust: str, name: str, single: bool, generic: set[str], item: str) -> str:
+def declarator(rust: str, name: str, *, single: bool, generic: set[str], item: str) -> str:
     """Return a C declarator for a field or a parameter."""
     array = re.fullmatch(r"\[(.+); (\d+)\]", rust.strip())
     if array:
-        return f"{ctype(array.group(1), single, generic, item)} {name}[{array.group(2)}]"
-    kind = ctype(rust, single, generic, item)
+        return f"{ctype(array.group(1), single=single, generic=generic, item=item)} {name}[{array.group(2)}]"
+    kind = ctype(rust, single=single, generic=generic, item=item)
     return f"{kind}{'' if kind.endswith('*') else ' '}{name}"
 
 
 def constants(src: str) -> list[str]:
     """Return the #define lines."""
     lines = []
-    for found in re.finditer(r"^/// (.*)\npub const (RM_VERIFY_\w+): \w+ = (\d+);$", src, re.M):
+    for found in re.finditer(r"^/// (.*)\npub const (RM_VERIFY_\w+): \w+ = (\d+);$", src, re.MULTILINE):
         doc, name, value = found.groups()
         lines.append(f"#define {name} {value} /* {doc} */")
     if not lines:
@@ -109,7 +114,9 @@ def constants(src: str) -> list[str]:
     return lines
 
 
-def struct_lines(name: str, doc: str, fields: list[tuple[str, str, str]], generic: set[str]) -> list[str]:
+def struct_lines(
+    name: str, doc: str, fields: list[tuple[str, str, str]], generic: set[str]
+) -> list[str]:
     """Return the typedef lines of one struct, with its _f32 twin when generic."""
     out = []
     for single in (False, True):
@@ -119,7 +126,8 @@ def struct_lines(name: str, doc: str, fields: list[tuple[str, str, str]], generi
         out.append(f"/* {doc} */")
         out.append(f"typedef struct {cname} {{")
         out.extend(
-            f"  {declarator(kind, field, single, generic, name)}; /* {fdoc} */"
+            f"  {declarator(kind, field, single=single, generic=generic, item=name)};"
+            + (f" /* {fdoc} */" if fdoc != field else "")
             for field, kind, fdoc in fields
         )
         out.append(f"}} {cname};")
@@ -130,16 +138,19 @@ def structs(src: str) -> tuple[list[str], set[str]]:
     """Return the struct typedef lines and the names of generic structs."""
     items: list[tuple[str, str, list[tuple[str, str, str]]]] = []
     generic: set[str] = set()
-    pattern = r"^/// (.*)\n#\[repr\(C\)\]\n(?:#\[derive.*\]\n)?pub struct (\w+) \{\n(.*?)^\}$"
-    count = len(re.findall(r"^#\[repr\(C\)\]$", src, re.M))
-    for found in re.finditer(pattern, src, re.M | re.S):
-        fields = re.findall(r"^    /// (.*)\n    pub (\w+): (.+),$", found.group(3), re.M)
+    pattern = (
+        r"^/// ([^\n]*)\n#\[repr\(C\)\]\n(?:#\[derive[^\n]*\n)?"
+        r"pub struct (\w+) \{\n(.*?)^\}$"
+    )
+    count = len(re.findall(r"^#\[repr\(C\)\]$", src, re.MULTILINE))
+    for found in re.finditer(pattern, src, re.MULTILINE | re.DOTALL):
+        fields = re.findall(r"^    /// (.*)\n    pub (\w+): (.+),$", found.group(3), re.MULTILINE)
         if not fields or found.group(3).count("pub ") != len(fields):
             message = f"{found.group(2)}: cannot read the struct fields"
             raise GenError(message)
         items.append((found.group(2), found.group(1), [(f, t, d) for d, f, t in fields]))
     mirror = r'^mirror!\((\w+)(<T>)?, "(.*?)", \{(.*)\}\);$'
-    for found in re.finditer(mirror, src, re.M):
+    for found in re.finditer(mirror, src, re.MULTILINE):
         fields = []
         for part in found.group(4).split(", "):
             field, sep, kind = part.partition(": ")
@@ -150,7 +161,7 @@ def structs(src: str) -> tuple[list[str], set[str]]:
         if found.group(2):
             generic.add(found.group(1))
         items.append((found.group(1), found.group(3), fields))
-    if len(items) != count + len(re.findall(mirror, src, re.M)):
+    if len(items) != count + len(re.findall(mirror, src, re.MULTILINE)):
         message = "structs: a #[repr(C)] struct cannot be read"
         raise GenError(message)
     names = [name for name, _, _ in items]
@@ -165,11 +176,11 @@ def structs(src: str) -> tuple[list[str], set[str]]:
 
 def abi(src: str) -> dict[str, str]:
     """Return the arms of the abi macro: kind to Rust type text."""
-    body = re.search(r"macro_rules! abi \{\n(.*?)^\}$", src, re.M | re.S)
+    body = re.search(r"macro_rules! abi \{\n(.*?)^\}$", src, re.MULTILINE | re.DOTALL)
     if not body:
         message = "abi: macro not found"
         raise GenError(message)
-    arms = dict(re.findall(r"^    \((\w+), \$float:ty\) => \{ (.+) \};$", body.group(1), re.M))
+    arms = dict(re.findall(r"^    \((\w+), \$float:ty\) => \{ (.+) \};$", body.group(1), re.MULTILINE))
     if not arms:
         message = "abi: no arm found"
         raise GenError(message)
@@ -180,7 +191,7 @@ def declarations(src: str, arms: dict[str, str], generic: set[str]) -> tuple[lis
     """Return the function declaration lines and the declared names."""
     lines: list[str] = []
     names: list[str] = []
-    pattern = re.compile(r'^export!\("(.*?)", (\w+), (\w+), \((.*?)\), \|', re.M)
+    pattern = re.compile(r'^export!\("(.*?)", (\w+), (\w+), \((.*?)\), \|', re.MULTILINE)
     for found in pattern.finditer(src):
         doc, plain, single_name, plist = found.groups()
         params = []
@@ -192,11 +203,11 @@ def declarations(src: str, arms: dict[str, str], generic: set[str]) -> tuple[lis
             params.append((name, arms[kind]))
         lines.append(f"/* {doc} */")
         for cname, single in ((plain, False), (single_name, True)):
-            plist_c = [declarator(t, n, single, generic, cname) for n, t in params]
+            plist_c = [declarator(t, n, single=single, generic=generic, item=cname) for n, t in params]
             plist_c.append(f"{DETAIL} *detail")
             lines.append(f"int32_t {cname}({', '.join(plist_c)});")
             names.append(cname)
-    if len(re.findall(r'^export!\("', src, re.M)) != len(pattern.findall(src)):
+    if len(re.findall(r'^export!\("', src, re.MULTILINE)) != len(pattern.findall(src)):
         message = "export: a line gives no declaration"
         raise GenError(message)
     return lines, names
@@ -206,8 +217,11 @@ def fixed(src: str, generic: set[str]) -> tuple[list[str], list[str]]:
     """Return the declarations of the fixed functions."""
     lines: list[str] = []
     names: list[str] = []
-    pattern = r'^/// (.*)\n#\[unsafe\(no_mangle\)\]\npub extern "C" fn (\w+)\((.*?)\) -> (.+) \{$'
-    for found in re.finditer(pattern, src, re.M):
+    pattern = (
+        r"^/// ([^\n]*)\n#\[unsafe\(no_mangle\)\]\n"
+        r'pub extern "C" fn (\w+)\((.*?)\) -> (.+) \{$'
+    )
+    for found in re.finditer(pattern, src, re.MULTILINE):
         doc, name, plist, ret = found.groups()
         params = []
         for part in filter(None, plist.split(", ")):
@@ -215,7 +229,8 @@ def fixed(src: str, generic: set[str]) -> tuple[list[str], list[str]]:
             params.append(declarator(kind, pname, single=False, generic=generic, item=name))
         ret_c = ctype(ret, single=False, generic=generic, item=name)
         lines.append(f"/* {doc} */")
-        lines.append(f"{ret_c}{'' if ret_c.endswith('*') else ' '}{name}({', '.join(params) or 'void'});")
+        space = "" if ret_c.endswith("*") else " "
+        lines.append(f"{ret_c}{space}{name}({', '.join(params) or 'void'});")
         names.append(name)
     return lines, names
 
@@ -232,10 +247,10 @@ def build() -> str:
             message = f"{name}: two equal names"
             raise GenError(message)
     writer = "typedef int32_t (*RmVerifyWriter)(void *, const uint8_t *, size_t);"
-    if "pub type Writer = unsafe extern \"C\" fn(*mut core::ffi::c_void, *const u8, usize) -> i32;" not in src:
+    if WRITER_RUST not in src:
         message = "Writer: the callback type changed"
         raise GenError(message)
-    body = [*constants(src), *struct_text, "/* Writer callback: return 0 on success, not 0 on failure. */", writer]
+    body = [*constants(src), *struct_text, WRITER_DOC, writer]
     body += [*export_lines, *fixed_lines]
     return PREAMBLE + "\n".join(body) + "\n" + POSTAMBLE
 
