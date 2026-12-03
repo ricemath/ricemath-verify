@@ -1,5 +1,0 @@
-- Read src/ulp.rs. The one missed mutant (line 46, `||` to `&&`) is equivalent: a NaN falls to the non-finite check, whose bit comparison gives None.
-- Wrote docs/mutants/1-ulp.md with the entry. No test can tell it apart, so no test file was added. cargo mutants and the gate were not run.
-- 2026-12-03T08:33:47Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/mutants/1-ulp.md, docs/worker-notes/demand-0a3c6f345d15467f8ce9edc7ca7f0ee0.md.
-- 2026-12-03T08:34:47Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/mutants/1-ulp.md, docs/worker-notes/demand-0a3c6f345d15467f8ce9edc7ca7f0ee0.md.
-- 2026-12-03T08:35:48Z launcher: no commit for 60 s; 210 s elapsed. Files changed so far: docs/mutants/1-ulp.md, docs/worker-notes/demand-0a3c6f345d15467f8ce9edc7ca7f0ee0.md.
