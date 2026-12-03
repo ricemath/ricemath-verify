@@ -2,9 +2,9 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from ._functions import Class as Class
 
 from ._errors import VerifyError as VerifyError
+from ._functions import Class as Class
 
 __version__: str
 
