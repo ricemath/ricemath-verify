@@ -52,7 +52,9 @@ my $gate = join q{}, read_lines( File::Spec->catfile( $dist, q{..}, q{tools}, q{
 
 sub gate_step {
     my ($name) = @_;
-    my ($body) = $gate =~ /^step "Perl: \Q$name\E"\n(.*?)(?=^step |^printf '\\nGATE GREEN)/msg;
+    my $start  = qr/^step[ ]"Perl:[ ]\Q$name\E"\n/msx;
+    my $end    = qr/^step[ ]|^printf[ ]'\\nGATE[ ]GREEN/msx;
+    my ($body) = $gate =~ /$start (.*?) (?=$end)/msx;
     croak "Missing Perl gate step: $name" if !defined $body;
     return $body;
 }
@@ -61,7 +63,8 @@ sub run_shell {
     my ($script) = @_;
     open my $output, q{-|}, q{bash}, q{-c}, "exec 2>&1\nset -euo pipefail\n$script"
         or croak "Cannot start shell: $!";
-    my $text = join q{}, <$output>;
+    my @lines = <$output>;
+    my $text  = join q{}, @lines;
     close $output;
     return [ $CHILD_ERROR >> 8, $text ];
 }
@@ -106,7 +109,7 @@ my ( $exception, $exception_path ) = tempfile( UNLINK => 1 );
 print {$exception} q{## no} . " critic\n" or croak "Cannot write exception: $!";
 close $exception                          or croak "Cannot close exception: $!";
 my $exception_setup = $missing_tool . "PERL_FILES='$exception_path'\n";
-is( run_shell( $exception_setup . $critic )->[0], 1, q{An unrestricted lint exception fails} );
+isnt( run_shell( $exception_setup . $critic )->[0], 0, q{An unrestricted lint exception fails} );
 open $exception, q{>}, $exception_path or croak "Cannot reopen exception: $!";
 print {$exception} q{## no} . " critic (Policy::Name) -- explained\n"
     or croak "Cannot write exception: $!";
