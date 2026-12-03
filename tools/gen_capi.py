@@ -10,8 +10,7 @@ HEADER = ROOT / "capi" / "include" / "ricemath_verify.h"
 HEADER_NAME = "capi/include/ricemath_verify.h"
 DETAIL = "RmVerifyErrorDetail"
 WRITER_RUST = (
-    'pub type Writer = unsafe extern "C" fn(*mut core::ffi::c_void, *const u8, usize)'
-    " -> i32;"
+    'pub type Writer = unsafe extern "C" fn(*mut core::ffi::c_void, *const u8, usize) -> i32;'
 )
 WRITER_DOC = "/* Writer callback: return 0 on success, not 0 on failure. */"
 
@@ -75,7 +74,9 @@ def ctype(rust: str, *, single: bool, generic: set[str], item: str) -> str:
     rust = rust.strip()
     for prefix, lead in (("*const ", "const "), ("*mut ", "")):
         if rust.startswith(prefix):
-            return f"{lead}{ctype(rust[len(prefix):], single=single, generic=generic, item=item)} *"
+            return (
+                f"{lead}{ctype(rust[len(prefix) :], single=single, generic=generic, item=item)} *"
+            )
     if rust in {"T", "$float"}:
         return "float" if single else "double"
     if rust == "Option<Writer>":
@@ -97,7 +98,8 @@ def declarator(rust: str, name: str, *, single: bool, generic: set[str], item: s
     """Return a C declarator for a field or a parameter."""
     array = re.fullmatch(r"\[(.+); (\d+)\]", rust.strip())
     if array:
-        return f"{ctype(array.group(1), single=single, generic=generic, item=item)} {name}[{array.group(2)}]"
+        base = ctype(array.group(1), single=single, generic=generic, item=item)
+        return f"{base} {name}[{array.group(2)}]"
     kind = ctype(rust, single=single, generic=generic, item=item)
     return f"{kind}{'' if kind.endswith('*') else ' '}{name}"
 
@@ -105,7 +107,9 @@ def declarator(rust: str, name: str, *, single: bool, generic: set[str], item: s
 def constants(src: str) -> list[str]:
     """Return the #define lines."""
     lines = []
-    for found in re.finditer(r"^/// (.*)\npub const (RM_VERIFY_\w+): \w+ = (\d+);$", src, re.MULTILINE):
+    for found in re.finditer(
+        r"^/// (.*)\npub const (RM_VERIFY_\w+): \w+ = (\d+);$", src, re.MULTILINE
+    ):
         doc, name, value = found.groups()
         lines.append(f"#define {name} {value} /* {doc} */")
     if not lines:
@@ -180,7 +184,9 @@ def abi(src: str) -> dict[str, str]:
     if not body:
         message = "abi: macro not found"
         raise GenError(message)
-    arms = dict(re.findall(r"^    \((\w+), \$float:ty\) => \{ (.+) \};$", body.group(1), re.MULTILINE))
+    arms = dict(
+        re.findall(r"^    \((\w+), \$float:ty\) => \{ (.+) \};$", body.group(1), re.MULTILINE)
+    )
     if not arms:
         message = "abi: no arm found"
         raise GenError(message)
@@ -203,7 +209,9 @@ def declarations(src: str, arms: dict[str, str], generic: set[str]) -> tuple[lis
             params.append((name, arms[kind]))
         lines.append(f"/* {doc} */")
         for cname, single in ((plain, False), (single_name, True)):
-            plist_c = [declarator(t, n, single=single, generic=generic, item=cname) for n, t in params]
+            plist_c = [
+                declarator(t, n, single=single, generic=generic, item=cname) for n, t in params
+            ]
             plist_c.append(f"{DETAIL} *detail")
             lines.append(f"int32_t {cname}({', '.join(plist_c)});")
             names.append(cname)
