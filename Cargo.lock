@@ -21,3 +21,11 @@ version = "0.1.0"
 dependencies = [
  "ricemath-verify",
 ]
+
+[[package]]
+name = "ricemath-verify-wasm"
+version = "0.1.0"
+dependencies = [
+ "ricemath-verify",
+ "ricemath-verify-capi",
+]

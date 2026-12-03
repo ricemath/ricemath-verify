@@ -239,7 +239,8 @@ fn dispatch<T: Float>(f: usize, args: &[f64], out: &mut Vec<f64>) -> Result<(), 
             out.extend([v, num(i)]);
         }
         10 => {
-            let t = table::parse_table(&a.text()?).map_err(ce)?;
+            let text = a.text()?;
+            let t = table::parse_table(&text).map_err(ce)?;
             out.extend([num(t.column_count()), num(t.header_lines()), num(t.record_count())]);
         }
         11 => text_out(out, &table::read_file(std::path::Path::new(&a.text()?)).map_err(ce)?),
@@ -318,7 +319,6 @@ fn dispatch<T: Float>(f: usize, args: &[f64], out: &mut Vec<f64>) -> Result<(), 
             }
             field::Expect::Format(line) => out.extend([3.0, num(line)]),
             field::Expect::Io => out.push(4.0),
-            _ => return Err(Fault::BadCall("unknown expectation")),
         },
         29 | 32 => {
             let x = a.one()?;
@@ -342,7 +342,6 @@ fn dispatch<T: Float>(f: usize, args: &[f64], out: &mut Vec<f64>) -> Result<(), 
                 XBin::Under => [1.0, 0.0],
                 XBin::Over => [2.0, 0.0],
                 XBin::Nan => [3.0, 0.0],
-                _ => return Err(Fault::BadCall("unknown bin")),
             });
         }
         33 => {
@@ -579,7 +578,7 @@ mod tests {
         let Ok(mut into) = Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 8.0 }) else { return false };
         into.add(0.5, Some(3));
         let q = histogram::error_quantile(&into, 1, 2).unwrap_or(None);
-        let from = into;
+        let from = into.clone();
         let _ = histogram::merge_histograms(&mut into, &from);
         let cells: Vec<f64> = (0..4).flat_map(|i| (0..8).map(move |j| (i, j))).map(|(i, j)| f64::from_bits(into.cell(i, j))).collect();
         ok::<T>(33, &two, &cells)
