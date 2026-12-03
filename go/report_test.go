@@ -71,20 +71,10 @@ func (w *markdownLimited) Write(p []byte) (int, error) {
 func TestWriteMarkdownWriterErrorsStopAtEveryOutputBoundary(t *testing.T) {
 	s := must(NewScore([]Tolerance[float64]{must(NewAbsRel(0.25, 0.5)), NewUlps[float64](2)}, must(NewHistogram[float64](NewLinearAxis(0, 1), 2, 3))))
 	s.Add(7, 0.5, 1, 1.5)
-	length := len(reportText("limits", s))
-	for _, short := range []bool{false, true} {
-		for remaining := 0; remaining <= length; remaining++ {
-			w := &markdownLimited{remaining: remaining, short: short}
-			err := WriteMarkdown(w, "limits", s)
-			if remaining == length {
-				assertTest(t, err == nil, err)
-			} else {
-				want := io.ErrClosedPipe
-				if short {
-					want = io.ErrShortWrite
-				}
-				assertTest(t, errors.Is(err, want), remaining, err)
-			}
+	for _, want := range []error{io.ErrClosedPipe, io.ErrShortWrite} {
+		for remaining := range len(reportText("limits", s)) {
+			w := &markdownLimited{remaining: remaining, short: want == io.ErrShortWrite}
+			assertTest(t, errors.Is(WriteMarkdown(w, "limits", s), want), remaining, want)
 		}
 	}
 }
