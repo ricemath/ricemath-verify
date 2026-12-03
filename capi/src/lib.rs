@@ -319,10 +319,8 @@ mod tests {
         });
         assert_eq!(finish(result, &raw mut d), 257);
         assert_eq!(out.to_bits(), 42.0_f64.to_bits());
-        assert_eq!(
-            (text(&d.field), text(&d.reason)),
-            ("expected", "must be finite")
-        );
+        let texts = (text(&d.field), text(&d.reason));
+        assert_eq!(texts, ("expected", "must be finite"));
         let result = run(&[(true, "a"), (true, "b")], &[], || panic!("not called"));
         assert_eq!(finish(result, &raw mut d), 261);
         assert_eq!(text(&d.field), "a");
