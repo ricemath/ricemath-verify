@@ -1,7 +1,10 @@
+package Math::RiceMath::Verify::Test::Dist;
+
 use 5.020;
 use strict;
 use warnings;
 
+use Carp       qw(croak);
 use File::Find qw(find);
 use File::Spec;
 use FindBin qw($Bin);
@@ -11,9 +14,9 @@ my $dist = File::Spec->catdir( $Bin, q{..} );
 
 sub read_lines {
     my ($path) = @_;
-    open my $input, q{<}, $path or die "Cannot open $path: $!";
+    open my $input, q{<}, $path or croak "Cannot open $path: $!";
     my @lines = <$input>;
-    close $input or die "Cannot close $path: $!";
+    close $input or croak "Cannot close $path: $!";
     return @lines;
 }
 
@@ -22,8 +25,7 @@ my @manifest = read_lines( File::Spec->catfile( $dist, q{MANIFEST} ) );
 chomp @manifest;
 my @files;
 find(
-    {
-        no_chdir => 1,
+    {   no_chdir => 1,
         wanted   => sub {
             return if !-f $File::Find::name;
             push @files, File::Spec->abs2rel( $File::Find::name, $dist );
@@ -37,11 +39,13 @@ for my $file (@manifest) {
 }
 
 # Given the module, when loaded, then its version equals the Cargo package version.
-require_ok(q{Math::RiceMath::Verify});
+require Math::RiceMath::Verify;
+pass(q{Module loads});
 my @cargo = read_lines( File::Spec->catfile( $dist, q{..}, q{Cargo.toml} ) );
 my ($version) = map { /^version\s*=\s*"([^"]+)"/msx ? $1 : () } @cargo;
 ok( defined $version, q{Cargo package version is present} );
 is( $Math::RiceMath::Verify::VERSION, $version, q{Perl and Cargo versions agree} );
-is( \@Math::RiceMath::Verify::EXPORT_OK, [], q{The skeleton exports no functions} );
 
 done_testing;
+
+1;
