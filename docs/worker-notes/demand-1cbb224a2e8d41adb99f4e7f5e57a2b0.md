@@ -6,3 +6,5 @@ Run focused race tests and the declared project gate, then report any remaining 
 Vector and report tests are written first; the initial compile run checks missing-function failure. CodeGraph has no indexed symbols, so repository source supplies the port contracts.
 Implemented the eight functions in the two assigned source files. First focused race run is underway; four Go files total 672 lines after formatting.
 Focused race tests pass: 110 exact rows, 240 norm/relative value rows, 90 L1/ULP rows, all report properties and the 36-function coverage map. Next run the full gate and address lint findings.
+Go lint reports zero issues. Full gate passes fixture/spec/report checks, Rust lint and standard tests; no_std tests and Go gate stages are still running. No property-test ports were omitted.
+Gate stopped at staticcheck because its default cache is read-only, after all Rust/std/no_std/docs/microcontroller checks passed. Rerun the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE in /tmp.
