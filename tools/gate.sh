@@ -124,14 +124,12 @@ mkdir -p target/capi
 
 step "C library: header names equal the exported symbols"
 if have nm; then
-  grep -oE '\brm_verify_[a-z0-9_]+\(' capi/include/ricemath_verify.h | tr -d '(' | sort -u > target/capi/declared.txt
-  nm -D --defined-only target/release/libricemath_verify_capi.so | awk '{print $3}' | grep '^rm_verify_' | sort -u > target/capi/exported.txt
-  diff -u target/capi/declared.txt target/capi/exported.txt
+  diff -u <(grep -oE '\brm_verify_[a-z0-9_]+\(' capi/include/ricemath_verify.h | tr -d '(' | sort -u) \
+    <(nm -D --defined-only target/release/libricemath_verify_capi.so | awk '{print $3}' | grep '^rm_verify_' | sort -u)
 fi
 
 step "C library: header is valid C99 and C++11"
-printf '#include "ricemath_verify.h"\nint main(void) { return RM_VERIFY_OK; }\n' > target/capi/check.c
-cp target/capi/check.c target/capi/check.cpp
+printf '#include "ricemath_verify.h"\nint main(void) { return RM_VERIFY_OK; }\n' | tee target/capi/check.c > target/capi/check.cpp
 for spec in cc:c99:c c++:c++11:cpp; do
   IFS=: read -r cmd std ext <<< "$spec"
   if have "$cmd"; then
