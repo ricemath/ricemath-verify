@@ -2,6 +2,7 @@ package verify
 
 import (
 	"fmt"
+	"io"
 	"strings"
 	"testing"
 
@@ -30,14 +31,14 @@ func TestParseF64ParseF32ExpectListRepresentations(t *testing.T) {
 			}
 			return fmt.Sprintf("%d:%s", len(items), strings.Join(items, "|")), e
 		}},
-		{"write_repr_f64", "-", 63, 0, reprText[float64]},
+		{"write_repr_f64", "-", 63, 0, reprText(WriteReprF64)},
 	} {
 		r := replayExact(t, tc.name, tc.ty, tc.run)
 		t.Logf("%s: %+v", tc.name, r)
 		assertTest(t, r.Rows == tc.rows && r.ErrorRows == tc.errors, r)
 	}
 	rows := must(fixture.Read(repoPath("tests/data/repr_f32.tsv"))).Rows
-	r := runReplay(t, "write_repr_f32", "f32", rows, reprText[float32], func(row []string, v string) (bool, float64) { return v == row[4] && v == row[5], 0 })
+	r := runReplay(t, "write_repr_f32", "f32", rows, reprText(WriteReprF32), func(row []string, v string) (bool, float64) { return v == row[4] && v == row[5], 0 })
 	t.Logf("repr f32: %+v", r)
 	assertTest(t, r.Rows == 40 && r.XRows == 40, r)
 }
@@ -52,13 +53,10 @@ func parseText[T Float](parse func(string) (T, error)) func(string) (string, err
 	}
 }
 
-func reprText[T Float](s string) (string, error) {
-	var b strings.Builder
-	var e error
-	if is32[T]() {
-		e = WriteReprF32(&b, float[float32](s))
-	} else {
-		e = WriteReprF64(&b, float[float64](s))
+func reprText[T Float](write func(io.Writer, T) error) func(string) (string, error) {
+	return func(s string) (string, error) {
+		var b strings.Builder
+		e := write(&b, float[T](s))
+		return b.String(), e
 	}
-	return b.String(), e
 }

@@ -3,14 +3,13 @@ package verify
 import (
 	"errors"
 	"io"
-	"math"
 	"regexp"
 	"strconv"
 	"strings"
 )
 
 var (
-	decimalText = regexp.MustCompile(`^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$`)
+	decimalText = regexp.MustCompile(`^[+-]?(?:(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?|(?i:inf(?:inity)?|nan))$`)
 	inputName   = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
 	lineNumber  = regexp.MustCompile(`^[1-9][0-9]*$`)
 )
@@ -22,16 +21,12 @@ func ParseF64(text string) (float64, error) { return parseNumber(text, 64) }
 func ParseF32(text string) (float32, error) { v, e := parseNumber(text, 32); return float32(v), e }
 
 func parseNumber(text string, width int) (float64, error) {
-	switch strings.ToLower(text) {
-	case "nan", "+nan", "-nan":
-		return math.NaN(), nil
-	case "inf", "+inf", "infinity", "+infinity":
-		return math.Inf(1), nil
-	case "-inf", "-infinity":
-		return math.Inf(-1), nil
-	}
 	if decimalText.MatchString(text) {
-		v, e := strconv.ParseFloat(text, width)
+		normalized := strings.TrimPrefix(strings.ToLower(text), "+")
+		if normalized == "-nan" {
+			normalized = "nan"
+		}
+		v, e := strconv.ParseFloat(normalized, width)
 		if e == nil || errors.Is(e, strconv.ErrRange) {
 			return v, nil
 		}
