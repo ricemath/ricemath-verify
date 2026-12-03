@@ -59,4 +59,4 @@ def test_documented_public_api() -> None:
         if line.startswith("| `")
         for name in re.findall(r"`([A-Za-z_][A-Za-z_0-9]*)`", line.split("|", 2)[1])
     }
-    equal(public, set(verify.__all__))
+    equal(public, set(vars(verify)["__all__"]))

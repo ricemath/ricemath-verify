@@ -8,8 +8,7 @@ from pathlib import Path
 from time import monotonic
 
 import pytest
-import ricemath_verify as verify
-from test_replay import ARGUMENTS, ROOT, UNBOUND, encoded, names, package_name, transcript
+from test_replay import ARGUMENTS, ROOT, UNBOUND, encoded, names, package_name, transcript, verify
 
 LIMIT_SECONDS = 20.0
 
