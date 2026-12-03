@@ -143,6 +143,32 @@ RESULTS: dict[str, Callable[[Dyn], list[int]]] = {
 }
 
 
+# C parameter order, including lengths and the aliases from the C export macros.
+C_PARAMETERS = {
+    "check": ("tolerance abs rel", "expected", "got"),
+    "first_passing": ("tiers abs rel", "len", "expected", "got"),
+    "growth_fit": ("sizes", "sizes_len", "errors", "errors_len"),
+    "max_ulp_error": ("oracle", "oracle_len", "got", "got_len"),
+    **dict.fromkeys(
+        ("rel_l2_error", "rel_max_error", "max_abs_error", "rel_l1_error", "max_ulp_distance"),
+        ("expected", "expected_len", "got", "got_len"),
+    ),
+    "write_summary": ("w", "ctx", "score tiers axis lo hi"),
+    "write_markdown": ("w", "ctx", "title", "title_len", "score tiers axis lo hi"),
+}
+
+
+def c_status(function: str, status: int, field: str) -> int:
+    """Translate logical reference positions to C positions, preserving the error kind."""
+    if status & 255 != 1 or function not in C_PARAMETERS:
+        return status
+    position = next(
+        (i + 1 for i, aliases in enumerate(C_PARAMETERS[function]) if field in aliases.split()),
+        0,
+    )
+    return (position << 8) | (status & 255)
+
+
 def encoded(function: str, value: Dyn) -> list[int]:
     """Turn a package result into the result slots of the transcript."""
     if function in RESULTS:
@@ -201,12 +227,16 @@ def differences(row: list[str]) -> str | None:
         value = call(*args)
         if function in {"write_summary", "write_markdown"}:
             value = b"".join(chunks).decode("utf-8")
-        got, code, name = encoded(function, value), 0, "-"
+        got, code, error_kind, name = encoded(function, value), 0, 0, "-"
     except verify.VerifyError as error:
-        got, code, name = [], error.status, error.name or "-"
-    if (code, name, got) == (int(status), field, expected):
+        got, code, error_kind, name = [], error.status, error.kind, error.name or "-"
+    expected_status = c_status(function, int(status), field)
+    if (code, error_kind, name, got) == (expected_status, expected_status & 255, field, expected):
         return None
-    return f"{case} {kind} {function}: got {code} {name} {got}, line {status} {field} {expected}"
+    return (
+        f"{case} {kind} {function}: got {code} kind={error_kind} {name} {got}, "
+        f"line {expected_status} {field} {expected}"
+    )
 
 
 def test_fixture_rows_replay() -> None:
@@ -229,3 +259,30 @@ def test_every_function_covered() -> None:
     skipped = sum(names()[int(row[2])] in UNBOUND for row in rows)
     if skipped != SKIPPED_ROWS:
         pytest.fail(f"skipped rows {skipped} != {SKIPPED_ROWS}")
+    translated = sum(
+        c_status(names()[int(row[2])], int(row[6]), row[7]) != int(row[6])
+        for row in rows
+        if names()[int(row[2])] not in UNBOUND
+    )
+    if translated != 167:
+        pytest.fail(f"translated rows {translated} != 167")
+
+
+@pytest.mark.parametrize(
+    ("function", "status", "field", "expected"),
+    [
+        ("check", 1, "abs", 257),
+        ("first_passing", 513, "expected", 769),
+        ("growth_fit", 513, "errors", 769),
+        ("write_summary", 1, "axis", 769),
+        ("write_markdown", 1, "lo", 1281),
+        ("check", 1, "unknown", 1),
+        ("growth_fit", 2, "-", 2),
+        ("parse_table", 3, "-", 3),
+        ("read_file", 4, "-", 4),
+        ("check", 0, "-", 0),
+    ],
+)
+def test_c_status_translation(function: str, status: int, field: str, expected: int) -> None:
+    """Given logical status, when translated, then C aliases, lengths and kinds are kept."""
+    assert c_status(function, status, field) == expected
