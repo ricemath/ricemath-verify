@@ -137,4 +137,9 @@ for spec in cc:c99:c c++:c++11:cpp; do
   fi
 done
 
+step "C library: C99 smoke test"
+if have cc; then
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_verify_capi.a -ldl -lpthread -lm -o target/capi/smoke && target/capi/smoke
+fi
+
 printf '\nGATE GREEN\n'
