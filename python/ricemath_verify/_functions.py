@@ -13,6 +13,8 @@ from typing import Any, TypeAlias
 from ._errors import ERRORS, check
 from ._native import LIB, TYPES
 
+Dyn: TypeAlias = Any
+
 Class = IntEnum(
     "Class",
     "Nan NegInfinite NegNormal NegSubnormal NegZero PosZero PosSubnormal PosNormal PosInfinite",
