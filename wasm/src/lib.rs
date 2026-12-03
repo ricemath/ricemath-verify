@@ -4,7 +4,6 @@
 //! function and reads the result list (f64 slots). The module has no import.
 use core::cell::RefCell;
 use core::ffi::{CStr, c_char};
-use core::fmt::Write as _;
 use ricemath_verify::histogram::{Axis, Histogram, XBin};
 use ricemath_verify::{Error, Float, Class, field, fractional, histogram, metric, report, score, table, tolerance, ulp, vector};
 use ricemath_verify::{score::Score, tolerance::Tolerance};
@@ -532,7 +531,7 @@ mod tests {
             && vector::max_abs_error(&ex, &gx).is_ok_and(|(v, i)| ok::<T>(23, &both, &[v.to_f64(), num(i)]))
             && vector::max_ulp_distance(&ex, &gx).is_ok_and(|(v, i)| ok::<T>(25, &both, &[f64::from_bits(v), num(i)]))
             && fractional::max_ulp_error(&xs, &gx).is_ok_and(|(v, i)| ok::<T>(9, &both, &[v, num(i)]))
-            && score::growth_fit(&[x, y], &[y, x]).is_ok_and(|(k, b)| ok::<T>(16, &cat(&[&[2.0], &xf, &xf]), &[k.to_f64(), b.to_f64()]))
+            && score::growth_fit(&[x, y], &[y, x]).is_ok_and(|(k, b)| ok::<T>(16, &cat(&[&[2.0], &xf, &[y.to_f64(), x.to_f64()]]), &[k.to_f64(), b.to_f64()]))
             && tolerance::first_passing(&[Tolerance::AbsRel { abs: T::from_f64(0.5), rel: T::from_f64(0.25) }, Tolerance::Ulps(2), Tolerance::AbsRel { abs: T::from_f64(0.5), rel: T::from_f64(0.25) }], x, y)
                 .is_ok_and(|r| ok::<T>(13, &cat(&[&xf, &tiers]), &[r.map_or(0.0, num), f64::from(u8::from(r.is_some()))]))
             && tolerance::check(&Tolerance::Ulps(2), x, y).is_ok_and(|r| ok::<T>(12, &cat(&[&[1.0, 0.0, 0.0, f64::from_bits(2)], &xf]), &[f64::from(u8::from(r))]))
@@ -615,7 +614,7 @@ mod tests {
     #[test]
     fn core_error_gives_its_c_code_and_detail() {
         let (status, out) = run_call::<f64>(6, &bytes("x"));
-        assert!(status == 1 && out.is_empty());
+        assert!(status & 255 == 1 && out.is_empty());
         let Err(e) = call::<f64>(6, &bytes("x"), &mut Vec::new()) else { return };
         assert_eq!(e.detail().field.first().copied(), Some(c_char::from_ne_bytes([b't'])));
         assert_eq!(run_call::<f64>(2, &[1.0, f64::NAN]).0 & 255, 1);
@@ -645,7 +644,8 @@ mod tests {
     #[test]
     fn exports_run_a_call() {
         let p = rm_verify_wasm_args(2);
-        assert_ne!(p, 0);
+        // A native address does not fit 32 bits; on wasm32 it is not 0.
+        assert_eq!(p != 0, usize::BITS == 32);
         STATE.with(|s| s.borrow_mut().args.clone_from(&vec![1.0, 2.0]));
         assert_eq!(rm_verify_wasm_call(2), 0);
         assert_eq!(rm_verify_wasm_result_len(), 1);
