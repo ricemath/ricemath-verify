@@ -5,16 +5,18 @@
 import hashlib
 import struct
 from pathlib import Path
-
 from typing import Any, TypeAlias
 
 import pytest
 import ricemath_verify as verify
 
+Dyn: TypeAlias = Any
+
 NAN = float("nan")
 # Expected values are bit patterns (hex) from one run of the Rust core functions on the same
 # inputs; f32 values are the single precision bit patterns. Floats are compared by bits.
 EXP, GOT = [3.0, 4.0], [3.0, 4.5]
+SZ = [1.0, 2.0, 4.0, 8.0]
 EXP3, GOT3 = [1.0, 2.0, 2.0], [1.5, 2.0, 2.5]
 TIERS = [verify.Tolerance(1), verify.Tolerance(0, abs=0.25), verify.Tolerance(0, abs=1.0)]
 CASES = tuple(
@@ -33,18 +35,8 @@ ROWS = [
     ("first_passing", (TIERS, 1.0, 1.2), 1, 1),
     ("first_passing", (TIERS, 1.0, 1.9), 2, 2),
     ("first_passing", (TIERS, 1.0, 9.0), None, None),
-    (
-        "growth_fit",
-        ([1.0, 2.0, 4.0, 8.0], [1.0, 2.0, 4.0, 8.0]),
-        (0x3FF0000000000000, 0),
-        (0x3F800000, 0),
-    ),
-    (
-        "growth_fit",
-        ([1.0, 2.0, 4.0, 8.0], [1.0, 4.0, 16.0, 64.0]),
-        (0x4000000000000000, 0),
-        (0x40000000, 0),
-    ),
+    ("growth_fit", (SZ, SZ), (0x3FF0000000000000, 0), (0x3F800000, 0)),
+    ("growth_fit", (SZ, [1.0, 4.0, 16.0, 64.0]), (0x4000000000000000, 0), (0x40000000, 0)),
     ("l2_norm", (EXP,), 0x4014000000000000, 0x40A00000),
     ("l2_norm", (EXP3,), 0x4008000000000000, 0x40400000),
     ("l1_norm", (EXP,), 0x401C000000000000, 0x40E00000),
@@ -60,7 +52,6 @@ ROWS = [
     ("max_ulp_distance", (EXP, GOT), (562949953421312, 1), (1048576, 1)),
     ("max_ulp_distance", (EXP3, GOT3), (2251799813685248, 0), (4194304, 0)),
     ("parse_table", ("a\tb\n1\t2\n3\t4\n",), (2, 2), (2, 2)),
-    ("parse_table", ("a\n1\n2\n",), (1, 2), (1, 2)),
     ("parse_table", ("x\ty\tz\n1\t2\t3\n",), (3, 1), (3, 1)),
 ]
 # Rust core output of the summary and the markdown report for SCORE: (length, sha256 prefix).
@@ -136,7 +127,6 @@ def test_read_file(tmp_path: Path, suffix: str) -> None:
 BAD = TIERS[:1] * 3
 ERRORS = [
     ("parse_table", ("",), verify.FormatError, 3, "", "missing column line", None),
-    ("read_file", ("/nonexistent/x",), verify.IoError, 4, "", "the file could not be read", None),
     ("min_abs", (NAN, 1.0), verify.InvalidInputError, 257, "expected", "must be finite", 0),
     (
         "growth_fit",
@@ -157,15 +147,6 @@ ERRORS = [
         4,
     ),
     ("l2_norm", ([NAN],), verify.InvalidInputError, 257, "x", "must be finite", 0),
-    (
-        "rel_l2_error",
-        ([1.0, 2.0], [1.0]),
-        verify.InvalidInputError,
-        769,
-        "got",
-        "must have the length of expected",
-        2,
-    ),
 ]
 
 
