@@ -14,6 +14,7 @@ func ExampleNewClass() {
 	x := 0.0
 	fmt.Printf("class(%.10g) = %s\n", x, verify.NewClass(x))
 	// docs:end
+
 	// Output:
 	// class(0) = +zero
 }
@@ -57,6 +58,7 @@ func Example_errors() {
 	}
 	fmt.Printf("%v\n", err)
 	// docs:end
+
 	// Output:
 	// invalid input = true
 	// argument = x, reason = must be finite

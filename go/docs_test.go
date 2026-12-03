@@ -2,6 +2,7 @@ package verify
 
 import (
 	"go/ast"
+	"go/doc"
 	"go/parser"
 	gotoken "go/token"
 	"os"
@@ -23,6 +24,7 @@ func docsRead(t *testing.T, path string) string {
 func TestDocsGoHoldsTheExample(t *testing.T) {
 	doc := docsRead(t, "../docs/go.md")
 	source := docsRead(t, "example_test.go")
+	docsCheckRunnableExamples(t, source)
 	codes := regexp.MustCompile("(?s)```go\n(.*?)\n```").FindAllStringSubmatch(doc, -1)
 	marked := regexp.MustCompile(`(?s)// docs:start\n(.*?)\n[\t ]*// docs:end(.*?)// Output:\n((?:[\t ]*//[^\n]*\n)+)`).FindAllStringSubmatch(source, -1)
 	if len(marked) != 2 {
@@ -127,5 +129,22 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 	}
 	if count != 36 {
 		t.Fatalf("want 36 mapped functions, got %d", count)
+	}
+}
+
+func docsCheckRunnableExamples(t *testing.T, source string) {
+	t.Helper()
+	file, err := parser.ParseFile(gotoken.NewFileSet(), "example_test.go", source, parser.ParseComments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	examples := doc.Examples(file)
+	if len(examples) != 5 {
+		t.Fatalf("want five examples, got %d", len(examples))
+	}
+	for _, example := range examples {
+		if example.Output == "" {
+			t.Errorf("Example%s: missing runnable Output block", example.Name)
+		}
 	}
 }
