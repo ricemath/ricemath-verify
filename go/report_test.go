@@ -15,7 +15,6 @@ func reportText[T Float](title string, s *Score[T]) string {
 }
 
 func reportReplay[T Float](t *testing.T) {
-	t.Helper()
 	r := replayExact(t, "write_markdown", typeName[T](), func(args string) (string, error) {
 		title, rest, _ := strings.Cut(unescape(args), "|")
 		s, _ := decodeScore[T](rest, true)
@@ -39,12 +38,14 @@ func TestWriteMarkdownReplaysEveryRow(t *testing.T) {
 	reportReplay[float64](t)
 }
 
-// Given an empty score, when rendered, then counts are zero and maxima absent.
 func TestWriteMarkdownEmptyScoreHasZeroCountsAndNoMaxima(t *testing.T) {
 	s := must(NewScore([]Tolerance[float32]{NewUlps[float32](0)}, must(NewHistogram[float32](NewLinearAxis(0, 1), 1, 3))))
 	text := reportText("empty", s)
 	for _, line := range []string{"| cases | 0 |", "| tier 1: 0 ULP | 0 |", "| failed | 0 |", "| class mismatch | 0 |", "| no verdict | 0 |", "| largest ULP distance | - |", "| largest absolute error | - |", "| 0 | 0 | 0 | 0 |", "outside the input range: under 0, over 0, NaN 0"} {
 		assertTest(t, strings.Contains(text, line+"\n"), text)
+	}
+	for _, title := range []string{"", "a|b", "μ\nsecond line", " tabs\tand spaces "} {
+		assertTest(t, strings.HasPrefix(reportText(title, emptyScore[float64]()), "## "+title+"\n\n"), title)
 	}
 }
 
@@ -73,15 +74,8 @@ func TestWriteMarkdownWriterErrorsStopAtEveryOutputBoundary(t *testing.T) {
 	s.Add(7, 0.5, 1, 1.5)
 	for _, want := range []error{io.ErrClosedPipe, io.ErrShortWrite} {
 		for remaining := range len(reportText("limits", s)) {
-			w := &markdownLimited{remaining: remaining, short: want == io.ErrShortWrite}
+			w := &markdownLimited{remaining: remaining, short: errors.Is(want, io.ErrShortWrite)}
 			assertTest(t, errors.Is(WriteMarkdown(w, "limits", s), want), remaining, want)
 		}
-	}
-}
-
-// Given arbitrary title text, when rendered, then the title is written verbatim.
-func TestWriteMarkdownTitleIsWrittenVerbatim(t *testing.T) {
-	for _, title := range []string{"", "a|b", "μ\nsecond line", " tabs\tand spaces "} {
-		assertTest(t, strings.HasPrefix(reportText(title, emptyScore[float64]()), "## "+title+"\n\n"), title)
 	}
 }

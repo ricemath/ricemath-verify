@@ -31,7 +31,6 @@ func vectorMax[T Float](v []T) T {
 	return m
 }
 
-// vectorNorm accumulates absolute entries in index order: kind 1 is L1, 2 is L2, 0 is max.
 func vectorNorm[T Float](v []T, kind int) (T, error) {
 	if err := checkVector("x", v); err != nil {
 		return 0, err
@@ -55,12 +54,10 @@ func vectorNorm[T Float](v []T, kind int) (T, error) {
 	return finiteValue(s)
 }
 
-// L2Norm returns m*sqrt(sum((abs(x[i])/m)^2)) in input units, rounded in T.
-// InvalidInputError names empty/nonfinite x; NoValueError means a nonfinite norm.
+// L2Norm returns m*sqrt(sum((abs(x[i])/m)^2)) in input units, rounded in T. InvalidInputError names empty/nonfinite x; NoValueError means a nonfinite norm.
 func L2Norm[T Float](x []T) (T, error) { return vectorNorm(x, 2) }
 
-// L1Norm sums abs(x[i]) in T and index order, in input units.
-// InvalidInputError names empty/nonfinite x; NoValueError means a nonfinite sum.
+// L1Norm sums abs(x[i]) in T and index order, in input units. InvalidInputError names empty/nonfinite x; NoValueError means a nonfinite sum.
 func L1Norm[T Float](x []T) (T, error) { return vectorNorm(x, 1) }
 
 func vectorRelative[T Float](expected, got []T, kind int) (T, error) {
@@ -89,16 +86,13 @@ func vectorRelative[T Float](expected, got []T, kind int) (T, error) {
 	return finiteValue(T(numerator / denominator))
 }
 
-// RelL2Error returns dimensionless L2(got-expected)/L2(expected), rounded in T.
-// InvalidInputError checks expected empty/nonfinite, got length/nonfinite, then zero expected; NoValueError means nonfinite arithmetic.
+// RelL2Error returns dimensionless L2(got-expected)/L2(expected), rounded in T. InvalidInputError checks expected empty/nonfinite, got length/nonfinite, then zero expected; NoValueError means nonfinite arithmetic.
 func RelL2Error[T Float](expected, got []T) (T, error) { return vectorRelative(expected, got, 2) }
 
-// RelL1Error returns dimensionless L1(got-expected)/L1(expected), rounded in T and index order.
-// InvalidInputError checks expected empty/nonfinite, got length/nonfinite, then zero expected; NoValueError means nonfinite arithmetic.
+// RelL1Error returns dimensionless L1(got-expected)/L1(expected), rounded in T and index order. InvalidInputError checks expected empty/nonfinite, got length/nonfinite, then zero expected; NoValueError means nonfinite arithmetic.
 func RelL1Error[T Float](expected, got []T) (T, error) { return vectorRelative(expected, got, 1) }
 
-// RelMaxError returns dimensionless max(abs(got-expected))/max(abs(expected)), rounded in T.
-// InvalidInputError checks expected empty/nonfinite, got length/nonfinite, then zero expected; NoValueError means nonfinite arithmetic.
+// RelMaxError returns dimensionless max(abs(got-expected))/max(abs(expected)), rounded in T. InvalidInputError checks expected empty/nonfinite, got length/nonfinite, then zero expected; NoValueError means nonfinite arithmetic.
 func RelMaxError[T Float](expected, got []T) (T, error) { return vectorRelative(expected, got, 0) }
 
 func vectorWorst[T Float, V Float | uint64](expected, got []T, distance func(T, T) (V, error)) (V, int, error) {
@@ -119,14 +113,12 @@ func vectorWorst[T Float, V Float | uint64](expected, got []T, distance func(T, 
 	return best, index, nil
 }
 
-// MaxAbsError returns max(abs(got-expected)) in input units and its first index.
-// InvalidInputError checks expected empty/nonfinite, then got length/nonfinite; NoValueError means a nonfinite difference rounded in T.
+// MaxAbsError returns max(abs(got-expected)) in input units and its first index. InvalidInputError checks expected empty/nonfinite, then got length/nonfinite; NoValueError means a nonfinite difference rounded in T.
 func MaxAbsError[T Float](expected, got []T) (T, int, error) {
 	return vectorWorst(expected, got, AbsError[T])
 }
 
-// MaxUlpDistance returns the largest ULP step count and its first index; signed zeros coincide.
-// InvalidInputError checks expected empty/nonfinite, then got length/nonfinite; NoValueError means no finite distance.
+// MaxUlpDistance returns the largest ULP step count and its first index; signed zeros coincide. InvalidInputError checks expected empty/nonfinite, then got length/nonfinite; NoValueError means no finite distance.
 func MaxUlpDistance[T Float](expected, got []T) (uint64, int, error) {
 	return vectorWorst(expected, got, vectorUlp[T])
 }

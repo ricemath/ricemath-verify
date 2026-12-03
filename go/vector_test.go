@@ -13,7 +13,6 @@ import (
 )
 
 func replayVectors[T Float](t *testing.T) {
-	t.Helper()
 	l1 := must(fixture.Read(repoPath("tests/data/vector_l1.tsv"))).Rows
 	for _, tc := range []struct {
 		name          string
@@ -68,10 +67,6 @@ func replayVectors[T Float](t *testing.T) {
 func TestL1NormL2NormRelL1ErrorRelL2ErrorRelMaxErrorMaxAbsErrorMaxUlpDistance(t *testing.T) {
 	replayVectors[float32](t)
 	replayVectors[float64](t)
-}
-
-// Given invalid vectors, when checked, then errors.As exposes Rust input names in argument order.
-func TestL2NormRelL2ErrorRelMaxErrorMaxAbsErrorInputRulesInOrder(t *testing.T) {
 	for _, x := range [][]float64{nil, {1, math.NaN()}, {math.Inf(1)}} {
 		_, err := L2Norm(x)
 		var invalid *InvalidInputError

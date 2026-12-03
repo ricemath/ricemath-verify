@@ -6,7 +6,6 @@ import (
 	"strings"
 )
 
-// markdownWriter preserves the first error and never calls the writer afterward.
 type markdownWriter struct {
 	w   io.Writer
 	err error
@@ -29,10 +28,7 @@ func markdownNumber(x float64) string {
 	return out.String()
 }
 
-// WriteMarkdown writes the fixed score table and input/ULP heatmap, in case counts,
-// ULP steps and absolute input units. Floats use Python repr; titles are verbatim.
-// Every title and constructed score is accepted. It returns the first writer
-// error (io.ErrShortWrite for an incomplete write) and stops writing immediately.
+// WriteMarkdown writes score counts, ULP steps and absolute input units as Markdown, using Python repr and verbatim titles; it stops at the first writer error, including io.ErrShortWrite.
 func WriteMarkdown[T Float](w io.Writer, title string, score *Score[T]) error {
 	out := &markdownWriter{w: w}
 	out.text("## %s\n\n| measure | value |\n|---|---|\n", title)
