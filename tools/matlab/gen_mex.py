@@ -43,7 +43,8 @@ def adapter(name: str, params: list[tuple[str, str]]) -> str:
     lines += [f"    checked(rm_verify_{name}({', '.join(args)}), &detail);"]
     lines += [f"    (({t} *)mxGetData({n}_array))[i] = {n};" for t, n in outputs]
     return "\n".join([
-        *lines, "  }", f"  return {'result' if len(outputs) > 1 else 'out_array'};", "}"]).replace("(double)", "")
+        *lines, "  }", f"  return {'result' if len(outputs) > 1 else 'out_array'};",
+        "}"]).replace("(double)", "")
 
 
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
