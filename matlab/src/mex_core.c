@@ -73,24 +73,28 @@ static mxArray *dispatch(const Entry *entry, int count, const mxArray *const *ar
   }
   return (narrow ? entry->narrow : entry->wide)(args, shape);
 }
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]);
+static mxArray *command(const char *name, int nrhs, const mxArray *prhs[]) {
+  if (strcmp(name, "functions") == 0 && nrhs == 1) {
+    const mwSize count = sizeof(names) / sizeof(names[0]);
+    mxArray *result = mxCreateCellMatrix(1, count);
+    for (mwIndex i = 0; i < count; ++i) { mxSetCell(result, i, mxCreateString(names[i])); }
+    return result;
+  }
+  if (strcmp(name, "version") == 0 && nrhs == 1) { return mxCreateString(rm_verify_version()); }
+  if ((strcmp(name, "error_kind") == 0 || strcmp(name, "error_kind_name") == 0) && nrhs == 2) {
+    if (mxGetNumberOfElements(prhs[1]) != 1) { invalid("Expected a scalar code"); }
+    const int32_t code = integer(number(prhs[1], 0));
+    return strcmp(name, "error_kind") == 0 ? mxCreateDoubleScalar(rm_verify_error_kind(code)) :
+      mxCreateString(rm_verify_error_kind_name(code));
+  }
+  return NULL;
+}
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
   char name[128];
   if (nrhs < 1 || nlhs > 1 || !mxIsChar(prhs[0]) ||
       mxGetString(prhs[0], name, sizeof(name)) != 0) { invalid("Expected a command name"); }
-  mxArray *result = NULL;
-  if (strcmp(name, "functions") == 0 && nrhs == 1) {
-    const mwSize count = sizeof(names) / sizeof(names[0]);
-    result = mxCreateCellMatrix(1, count);
-    for (mwIndex i = 0; i < count; ++i) { mxSetCell(result, i, mxCreateString(names[i])); }
-  } else if (strcmp(name, "version") == 0 && nrhs == 1) {
-    result = mxCreateString(rm_verify_version());
-  } else if ((strcmp(name, "error_kind") == 0 || strcmp(name, "error_kind_name") == 0) && nrhs == 2) {
-    if (mxGetNumberOfElements(prhs[1]) != 1) { invalid("Expected a scalar code"); }
-    const int32_t code = integer(number(prhs[1], 0));
-    result = strcmp(name, "error_kind") == 0 ? mxCreateDoubleScalar(rm_verify_error_kind(code)) :
-      mxCreateString(rm_verify_error_kind_name(code));
-  } else {
+  mxArray *result = command(name, nrhs, prhs);
+  if (result == NULL) {
     for (size_t j = 0; j < sizeof(entries) / sizeof(entries[0]); ++j) {
       if (strcmp(name, entries[j].name) == 0) {
         result = dispatch(&entries[j], nrhs - 1, prhs + 1);
