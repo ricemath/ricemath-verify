@@ -980,6 +980,42 @@ mod tests {
     part3_tests!(part3_f64, part3_errors_f64, f64, rm_verify_parse_table, rm_verify_read_file, rm_verify_check, rm_verify_first_passing, rm_verify_min_abs, rm_verify_min_rel, rm_verify_growth_fit, rm_verify_write_summary, rm_verify_write_markdown, rm_verify_l2_norm, rm_verify_rel_l2_error, rm_verify_rel_max_error, rm_verify_max_abs_error, rm_verify_l1_norm, rm_verify_rel_l1_error, rm_verify_max_ulp_distance);
         #[rustfmt::skip]
     part3_tests!(part3_f32, part3_errors_f32, f32, rm_verify_parse_table_f32, rm_verify_read_file_f32, rm_verify_check_f32, rm_verify_first_passing_f32, rm_verify_min_abs_f32, rm_verify_min_rel_f32, rm_verify_growth_fit_f32, rm_verify_write_summary_f32, rm_verify_write_markdown_f32, rm_verify_l2_norm_f32, rm_verify_rel_l2_error_f32, rm_verify_rel_max_error_f32, rm_verify_max_abs_error_f32, rm_verify_l1_norm_f32, rm_verify_rel_l1_error_f32, rm_verify_max_ulp_distance_f32);
+    // Given core examples, when field/histogram exports run, then values and failures match.
+    #[rustfmt::skip]
+    macro_rules! field_histogram_tests {
+        ($test:ident, $expect:ident, $list:ident, $xbin:ident, $error:ident, $repr:ident, $t:ty) => {
+            #[test]
+            fn $test() {
+                use ricemath_verify::{field, histogram};
+                let input = "InvalidInput:got";
+                let expected = RmVerifyExpect::from(field::parse_expect(input).unwrap());
+                check!($expect, (input.as_ptr(), input.len()), expected, expected, 3, );
+                rejected!($expect, (b"bad".as_ptr(), 3), expected, field::parse_expect("bad").unwrap_err(), [&["text"][..]]);
+                let axis = RmVerifyAxis { kind: 0, lo: 0.0, hi: 8.0 };
+                let expected = RmVerifyXBin::from(histogram::x_bin(&Axis::Linear { lo: 0.0, hi: 8.0 }, 4, 5.0).unwrap());
+                check!($xbin, (&raw const axis, 4, 5.0), expected, expected, 4, );
+                rejected!($xbin, (&raw const axis, 0, 5.0), expected, histogram::x_bin(&Axis::Linear { lo: 0.0, hi: 8.0 }, 0, 5.0).unwrap_err(), [&["axis", "lo", "hi"][..], &["bins"][..]]);
+                check!($error, (8, 4, 1), histogram::error_bin(8, Some(4)).unwrap(), 99, 4, );
+                rejected!($error, (0, 4, 1), 99_usize, histogram::error_bin(0, Some(4)).unwrap_err(), [&["bins"][..]]);
+                let mut items = [RmVerifyText::from(""); 2];
+                check!($list, (b"a,b".as_ptr(), 3, 44, items.as_mut_ptr(), 2), 2_usize, 99, 6, );
+                assert_eq!(items, [RmVerifyText::from("a"), RmVerifyText::from("b")]);
+                let before = items;
+                rejected!($list, (b"a,,b".as_ptr(), 4, 44, items.as_mut_ptr(), 2), 99_usize, field::list("a,,b", ',').unwrap_err(), [&["text"][..]]);
+                assert_eq!(items, before);
+                rejected!($list, (b"a,b".as_ptr(), 3, 44, items.as_mut_ptr(), 1), 99_usize, invalid("capacity", "buffer is too small"), [&[][..], &[][..], &[][..], &[][..], &["capacity"][..]]);
+                assert_eq!(items, before);
+                let mut actual = String::new();
+                let mut expected = String::new();
+                <$t as ReprFloat>::repr(&mut expected, -0.0).unwrap();
+                check!($repr, (Some(collect), (&raw mut actual).cast(), -0.0), expected.len(), 99, 4, );
+                assert_eq!(actual, expected.repeat(2));
+                rejected!($repr, (Some(reject), ptr::null_mut(), 1.0), 99_usize, Error::Io { reason: "the writer failed" }, []);
+            }
+        };
+    }
+    field_histogram_tests!(field_histogram_f64, rm_verify_parse_expect, rm_verify_list, rm_verify_x_bin, rm_verify_error_bin, rm_verify_write_repr_f64, f64);
+    field_histogram_tests!(field_histogram_f32, rm_verify_parse_expect_f32, rm_verify_list_f32, rm_verify_x_bin_f32, rm_verify_error_bin_f32, rm_verify_write_repr_f32, f32);
     }
     // Given C mirrors, when inspected, then every field has its documented ABI offset.
     macro_rules! layout {
@@ -989,6 +1025,8 @@ mod tests {
                 $(assert_eq!(core::mem::offset_of!($t,$field),$offset);)*
             }
         };
+
+
     }
     layout!(table_layout,RmVerifyTable,24,columns:0,header:8,records:16);
     layout!(tier_layout,RmVerifyTier,16,value:0,present:8);
