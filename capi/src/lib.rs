@@ -1116,11 +1116,14 @@ mod tests {
                 check!($xbin, (&raw const axis, 4, 5.0), expected, expected, 4, );
                 rejected!($xbin, (&raw const axis, 0, 5.0), expected, histogram::x_bin(&Axis::Linear { lo: 0.0, hi: 8.0 }, 0, 5.0).unwrap_err(), [&["axis", "lo", "hi"][..], &["bins"][..]]);
                 check!($error, (8, 4, 1), histogram::error_bin(8, Some(4)).unwrap(), 99, 4, );
+                check!($error, (8, u64::MAX, 0), histogram::error_bin(8, None).unwrap(), 99, 4, );
                 rejected!($error, (0, 4, 1), 99_usize, histogram::error_bin(0, Some(4)).unwrap_err(), [&["bins"][..]]);
                 let mut items = [RmVerifyText::from(""); 2];
                 check!($list, (b"a,b".as_ptr(), 3, 44, items.as_mut_ptr(), 2), 2_usize, 99, 6, );
                 for (item, expected) in items.iter().zip([b"a", b"b"]) { assert_eq!(borrowed(item.data, item.len), expected); }
                 let before = items;
+                check!($list, (b"-".as_ptr(), 1, 59, items.as_mut_ptr(), 0), 0_usize, 99, 6, );
+                rejected!($list, (b"a,b".as_ptr(), 3, 124, items.as_mut_ptr(), 2), 99_usize, field::list("a,b", '|').unwrap_err(), [&["text"][..], &[][..], &["separator"][..]]);
                 rejected!($list, (b"a,,b".as_ptr(), 4, 44, items.as_mut_ptr(), 2), 99_usize, field::list("a,,b", ',').unwrap_err(), [&["text"][..]]);
                 assert_eq!(items, before);
                 rejected!($list, (b"a,b".as_ptr(), 3, 44, items.as_mut_ptr(), 1), 99_usize, invalid("capacity", "buffer is too small"), [&[][..], &[][..], &[][..], &[][..], &["capacity"][..]]);
@@ -1134,24 +1137,10 @@ mod tests {
             }
         };
     }
-        field_histogram_tests!(
-            field_histogram_f64,
-            rm_verify_parse_expect,
-            rm_verify_list,
-            rm_verify_x_bin,
-            rm_verify_error_bin,
-            rm_verify_write_repr_f64,
-            f64
-        );
-        field_histogram_tests!(
-            field_histogram_f32,
-            rm_verify_parse_expect_f32,
-            rm_verify_list_f32,
-            rm_verify_x_bin_f32,
-            rm_verify_error_bin_f32,
-            rm_verify_write_repr_f32,
-            f32
-        );
+        #[rustfmt::skip]
+    field_histogram_tests!(field_histogram_f64, rm_verify_parse_expect, rm_verify_list, rm_verify_x_bin, rm_verify_error_bin, rm_verify_write_repr_f64, f64);
+        #[rustfmt::skip]
+    field_histogram_tests!(field_histogram_f32, rm_verify_parse_expect_f32, rm_verify_list_f32, rm_verify_x_bin_f32, rm_verify_error_bin_f32, rm_verify_write_repr_f32, f32);
     }
     // Given C mirrors, when inspected, then every field has its documented ABI offset.
     macro_rules! layout {
@@ -1161,9 +1150,11 @@ mod tests {
                 $(assert_eq!(core::mem::offset_of!($t,$field),$offset);)*
             }
         };
-
-
     }
+    layout!(axis_layout,RmVerifyAxis,24,kind:0,lo:8,hi:16);
+    layout!(xbin_layout,RmVerifyXBin,16,kind:0,index:8);
+    layout!(text_layout,RmVerifyText,16,data:0,len:8);
+    layout!(expect_layout,RmVerifyExpect,32,kind:0,name:8,line:24);
     layout!(table_layout,RmVerifyTable,24,columns:0,header:8,records:16);
     layout!(tier_layout,RmVerifyTier,16,value:0,present:8);
     layout!(growth_f64_layout,RmVerifyGrowth<f64>,16,exponent:0,intercept:8);
