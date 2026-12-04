@@ -39,7 +39,7 @@ end
 %! assert(status, 0);
 %! assert(sort(strsplit(strtrim(names))), sort(ricemath_verify_mex('functions')));
 %! for name = strsplit(strtrim(names))
-%!     assert(exist(['ricemath.verify.' name{1}], 'file'), 2);
+%!     assert(exist(fullfile('matlab/generated/+ricemath/+verify', [name{1} '.m']), 'file'), 2);
 %! end
 %! cargo = fileread('Cargo.toml');
 %! version = regexp(cargo, 'version = "([^"]+)"', 'tokens', 'once');
@@ -68,3 +68,6 @@ end
 %! file = fullfile(root, 'matlab/generated/miss_hit.cfg');
 %! fid = fopen(file, 'a'); fprintf(fid, '# changed\n'); fclose(fid);
 %! [status, text] = system(command); assert(status, 1); assert(~isempty(strfind(text, '@@')));
+%! [status, text] = system(strrep(command, ' --check', '')); assert(status, 0);
+%! fid = fopen(fullfile(root, 'matlab/generated/stale.m'), 'w'); fclose(fid);
+%! [status, text] = system(command); assert(status, 1); assert(~isempty(strfind(text, 'stale.m')));

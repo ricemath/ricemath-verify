@@ -114,6 +114,8 @@ def main() -> int:
         if old != new or name not in files or not path.exists():
             changed = True
             if "--check" in sys.argv:
+                if old == new:
+                    print(f"--- {name}\n+++ /dev/null")
                 print("".join(difflib.unified_diff(
                     old.splitlines(keepends=True), new.splitlines(keepends=True),
                                                 fromfile=name, tofile=name)), end="")
