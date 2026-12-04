@@ -14,7 +14,7 @@ end
 %! names = {'ulp_size', 'abs_error', 'ulp_error'};
 %! ids = {'5', '2', '7'};
 %! for index = 1:numel(names)
-%!     name = names(index)
+%!     name = names(index);
 %!     found = false;
 %!     for row = rows
 %!         cols = strsplit(row{1}, '\t');
