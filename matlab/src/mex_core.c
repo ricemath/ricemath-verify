@@ -18,7 +18,7 @@ static void real_array(const mxArray *a) {
     invalid("Expected a full real double or single array");
   }
 }
-static double number(const mxArray *a, mwIndex i) {
+static double number(const mxArray *a, size_t i) {
   real_array(a);
   return mxIsSingle(a) ? (double)((const float *)mxGetData(a))[i] :
     ((const double *)mxGetData(a))[i];

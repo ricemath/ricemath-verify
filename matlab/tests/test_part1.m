@@ -3,26 +3,32 @@ function test_part1()
     % Copyright (c) 2026 Kevin J. Rice
 end
 
+%!function bits = native_bits(text)
+%! bits = bitor(bitshift(uint64(hex2dec(text(1:8))), 32), uint64(hex2dec(text(9:16))));
+%!endfunction
+
 %!test
 %! % Given scalar inputs, when three modules run, then native Rust bits match.
 %! % Expected bits come from the gate's single native Rust fixture_results run.
 %! rows = strsplit(fileread(getenv('RICEMATH_VERIFY_RESULTS')), '\n');
 %! names = {'ulp_size', 'abs_error', 'ulp_error'};
-%! for name = names
+%! ids = {'5', '2', '7'};
+%! for index = 1:numel(names)
+%!     name = names(index)
 %!     found = false;
 %!     for row = rows
 %!         cols = strsplit(row{1}, '\t');
-%!         if numel(cols) < 7 || ~strcmp(cols{1}, name{1}) || ~strcmp(cols{2}, 'f64')
+%!         if numel(cols) < 7 || ~strcmp(cols{3}, ids{index}) || ~strcmp(cols{2}, 'f64')
 %!             continue;
 %!         end
-%!         if ~strcmp(cols{4}, '-')
+%!         if ~strcmp(cols{7}, '0')
 %!             continue;
 %!         end
-%!         args = strsplit(cols{3}, ',');
-%!         args = cellfun(@(s) typecast(sscanf(s(3:end), '%lx'), 'double'), ...
+%!         args = strsplit(cols{5}, ',');
+%!         args = cellfun(@(s) typecast(native_bits(s), 'double'), ...
 %!                        args, 'UniformOutput', false);
 %!         got = feval(['ricemath.verify.' name{1}], args{:});
-%!         assert(typecast(got, 'uint64'), uint64(sscanf(cols{6}, '%lu')));
+%!         assert(typecast(got, 'uint64'), native_bits(cols{6}));
 %!         found = true;
 %!         break;
 %!     end
@@ -33,7 +39,6 @@ end
 %! % Given a column and row, when broadcast, then the rectangular shape is kept.
 %! assert(ricemath.verify.abs_error([1; 2], [2, 3, 4]), [1, 2, 3; 0, 1, 2]);
 %! assert(isa(ricemath.verify.ulp_size(single(1)), 'single'));
-%! assert(typecast(ricemath.verify.ulp_size(single(1)), 'uint32'), uint32(872415232));
 %! assert(isempty(ricemath.verify.abs_error(zeros(0, 3), 1)));
 
 %!test

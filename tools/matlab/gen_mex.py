@@ -25,7 +25,7 @@ def adapter(name: str, params: list[tuple[str, str]]) -> str:
         lines += [f"  mxArray *{n}_array = numeric(shape, {TYPES[t]});"]
         if len(outputs) > 1:
             lines += [f'mxSetField(result, 0, "{n}", {n}_array);']
-    lines += ["  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {"]
+    lines += ["  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {"]
     args = []
     for j, (t, _) in enumerate(inputs):
         if "Tolerance" in t:
@@ -42,7 +42,8 @@ def adapter(name: str, params: list[tuple[str, str]]) -> str:
     args += [f"&{n}" for _, n in outputs] + ["&detail"]
     lines += [f"    checked(rm_verify_{name}({', '.join(args)}), &detail);"]
     lines += [f"    (({t} *)mxGetData({n}_array))[i] = {n};" for t, n in outputs]
-    return "\n".join([*lines, "  }", f"  return {'result' if len(outputs) > 1 else 'out_array'};", "}"])
+    return "\n".join([
+        *lines, "  }", f"  return {'result' if len(outputs) > 1 else 'out_array'};", "}"])
 
 
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
@@ -64,7 +65,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             typed = dict(declarations)[export]
             parsed = [re.fullmatch(r"(.+?)(\w+)", p.strip()).groups()
                       for p in typed.split(",")]
-            table.append(adapter(export, [(re.sub(r"\s*\*\s*", " *", t).strip(), n) for t, n in parsed]))
+            table.append(adapter(export, [
+                (re.sub(r"\s*\*\s*", " *", t).strip(), n) for t, n in parsed]))
         shape = next(i for i, (t, _) in enumerate(inputs) if "*" not in t)
         table.append(f'ENTRY("{name}", {len(inputs)}, {shape}, call_{name}, call_{name}_f32),')
         bound.append(name)
@@ -110,7 +112,8 @@ def main() -> int:
         if old != new:
             changed = True
             if "--check" in sys.argv:
-                print("".join(difflib.unified_diff(old.splitlines(keepends=True), new.splitlines(keepends=True),
+                print("".join(difflib.unified_diff(
+                    old.splitlines(keepends=True), new.splitlines(keepends=True),
                                                 fromfile=name, tofile=name)), end="")
             elif name in files:
                 path.parent.mkdir(parents=True, exist_ok=True)
