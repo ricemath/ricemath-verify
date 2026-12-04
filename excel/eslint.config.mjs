@@ -4,7 +4,10 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(
-  resolve(process.env.RICEMATH_JS_TOOLS ?? `${homedir()}/.local/share/ricemath-js-tools`, "package.json"),
+  resolve(
+    process.env.RICEMATH_JS_TOOLS ?? `${homedir()}/.local/share/ricemath-js-tools`,
+    "package.json",
+  ),
 );
 const tseslint = require("typescript-eslint");
 const ts = require("typescript");
