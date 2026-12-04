@@ -8,29 +8,17 @@ end
 %!test
 %! % Given scalar inputs, when three modules run, then native Rust bits match.
 %! % Expected bits come from the gate's single native Rust fixture_results run.
-%! rows = strsplit(fileread(getenv('RICEMATH_VERIFY_RESULTS')), '\n');
+%! rows = fileread(getenv('RICEMATH_VERIFY_RESULTS'));
 %! names = {'ulp_size', 'abs_error', 'ulp_error'};
 %! ids = {'5', '2', '7'};
 %! for index = 1:numel(names)
-%!     name = names(index);
-%!     found = false;
-%!     for row = rows
-%!         cols = strsplit(row{1}, '\t');
-%!         if numel(cols) < 7 || ~strcmp(cols{3}, ids{index}) || ~strcmp(cols{2}, 'f64')
-%!             continue;
-%!         end
-%!         if ~strcmp(cols{7}, '0')
-%!             continue;
-%!         end
-%!         args = strsplit(cols{5}, ',');
-%!         args = cellfun(@(s) typecast(native_bits(s), 'double'), ...
-%!                        args, 'UniformOutput', false);
-%!         got = feval(['ricemath.verify.' name{1}], args{:});
-%!         assert(typecast(got, 'uint64'), native_bits(cols{6}));
-%!         found = true;
-%!         break;
-%!     end
-%!     assert(found);
+%!     row = regexp(rows, ['(?m)^R\tf64\t' ids{index} '\t[^\n]*\t0\t-$'], 'match', 'once');
+%!     assert(~isempty(row));
+%!     cols = strsplit(row, '\t');
+%!     args = cellfun(@(s) typecast(native_bits(s), 'double'), strsplit(cols{5}, ','), ...
+%!                    'UniformOutput', false);
+%!     got = feval(['ricemath.verify.' names{index}], args{:});
+%!     assert(typecast(got, 'uint64'), native_bits(cols{6}));
 %! end
 %!test
 %! % Given a column and row, when broadcast, then the rectangular shape is kept.
