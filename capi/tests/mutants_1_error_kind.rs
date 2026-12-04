@@ -1,0 +1,146 @@
+//! Regression tests for error packing and the C error-kind helpers.
+
+use core::{ffi::CStr, ptr};
+use ricemath_verify::{Error, metric::Class};
+use ricemath_verify_capi as c;
+
+fn name(code: i32) -> &'static [u8] {
+    // SAFETY: the exported helper returns a static, zero-terminated string.
+    unsafe { CStr::from_ptr(c::rm_verify_error_kind_name(code)) }.to_bytes_with_nul()
+}
+
+// Given every defined kind and packed positions, when decoded, then names and kinds are exact.
+#[test]
+fn every_kind_has_its_exact_exported_name() {
+    for (kind, expected) in [
+        (0, b"ok\0".as_slice()),
+        (1, b"invalid_input\0".as_slice()),
+        (2, b"no_value\0".as_slice()),
+        (3, b"format\0".as_slice()),
+        (4, b"io\0".as_slice()),
+        (5, b"null_pointer\0".as_slice()),
+        (6, b"panic\0".as_slice()),
+        (7, b"unknown_error\0".as_slice()),
+        (8, b"unknown\0".as_slice()),
+        (255, b"unknown\0".as_slice()),
+    ] {
+        for position_bits in [0, 256, 512, 0x7fff_ff00, -256] {
+            let code = position_bits | kind;
+            assert_eq!(c::rm_verify_error_kind(code), kind);
+            assert_eq!(name(code), expected);
+        }
+    }
+}
+
+// Given core errors and aliases, when packed, then exact codes retain the first parameter position.
+#[test]
+fn error_code_preserves_kinds_positions_and_aliases() {
+    let invalid = Error::InvalidInput {
+        name: "got",
+        reason: "bad",
+    };
+    for (params, expected) in [
+        (&[][..], 1),
+        (&[&["got"][..]][..], 257),
+        (&[&["expected"][..], &["value", "got"][..]][..], 513),
+        (&[&["got"][..], &["got"][..]][..], 257),
+    ] {
+        assert_eq!(c::error_code(&invalid, params), expected);
+    }
+    for (error, expected) in [
+        (Error::NoValue { reason: "overflow" }, 2),
+        (
+            Error::Format {
+                line: 17,
+                reason: "row",
+            },
+            3,
+        ),
+        (Error::Io { reason: "read" }, 4),
+    ] {
+        assert_eq!(c::error_code(&error, &[&["got"]]), expected);
+    }
+}
+
+fn text(chars: &[core::ffi::c_char]) -> Vec<u8> {
+    chars.iter().map(|c| c.to_ne_bytes()[0]).collect()
+}
+
+// Given invalid input, overflow, success and null output, when called, then C results match core errors.
+#[test]
+fn exported_errors_preserve_details_and_output_bits() {
+    let mut out = -0.0_f64;
+    let mut detail = c::RmVerifyErrorDetail::default();
+    for (expected, got, code) in [
+        (f64::NAN, 1.0, 257),
+        (1.0, f64::NAN, 513),
+        (-f64::MAX, f64::MAX, 2),
+    ] {
+        let core_error = ricemath_verify::abs_error(expected, got).unwrap_err();
+        let (field, reason) = match core_error {
+            Error::InvalidInput { name, reason } => (name, reason),
+            Error::NoValue { reason } => ("", reason),
+            _ => unreachable!(),
+        };
+        // SAFETY: both output objects are valid, aligned, and disjoint.
+        let actual =
+            unsafe { c::rm_verify_abs_error(expected, got, &raw mut out, &raw mut detail) };
+        assert_eq!(actual, code);
+        assert_eq!(c::rm_verify_error_kind(actual), code & 255);
+        assert_eq!(detail.code, code);
+        assert_eq!(detail.set, 0);
+        assert_eq!((detail.expected, detail.found, detail.index), (0, 0, 0));
+        assert_eq!(detail.expected_value.to_bits(), 0);
+        assert_eq!(detail.found_value.to_bits(), 0);
+        assert_eq!(out.to_bits(), (-0.0_f64).to_bits());
+        let field_bytes = text(&detail.field);
+        let reason_bytes = text(&detail.reason);
+        assert!(field_bytes.starts_with(field.as_bytes()));
+        assert!(field_bytes.iter().skip(field.len()).all(|&b| b == 0));
+        assert!(reason_bytes.starts_with(reason.as_bytes()));
+        assert!(reason_bytes.iter().skip(reason.len()).all(|&b| b == 0));
+    }
+    // SAFETY: out and detail are writable and disjoint.
+    assert_eq!(
+        unsafe { c::rm_verify_abs_error(1.0, 1.0, &raw mut out, &raw mut detail) },
+        0
+    );
+    assert_eq!(
+        Ok(out.to_bits()),
+        ricemath_verify::abs_error(1.0, 1.0).map(f64::to_bits)
+    );
+    assert_eq!(detail, c::RmVerifyErrorDetail::default());
+    // SAFETY: the null output is rejected before use; detail is writable.
+    assert_eq!(
+        unsafe { c::rm_verify_abs_error(1.0, 1.0, ptr::null_mut(), &raw mut detail) },
+        773
+    );
+    assert_eq!(detail.code, 773);
+    assert_eq!(c::rm_verify_error_kind(detail.code), 5);
+    assert_eq!(name(detail.code), b"null_pointer\0");
+}
+
+// Given positive normal boundary values, when classified, then both C precisions return tag 7.
+#[test]
+fn positive_normal_tag_matches_core_at_boundaries() {
+    for x in [f64::MIN_POSITIVE, 1.0, f64::MAX] {
+        assert_eq!(ricemath_verify::class(x), Class::PosNormal);
+        let mut out = -1;
+        // SAFETY: out is writable and null detail is permitted.
+        assert_eq!(
+            unsafe { c::rm_verify_class(x, &raw mut out, ptr::null_mut()) },
+            0
+        );
+        assert_eq!(out, 7);
+    }
+    for x in [f32::MIN_POSITIVE, 1.0, f32::MAX] {
+        assert_eq!(ricemath_verify::class(x), Class::PosNormal);
+        let mut out = -1;
+        // SAFETY: out is writable and null detail is permitted.
+        assert_eq!(
+            unsafe { c::rm_verify_class_f32(x, &raw mut out, ptr::null_mut()) },
+            0
+        );
+        assert_eq!(out, 7);
+    }
+}
