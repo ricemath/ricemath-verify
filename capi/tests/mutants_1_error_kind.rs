@@ -161,3 +161,73 @@ fn positive_normal_tag_matches_core_at_boundaries() {
         assert_eq!(out, 7);
     }
 }
+
+// Given a malformed row, when either table export runs, then the core line and reason survive.
+#[test]
+fn exported_format_error_preserves_line_and_output() {
+    let input = "a\tb\n1\t2\n3\n";
+    let Error::Format { line, reason } = ricemath_verify::parse_table(input).err().unwrap() else {
+        panic!("expected a core format error");
+    };
+    for parse in [c::rm_verify_parse_table, c::rm_verify_parse_table_f32] {
+        let mut out = c::RmVerifyTable {
+            columns: 11,
+            header: 12,
+            records: 13,
+        };
+        let mut detail = c::RmVerifyErrorDetail::default();
+        // SAFETY: input covers its length; output and detail are writable and disjoint.
+        let code = unsafe { parse(input.as_ptr(), input.len(), &raw mut out, &raw mut detail) };
+        assert_eq!(code, 3);
+        assert_eq!(c::rm_verify_error_kind(code), 3);
+        assert_eq!(name(code), b"format\0");
+        assert_eq!(detail.code, code);
+        assert_eq!(detail.set, c::RM_VERIFY_DETAIL_INDEX);
+        assert_eq!(detail.index, u64::try_from(line).unwrap());
+        assert_eq!((detail.expected, detail.found), (0, 0));
+        assert_eq!(detail.expected_value.to_bits(), 0);
+        assert_eq!(detail.found_value.to_bits(), 0);
+        assert_eq!(detail.field, [0; 32]);
+        let actual_reason = text(&detail.reason);
+        assert!(actual_reason.starts_with(reason.as_bytes()));
+        assert!(actual_reason.iter().skip(reason.len()).all(|&b| b == 0));
+        assert_eq!((out.columns, out.header, out.records), (11, 12, 13));
+    }
+}
+
+// Given an invalid OS path, when read through C, then the core IO reason and untouched outputs survive.
+#[cfg(feature = "std")]
+#[test]
+fn exported_io_error_preserves_reason_and_output() {
+    let path = "\0";
+    let Error::Io { reason } =
+        ricemath_verify::table::read_file(std::path::Path::new(path)).unwrap_err()
+    else {
+        panic!("expected a core IO error");
+    };
+    let mut buffer = [0xa5; 1];
+    let mut written = 99;
+    let mut detail = c::RmVerifyErrorDetail::default();
+    // SAFETY: the path and buffer cover their lengths; all output objects are disjoint.
+    let code = unsafe {
+        c::rm_verify_read_file(
+            path.as_ptr(),
+            path.len(),
+            buffer.as_mut_ptr(),
+            buffer.len(),
+            &raw mut written,
+            &raw mut detail,
+        )
+    };
+    assert_eq!(code, 4);
+    assert_eq!(c::rm_verify_error_kind(code), 4);
+    assert_eq!(name(code), b"io\0");
+    let mut expected = c::RmVerifyErrorDetail::default();
+    expected.code = 4;
+    for (dest, byte) in expected.reason.iter_mut().zip(reason.bytes()) {
+        *dest = core::ffi::c_char::from_ne_bytes([byte]);
+    }
+    assert_eq!(detail, expected);
+    assert_eq!(buffer, [0xa5]);
+    assert_eq!(written, 99);
+}
