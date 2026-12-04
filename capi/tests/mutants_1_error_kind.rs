@@ -222,8 +222,10 @@ fn exported_io_error_preserves_reason_and_output() {
     assert_eq!(code, 4);
     assert_eq!(c::rm_verify_error_kind(code), 4);
     assert_eq!(name(code), b"io\0");
-    let mut expected = c::RmVerifyErrorDetail::default();
-    expected.code = 4;
+    let mut expected = c::RmVerifyErrorDetail {
+        code: 4,
+        ..c::RmVerifyErrorDetail::default()
+    };
     for (dest, byte) in expected.reason.iter_mut().zip(reason.bytes()) {
         *dest = core::ffi::c_char::from_ne_bytes([byte]);
     }
