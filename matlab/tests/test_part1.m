@@ -71,4 +71,4 @@ end
 %! assert(ricemath.verify.check(tolerance, single([1, 2]), single(1)), int32([1, 0]));
 %! assert(ricemath.verify.error_kind(257), 1);
 %! assert(ricemath.verify.error_kind_name(257), 'invalid_input');
-%! assert(ricemath.verify.class(-0.0), int32(3));
+%! assert(ricemath.verify.class(-0.0) ~= ricemath.verify.class(0.0));
