@@ -3,8 +3,8 @@ Previously uncaught mutants: 12; killed by this row: 11; equivalent: 1.
 The twelve entries below use the original locations from the work packet;
 function names identify the same code after test additions.
 
-Both full sweeps used cargo-mutants 27.1.0 with the packet's command, offline
-builds, and two Cargo build jobs. Before these tests, the 82 mutations produced
+The previously recorded full sweeps used cargo-mutants 27.1.0 with the packet's
+command, offline builds, and two Cargo build jobs. Before these tests, the 82 mutations produced
 12 missed, 55 caught, 14 unviable, and one timeout. With these tests, the same
 82 mutations produced one missed, 66 caught, 14 unviable, and one timeout.
 The only remaining missed mutation is the equivalent `PosNormal` deletion.
@@ -47,3 +47,18 @@ iteration and must stop by zero, which is always a character boundary.
 The existing UTF-8 detail test and the new copy boundary test exercise this
 case; cargo-mutants must stop the changed code with its test timeout.
 Production code is unchanged; no fault in the original implementation was found.
+
+
+## Current checkout recheck
+
+The full cargo-mutants 27.1.0 sweep on this checkout completed all 82 mutations:
+63 caught, one missed, 14 unviable, and four timeouts with the automatic
+20-second test limit. The only missed mutation was the equivalent `PosNormal`
+arm deletion listed above. A focused sweep of `run`, `put`, and `finish` with
+`--timeout 120` caught all seven selected mutations, including the three that
+had timed out. These replacements introduce no loops: `put` and `finish`
+have no loops, and `run` checks a finite slice before calling its closure.
+The fourth timeout was the nonterminating `copy_text` mutation described above.
+An earlier attempt using the default temporary directory was inconclusive
+(13 caught, 69 unviable) while temporary storage was exhausted; the completed
+recheck used temporary build storage under `target/`.
