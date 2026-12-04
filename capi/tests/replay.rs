@@ -121,8 +121,8 @@ fn field_histogram(row: &Row, label: &str, d: &mut Vec<String>) -> Option<Obs> {
         }, d, label),
         "list" => {
             let (sep, text) = a.split_once('|').unwrap(); let sep = sep.chars().next().unwrap();
-            let core = ricemath_verify::field::list(text, sep).map(|items| StringBytes(items.collect::<Vec<_>>().join("|")));
-            judge(core, &["text", "len", "separator"], &|o: *mut StringBytes, d| {
+            let reference = ricemath_verify::field::list(text, sep).map(|items| StringBytes(items.collect::<Vec<_>>().join("|")));
+            judge(reference, &["text", "len", "separator"], &|o: *mut StringBytes, d| {
                 let mut items = vec![RmVerifyText::from(""); text.len() + 1]; let mut count = 99;
                 // SAFETY: all buffers are live, valid and disjoint.
                 let code = unsafe { rm_verify_list(text.as_ptr(), text.len(), u32::from(sep), items.as_mut_ptr(), items.len(), &raw mut count, d) };
@@ -137,15 +137,19 @@ fn field_histogram(row: &Row, label: &str, d: &mut Vec<String>) -> Option<Obs> {
             }, d, label)
         }
         "write_repr_f64" | "write_repr_f32" => {
-            let mut core = String::new(); let actual = String::new();
+            let mut reference = String::new();
             let single = row.name == "write_repr_f32";
-            if single { ricemath_verify::field::write_repr_f32(&mut core, dec::<f32>(&a)).unwrap(); }
-            else { ricemath_verify::field::write_repr_f64(&mut core, dec::<f64>(&a)).unwrap(); }
-            judge(Ok(StringBytes(core)), &[], &|o: *mut StringBytes, d| {
-                let mut count = 99; let mut output = actual.clone();
+            if single { ricemath_verify::field::write_repr_f32(&mut reference, dec::<f32>(&a)).unwrap(); }
+            else { ricemath_verify::field::write_repr_f64(&mut reference, dec::<f64>(&a)).unwrap(); }
+            judge(Ok(StringBytes(reference)), &[], &|o: *mut StringBytes, d| {
+                let mut count = 99; let mut output = String::new();
                 // SAFETY: callback context and outputs are valid disjoint locals.
-                let code = unsafe { if single { rm_verify_write_repr_f32(Some(collect_repr), (&raw mut output).cast(), dec::<f32>(&a), &raw mut count, d) }
-                    else { rm_verify_write_repr_f64(Some(collect_repr), (&raw mut output).cast(), dec::<f64>(&a), &raw mut count, d) } };
+                let code = if single {
+                    // SAFETY: callback context and outputs are valid disjoint locals.
+                    unsafe { rm_verify_write_repr_f32(Some(collect_repr), (&raw mut output).cast(), dec::<f32>(&a), &raw mut count, d) } }
+                    else {
+                    // SAFETY: callback context and outputs are valid disjoint locals.
+                    unsafe { rm_verify_write_repr_f64(Some(collect_repr), (&raw mut output).cast(), dec::<f64>(&a), &raw mut count, d) } };
                 assert_eq!(count, output.len());
                 // SAFETY: judge supplies a valid output object.
                 unsafe { o.write(StringBytes(output)); } code
