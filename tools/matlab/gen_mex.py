@@ -53,6 +53,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     declarations = re.findall(r"^int32_t rm_verify_(\w+)\(([^;]+)\);", header, re.MULTILINE)
     files, table, bound, skipped = {}, [], [], []
     for name, signature in declarations:
+        if name == "parse_f32":
+            skipped.append(name)
         if name.endswith("_f32") or name in {"parse_f32", "error_kind"}:
             continue
         params = [tuple(re.fullmatch(r"(.+?)(\w+)", p.strip()).groups())
