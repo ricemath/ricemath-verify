@@ -502,6 +502,23 @@ pub extern "C" fn rm_verify_version() -> *const c_char {
 mod tests {
     use super::*;
     use core::{ffi::CStr, mem::size_of, ptr};
+    // Given exact and short buffers, when text is copied, then UTF-8 and the final nul are preserved.
+    #[test]
+    fn copy_text_exact_capacity_and_utf8_boundaries() {
+        fn bytes<const N: usize>(s: &str) -> [u8; N] {
+            copy_text::<N>(s).map(|c| c.to_ne_bytes()[0])
+        }
+        assert_eq!(bytes::<0>("é"), []);
+        assert_eq!(bytes::<1>("é"), [0]);
+        assert_eq!(bytes::<2>("é"), [0, 0]);
+        assert_eq!(bytes::<3>("é"), [0xc3, 0xa9, 0]);
+        assert_eq!(bytes::<4>("éé"), [0xc3, 0xa9, 0, 0]);
+        assert_eq!(bytes::<4>("abc"), *b"abc\0");
+        assert_eq!(bytes::<4>("abcd"), *b"abc\0");
+        assert_eq!(bytes::<4>("a€"), *b"a\0\0\0");
+        assert_eq!(bytes::<4>("🦀"), [0; 4]);
+        assert_eq!(bytes::<5>("🦀x"), [0xf0, 0x9f, 0xa6, 0x80, 0]);
+    }
     #[test]
     fn detail_layout() {
         assert_eq!(size_of::<RmVerifyErrorDetail>(), 208);
