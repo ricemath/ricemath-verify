@@ -55,15 +55,30 @@ out!(@ T: RmVerifyAbsMaximum<T>, s => vec![s.value.to_bits_u64(), s.index as u64
 #[derive(Clone)]
 struct StringBytes(String);
 #[derive(Clone)]
-struct ExpectBits { kind: i32, line: usize, name: String }
-fn expect_bits(e: RmVerifyExpect) -> ExpectBits {
-    let name = if e.name.len == 0 { String::new() } else {
-        // SAFETY: expectation names borrow the live input string.
-        String::from_utf8_lossy(unsafe { core::slice::from_raw_parts(e.name.data, e.name.len) }).into_owned()
-    };
-    ExpectBits { kind: e.kind, line: e.line, name }
+struct ExpectBits {
+    kind: i32,
+    line: usize,
+    name: String,
 }
-unsafe extern "C" fn collect_repr(ctx: *mut core::ffi::c_void, bytes: *const u8, len: usize) -> i32 {
+fn expect_bits(e: RmVerifyExpect) -> ExpectBits {
+    let name = if e.name.len == 0 {
+        String::new()
+    } else {
+        // SAFETY: expectation names borrow the live input string.
+        String::from_utf8_lossy(unsafe { core::slice::from_raw_parts(e.name.data, e.name.len) })
+            .into_owned()
+    };
+    ExpectBits {
+        kind: e.kind,
+        line: e.line,
+        name,
+    }
+}
+unsafe extern "C" fn collect_repr(
+    ctx: *mut core::ffi::c_void,
+    bytes: *const u8,
+    len: usize,
+) -> i32 {
     // SAFETY: replay supplies a live String as context.
     let out = unsafe { &mut *ctx.cast::<String>() };
     // SAFETY: writer contract supplies len live bytes.
@@ -144,7 +159,12 @@ fn field_histogram(row: &Row, label: &str, d: &mut Vec<String>) -> Option<Obs> {
 fn expected(params: &[&str], e: &Error) -> Option<(i32, &'static str)> {
     match e {
         Error::InvalidInput { name, .. } => {
-            let at = i32::try_from(params.iter().position(|p| p == name || (*p == "axis" && ["lo", "hi"].contains(name)))?).ok()?;
+            let at = i32::try_from(
+                params
+                    .iter()
+                    .position(|p| p == name || (*p == "axis" && ["lo", "hi"].contains(name)))?,
+            )
+            .ok()?;
             Some(((at + 1) * 256 + 1, name))
         }
         Error::NoValue { .. } => Some((2, "")),
@@ -403,7 +423,9 @@ struct Row {
 }
 fn replay(row: &Row, diffs: &mut Vec<String>) -> Option<Obs> {
     let label = format!("{} {} {}", row.label, row.name, row.ty);
-    if let Some(result) = field_histogram(row, &label, diffs) { return Some(result); }
+    if let Some(result) = field_histogram(row, &label, diffs) {
+        return Some(result);
+    }
     let name = row
         .name
         .strip_prefix("parse_")

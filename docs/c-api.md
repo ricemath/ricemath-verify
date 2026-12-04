@@ -1,6 +1,6 @@
 # C library
 
-`ricemath-verify-capi` (directory `capi/`) exports 55 C functions: 26 pairs (`f64` and `_f32`) of the Rust
+`ricemath-verify-capi` (directory `capi/`) exports 65 C functions: 31 pairs (`f64` and `_f32`) of the Rust
 functions of `ricemath-verify`, plus `rm_verify_error_kind`, `rm_verify_error_kind_name` and
 `rm_verify_version`. It is thin: it holds no formula of its own and returns the bits of the Rust result.
 It is not published.
@@ -28,8 +28,9 @@ Do not edit it by hand.
 ## Names
 
 The `f64` function is `rm_verify_<name>`; the `f32` function is `rm_verify_<name>_f32`. Arrays are a pointer
-and a length counted in elements. Text is UTF-8 bytes and a length. The 52 operation functions return a
+and a length counted in elements. Text is UTF-8 bytes and a length. The 62 operation functions return a
 code and write their results through output pointers; the three helpers return their values directly.
+The repr writer names are `rm_verify_write_repr_f64` and `rm_verify_write_repr_f32`.
 The parser names are `rm_verify_parse_f64` and `rm_verify_parse_f32`.
 
 ## Codes and detail
@@ -49,7 +50,7 @@ The library stores no state; calls from different threads with different buffers
 
 ## Functions
 
-The table names 26 operation pairs and three helpers. Each operation name below also has an `_f32`
+The table names 31 operation pairs and three helpers. Each operation name below also has an `_f32`
 variant, except the parser pair whose names are shown together. `T` means `double` for the first form
 and `float` for the second. Structs with floating fields have corresponding `_f32` forms where the header
 declares them. Arguments omit output pointers and the final optional `detail` pointer; outputs name the
@@ -65,6 +66,11 @@ values written through those pointers. Each operation also returns its code. Rus
 | `rm_verify_ulp_distance` | `T a, b` | `uint64_t`, `int32_t present` | `ulp::ulp_distance` |
 | `rm_verify_ulp_size` | `T x` | `T` | `ulp::ulp_size` |
 | `rm_verify_parse_f64`, `rm_verify_parse_f32` | UTF-8 `text, len` | `double` or `float` | `field::parse_f64`, `field::parse_f32` |
+| `rm_verify_parse_expect` | UTF-8 `text, len` | `RmVerifyExpect` tag, borrowed name, line | `field::parse_expect` |
+| `rm_verify_list` | UTF-8 `text, len`, Unicode scalar `separator`, slice buffer and capacity | borrowed `RmVerifyText` slices, written count | `field::list` |
+| `rm_verify_write_repr_f64`, `rm_verify_write_repr_f32` | writer, context, `T x` | callback bytes, written count | `field::write_repr_f64`, `field::write_repr_f32` |
+| `rm_verify_x_bin` | axis pointer, `bins`, `double x` | `RmVerifyXBin` tag and index | `histogram::x_bin` |
+| `rm_verify_error_bin` | `bins`, `uint64_t ulps`, `int32_t present` | bin index | `histogram::error_bin` |
 | `rm_verify_ulp_error` | `double oracle`, `T got` | `double` | `fractional::ulp_error` |
 | `rm_verify_signed_ulp_error` | `double oracle`, `T got` | `double` | `fractional::signed_ulp_error` |
 | `rm_verify_max_ulp_error` | `double *oracle, oracle_len`, `T *got, got_len` | `RmVerifyUlpMaximum` | `fractional::max_ulp_error` |
@@ -87,6 +93,18 @@ values written through those pointers. Each operation also returns its code. Rus
 | `rm_verify_error_kind` | `int32_t code` | return: low-byte kind | C boundary helper |
 | `rm_verify_error_kind_name` | `int32_t code` | return: static `const char *` | C boundary helper |
 | `rm_verify_version` | none | return: static `const char *` | `VERSION` |
+
+`parse_f32` already had its C export and is retained. The histogram aliases use the same
+core types: double precision coordinates and endpoints, and integer ULP distances.
+`present == 0` means no distance; any other value supplies the distance. List buffers hold
+borrowed UTF-8 slices; keep input text alive and unchanged while using them. Capacity failures
+leave both the slice buffer and count unchanged. No text terminator is added.
+
+`merge_histograms`, `histogram_total`, and `error_quantile` are not exported: the core takes
+private const-generic `Histogram<X, Y>` state. There is no public constructor from cell counts,
+and a runtime-sized C mirror cannot be converted to that state through the public API.
+A fixed-dimension or opaque-handle API requires an owner-selected contract; no histogram
+formula or Rust layout assumption is added at the C boundary.
 
 Array inputs are read-only. Text returned by the two string helpers remains library-owned. Writer
 callbacks return 0 on success; a failed callback can leave a written prefix. File reads write bytes

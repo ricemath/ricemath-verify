@@ -143,7 +143,7 @@ typedef struct RmVerifyText {
   const uint8_t *data;
   size_t len;
 } RmVerifyText;
-/* Expectation: kind 0 = value, 1 = NoValue, 2 = InvalidInput, 3 = Format, 4 = Io; inactive fields are zero or null. */
+/* Expectation: kind 0 = value, 1 = `NoValue`, 2 = `InvalidInput`, 3 = Format, 4 = Io; inactive fields are zero or null. */
 typedef struct RmVerifyExpect {
   int32_t kind;
   RmVerifyText name;
