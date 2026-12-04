@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,16 +11,12 @@ const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
 const tools = 'c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint nm node perl perlcritic perltidy prove python3 ruff rustup staticcheck tsc'.split(' ');
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
 
-function runGate({ missingTool, missingTarget, rustupFails, module, component, workflow } = {}) {
+function runGate({ missingTool, missingTarget, rustupFails, module, component, workflow, prefixOnly = workflow !== undefined } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'gate-prerequisites-'));
   try {
     const bin = join(dir, 'bin');
     mkdirSync(bin);
     mkdirSync(join(dir, 'tools'));
-    copyFileSync(join(root, 'tools/gate.sh'), join(dir, 'tools/gate.sh'));
-    // dirname lets the original gate reach its missing prerequisite checks.
-    writeFileSync(join(bin, 'dirname'), '#!/bin/bash\nprintf "%s\\n" "${1%/*}"\n');
-    chmodSync(join(bin, 'dirname'), 0o755);
     for (const tool of tools) {
       if (tool === missingTool) continue;
       let body = 'exit 0';
@@ -44,7 +40,8 @@ function runGate({ missingTool, missingTarget, rustupFails, module, component, w
     }
     // Stop before builds: the same production prefix performs pin validation.
     const prefix = gate.slice(0, gate.indexOf('step "fixtures match'));
-    return spawnSync('/bin/bash', ['-c', workflow !== undefined ? prefix : 'exec /bin/bash tools/gate.sh'], {
+    writeFileSync(join(dir, 'tools/gate.sh'), prefixOnly ? prefix : gate);
+    return spawnSync('/bin/bash', ['tools/gate.sh'], {
       cwd: dir,
       env: { HOME: dir, PATH: bin },
       encoding: 'utf8',
@@ -94,9 +91,8 @@ test('Given a pinned action, when pin validation runs, then it passes', () => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 test('Given no workflow folder, when pin validation runs, then it passes', () => {
-  const result = runGate({ workflow: undefined });
-  // Run only the prefix in a separate case to avoid reaching builds.
-  assert.notEqual(result.error?.code, 'ETIMEDOUT');
+  const result = runGate({ prefixOnly: true });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 test('Given required gate steps, when read, then skips guard only repository files', () => {
   const skips = gate.split('\n').filter(line => line.includes('SKIPPED'));
