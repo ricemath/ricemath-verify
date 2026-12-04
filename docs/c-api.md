@@ -51,7 +51,7 @@ The library stores no state; calls from different threads with different buffers
 ## Functions
 
 The table names 31 operation pairs and three helpers. Each operation name below also has an `_f32`
-variant, except the parser pair whose names are shown together. `T` means `double` for the first form
+variant, except the parser and repr writer pairs whose names are shown together. `T` means `double` for the first form
 and `float` for the second. Structs with floating fields have corresponding `_f32` forms where the header
 declares them. Arguments omit output pointers and the final optional `detail` pointer; outputs name the
 values written through those pointers. Each operation also returns its code. Rust paths are relative to

@@ -87,7 +87,7 @@ unsafe extern "C" fn collect_repr(
 }
 // Given every field/histogram fixture, when either alias runs, then outputs match the core.
 #[rustfmt::skip]
-fn field_histogram(row: &Row, label: &str, d: &mut Vec<String>) -> Option<Obs> {
+fn field_histogram(row: &Row, single_alias: bool, label: &str, d: &mut Vec<String>) -> Option<Obs> {
     let a = unescape(row.args);
     let mut parts = a.split(',');
     Some(match row.name {
@@ -96,7 +96,7 @@ fn field_histogram(row: &Row, label: &str, d: &mut Vec<String>) -> Option<Obs> {
             let ulps = parts.next().unwrap().parse::<u64>().ok();
             judge(ricemath_verify::histogram::error_bin(bins, ulps), &["bins"], &|o, d| {
                 // SAFETY: judge supplies valid disjoint outputs.
-                unsafe { rm_verify_error_bin(bins, ulps.unwrap_or(0), i32::from(ulps.is_some()), o, d) }
+                unsafe { (if single_alias { rm_verify_error_bin_f32 } else { rm_verify_error_bin })(bins, ulps.unwrap_or(0), i32::from(ulps.is_some()), o, d) }
             }, d, label)
         }
         "x_bin" => {
@@ -107,13 +107,13 @@ fn field_histogram(row: &Row, label: &str, d: &mut Vec<String>) -> Option<Obs> {
             let core = if kind == 0 { ricemath_verify::histogram::Axis::Linear { lo, hi } } else { ricemath_verify::histogram::Axis::Log10 { lo, hi } };
             judge(ricemath_verify::histogram::x_bin(&core, bins, x).map(RmVerifyXBin::from), &["axis", "bins", "x"], &|o, d| {
                 // SAFETY: axis and judge outputs are live and disjoint.
-                unsafe { rm_verify_x_bin(&raw const axis, bins, x, o, d) }
+                unsafe { (if single_alias { rm_verify_x_bin_f32 } else { rm_verify_x_bin })(&raw const axis, bins, x, o, d) }
             }, d, label)
         }
         "parse_expect" => judge(ricemath_verify::field::parse_expect(&a).map(RmVerifyExpect::from).map(expect_bits), &["text"], &|o: *mut ExpectBits, d| {
             let mut result = RmVerifyExpect::from(ricemath_verify::field::Expect::Value);
             // SAFETY: text, result and detail are live and disjoint.
-            let code = unsafe { rm_verify_parse_expect(a.as_ptr(), a.len(), &raw mut result, d) };
+            let code = unsafe { (if single_alias { rm_verify_parse_expect_f32 } else { rm_verify_parse_expect })(a.as_ptr(), a.len(), &raw mut result, d) };
             if code == 0 {
                 // SAFETY: judge supplies a valid output object.
                 unsafe { o.write(expect_bits(result)); }
@@ -125,7 +125,7 @@ fn field_histogram(row: &Row, label: &str, d: &mut Vec<String>) -> Option<Obs> {
             judge(reference, &["text", "len", "separator"], &|o: *mut StringBytes, d| {
                 let mut items = vec![RmVerifyText::from(""); text.len() + 1]; let mut count = 99;
                 // SAFETY: all buffers are live, valid and disjoint.
-                let code = unsafe { rm_verify_list(text.as_ptr(), text.len(), u32::from(sep), items.as_mut_ptr(), items.len(), &raw mut count, d) };
+                let code = unsafe { (if single_alias { rm_verify_list_f32 } else { rm_verify_list })(text.as_ptr(), text.len(), u32::from(sep), items.as_mut_ptr(), items.len(), &raw mut count, d) };
                 if code == 0 {
                     let texts: Vec<_> = items.iter().take(count).map(|item| {
                         // SAFETY: returned slices borrow the live input text.
@@ -427,7 +427,11 @@ struct Row {
 }
 fn replay(row: &Row, diffs: &mut Vec<String>) -> Option<Obs> {
     let label = format!("{} {} {}", row.label, row.name, row.ty);
-    if let Some(result) = field_histogram(row, &label, diffs) {
+    if let Some(result) = field_histogram(row, false, &label, diffs) {
+        assert_eq!(
+            Some(result.clone()),
+            field_histogram(row, true, &label, diffs)
+        );
         return Some(result);
     }
     let name = row
