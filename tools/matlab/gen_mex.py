@@ -15,10 +15,10 @@ TYPES = {"double": "mxDOUBLE_CLASS", "float": "mxSINGLE_CLASS",
 def adapter(name: str, params: list[tuple[str, str]]) -> str:
     """Emit a typed adapter with an element loop and exact output storage."""
     inputs = [(t, n) for t, n in params if n not in {"out", "present", "detail"}]
-    outputs = [(t.removesuffix(" *"), n) for t, n in params if n in {"out", "present"}]
+    outputs = [(t.removesuffix(" *").strip(), n) for t, n in params if n in {"out", "present"}]
     lines = [f"static mxArray *call_{name}(const mxArray *const *a, const mxArray *shape) {{"]
     if len(outputs) > 1:
-        fields = ', '.join(f'"{n}"' for _, n in outputs)
+        fields = ", ".join(f'"{n}"' for _, n in outputs)
         lines += [f"  const char *fields[] = {{{fields}}};",
                   f"  mxArray *result = mxCreateStructMatrix(1, 1, {len(outputs)}, fields);"]
     for t, n in outputs:
@@ -31,9 +31,9 @@ def adapter(name: str, params: list[tuple[str, str]]) -> str:
         if "Tolerance" in t:
             base = t.removeprefix("const ").removesuffix(" *")
             scalar = "float" if name.endswith("_f32") else "double"
-            lines += [f"    {base} tolerance = {{integer_field(a[{j}], \"kind\"),",
-                      f"      ({scalar})field(a[{j}], \"abs\"),",
-                      f"      ({scalar})field(a[{j}], \"rel\"), ulps_field(a[{j}])}};"]
+            lines += [f'    {base} tolerance = {{integer_field(a[{j}], "kind"),',
+                      f'      ({scalar})field(a[{j}], "abs"),',
+                      f'      ({scalar})field(a[{j}], "rel"), ulps_field(a[{j}])}};']
             args += ["&tolerance"]
         else:
             args += [f"({t})number(a[{j}], i)"]
@@ -42,20 +42,20 @@ def adapter(name: str, params: list[tuple[str, str]]) -> str:
     args += [f"&{n}" for _, n in outputs] + ["&detail"]
     lines += [f"    checked(rm_verify_{name}({', '.join(args)}), &detail);"]
     lines += [f"    (({t} *)mxGetData({n}_array))[i] = {n};" for t, n in outputs]
-    return "\n".join(lines + ["  }", f"  return {'result' if len(outputs) > 1 else 'out_array'};", "}"])
+    return "\n".join([*lines, "  }", f"  return {'result' if len(outputs) > 1 else 'out_array'};", "}"])
 
 
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
     """Read declarations, classify unsupported forms, and render all outputs."""
     header = (ROOT / "capi/include/ricemath_verify.h").read_text()
-    declarations = re.findall(r"^int32_t rm_verify_(\w+)\(([^;]+)\);", header, re.M)
+    declarations = re.findall(r"^int32_t rm_verify_(\w+)\(([^;]+)\);", header, re.MULTILINE)
     files, table, bound, skipped = {}, [], [], []
     for name, signature in declarations:
         if name.endswith("_f32") or name in {"parse_f32", "error_kind"}:
             continue
         params = [tuple(re.fullmatch(r"(.+?)(\w+)", p.strip()).groups())
                   for p in signature.split(",")]
-        params = [(t.strip().replace("*", " *").replace("  ", " "), n) for t, n in params]
+        params = [(re.sub(r"\s*\*\s*", " *", t).strip(), n) for t, n in params]
         if any(n in {"len", "capacity", "ctx"} or n.endswith("_len") for _, n in params):
             skipped.append(name)
             continue
@@ -64,7 +64,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             typed = dict(declarations)[export]
             parsed = [re.fullmatch(r"(.+?)(\w+)", p.strip()).groups()
                       for p in typed.split(",")]
-            table.append(adapter(export, [(t.strip().replace("*", " *"), n) for t, n in parsed]))
+            table.append(adapter(export, [(re.sub(r"\s*\*\s*", " *", t).strip(), n) for t, n in parsed]))
         shape = next(i for i, (t, _) in enumerate(inputs) if "*" not in t)
         table.append(f'ENTRY("{name}", {len(inputs)}, {shape}, call_{name}, call_{name}_f32),')
         bound.append(name)
@@ -89,7 +89,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     entries = [s for s in table if s.startswith("ENTRY")]
     files["ricemath_verify_mex_table.h"] = "\n".join(
         ["/* Generated; do not edit. */", *functions, "static const Entry entries[] = {", *entries,
-         "};", 'static const char *names[] = {' + ', '.join(f'"{n}"' for n in bound) + '};', ""])
+         "};", "static const char *names[] = {" + ", ".join(f'"{n}"' for n in bound) + "};", ""])
     files["miss_hit.cfg"] = "enable: false\n"
     return files, bound, skipped
 
@@ -110,7 +110,7 @@ def main() -> int:
         if old != new:
             changed = True
             if "--check" in sys.argv:
-                print("".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True),
+                print("".join(difflib.unified_diff(old.splitlines(keepends=True), new.splitlines(keepends=True),
                                                 fromfile=name, tofile=name)), end="")
             elif name in files:
                 path.parent.mkdir(parents=True, exist_ok=True)
