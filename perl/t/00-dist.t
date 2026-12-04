@@ -87,9 +87,9 @@ is( run_shell( $pod_setup . "podchecker() { return 2; }\n" . $syntax )->[0],
 );
 
 # Given absent required tools or modules, when the gate runs, then it fails.
-my $critic = gate_step(q{perlcritic severity 3 with perl/.perlcriticrc});
-my $tidy   = gate_step(q{perltidy -st shows no change});
-my $tests  = gate_step(q{tests under prove});
+my $critic          = gate_step(q{perlcritic severity 3 with perl/.perlcriticrc});
+my $tidy            = gate_step(q{perltidy -st shows no change});
+my $tests           = gate_step(q{tests under prove});
 my ($prerequisites) = $gate =~ /(^fail\(\).*?)(?=^step[ ]"gate[ ]prerequisite)/msx;
 croak q{Missing gate prerequisites} if !defined $prerequisites;
 my $available = "rustup() { printf '%s\\n' thumbv7em-none-eabihf wasm32-unknown-unknown; }\n"
@@ -102,8 +102,7 @@ for my $case ( [ perlcritic => $critic ], [ perltidy => $tidy ] ) {
     );
 }
 for my $module (qw(FFI::Platypus Test2::V0)) {
-    my $script = $available . "command() { :; }\n"
-        . "perl() { [[ \"\$1\" != '-M$module' ]]; }\n";
+    my $script = $available . "command() { :; }\n" . "perl() { [[ \"\$1\" != '-M$module' ]]; }\n";
     is( run_shell( $script . $prerequisites . $tests . "printf '\\nGATE GREEN\\n'\n" ),
         [ 1, "gate: ERROR: required Perl module $module is missing\n" ],
         "Missing $module fails before Perl tests",
