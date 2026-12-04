@@ -43,7 +43,7 @@ def adapter(name: str, params: list[tuple[str, str]]) -> str:
     lines += [f"    checked(rm_verify_{name}({', '.join(args)}), &detail);"]
     lines += [f"    (({t} *)mxGetData({n}_array))[i] = {n};" for t, n in outputs]
     return "\n".join([
-        *lines, "  }", f"  return {'result' if len(outputs) > 1 else 'out_array'};", "}"])
+        *lines, "  }", f"  return {'result' if len(outputs) > 1 else 'out_array'};", "}"]).replace("(double)", "")
 
 
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
@@ -109,7 +109,7 @@ def main() -> int:
     for name in sorted(existing | files.keys()):
         path = DEST / name
         old, new = path.read_text() if path.exists() else "", files.get(name, "")
-        if old != new:
+        if old != new or name not in files or not path.exists():
             changed = True
             if "--check" in sys.argv:
                 print("".join(difflib.unified_diff(
