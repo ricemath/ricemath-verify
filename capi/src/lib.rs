@@ -192,6 +192,13 @@ fn finish(result: Result<(), Fault>, detail: *mut RmVerifyErrorDetail) -> i32 {
 /// C function pointers plus void *ctx. Outputs precede the optional detail pointer.
 #[rustfmt::skip]
 macro_rules! abi {
+    (axis, $float:ty) => { *const RmVerifyAxis };
+    (out_xbin, $float:ty) => { *mut RmVerifyXBin };
+    (out_expect, $float:ty) => { *mut RmVerifyExpect };
+    (texts, $float:ty) => { *mut RmVerifyText };
+    (integer, $float:ty) => { i32 };
+    (unsigned, $float:ty) => { u64 };
+    (character, $float:ty) => { u32 };
     (tier, $float:ty) => { *const RmVerifyTolerance<$float> };
     (score, $float:ty) => { *const RmVerifyScore<$float> };
     (writer, $float:ty) => { Option<Writer> };
@@ -217,6 +224,9 @@ macro_rules! abi {
 }
 #[rustfmt::skip]
 macro_rules! null {
+    ($p:ident, integer) => { false };
+    ($p:ident, unsigned) => { false };
+    ($p:ident, character) => { false };
     ($p:ident, writer) => { $p.is_none() };
     ($p:ident, context) => { false };
     ($p:ident, float) => { false };
@@ -226,6 +236,7 @@ macro_rules! null {
 }
 #[rustfmt::skip]
 macro_rules! names {
+    ($p:ident, axis) => { &[stringify!($p), "lo", "hi"] };
     ($p:ident, tier) => { &[stringify!($p), "abs", "rel"] };
     ($p:ident, score) => { &["score", "tiers", "axis", "lo", "hi"] };
     ($p:ident, $kind:ident) => { &[stringify!($p)] };
@@ -335,6 +346,115 @@ mirror!(RmVerifyDistanceMaximum, "Largest ULP distance and its first index.", {v
 mirror!(RmVerifyTable, "Validated table counts; all text remains caller-owned.", {columns: usize, header: usize, records: usize});
 mirror!(RmVerifyCase<T>, "Score case with caller-selected index and double precision input coordinate.", {index: usize, input: f64, expected: T, got: T});
 mirror!(RmVerifyScore<T>, "Score input: exactly three tiers, a 4 by 8 histogram; axis 0 = linear, 1 = log10. Cases must be non-null even when empty.", {tiers: [RmVerifyTolerance<T>; 3], axis: i32, lo: f64, hi: f64, cases: *const RmVerifyCase<T>, len: usize});
+mirror!(RmVerifyAxis, "Axis: kind 0 = linear, 1 = log10; endpoints always double precision.", {kind: i32, lo: f64, hi: f64});
+mirror!(RmVerifyXBin, "Input bin: kind 0 = bin, 1 = under, 2 = over, 3 = NaN; inactive index is zero.", {kind: i32, index: usize});
+mirror!(RmVerifyText, "Borrowed UTF-8 slice; valid while the caller keeps the input text alive and unchanged.", {data: *const u8, len: usize});
+mirror!(RmVerifyExpect, "Expectation: kind 0 = value, 1 = NoValue, 2 = InvalidInput, 3 = Format, 4 = Io; inactive fields are zero or null.", {kind: i32, name: RmVerifyText, line: usize});
+impl From<&str> for RmVerifyText {
+    fn from(text: &str) -> Self {
+        Self {
+            data: text.as_ptr(),
+            len: text.len(),
+        }
+    }
+}
+impl From<ricemath_verify::field::Expect<'_>> for RmVerifyExpect {
+    fn from(value: ricemath_verify::field::Expect<'_>) -> Self {
+        use ricemath_verify::field::Expect;
+        let (kind, name, line) = match value {
+            Expect::Value => (0, None, 0),
+            Expect::NoValue => (1, None, 0),
+            Expect::InvalidInput(name) => (2, Some(name), 0),
+            Expect::Format(line) => (3, None, line),
+            Expect::Io => (4, None, 0),
+        };
+        Self {
+            kind,
+            name: name.map_or(
+                RmVerifyText {
+                    data: core::ptr::null(),
+                    len: 0,
+                },
+                RmVerifyText::from,
+            ),
+            line,
+        }
+    }
+}
+impl From<ricemath_verify::histogram::XBin> for RmVerifyXBin {
+    fn from(value: ricemath_verify::histogram::XBin) -> Self {
+        use ricemath_verify::histogram::XBin;
+        let (kind, index) = match value {
+            XBin::Bin(i) => (0, i),
+            XBin::Under => (1, 0),
+            XBin::Over => (2, 0),
+            XBin::Nan => (3, 0),
+        };
+        Self { kind, index }
+    }
+}
+impl RmVerifyAxis {
+    fn core(self) -> Result<Axis, Error> {
+        match self.kind {
+            0 => Ok(Axis::Linear {
+                lo: self.lo,
+                hi: self.hi,
+            }),
+            1 => Ok(Axis::Log10 {
+                lo: self.lo,
+                hi: self.hi,
+            }),
+            _ => Err(invalid("axis", "unknown axis kind")),
+        }
+    }
+}
+trait ReprFloat: Sized {
+    fn repr<W: core::fmt::Write>(w: &mut W, x: Self) -> core::fmt::Result;
+}
+impl ReprFloat for f64 {
+    fn repr<W: core::fmt::Write>(w: &mut W, x: Self) -> core::fmt::Result {
+        ricemath_verify::field::write_repr_f64(w, x)
+    }
+}
+impl ReprFloat for f32 {
+    fn repr<W: core::fmt::Write>(w: &mut W, x: Self) -> core::fmt::Result {
+        ricemath_verify::field::write_repr_f32(w, x)
+    }
+}
+fn format_repr<T: ReprFloat>(
+    w: Option<Writer>,
+    ctx: *mut core::ffi::c_void,
+    x: T,
+) -> Result<usize, Error> {
+    let mut w = Callback {
+        writer: w.ok_or_else(|| invalid("w", "missing writer"))?,
+        ctx,
+        count: 0,
+    };
+    T::repr(&mut w, x).map_err(|_| Error::Io {
+        reason: "the writer failed",
+    })?;
+    Ok(w.count)
+}
+export!("Parses an expectation token from len UTF-8 bytes; names borrow text.", rm_verify_parse_expect, rm_verify_parse_expect_f32, (text: bytes, len: length, out: out_expect), |text, len, out| put(out, ricemath_verify::field::parse_expect(utf8(text, len, "text")?).map(RmVerifyExpect::from)));
+export!("Splits len UTF-8 bytes using a Unicode scalar separator (comma or semicolon); writes borrowed slices. Capacity failure leaves buffer and out unchanged.", rm_verify_list, rm_verify_list_f32, (text: bytes, len: length, separator: character, buffer: texts, capacity: length, out: out_length), |text, len, separator, buffer: *mut RmVerifyText, capacity, out| {
+    let text = utf8(text, len, "text")?;
+    let separator = char::from_u32(separator).ok_or_else(|| invalid("separator", "invalid Unicode scalar"))?;
+    let items = ricemath_verify::field::list(text, separator)?;
+    let count = items.clone().count();
+    if count > capacity { return Err(invalid("capacity", "buffer is too small")); }
+    for (i, item) in items.enumerate() {
+        // SAFETY: i is below count <= capacity; buffer is valid and disjoint from text.
+        unsafe { buffer.wrapping_add(i).write(RmVerifyText::from(item)); }
+    }
+    put(out, Ok(count))
+});
+export!("Streams Python repr UTF-8 to w; out is bytes written. Failed callbacks may leave a prefix.", rm_verify_write_repr_f64, rm_verify_write_repr_f32, (w: writer, ctx: context, x: float, out: out_length), |w, ctx, x, out| put(out, format_repr(w, ctx, x)));
+export!("Finds the input bin; the f32 alias also uses the core double precision axis and coordinate.", rm_verify_x_bin, rm_verify_x_bin_f32, (axis: axis, bins: length, x: double, out: out_xbin), |axis: *const RmVerifyAxis, bins, x, out| {
+    let axis = borrowed(axis, 1).first().ok_or_else(|| invalid("axis", "missing axis"))?.core()?;
+    put(out, ricemath_verify::histogram::x_bin(&axis, bins, x).map(RmVerifyXBin::from))
+});
+export!("Finds the error bin; present zero means None, any other value means Some(ulps). Both aliases use u64 distances.", rm_verify_error_bin, rm_verify_error_bin_f32, (bins: length, ulps: unsigned, present: integer, out: out_length), |bins, ulps, present, out| put(out, ricemath_verify::histogram::error_bin(bins, (present != 0).then_some(ulps))));
 /// UTF-8 writer callback: return zero on success, nonzero on failure. Bytes are borrowed only during the call.
 pub type Writer = unsafe extern "C" fn(*mut core::ffi::c_void, *const u8, usize) -> i32;
 fn invalid(name: &'static str, reason: &'static str) -> Error {
@@ -980,8 +1100,8 @@ mod tests {
     part3_tests!(part3_f64, part3_errors_f64, f64, rm_verify_parse_table, rm_verify_read_file, rm_verify_check, rm_verify_first_passing, rm_verify_min_abs, rm_verify_min_rel, rm_verify_growth_fit, rm_verify_write_summary, rm_verify_write_markdown, rm_verify_l2_norm, rm_verify_rel_l2_error, rm_verify_rel_max_error, rm_verify_max_abs_error, rm_verify_l1_norm, rm_verify_rel_l1_error, rm_verify_max_ulp_distance);
         #[rustfmt::skip]
     part3_tests!(part3_f32, part3_errors_f32, f32, rm_verify_parse_table_f32, rm_verify_read_file_f32, rm_verify_check_f32, rm_verify_first_passing_f32, rm_verify_min_abs_f32, rm_verify_min_rel_f32, rm_verify_growth_fit_f32, rm_verify_write_summary_f32, rm_verify_write_markdown_f32, rm_verify_l2_norm_f32, rm_verify_rel_l2_error_f32, rm_verify_rel_max_error_f32, rm_verify_max_abs_error_f32, rm_verify_l1_norm_f32, rm_verify_rel_l1_error_f32, rm_verify_max_ulp_distance_f32);
-    // Given core examples, when field/histogram exports run, then values and failures match.
-    #[rustfmt::skip]
+        // Given core examples, when field/histogram exports run, then values and failures match.
+        #[rustfmt::skip]
     macro_rules! field_histogram_tests {
         ($test:ident, $expect:ident, $list:ident, $xbin:ident, $error:ident, $repr:ident, $t:ty) => {
             #[test]
@@ -999,7 +1119,7 @@ mod tests {
                 rejected!($error, (0, 4, 1), 99_usize, histogram::error_bin(0, Some(4)).unwrap_err(), [&["bins"][..]]);
                 let mut items = [RmVerifyText::from(""); 2];
                 check!($list, (b"a,b".as_ptr(), 3, 44, items.as_mut_ptr(), 2), 2_usize, 99, 6, );
-                assert_eq!(items, [RmVerifyText::from("a"), RmVerifyText::from("b")]);
+                for (item, expected) in items.iter().zip([b"a", b"b"]) { assert_eq!(borrowed(item.data, item.len), expected); }
                 let before = items;
                 rejected!($list, (b"a,,b".as_ptr(), 4, 44, items.as_mut_ptr(), 2), 99_usize, field::list("a,,b", ',').unwrap_err(), [&["text"][..]]);
                 assert_eq!(items, before);
@@ -1014,8 +1134,24 @@ mod tests {
             }
         };
     }
-    field_histogram_tests!(field_histogram_f64, rm_verify_parse_expect, rm_verify_list, rm_verify_x_bin, rm_verify_error_bin, rm_verify_write_repr_f64, f64);
-    field_histogram_tests!(field_histogram_f32, rm_verify_parse_expect_f32, rm_verify_list_f32, rm_verify_x_bin_f32, rm_verify_error_bin_f32, rm_verify_write_repr_f32, f32);
+        field_histogram_tests!(
+            field_histogram_f64,
+            rm_verify_parse_expect,
+            rm_verify_list,
+            rm_verify_x_bin,
+            rm_verify_error_bin,
+            rm_verify_write_repr_f64,
+            f64
+        );
+        field_histogram_tests!(
+            field_histogram_f32,
+            rm_verify_parse_expect_f32,
+            rm_verify_list_f32,
+            rm_verify_x_bin_f32,
+            rm_verify_error_bin_f32,
+            rm_verify_write_repr_f32,
+            f32
+        );
     }
     // Given C mirrors, when inspected, then every field has its documented ABI offset.
     macro_rules! layout {
