@@ -80,7 +80,7 @@ fn exported_errors_preserve_details_and_output_bits() {
         let (field, reason) = match core_error {
             Error::InvalidInput { name, reason } => (name, reason),
             Error::NoValue { reason } => ("", reason),
-            _ => unreachable!(),
+            _ => ("unexpected error kind", "unexpected error kind"),
         };
         // SAFETY: both output objects are valid, aligned, and disjoint.
         let actual =
@@ -100,8 +100,25 @@ fn exported_errors_preserve_details_and_output_bits() {
         assert!(reason_bytes.starts_with(reason.as_bytes()));
         assert!(reason_bytes.iter().skip(reason.len()).all(|&b| b == 0));
     }
-    // SAFETY: out and detail are writable and disjoint.
+}
+
+// Given stale details and valid or null output, when called, then success clears details and null is rejected.
+#[test]
+fn exported_success_and_null_output() {
+    let mut out = -0.0_f64;
+    let mut detail = c::RmVerifyErrorDetail {
+        code: 99,
+        set: 31,
+        expected: 99,
+        found: 99,
+        index: 99,
+        expected_value: 99.0,
+        found_value: 99.0,
+        field: [1; 32],
+        reason: [1; 128],
+    };
     assert_eq!(
+        // SAFETY: out and detail are writable and disjoint.
         unsafe { c::rm_verify_abs_error(1.0, 1.0, &raw mut out, &raw mut detail) },
         0
     );
@@ -110,8 +127,8 @@ fn exported_errors_preserve_details_and_output_bits() {
         ricemath_verify::abs_error(1.0, 1.0).map(f64::to_bits)
     );
     assert_eq!(detail, c::RmVerifyErrorDetail::default());
-    // SAFETY: the null output is rejected before use; detail is writable.
     assert_eq!(
+        // SAFETY: the null output is rejected before use; detail is writable.
         unsafe { c::rm_verify_abs_error(1.0, 1.0, ptr::null_mut(), &raw mut detail) },
         773
     );
@@ -126,8 +143,8 @@ fn positive_normal_tag_matches_core_at_boundaries() {
     for x in [f64::MIN_POSITIVE, 1.0, f64::MAX] {
         assert_eq!(ricemath_verify::class(x), Class::PosNormal);
         let mut out = -1;
-        // SAFETY: out is writable and null detail is permitted.
         assert_eq!(
+            // SAFETY: out is writable and null detail is permitted.
             unsafe { c::rm_verify_class(x, &raw mut out, ptr::null_mut()) },
             0
         );
@@ -136,8 +153,8 @@ fn positive_normal_tag_matches_core_at_boundaries() {
     for x in [f32::MIN_POSITIVE, 1.0, f32::MAX] {
         assert_eq!(ricemath_verify::class(x), Class::PosNormal);
         let mut out = -1;
-        // SAFETY: out is writable and null detail is permitted.
         assert_eq!(
+            // SAFETY: out is writable and null detail is permitted.
             unsafe { c::rm_verify_class_f32(x, &raw mut out, ptr::null_mut()) },
             0
         );
