@@ -170,7 +170,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         inputs = [(t, n) for t, n in params if n not in {"out", "present", "detail", "len", "capacity", "buffer", "ctx", "w"}
                   and not n.endswith("_len")]
         exports = (name,) if name == "parse_f64" else (name, name + "_f32")
-        for export in (name, name + "_f32"):
+        for export in ((name,) if name == "parse_f64" else (name, name + "_f32")):
             typed = dict(declarations)[export]
             parsed = [re.fullmatch(r"(.+?)(\w+)", p.strip()).groups()
                       for p in typed.split(",")]
