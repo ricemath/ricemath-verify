@@ -1,7 +1,7 @@
 /* Generated; do not edit. */
 static mxArray *call_class(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxINT32_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     int32_t out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_class((double)number(a[0], i), &out, &detail), &detail);
@@ -11,7 +11,7 @@ static mxArray *call_class(const mxArray *const *a, const mxArray *shape) {
 }
 static mxArray *call_class_f32(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxINT32_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     int32_t out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_class_f32((float)number(a[0], i), &out, &detail), &detail);
@@ -21,7 +21,7 @@ static mxArray *call_class_f32(const mxArray *const *a, const mxArray *shape) {
 }
 static mxArray *call_class_match(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxINT32_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     int32_t out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_class_match((double)number(a[0], i), (double)number(a[1], i), &out, &detail), &detail);
@@ -31,7 +31,7 @@ static mxArray *call_class_match(const mxArray *const *a, const mxArray *shape) 
 }
 static mxArray *call_class_match_f32(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxINT32_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     int32_t out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_class_match_f32((float)number(a[0], i), (float)number(a[1], i), &out, &detail), &detail);
@@ -41,7 +41,7 @@ static mxArray *call_class_match_f32(const mxArray *const *a, const mxArray *sha
 }
 static mxArray *call_abs_error(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxDOUBLE_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     double out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_abs_error((double)number(a[0], i), (double)number(a[1], i), &out, &detail), &detail);
@@ -51,7 +51,7 @@ static mxArray *call_abs_error(const mxArray *const *a, const mxArray *shape) {
 }
 static mxArray *call_abs_error_f32(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxSINGLE_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     float out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_abs_error_f32((float)number(a[0], i), (float)number(a[1], i), &out, &detail), &detail);
@@ -61,7 +61,7 @@ static mxArray *call_abs_error_f32(const mxArray *const *a, const mxArray *shape
 }
 static mxArray *call_rel_error(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxDOUBLE_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     double out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_rel_error((double)number(a[0], i), (double)number(a[1], i), &out, &detail), &detail);
@@ -71,7 +71,7 @@ static mxArray *call_rel_error(const mxArray *const *a, const mxArray *shape) {
 }
 static mxArray *call_rel_error_f32(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxSINGLE_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     float out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_rel_error_f32((float)number(a[0], i), (float)number(a[1], i), &out, &detail), &detail);
@@ -86,7 +86,7 @@ static mxArray *call_ulp_distance(const mxArray *const *a, const mxArray *shape)
 mxSetField(result, 0, "out", out_array);
   mxArray *present_array = numeric(shape, mxINT32_CLASS);
 mxSetField(result, 0, "present", present_array);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     uint64_t out = 0;
     int32_t present = 0;
     RmVerifyErrorDetail detail = {0};
@@ -103,7 +103,7 @@ static mxArray *call_ulp_distance_f32(const mxArray *const *a, const mxArray *sh
 mxSetField(result, 0, "out", out_array);
   mxArray *present_array = numeric(shape, mxINT32_CLASS);
 mxSetField(result, 0, "present", present_array);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     uint64_t out = 0;
     int32_t present = 0;
     RmVerifyErrorDetail detail = {0};
@@ -115,7 +115,7 @@ mxSetField(result, 0, "present", present_array);
 }
 static mxArray *call_ulp_size(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxDOUBLE_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     double out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_ulp_size((double)number(a[0], i), &out, &detail), &detail);
@@ -125,7 +125,7 @@ static mxArray *call_ulp_size(const mxArray *const *a, const mxArray *shape) {
 }
 static mxArray *call_ulp_size_f32(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxSINGLE_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     float out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_ulp_size_f32((float)number(a[0], i), &out, &detail), &detail);
@@ -135,7 +135,7 @@ static mxArray *call_ulp_size_f32(const mxArray *const *a, const mxArray *shape)
 }
 static mxArray *call_ulp_error(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxDOUBLE_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     double out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_ulp_error((double)number(a[0], i), (double)number(a[1], i), &out, &detail), &detail);
@@ -145,7 +145,7 @@ static mxArray *call_ulp_error(const mxArray *const *a, const mxArray *shape) {
 }
 static mxArray *call_ulp_error_f32(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxDOUBLE_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     double out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_ulp_error_f32((double)number(a[0], i), (float)number(a[1], i), &out, &detail), &detail);
@@ -155,7 +155,7 @@ static mxArray *call_ulp_error_f32(const mxArray *const *a, const mxArray *shape
 }
 static mxArray *call_signed_ulp_error(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxDOUBLE_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     double out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_signed_ulp_error((double)number(a[0], i), (double)number(a[1], i), &out, &detail), &detail);
@@ -165,7 +165,7 @@ static mxArray *call_signed_ulp_error(const mxArray *const *a, const mxArray *sh
 }
 static mxArray *call_signed_ulp_error_f32(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxDOUBLE_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     double out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_signed_ulp_error_f32((double)number(a[0], i), (float)number(a[1], i), &out, &detail), &detail);
@@ -175,7 +175,7 @@ static mxArray *call_signed_ulp_error_f32(const mxArray *const *a, const mxArray
 }
 static mxArray *call_check(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxINT32_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     RmVerifyTolerance tolerance = {integer_field(a[0], "kind"),
       (double)field(a[0], "abs"),
       (double)field(a[0], "rel"), ulps_field(a[0])};
@@ -188,7 +188,7 @@ static mxArray *call_check(const mxArray *const *a, const mxArray *shape) {
 }
 static mxArray *call_check_f32(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxINT32_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     RmVerifyTolerance_f32 tolerance = {integer_field(a[0], "kind"),
       (float)field(a[0], "abs"),
       (float)field(a[0], "rel"), ulps_field(a[0])};
@@ -201,7 +201,7 @@ static mxArray *call_check_f32(const mxArray *const *a, const mxArray *shape) {
 }
 static mxArray *call_min_abs(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxDOUBLE_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     double out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_min_abs((double)number(a[0], i), (double)number(a[1], i), &out, &detail), &detail);
@@ -211,7 +211,7 @@ static mxArray *call_min_abs(const mxArray *const *a, const mxArray *shape) {
 }
 static mxArray *call_min_abs_f32(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxSINGLE_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     float out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_min_abs_f32((float)number(a[0], i), (float)number(a[1], i), &out, &detail), &detail);
@@ -221,7 +221,7 @@ static mxArray *call_min_abs_f32(const mxArray *const *a, const mxArray *shape) 
 }
 static mxArray *call_min_rel(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxDOUBLE_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     double out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_min_rel((double)number(a[0], i), (double)number(a[1], i), &out, &detail), &detail);
@@ -231,7 +231,7 @@ static mxArray *call_min_rel(const mxArray *const *a, const mxArray *shape) {
 }
 static mxArray *call_min_rel_f32(const mxArray *const *a, const mxArray *shape) {
   mxArray *out_array = numeric(shape, mxSINGLE_CLASS);
-  for (mwIndex i = 0; i < mxGetNumberOfElements(shape); ++i) {
+  for (size_t i = 0; i < mxGetNumberOfElements(shape); ++i) {
     float out = 0;
     RmVerifyErrorDetail detail = {0};
     checked(rm_verify_min_rel_f32((float)number(a[0], i), (float)number(a[1], i), &out, &detail), &detail);
