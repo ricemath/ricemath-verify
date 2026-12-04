@@ -5,7 +5,8 @@ use ricemath_verify_capi::*;
 
 // The fixture files of the named functions.
 #[rustfmt::skip]
-const FILES: [(&str, &str); 5] = [
+const FILES: [(&str, &str); 6] = [
+    ("repr_f32.tsv", include_str!("../../tests/data/repr_f32.tsv")),
     ("exact.tsv", include_str!("../../tests/fixtures/exact.tsv")),
     ("values.tsv", include_str!("../../tests/fixtures/values.tsv")),
     ("fractional_signed.tsv", include_str!("../../tests/data/fractional_signed.tsv")),
@@ -20,7 +21,7 @@ struct Obs {
     bits: Vec<u64>,
 }
 /// An output object of a C function, with the value that a failing call must leave.
-trait Out: Copy {
+trait Out {
     fn bits(&self) -> Vec<u64>;
     fn sentinel() -> Self;
 }
@@ -40,18 +41,110 @@ macro_rules! out {
 }
 out!(f64, s => vec![s.to_bits()], 42.0);
 out!(f32, s => vec![u64::from(s.to_bits())], 42.0);
+out!(usize, s => vec![u64::try_from(*s).unwrap()], 99);
+out!(RmVerifyXBin, s => vec![u64::from(s.kind.cast_unsigned()), u64::try_from(s.index).unwrap()], Self { kind: -1, index: 99 });
+out!(StringBytes, s => s.0.bytes().map(u64::from).collect(), Self(String::new()));
+out!(ExpectBits, s => vec![u64::from(s.kind.cast_unsigned()), u64::try_from(s.line).unwrap()].into_iter().chain(s.name.bytes().map(u64::from)).collect(), Self { kind: -1, line: 99, name: String::new() });
+
 out!(i32, s => vec![u64::from(s.cast_unsigned())], -7);
 out!(Dist, s => vec![s.value, u64::from(s.present.cast_unsigned())], Dist { value: 99, present: -1 });
 out!(RmVerifyUlpMaximum, s => vec![s.value.to_bits(), s.index as u64], Self { value: 42.0, index: 99 });
 out!(RmVerifyDistanceMaximum, s => vec![s.value, s.index as u64], Self { value: 99, index: 98 });
 out!(@ T: RmVerifyAbsMaximum<T>, s => vec![s.value.to_bits_u64(), s.index as u64], Self { value: T::from_f64(42.0), index: 99 });
 
+#[derive(Clone)]
+struct StringBytes(String);
+#[derive(Clone)]
+struct ExpectBits { kind: i32, line: usize, name: String }
+fn expect_bits(e: RmVerifyExpect) -> ExpectBits {
+    let name = if e.name.len == 0 { String::new() } else {
+        // SAFETY: expectation names borrow the live input string.
+        String::from_utf8_lossy(unsafe { core::slice::from_raw_parts(e.name.data, e.name.len) }).into_owned()
+    };
+    ExpectBits { kind: e.kind, line: e.line, name }
+}
+unsafe extern "C" fn collect_repr(ctx: *mut core::ffi::c_void, bytes: *const u8, len: usize) -> i32 {
+    // SAFETY: replay supplies a live String as context.
+    let out = unsafe { &mut *ctx.cast::<String>() };
+    // SAFETY: writer contract supplies len live bytes.
+    out.push_str(core::str::from_utf8(unsafe { core::slice::from_raw_parts(bytes, len) }).unwrap());
+    0
+}
+// Given every field/histogram fixture, when either alias runs, then outputs match the core.
+#[rustfmt::skip]
+fn field_histogram(row: &Row, label: &str, d: &mut Vec<String>) -> Option<Obs> {
+    let a = unescape(row.args);
+    let mut parts = a.split(',');
+    Some(match row.name {
+        "error_bin" => {
+            let bins = parts.next().unwrap().parse().unwrap();
+            let ulps = parts.next().unwrap().parse::<u64>().ok();
+            judge(ricemath_verify::histogram::error_bin(bins, ulps), &["bins"], &|o, d| {
+                // SAFETY: judge supplies valid disjoint outputs.
+                unsafe { rm_verify_error_bin(bins, ulps.unwrap_or(0), i32::from(ulps.is_some()), o, d) }
+            }, d, label)
+        }
+        "x_bin" => {
+            let kind = i32::from(parts.next().unwrap() == "log10");
+            let lo = dec::<f64>(parts.next().unwrap()); let hi = dec::<f64>(parts.next().unwrap());
+            let bins = parts.next().unwrap().parse().unwrap(); let x = dec::<f64>(parts.next().unwrap());
+            let axis = RmVerifyAxis { kind, lo, hi };
+            let core = if kind == 0 { ricemath_verify::histogram::Axis::Linear { lo, hi } } else { ricemath_verify::histogram::Axis::Log10 { lo, hi } };
+            judge(ricemath_verify::histogram::x_bin(&core, bins, x).map(RmVerifyXBin::from), &["axis", "bins", "x"], &|o, d| {
+                // SAFETY: axis and judge outputs are live and disjoint.
+                unsafe { rm_verify_x_bin(&raw const axis, bins, x, o, d) }
+            }, d, label)
+        }
+        "parse_expect" => judge(ricemath_verify::field::parse_expect(&a).map(RmVerifyExpect::from).map(expect_bits), &["text"], &|o: *mut ExpectBits, d| {
+            let mut result = RmVerifyExpect::from(ricemath_verify::field::Expect::Value);
+            // SAFETY: text, result and detail are live and disjoint.
+            let code = unsafe { rm_verify_parse_expect(a.as_ptr(), a.len(), &raw mut result, d) };
+            if code == 0 {
+                // SAFETY: judge supplies a valid output object.
+                unsafe { o.write(expect_bits(result)); }
+            } code
+        }, d, label),
+        "list" => {
+            let (sep, text) = a.split_once('|').unwrap(); let sep = sep.chars().next().unwrap();
+            let core = ricemath_verify::field::list(text, sep).map(|items| StringBytes(items.collect::<Vec<_>>().join("|")));
+            judge(core, &["text", "len", "separator"], &|o: *mut StringBytes, d| {
+                let mut items = vec![RmVerifyText::from(""); text.len() + 1]; let mut count = 99;
+                // SAFETY: all buffers are live, valid and disjoint.
+                let code = unsafe { rm_verify_list(text.as_ptr(), text.len(), u32::from(sep), items.as_mut_ptr(), items.len(), &raw mut count, d) };
+                if code == 0 {
+                    let texts: Vec<_> = items.iter().take(count).map(|item| {
+                        // SAFETY: returned slices borrow the live input text.
+                        core::str::from_utf8(unsafe { core::slice::from_raw_parts(item.data, item.len) }).unwrap()
+                    }).collect();
+                    // SAFETY: judge supplies a valid output object.
+                    unsafe { o.write(StringBytes(texts.join("|"))); }
+                } code
+            }, d, label)
+        }
+        "write_repr_f64" | "write_repr_f32" => {
+            let mut core = String::new(); let actual = String::new();
+            let single = row.name == "write_repr_f32";
+            if single { ricemath_verify::field::write_repr_f32(&mut core, dec::<f32>(&a)).unwrap(); }
+            else { ricemath_verify::field::write_repr_f64(&mut core, dec::<f64>(&a)).unwrap(); }
+            judge(Ok(StringBytes(core)), &[], &|o: *mut StringBytes, d| {
+                let mut count = 99; let mut output = actual.clone();
+                // SAFETY: callback context and outputs are valid disjoint locals.
+                let code = unsafe { if single { rm_verify_write_repr_f32(Some(collect_repr), (&raw mut output).cast(), dec::<f32>(&a), &raw mut count, d) }
+                    else { rm_verify_write_repr_f64(Some(collect_repr), (&raw mut output).cast(), dec::<f64>(&a), &raw mut count, d) } };
+                assert_eq!(count, output.len());
+                // SAFETY: judge supplies a valid output object.
+                unsafe { o.write(StringBytes(output)); } code
+            }, d, label)
+        }
+        _ => return None,
+    })
+}
 // Expected code from an explicit table: kind, then (position + 1) * 256 for a named argument.
 // A core error that is not in this table is a failure of the test.
 fn expected(params: &[&str], e: &Error) -> Option<(i32, &'static str)> {
     match e {
         Error::InvalidInput { name, .. } => {
-            let at = i32::try_from(params.iter().position(|p| p == name)?).ok()?;
+            let at = i32::try_from(params.iter().position(|p| p == name || (*p == "axis" && ["lo", "hi"].contains(name)))?).ok()?;
             Some(((at + 1) * 256 + 1, name))
         }
         Error::NoValue { .. } => Some((2, "")),
@@ -309,6 +402,8 @@ struct Row {
     args: &'static str,
 }
 fn replay(row: &Row, diffs: &mut Vec<String>) -> Option<Obs> {
+    let label = format!("{} {} {}", row.label, row.name, row.ty);
+    if let Some(result) = field_histogram(row, &label, diffs) { return Some(result); }
     let name = row
         .name
         .strip_prefix("parse_")

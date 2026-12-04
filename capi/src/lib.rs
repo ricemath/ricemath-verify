@@ -349,7 +349,7 @@ mirror!(RmVerifyScore<T>, "Score input: exactly three tiers, a 4 by 8 histogram;
 mirror!(RmVerifyAxis, "Axis: kind 0 = linear, 1 = log10; endpoints always double precision.", {kind: i32, lo: f64, hi: f64});
 mirror!(RmVerifyXBin, "Input bin: kind 0 = bin, 1 = under, 2 = over, 3 = NaN; inactive index is zero.", {kind: i32, index: usize});
 mirror!(RmVerifyText, "Borrowed UTF-8 slice; valid while the caller keeps the input text alive and unchanged.", {data: *const u8, len: usize});
-mirror!(RmVerifyExpect, "Expectation: kind 0 = value, 1 = NoValue, 2 = InvalidInput, 3 = Format, 4 = Io; inactive fields are zero or null.", {kind: i32, name: RmVerifyText, line: usize});
+mirror!(RmVerifyExpect, "Expectation: kind 0 = value, 1 = `NoValue`, 2 = `InvalidInput`, 3 = Format, 4 = Io; inactive fields are zero or null.", {kind: i32, name: RmVerifyText, line: usize});
 impl From<&str> for RmVerifyText {
     fn from(text: &str) -> Self {
         Self {
