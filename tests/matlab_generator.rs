@@ -29,7 +29,13 @@ fn unsupported_c_exports_are_skipped_by_scalar_matlab_bindings() {
     );
     let bound = String::from_utf8(bound.stdout).expect("UTF-8 binding names");
     let skipped = String::from_utf8(skipped.stdout).expect("UTF-8 skipped names");
-    for name in ["x_bin", "error_bin", "parse_expect", "list", "write_repr_f64"] {
+    for name in [
+        "x_bin",
+        "error_bin",
+        "parse_expect",
+        "list",
+        "write_repr_f64",
+    ] {
         assert!(skipped.lines().any(|line| line == name), "{name}");
         assert!(!bound.lines().any(|line| line == name), "{name}");
     }
