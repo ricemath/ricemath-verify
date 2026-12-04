@@ -86,30 +86,35 @@ is( run_shell( $pod_setup . "podchecker() { return 2; }\n" . $syntax )->[0],
     1, q{A nonzero POD checker status fails},
 );
 
-# Given absent optional tools or modules, when their steps run, then they skip.
-my $critic       = gate_step(q{perlcritic severity 3 with perl/.perlcriticrc});
-my $tidy         = gate_step(q{perltidy -st shows no change});
-my $tests        = gate_step(q{tests under prove});
-my $missing_tool = 'PERL_FILES=; have() { echo "SKIPPED: $1 is not installed"; return 1; };' . "\n";
+# Given absent required tools or modules, when the gate runs, then it fails.
+my $critic = gate_step(q{perlcritic severity 3 with perl/.perlcriticrc});
+my $tidy   = gate_step(q{perltidy -st shows no change});
+my $tests  = gate_step(q{tests under prove});
+my ($prerequisites) = $gate =~ /(^fail\(\).*?)(?=^step[ ]"gate[ ]prerequisite)/msx;
+croak q{Missing gate prerequisites} if !defined $prerequisites;
+my $available = "rustup() { printf '%s\\n' thumbv7em-none-eabihf wasm32-unknown-unknown; }\n"
+    . "perl() { :; }\npython3() { :; }\ncargo() { :; }\n";
 for my $case ( [ perlcritic => $critic ], [ perltidy => $tidy ] ) {
-    is( run_shell( $missing_tool . $case->[1] ),
-        [ 0, "SKIPPED: $case->[0] is not installed\n" ],
-        "Missing $case->[0] skips successfully",
+    my $missing_tool = "command() { [[ \"\$2\" != '$case->[0]' ]]; }\n";
+    is( run_shell( $available . $missing_tool . $prerequisites . $case->[1] ),
+        [ 1, "gate: ERROR: required tool $case->[0] is not installed\n" ],
+        "Missing $case->[0] fails before its step",
     );
 }
-for my $module (qw(FFI::Platypus=2.00 Test2::V0)) {
-    my $script = "perl() { [[ \"\$1\" != '-M$module' ]]; }\n";
-    is( run_shell( $script . $tests . "printf '\\nGATE GREEN\\n'\n" ),
-        [ 0, "SKIPPED: $module is not installed; Perl tests under prove\n\nGATE GREEN\n" ],
-        "Missing $module skips and reaches GATE GREEN",
+for my $module (qw(FFI::Platypus Test2::V0)) {
+    my $script = $available . "command() { :; }\n"
+        . "perl() { [[ \"\$1\" != '-M$module' ]]; }\n";
+    is( run_shell( $script . $prerequisites . $tests . "printf '\\nGATE GREEN\\n'\n" ),
+        [ 1, "gate: ERROR: required Perl module $module is missing\n" ],
+        "Missing $module fails before Perl tests",
     );
 }
 
-# Given a lint exception, when the linter is absent, then its syntax is still checked.
+# Given a lint exception, when the lint step runs, then its syntax is checked.
 my ( $exception, $exception_path ) = tempfile( UNLINK => 1 );
 print {$exception} q{## no} . " critic\n" or croak "Cannot write exception: $!";
 close $exception                          or croak "Cannot close exception: $!";
-my $exception_setup = $missing_tool . "PERL_FILES='$exception_path'\n";
+my $exception_setup = "perlcritic() { :; }\nPERL_FILES='$exception_path'\n";
 isnt( run_shell( $exception_setup . $critic )->[0], 0, q{An unrestricted lint exception fails} );
 open $exception, q{>}, $exception_path or croak "Cannot reopen exception: $!";
 print {$exception} q{## no} . " critic (Policy::Name) -- explained\n"
