@@ -62,3 +62,7 @@ The fourth timeout was the nonterminating `copy_text` mutation described above.
 An earlier attempt using the default temporary directory was inconclusive
 (13 caught, 69 unviable) while temporary storage was exhausted; the completed
 recheck used temporary build storage under `target/`.
+
+Validation: the seven integration tests passed in 0.00 seconds, all workspace
+tests passed, and `tools/gate.sh` exited 0 with final line `GATE GREEN`.
+The gate used writable temporary and cache directories under `target/`.
