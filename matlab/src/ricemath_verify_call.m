@@ -9,7 +9,11 @@ function result = ricemath_verify_call(name, varargin)
         if ~(isa(value, 'double') || isa(value, 'single')) || ~isreal(value) || issparse(value)
             error('ricemath:verify:invalid_input', 'Expected full real double or single arrays');
         end
-        shape = bsxfun(@plus, shape, zeros(size(value)));
+        try
+            shape = bsxfun(@plus, shape, zeros(size(value)));
+        catch
+            error('ricemath:verify:invalid_input', 'Input shapes must broadcast');
+        end
     end
     for index = find(arrays)
         value = varargin{index};

@@ -72,3 +72,11 @@ end
 %! [status, text] = system(strrep(command, ' --check', '')); assert(status, 0);
 %! fid = fopen(fullfile(root, 'matlab/generated/stale.m'), 'w'); fclose(fid);
 %! [status, text] = system(command); assert(status, 1); assert(~isempty(strfind(text, 'stale.m')));
+%!test
+%! % Given incompatible shapes, when broadcast fails, then the binding reports invalid_input.
+%! try
+%!     ricemath.verify.abs_error(ones(2, 3), ones(3, 2));
+%!     error('test:missing', 'Expected a shape error');
+%! catch fault
+%!     assert(fault.identifier, 'ricemath:verify:invalid_input');
+%! end
