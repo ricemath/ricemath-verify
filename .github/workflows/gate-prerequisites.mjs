@@ -90,6 +90,21 @@ test('Given a pinned action, when pin validation runs, then it passes', () => {
   const result = runGate({ workflow: `    - uses: actions/checkout@${'a'.repeat(40)} # v4\n` });
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
+for (const [name, action] of [
+  ['short hash', `actions/checkout@${'a'.repeat(39)} # v4`],
+  ['long hash', `actions/checkout@${'a'.repeat(41)} # v4`],
+  ['non-hex hash', `actions/checkout@${'g'.repeat(40)} # v4`],
+  ['missing tag', `actions/checkout@${'a'.repeat(40)}`],
+]) {
+  test(`Given an action with ${name}, when pin validation runs, then it fails`, () => {
+    assertFailure(runGate({ workflow: `    - uses: ${action}\n` }),
+      'workflow action must use a full commit hash and tag comment');
+  });
+}
+test('Given a pinned action subpath without a final newline, when checked, then it passes', () => {
+  const result = runGate({ workflow: `    uses: owner/repo/path@${'A'.repeat(40)} # v1` });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
 test('Given no workflow folder, when pin validation runs, then it passes', () => {
   const result = runGate({ prefixOnly: true });
   assert.equal(result.status, 0, result.stdout + result.stderr);
