@@ -2,6 +2,7 @@ function test_part1()
     % TEST_PART1 Scalar gateway, broadcasting, errors and generated wrapper checks.
     % Copyright (c) 2026 Kevin J. Rice
 end
+
 %!function bits = native_bits(text)
 %! bits = bitor(bitshift(uint64(hex2dec(text(1:8))), 32), uint64(hex2dec(text(9:16))));
 %!endfunction

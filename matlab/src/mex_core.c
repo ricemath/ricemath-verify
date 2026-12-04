@@ -5,11 +5,9 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-
 typedef mxArray *(*Adapter)(const mxArray *const *, const mxArray *);
 typedef struct { const char *name; int count; int shape; Adapter wide; Adapter narrow; } Entry;
 #define ENTRY(name, count, shape, wide, narrow) {(name), (count), (shape), (wide), (narrow)}
-
 static void invalid(const char *reason) {
   mexErrMsgIdAndTxt("ricemath:verify:invalid_input", "%s", reason);
 }
@@ -55,7 +53,6 @@ static void checked(int32_t code, const RmVerifyErrorDetail *detail) {
   }
 }
 #include "ricemath_verify_mex_table.h"
-
 static mxArray *dispatch(const Entry *entry, int count, const mxArray *const *args) {
   if (count != entry->count) { invalid("Wrong argument count"); }
   const mxArray *shape = args[entry->shape];
