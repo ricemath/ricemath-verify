@@ -77,7 +77,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             f"function result = {name}(varargin)\n    % {name.upper()} {doc}\n"
             f"    % Usage: result = ricemath.verify.{name}({arguments})\n"
             "    % Inputs: real arrays in C argument order; singleton dimensions broadcast.\n"
-            "    % Units and outputs follow the C header description above.\n"
+            f"    % Input units: {arguments} follow the C header description above.\n"
+            "    % Output: out; optional results have C fields out (uint64), present (int32).\n"
             "    % Errors: ricemath:verify:<kind> contains the C error detail text.\n"
             f"    % {COPY}\n\n    result = ricemath_verify_call('{name}', varargin{{:}});\nend\n")
     for name in ("version", "error_kind", "error_kind_name"):

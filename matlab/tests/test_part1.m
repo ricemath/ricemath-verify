@@ -61,3 +61,14 @@ end
 %! cargo = fileread('Cargo.toml');
 %! version = regexp(cargo, 'version = "([^"]+)"', 'tokens', 'once');
 %! assert(ricemath.verify.version(), version{1});
+
+%!test
+%! % Given optional and tolerance results, when broadcast, then C fields and types survive.
+%! result = ricemath.verify.ulp_distance([1, NaN], [1, 2]);
+%! assert(result.out, uint64([0, 0]));
+%! assert(result.present, int32([1, 0]));
+%! tolerance = struct('kind', 1, 'abs', 0, 'rel', 0, 'ulps', uint64(0));
+%! assert(ricemath.verify.check(tolerance, single([1, 2]), single(1)), int32([1, 0]));
+%! assert(ricemath.verify.error_kind(257), 1);
+%! assert(ricemath.verify.error_kind_name(257), 'invalid_input');
+%! assert(ricemath.verify.class(-0.0), int32(3));
