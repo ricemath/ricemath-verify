@@ -28,6 +28,12 @@ The integration tests are in `capi/tests/mutants_1_error_kind.rs`.
 They also check packed positions, negative codes, unknown kinds, both floating
 precisions at positive normal boundaries, unchanged output bits on failure,
 core error text, zeroed unset detail fields, and detail clearing on success.
+`exported_format_error_preserves_line_and_output` checks both table exports
+against the core format error, including the line presence bit, zeroed unset
+fields, terminated reason, and unchanged table output.
+`exported_io_error_preserves_reason_and_output` uses a path containing a zero
+byte to check the core IO reason, exact code and name, and unchanged buffer
+and byte count without depending on a file's existence.
 `copy_text_exact_capacity_and_utf8_boundaries` in the private test module checks
 zero capacity, one-byte capacity, exact fits, truncation, and two-, three-, and
 four-byte UTF-8 sequences, including the final zero byte.
