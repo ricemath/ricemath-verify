@@ -1,4 +1,4 @@
-import { STATUS, VerifyError } from "../../wasm/js/verify.js";
+import { VerifyError } from "../../wasm/js/verify.js";
 import type { Verify } from "../../wasm/js/verify.js";
 
 export type ExcelErrorCode = "#NUM!" | "#N/A" | "#VALUE!";
@@ -27,10 +27,7 @@ export function call<T>(fn: () => T): T {
     return fn();
   } catch (error: unknown) {
     if (!(error instanceof VerifyError)) throw error;
-    const code =
-      error.status === STATUS.INVALID_INPUT || error.status === STATUS.NO_VALUE
-        ? "#NUM!"
-        : "#VALUE!";
+    const code = error.code === "invalid_input" || error.code === "no_value" ? "#NUM!" : "#VALUE!";
     throw errorFactory(code, `${error.input ? `${error.input}: ` : ""}${error.message}`);
   }
 }

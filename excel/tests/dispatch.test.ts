@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { load, STATUS, VerifyError } from "../../wasm/js/verify.js";
@@ -92,4 +93,51 @@ await test("Given an Office error factory, when mapped, then its error is thrown
   } finally {
     setErrorFactory();
   }
+});
+
+const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
+const excelGate = gate.slice(gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:'));
+
+await test("Given absent tools, when Excel gate runs, then it skips and finishes green", (): void => {
+  const result = spawnSync(
+    "bash",
+    [
+      "-c",
+      `set -euo pipefail
+step() { printf '%s\\n' "$*"; }
+have() { echo "SKIPPED: $1 is not installed"; return 1; }
+${excelGate}`,
+    ],
+    { encoding: "utf8", timeout: 10_000 },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  for (const tool of ["tsc", "eslint", "prettier", "node"]) {
+    assert.ok(result.stdout.includes(`SKIPPED: ${tool} is not installed`));
+  }
+  assert.ok(result.stdout.trimEnd().endsWith("GATE GREEN"));
+});
+
+await test("Given a lint exception without rule or reason, when checked, then file and line fail", (): void => {
+  const checker = /perl -ne '([^']+)'/.exec(excelGate)?.[1];
+  assert.ok(checker);
+  const directive = ["eslint", "disable"].join("-");
+  for (const comment of [
+    `// ${directive}`,
+    `// ${directive}-next-line rule`,
+    `// ${directive}-next-line -- reason`,
+  ]) {
+    const result = spawnSync("perl", ["-ne", checker, "/dev/stdin"], {
+      input: `${comment}\n`,
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /\/dev\/stdin:1: lint exception/);
+  }
+  const valid = spawnSync("perl", ["-ne", checker, "/dev/stdin"], {
+    input: `// ${directive}-next-line @typescript-eslint/no-explicit-any -- boundary\n`,
+    encoding: "utf8",
+    timeout: 10_000,
+  });
+  assert.equal(valid.status, 0, valid.stderr);
 });
