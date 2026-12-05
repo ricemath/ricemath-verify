@@ -14,3 +14,4 @@ First full mutation run completed: 92 tested, 72 caught, 18 unviable, one equiva
 Repeat mutation run is underway; the gate has reached Go static analysis after passing Rust workspace, no_std, docs and the microcontroller build.
 The repeat mutation baseline passes; Go static analysis reports zero issues and the gate is running Go race-detector tests.
 Go race-detector tests passed; the gate is building cross-platform Go targets. The second mutation run has no new findings yet.
+The repeat run reproduced the copy_text timeout at line 119. Go cross builds continue; no source changes are needed or permitted for the timeout mutant.
