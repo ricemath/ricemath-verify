@@ -183,7 +183,7 @@ the report for the numbers.
 
 ## C library
 
-The directory `capi/` holds a C99 library with 55 functions: the scoring functions in `f64` and `f32` form,
+The directory `capi/` holds a C99 library with 65 functions: the scoring functions in `f64` and `f32` form,
 and three helpers for codes and the version. It is not published. See [docs/c-api.md](docs/c-api.md) for the
 build, the link line, the codes and an example that the gate runs.
 

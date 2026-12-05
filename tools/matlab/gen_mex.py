@@ -17,6 +17,15 @@ TYPES = {
 }
 
 
+def scalar_signature(params: list[tuple[str, str]]) -> bool:
+    """Accept only forms represented by the scalar gateway's readers and writers."""
+    inputs = {"double", "float", "const RmVerifyTolerance *", "const RmVerifyTolerance_f32 *"}
+    outputs = {f"{t} *" for t in TYPES}
+    return any(n == "out" for _, n in params) and all(
+        t in outputs if n in {"out", "present"} else t in inputs
+        for t, n in params if n != "detail")
+
+
 def adapter(name: str, params: list[tuple[str, str]]) -> str:
     """Emit a typed adapter with an element loop and exact output storage."""
     inputs = [(t, n) for t, n in params if n not in {"out", "present", "detail"}]
@@ -228,6 +237,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     for name, signature in declarations:
         if name.endswith("_f32") or name in {"parse_f32", "error_kind"}:
             continue
+<<<<<<< HEAD
         params = parameters(signature)
         reduction = any(n == "len" or n.endswith("_len") or n == "ctx" for _, n in params)
         inputs = [
@@ -237,6 +247,16 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             and not n.endswith("_len")
         ]
         for export in (name,) if name == "parse_f64" else (name, name + "_f32"):
+=======
+        params = [tuple(re.fullmatch(r"(.+?)(\w+)", p.strip()).groups())
+                  for p in signature.split(",")]
+        params = [(re.sub(r"\s*\*\s*", " *", t).strip(), n) for t, n in params]
+        if not scalar_signature(params):
+            skipped.append(name)
+            continue
+        inputs = [(t, n) for t, n in params if n not in {"out", "present", "detail"}]
+        for export in (name, name + "_f32"):
+>>>>>>> origin/dev-001
             typed = dict(declarations)[export]
             table.append(
                 (slice_adapter if reduction else adapter)(
