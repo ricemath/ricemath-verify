@@ -114,7 +114,10 @@ await test("Given fixture results, when bound functions run, then bits and Excel
         { code: (Number(status) & 255) <= 2 ? "#NUM!" : "#VALUE!" },
         label,
       );
-    else exact(fn(...args), expected(name, slots(output ?? "")));
+    else {
+      try { exact(fn(...args), expected(name, slots(output ?? ""))); }
+      catch (error) { throw new Error(`${String(label)} ${name}`, { cause: error }); }
+    }
     replayed++;
   }
   assert.ok(replayed > 0);
