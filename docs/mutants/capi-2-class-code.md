@@ -25,3 +25,9 @@ character, so the mutation loops forever. The existing unit test
 `tests::copy_text_exact_capacity_and_utf8_boundaries` already covers this case.
 The mutation runner's timeout limits the test process, not the loop itself.
 Production code is unchanged.
+
+Both full runs with cargo-mutants 27.1.0 tested 92 mutants: 72 caught,
+18 unviable, one missed (the equivalent deletion above), and one timeout
+(the division mutation above). Each run used
+`CARGO_NET_OFFLINE=true cargo mutants -p ricemath-verify-capi -f capi/src/lib.rs --no-shuffle -j 4 -o target/mutants-capi-2`
+and returned exit status 3 because of those two documented outcomes.
