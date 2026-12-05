@@ -22,3 +22,9 @@ For `copy_text::<2>("é")`, the initial index is `1`, inside the character;
 test `tests::copy_text_exact_capacity_and_utf8_boundaries` covers this input.
 The mutation runner's process timeout does not bound the loop itself.
 Production code is unchanged; the real loop terminates at zero at the latest.
+
+The initial full run used cargo-mutants 27.1.0 and tested 92 mutants: 72 caught,
+18 unviable, one missed (the equivalent deletion above), and one timeout
+(the division mutation above), returning exit status 3. The command was
+`CARGO_NET_OFFLINE=true cargo mutants -p ricemath-verify-capi -f capi/src/lib.rs --no-shuffle -j 2 -o target/mutants-capi-3`;
+two workers follow the repository CPU limit.
