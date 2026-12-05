@@ -32,3 +32,8 @@ Both full runs with cargo-mutants 27.1.0 tested 92 mutants each: 72 caught,
 18 unviable, one missed (the equivalent deletion in the table) and one timeout
 (the text-copy mutation above). The second run included the new tests. Both
 runs exited 3 for these findings.
+
+All three new tests pass in 0.00 seconds. The full workspace tests pass, and
+`tools/gate.sh` exits 0 with final line `GATE GREEN` when run with
+`XDG_CACHE_HOME="$PWD/target/task-cache"`; the override gives staticcheck a writable
+cache in the sandbox. No gate or repository configuration was changed.
