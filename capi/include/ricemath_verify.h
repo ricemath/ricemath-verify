@@ -127,6 +127,28 @@ typedef struct RmVerifyScore_f32 {
   const RmVerifyCase_f32 *cases;
   size_t len;
 } RmVerifyScore_f32;
+/* Axis: kind 0 = linear, 1 = log10; endpoints always double precision. */
+typedef struct RmVerifyAxis {
+  int32_t kind;
+  double lo;
+  double hi;
+} RmVerifyAxis;
+/* Input bin: kind 0 = bin, 1 = under, 2 = over, 3 = NaN; inactive index is zero. */
+typedef struct RmVerifyXBin {
+  int32_t kind;
+  size_t index;
+} RmVerifyXBin;
+/* Borrowed UTF-8 slice; valid while the caller keeps the input text alive and unchanged. */
+typedef struct RmVerifyText {
+  const uint8_t *data;
+  size_t len;
+} RmVerifyText;
+/* Expectation: kind 0 = value, 1 = `NoValue`, 2 = `InvalidInput`, 3 = Format, 4 = Io; inactive fields are zero or null. */
+typedef struct RmVerifyExpect {
+  int32_t kind;
+  RmVerifyText name;
+  size_t line;
+} RmVerifyExpect;
 typedef int32_t (*RmVerifyWriter)(void *, const uint8_t *, size_t); /* 0 is success. */
 /* Classifies x; output is a dimensionless tag 0..8 in core Class order. */
 int32_t rm_verify_class(double x, int32_t *out, RmVerifyErrorDetail *detail);
@@ -158,6 +180,21 @@ int32_t rm_verify_signed_ulp_error_f32(double oracle, float got, double *out, Rm
 /* Largest fractional ULP error with its first index; lengths count elements. */
 int32_t rm_verify_max_ulp_error(const double *oracle, size_t oracle_len, const double *got, size_t got_len, RmVerifyUlpMaximum *out, RmVerifyErrorDetail *detail);
 int32_t rm_verify_max_ulp_error_f32(const double *oracle, size_t oracle_len, const float *got, size_t got_len, RmVerifyUlpMaximum *out, RmVerifyErrorDetail *detail);
+/* Parses an expectation token from len UTF-8 bytes; names borrow text. */
+int32_t rm_verify_parse_expect(const uint8_t *text, size_t len, RmVerifyExpect *out, RmVerifyErrorDetail *detail);
+int32_t rm_verify_parse_expect_f32(const uint8_t *text, size_t len, RmVerifyExpect *out, RmVerifyErrorDetail *detail);
+/* Splits len UTF-8 bytes using a Unicode scalar separator (comma or semicolon); writes borrowed slices. Capacity failure leaves buffer and out unchanged. */
+int32_t rm_verify_list(const uint8_t *text, size_t len, uint32_t separator, RmVerifyText *buffer, size_t capacity, size_t *out, RmVerifyErrorDetail *detail);
+int32_t rm_verify_list_f32(const uint8_t *text, size_t len, uint32_t separator, RmVerifyText *buffer, size_t capacity, size_t *out, RmVerifyErrorDetail *detail);
+/* Streams Python repr UTF-8 to w; out is bytes written. Failed callbacks may leave a prefix. */
+int32_t rm_verify_write_repr_f64(RmVerifyWriter w, void *ctx, double x, size_t *out, RmVerifyErrorDetail *detail);
+int32_t rm_verify_write_repr_f32(RmVerifyWriter w, void *ctx, float x, size_t *out, RmVerifyErrorDetail *detail);
+/* Finds the input bin; the f32 alias also uses the core double precision axis and coordinate. */
+int32_t rm_verify_x_bin(const RmVerifyAxis *axis, size_t bins, double x, RmVerifyXBin *out, RmVerifyErrorDetail *detail);
+int32_t rm_verify_x_bin_f32(const RmVerifyAxis *axis, size_t bins, double x, RmVerifyXBin *out, RmVerifyErrorDetail *detail);
+/* Finds the error bin; present zero means None, any other value means Some(ulps). Both aliases use u64 distances. */
+int32_t rm_verify_error_bin(size_t bins, uint64_t ulps, int32_t present, size_t *out, RmVerifyErrorDetail *detail);
+int32_t rm_verify_error_bin_f32(size_t bins, uint64_t ulps, int32_t present, size_t *out, RmVerifyErrorDetail *detail);
 /* Validates len UTF-8 bytes; returns column, header and record counts. */
 int32_t rm_verify_parse_table(const uint8_t *text, size_t len, RmVerifyTable *out, RmVerifyErrorDetail *detail);
 int32_t rm_verify_parse_table_f32(const uint8_t *text, size_t len, RmVerifyTable *out, RmVerifyErrorDetail *detail);
