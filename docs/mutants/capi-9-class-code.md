@@ -40,3 +40,6 @@ and `nice -n 10` to follow the repository's CPU limits.
 
 The two new tests passed in 0.00 seconds. Focused clippy with warnings denied,
 formatting, and the gate's workspace tests passed.
+
+`XDG_CACHE_HOME="$PWD/target/task-cache" nice -n 10 tools/gate.sh` exited 0
+with final line `GATE GREEN`. No production source or existing test was changed.
