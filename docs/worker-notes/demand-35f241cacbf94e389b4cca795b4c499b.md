@@ -2,3 +2,4 @@ Task: VERIFY-CAPI-MUTANTS-4-CLASS-CODE.
 Add an exported C API regression test for positive normal class codes.
 Check the listed mutation and inspect the text-copy timeout without changing production behavior.
 Run focused tests, workspace tests, and the declared project gate; record limitations.
+Confirmed PosNormal tag and fallback both equal 7; the listed deletion is equivalent. Mutation run started (92 mutants); add exported boundary coverage and document the equivalence.
