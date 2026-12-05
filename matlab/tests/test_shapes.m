@@ -2,7 +2,6 @@ function test_shapes()
     % TEST_SHAPES Slice lengths, native bits, buffers and callback results.
     % Copyright (c) 2026 Kevin J. Rice
 end
-
 %!test
 %! % Given real vectors, when reduced, then results match one native Rust run.
 %! % Rust probe: l2_norm([3,4])=4014000000000000; l1_norm=401c000000000000.
