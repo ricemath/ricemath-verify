@@ -20,3 +20,4 @@ The repeat run reproduced the equivalent PosNormal survivor at line 267; its rep
 Go cross builds and all C checks pass, including 1085 smoke checks and static/shared examples; the gate now checks WebAssembly.
 WebAssembly type checks and all 8182 fixture rows pass; Python bindings tests are running. Repeat mutation findings remain limited to the documented pair.
 The repeat mutation run completed with identical totals (72 caught, 18 unviable, one equivalent survivor, one timeout). Python, Perl and MATLAB/Octave checks passed; Excel checks are finishing.
+Complete: both full mutation runs agree, both new tests pass in 0.00 seconds, and tools/gate.sh exited 0 with GATE GREEN using a writable XDG cache. Documented the equivalent survivor and unbounded timeout; production source remains unchanged.
