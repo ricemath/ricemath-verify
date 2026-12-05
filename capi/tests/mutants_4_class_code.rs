@@ -34,9 +34,10 @@ macro_rules! optional_detail {
                 };
                 // SAFETY: output and detail are aligned, writable, and disjoint.
                 let code = unsafe { c::$export(x, &raw mut with_detail, &raw mut detail) };
-                // SAFETY: output is writable and aligned; null detail is permitted.
-                let optional_code =
-                    unsafe { c::$export(x, &raw mut without_detail, ptr::null_mut()) };
+                let optional_code = {
+                    // SAFETY: output is writable and aligned; null detail is permitted.
+                    unsafe { c::$export(x, &raw mut without_detail, ptr::null_mut()) }
+                };
                 assert_eq!((with_detail, without_detail), (7, 7));
                 assert_eq!((code, optional_code), (0, 0));
                 assert_eq!(c::rm_verify_error_kind(code), 0);
@@ -52,7 +53,11 @@ macro_rules! optional_detail {
     };
 }
 
-optional_detail!(positive_normals_f64_with_optional_detail, f64, rm_verify_class);
+optional_detail!(
+    positive_normals_f64_with_optional_detail,
+    f64,
+    rm_verify_class
+);
 optional_detail!(
     positive_normals_f32_with_optional_detail,
     f32,
