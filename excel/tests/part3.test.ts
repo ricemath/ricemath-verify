@@ -26,11 +26,7 @@ const tiers = [
 const axis = [1, 1, 100];
 const score = [...tiers, axis, [0, 2, 3, 3.5], [1, 5, 7, 7]];
 const scoreIn: ScoreInput = {
-  tiers: [
-    { abs: 0, rel: 0 },
-    { abs: 0.5, rel: 0.25 },
-    { ulps: 4 },
-  ],
+  tiers: [{ abs: 0, rel: 0 }, { abs: 0.5, rel: 0.25 }, { ulps: 4 }],
   axis: { scale: "log10", lo: 1, hi: 100 },
   cases: [
     { index: 0, input: 2, expected: 3, got: 3.5 },
@@ -43,8 +39,12 @@ const g1 = col(1.5, 2, 3);
 const e2 = col(8, 0.5);
 const g2 = col(8.25, 0.5);
 await test("Given two valid inputs, when table functions run, then bits equal the wrapper", (): void => {
-  for (const t of ["a\tb\n1\t2\n", "x\n3\n4\n5\n"]) same(f.parse_table(t), [Object.values(api.parseTable(t))]);
-  for (const p of [new URL(import.meta.url).pathname, new URL("part3.test.ts", import.meta.url).pathname])
+  for (const t of ["a\tb\n1\t2\n", "x\n3\n4\n5\n"])
+    same(f.parse_table(t), [Object.values(api.parseTable(t))]);
+  for (const p of [
+    new URL(import.meta.url).pathname,
+    new URL("part3.test.ts", import.meta.url).pathname,
+  ])
     same(f.read_file(p), api.readFile(p));
 });
 await test("Given two valid inputs, when tolerance functions run, then bits equal the wrapper", (): void => {
@@ -65,7 +65,10 @@ await test("Given two valid inputs, when score and report functions run, then bi
   const fit2 = api.growthFit([2, 8], [1, 4]);
   same(f.growth_fit(col(2, 8), col(1, 4)), [[fit2.exponent, fit2.intercept]]);
   same(f.write_summary(null, score), api.writeSummary(scoreIn));
-  same(f.write_summary(null, score.slice(0, 5)), api.writeSummary({ ...scoreIn, cases: scoreIn.cases.slice(0, 1) }));
+  same(
+    f.write_summary(null, score.slice(0, 5)),
+    api.writeSummary({ ...scoreIn, cases: scoreIn.cases.slice(0, 1) }),
+  );
   same(f.write_markdown(null, "T1", score), api.writeMarkdown("T1", scoreIn));
   same(f.write_markdown(null, "", score), api.writeMarkdown("", scoreIn));
 });
@@ -90,7 +93,18 @@ await test("Given one bad input per module, when a function runs, then Excel rec
   assert.throws((): unknown => f.parse_table("a\tb\n1\n"), { code: "#VALUE!" });
   assert.throws((): unknown => f.read_file("/no/such/dir/file"), { code: "#VALUE!" });
   assert.throws((): unknown => f.check([[2, 0, 0]], 1, 1), { code: "#NUM!" });
-  assert.throws((): unknown => f.first_passing([[0, 0, 0], [1, -1, 0]], 1, 1), { code: "#NUM!" });
+  assert.throws(
+    (): unknown =>
+      f.first_passing(
+        [
+          [0, 0, 0],
+          [1, -1, 0],
+        ],
+        1,
+        1,
+      ),
+    { code: "#NUM!" },
+  );
   assert.throws((): unknown => f.growth_fit(col(1), col(1)), { code: "#NUM!" });
   assert.throws((): unknown => f.write_summary(null, tiers), { code: "#NUM!" });
   assert.throws((): unknown => f.write_markdown(null, "t", tiers), { code: "#NUM!" });
