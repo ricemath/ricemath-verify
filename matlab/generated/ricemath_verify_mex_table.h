@@ -31,22 +31,24 @@ static RmVerifyCase_f32 pack_RmVerifyCase_f32(const mxArray *a, size_t i) {
   value.got = (float)struct_number(a, i, "got");
   return value;
 }
-static RmVerifyScore pack_RmVerifyScore(const mxArray *a, size_t i) {
+static RmVerifyScore pack_RmVerifyScore(const mxArray *a, size_t i, void **owned) {
   const mxArray *tiers = member(a, i, "tiers"), *cases = member(a, i, "cases");
   if (mxGetNumberOfElements(tiers) != 3) { invalid("Expected three tiers"); }
   size_t len = vector_length(cases);
   RmVerifyCase *values = mxCalloc(len + 1, sizeof(RmVerifyCase));
+  *owned = values;
   for (size_t j = 0; j < len; ++j) { values[j] = pack_RmVerifyCase(cases, j); }
   RmVerifyScore value = { { {0} }, integer(struct_number(a, i, "axis")),
     struct_number(a, i, "lo"), struct_number(a, i, "hi"), values, len };
   for (size_t j = 0; j < 3; ++j) { value.tiers[j] = pack_RmVerifyTolerance(tiers, j); }
   return value;
 }
-static RmVerifyScore_f32 pack_RmVerifyScore_f32(const mxArray *a, size_t i) {
+static RmVerifyScore_f32 pack_RmVerifyScore_f32(const mxArray *a, size_t i, void **owned) {
   const mxArray *tiers = member(a, i, "tiers"), *cases = member(a, i, "cases");
   if (mxGetNumberOfElements(tiers) != 3) { invalid("Expected three tiers"); }
   size_t len = vector_length(cases);
   RmVerifyCase_f32 *values = mxCalloc(len + 1, sizeof(RmVerifyCase_f32));
+  *owned = values;
   for (size_t j = 0; j < len; ++j) { values[j] = pack_RmVerifyCase_f32(cases, j); }
   RmVerifyScore_f32 value = { { {0} }, integer(struct_number(a, i, "axis")),
     struct_number(a, i, "lo"), struct_number(a, i, "hi"), values, len };
@@ -545,14 +547,16 @@ static mxArray *call_write_summary(const mxArray *const *a, const mxArray *shape
   (void)shape;
   RmVerifyErrorDetail detail = {0};
   Bytes bytes = {NULL, 0};
+  void *cases_memory = NULL;
   size_t score_len = vector_length(a[0]);
+  if (score_len != 1) { invalid("Expected scalar score"); }
   RmVerifyScore *score = mxCalloc(score_len + 1, sizeof(RmVerifyScore));
   for (size_t i = 0; i < score_len; ++i) {
-    score[i] = pack_RmVerifyScore(a[0], i);
+    score[i] = pack_RmVerifyScore(a[0], i, &cases_memory);
   }
   size_t out = {0};
   int32_t code = rm_verify_write_summary(append_bytes, &bytes, score, &out, &detail);
-  mxFree((void *)score[0].cases);
+  mxFree(cases_memory);
   mxFree(score);
   checked(code, &detail);
   mxArray *result = byte_column(bytes.data, bytes.len);
@@ -563,14 +567,16 @@ static mxArray *call_write_summary_f32(const mxArray *const *a, const mxArray *s
   (void)shape;
   RmVerifyErrorDetail detail = {0};
   Bytes bytes = {NULL, 0};
+  void *cases_memory = NULL;
   size_t score_len = vector_length(a[0]);
+  if (score_len != 1) { invalid("Expected scalar score"); }
   RmVerifyScore_f32 *score = mxCalloc(score_len + 1, sizeof(RmVerifyScore_f32));
   for (size_t i = 0; i < score_len; ++i) {
-    score[i] = pack_RmVerifyScore_f32(a[0], i);
+    score[i] = pack_RmVerifyScore_f32(a[0], i, &cases_memory);
   }
   size_t out = {0};
   int32_t code = rm_verify_write_summary_f32(append_bytes, &bytes, score, &out, &detail);
-  mxFree((void *)score[0].cases);
+  mxFree(cases_memory);
   mxFree(score);
   checked(code, &detail);
   mxArray *result = byte_column(bytes.data, bytes.len);
@@ -583,15 +589,17 @@ static mxArray *call_write_markdown(const mxArray *const *a, const mxArray *shap
   Bytes bytes = {NULL, 0};
   mxArray *title_bytes = utf8(a[0]);
   size_t title_len = mxGetNumberOfElements(title_bytes);
+  void *cases_memory = NULL;
   size_t score_len = vector_length(a[1]);
+  if (score_len != 1) { invalid("Expected scalar score"); }
   RmVerifyScore *score = mxCalloc(score_len + 1, sizeof(RmVerifyScore));
   for (size_t i = 0; i < score_len; ++i) {
-    score[i] = pack_RmVerifyScore(a[1], i);
+    score[i] = pack_RmVerifyScore(a[1], i, &cases_memory);
   }
   size_t out = {0};
   int32_t code = rm_verify_write_markdown(append_bytes, &bytes, mxGetData(title_bytes), title_len, score, &out, &detail);
   mxDestroyArray(title_bytes);
-  mxFree((void *)score[0].cases);
+  mxFree(cases_memory);
   mxFree(score);
   checked(code, &detail);
   mxArray *result = byte_column(bytes.data, bytes.len);
@@ -604,15 +612,17 @@ static mxArray *call_write_markdown_f32(const mxArray *const *a, const mxArray *
   Bytes bytes = {NULL, 0};
   mxArray *title_bytes = utf8(a[0]);
   size_t title_len = mxGetNumberOfElements(title_bytes);
+  void *cases_memory = NULL;
   size_t score_len = vector_length(a[1]);
+  if (score_len != 1) { invalid("Expected scalar score"); }
   RmVerifyScore_f32 *score = mxCalloc(score_len + 1, sizeof(RmVerifyScore_f32));
   for (size_t i = 0; i < score_len; ++i) {
-    score[i] = pack_RmVerifyScore_f32(a[1], i);
+    score[i] = pack_RmVerifyScore_f32(a[1], i, &cases_memory);
   }
   size_t out = {0};
   int32_t code = rm_verify_write_markdown_f32(append_bytes, &bytes, mxGetData(title_bytes), title_len, score, &out, &detail);
   mxDestroyArray(title_bytes);
-  mxFree((void *)score[0].cases);
+  mxFree(cases_memory);
   mxFree(score);
   checked(code, &detail);
   mxArray *result = byte_column(bytes.data, bytes.len);
