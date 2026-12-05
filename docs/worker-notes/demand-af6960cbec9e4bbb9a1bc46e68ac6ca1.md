@@ -6,3 +6,4 @@ Inspection shows the survivor is equivalent (both arms return 7); added boundary
 Both new export tests pass in 0.00 seconds and focused clippy passes; the 92-mutant run and full gate are running.
 The mutation baseline passes; full mutation builds and gate workspace clippy are still in progress. No production file has been changed.
 Gate checks have reached C lint after passing workspace clippy and Rust lint standard; mutation tests continue with their passing baseline.
+The mutation runner reproduced the reported copy_text /= timeout at line 119; the gate passed language lints and reached workspace tests.
