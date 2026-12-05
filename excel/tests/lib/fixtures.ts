@@ -29,9 +29,8 @@ export async function fixture(path: string): Promise<string[][]> {
   return text
     .trimEnd()
     .split("\n")
-    .filter((line): boolean => !line.startsWith("#"))
-    .map((line): string[] => line.replace(/\r$/u, "").split("\t"))
-    .slice(1);
+    .filter((line): boolean => !line.startsWith("#") && !/^(function|transform)\t/u.test(line))
+    .map((line): string[] => line.replace(/\r$/u, "").split("\t"));
 }
 export async function results(): Promise<string[][]> {
   const path = process.env.RICEMATH_VERIFY_RESULTS;

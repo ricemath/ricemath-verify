@@ -115,8 +115,11 @@ await test("Given fixture results, when bound functions run, then bits and Excel
         label,
       );
     else {
-      try { exact(fn(...args), expected(name, slots(output ?? ""))); }
-      catch (error) { throw new Error(`${String(label)} ${name}`, { cause: error }); }
+      try {
+        exact(fn(...args), expected(name, slots(output ?? "")));
+      } catch (error) {
+        throw new Error(`${String(label)} ${name}`, { cause: error });
+      }
     }
     replayed++;
   }
