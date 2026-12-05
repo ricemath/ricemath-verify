@@ -18,3 +18,5 @@ The repeat run reproduced the copy_text timeout at line 119. Go cross builds con
 Still waiting for the repeat mutation result and Go cross-build completion; neither command has reported a new failure.
 The repeat run reproduced the equivalent PosNormal survivor at line 267; its reported findings match the first run so far. Gate cross builds remain active.
 Go cross builds and all C checks pass, including 1085 smoke checks and static/shared examples; the gate now checks WebAssembly.
+WebAssembly type checks and all 8182 fixture rows pass; Python bindings tests are running. Repeat mutation findings remain limited to the documented pair.
+The repeat mutation run completed with identical totals (72 caught, 18 unviable, one equivalent survivor, one timeout). Python, Perl and MATLAB/Octave checks passed; Excel checks are finishing.
