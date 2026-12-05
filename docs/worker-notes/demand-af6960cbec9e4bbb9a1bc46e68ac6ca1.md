@@ -16,3 +16,4 @@ The repeat mutation baseline passes; Go static analysis reports zero issues and 
 Go race-detector tests passed; the gate is building cross-platform Go targets. The second mutation run has no new findings yet.
 The repeat run reproduced the copy_text timeout at line 119. Go cross builds continue; no source changes are needed or permitted for the timeout mutant.
 Still waiting for the repeat mutation result and Go cross-build completion; neither command has reported a new failure.
+The repeat run reproduced the equivalent PosNormal survivor at line 267; its reported findings match the first run so far. Gate cross builds remain active.
