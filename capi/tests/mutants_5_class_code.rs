@@ -75,11 +75,14 @@ class_contract!(class_tags_f32, f32, rm_verify_class_f32);
 fn positive_normal_null_output() {
     let mut detail = dirty_detail();
     for single_precision in [false, true] {
-        // SAFETY: the null output is checked before use; detail is valid and writable.
-        let code = unsafe {
-            if single_precision {
+        let code = if single_precision {
+            // SAFETY: the null output is checked before use; detail is valid and writable.
+            unsafe {
                 capi::rm_verify_class_f32(f32::MIN_POSITIVE, ptr::null_mut(), &raw mut detail)
-            } else {
+            }
+        } else {
+            // SAFETY: the null output is checked before use; detail is valid and writable.
+            unsafe {
                 capi::rm_verify_class(f64::MIN_POSITIVE, ptr::null_mut(), &raw mut detail)
             }
         };
