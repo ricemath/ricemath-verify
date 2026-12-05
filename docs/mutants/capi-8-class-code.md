@@ -32,3 +32,8 @@ Both complete cargo-mutants 27.1.0 runs tested 92 mutants each: 72 caught,
 (the unbounded text-copy mutation above). Both exited 3 for these findings.
 Both new tests passed in 0.00 seconds, and the workspace tests and focused
 clippy checks passed.
+
+`tools/gate.sh` exited 0 with final line `GATE GREEN`, using
+`XDG_CACHE_HOME="$PWD/target/task-cache"` for a writable cache in the sandbox.
+No production source, existing test, fixture, dependency or gate configuration
+was changed.
