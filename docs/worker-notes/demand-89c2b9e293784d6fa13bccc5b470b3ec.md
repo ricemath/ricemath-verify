@@ -5,3 +5,5 @@ Do not change the task plan, fixtures, dependencies, or Git metadata.
 Reproduced the readonly tier tuple error in the Excel test type check; annotated scoreIn with the wrapper ScoreInput type and removed const assertions. Next: rerun the focused check and full gate.
 Excel strict type checking passes after the ScoreInput fix; applied Prettier to the modified test. Full gate is progressing through Rust checks.
 Focused lint exposed two meaningless void expressions and replay decoder complexity failures. Removed the unused expressions and split/grouped decoder paths without reducing fixture coverage; rerunning lint.
+Gate stopped at Go staticcheck because its default cache is read-only in this sandbox. Rerunning with XDG_CACHE_HOME under /tmp; Excel formatting and type checks pass, and the last decoder complexity issue is fixed.
+Excel strict lint now passes without exceptions. Running the five focused part 3 Node tests against a fresh offline wasm build; full gate rerun uses a writable cache.
