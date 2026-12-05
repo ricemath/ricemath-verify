@@ -126,10 +126,17 @@ function checkManifest() {
     !/<Namespace resid="Functions.Namespace"\s*\/>/u.test(text)
   )
     fail("manifest: namespace must be VERIFY");
-  for (const url of text.matchAll(/https:\/\/localhost:3000\/([^"<\s]*)/gu)) {
-    const source = resources[url[1]];
-    if (!source || !existsSync(resolve(excel, source)))
-      fail(`manifest: missing build resource ${url[1]}`);
+  for (const match of text.matchAll(/<(?:bt:Url|SourceLocation)\b[^>]*DefaultValue="([^"]+)"/gu)) {
+    const url = new URL(match[1]);
+    const source = resources[url.pathname.slice(1)];
+    if (
+      url.origin !== "https://localhost:3000" ||
+      url.search ||
+      url.hash ||
+      !source ||
+      !existsSync(resolve(excel, source))
+    )
+      fail(`manifest: missing build resource ${match[1]}`);
   }
 }
 function build(out) {
