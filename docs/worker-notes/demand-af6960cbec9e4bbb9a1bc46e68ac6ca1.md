@@ -1,0 +1,4 @@
+I will inspect the C classification export and add a focused regression test for the surviving class-code mutation.
+I will prove that the test fails with the mutation and passes with the current implementation.
+I will document the survivor and the copy-text timeout, then run the project gate.
+Only the authorized tests, mutation report, and this required worker note will be written.
