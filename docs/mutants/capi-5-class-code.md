@@ -30,3 +30,7 @@ Two jobs follow the repository CPU limit. Each sweep tested 92 mutants:
 72 caught, 18 unviable, the one equivalent deletion above missed, and the
 one `copy_text` timeout above. Both sweeps exited 3 for those findings.
 The three new tests passed in 0.00 seconds, and workspace tests passed.
+
+The full gate exited 0 with final line `GATE GREEN`, using writable caches:
+`XDG_CACHE_HOME="$PWD/target/cache" GOLANGCI_LINT_CACHE="$PWD/target/cache/golangci-lint" nice -n 10 tools/gate.sh`.
+The default Staticcheck cache is read-only in this environment.
