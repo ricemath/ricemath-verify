@@ -5,7 +5,6 @@ import { load } from "../../wasm/js/verify.js";
 import { setEngine } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
 import { at, fixture, hex, number, results, slots } from "./lib/fixtures.ts";
-
 const rows = await results();
 const path = process.env.RICEMATH_VERIFY_WASM;
 assert.ok(path, "RICEMATH_VERIFY_WASM must name the wasm module");
@@ -119,7 +118,6 @@ await test("Given fixture results, when bound functions run, then bits and Excel
     `Excel replay: ${String(replayed)} rows with equal bits; unbound: ${JSON.stringify(Object.fromEntries(unbound))}`,
   );
 });
-
 await test("Given nine fixture files, when read, then every row has a transcript record", async (): Promise<void> => {
   const keys = "exact values fft signed growth merge repr_f32 min vector_l1".split(" ");
   const files =
@@ -136,7 +134,6 @@ await test("Given nine fixture files, when read, then every row has a transcript
     );
   }
 });
-
 await test("Given invalid integers and delimiters, when dispatched, then Excel receives NUM", (): void => {
   for (const value of [-1, 0.5, NaN, Infinity, 2 ** 53, "-1", "18446744073709551616"])
     assert.throws((): number => functions.error_bin(8, value), { code: "#NUM!" });
