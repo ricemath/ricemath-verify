@@ -64,7 +64,7 @@ function expected(name: string, bits: bigint[]): unknown {
     case "error_quantile":
       return a[1] === 1 ? a[0] : "";
     case "merge_histograms":
-      return [bits.map(integer)];
+      return bits.map((v): (number | string)[] => [integer(v)]);
     case "max_ulp_error":
       return [a];
     case "x_bin":
@@ -150,4 +150,12 @@ await test("Given nine fixture files, when read, then every row has a transcript
       key,
     );
   }
+});
+
+await test("Given invalid integers and delimiters, when dispatched, then Excel receives NUM", (): void => {
+  for (const value of [-1, 0.5, NaN, Infinity, 2 ** 53, "-1", "18446744073709551616"])
+    assert.throws((): number => functions.error_bin(8, value), { code: "#NUM!" });
+  for (const value of [0.5, NaN, Infinity, 2 ** 32])
+    assert.throws((): number => functions.error_bin(value, 0), { code: "#NUM!" });
+  assert.throws((): string[][] => functions.list("a,b", ",extra"), { code: "#NUM!" });
 });

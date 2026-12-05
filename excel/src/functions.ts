@@ -145,11 +145,12 @@ export function parse_expect(text: string): Integer[][] {
  * @returns Verbatim items as a column.
  */
 export function list(text: string, separator: string): string[][] {
-  return call(() =>
-    engine()
+  return call(() => {
+    if (separator !== "," && separator !== ";") invalid("separator");
+    return engine()
       .f64.list(separator, text)
-      .map((v): string[] => [v]),
-  );
+      .map((v): string[] => [v]);
+  });
 }
 /** Format shortest double round trip digits in Python repr layout.
  * @customfunction WRITE_REPR_F64
@@ -226,7 +227,12 @@ export function error_bin(bins: number, ulps: Integer): number {
  * @returns Unitless row of 32 counts in x then error bin order; digit text above 2^53.
  */
 export function merge_histograms(into: Range, from: Range): Integer[][] {
-  return call(() => [engine().f64.mergeHistograms(hist(into), hist(from)).flat().map(digits)]);
+  return call(() =>
+    engine()
+      .f64.mergeHistograms(hist(into), hist(from))
+      .flat()
+      .map((v): Integer[] => [digits(v)]),
+  );
 }
 /** Total histogram counts with saturation.
  * @customfunction HISTOGRAM_TOTAL
