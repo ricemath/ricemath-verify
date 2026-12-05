@@ -14,10 +14,9 @@ const text = (values: number[]): string => new TextDecoder().decode(Uint8Array.f
 const integer = (bits: bigint): number | string =>
   bits <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(bits) : String(bits);
 function histogram(a: number[], b: bigint[]): (number | string)[][] {
-  const count = at(a, 3);
   return [
     a.slice(0, 3),
-    ...Array.from({ length: count }, (_, i): (number | string)[] => [
+    ...Array.from({ length: at(a, 3) }, (_, i): (number | string)[] => [
       at(a, 4 + 3 * i),
       integer(at(b, 5 + 3 * i)),
       at(a, 6 + 3 * i),
@@ -63,7 +62,6 @@ function expected(name: string, bits: bigint[]): unknown {
     case "merge_histograms":
       return bits.map((v): (number | string)[] => [integer(v)]);
     case "max_ulp_error":
-      return [a];
     case "x_bin":
       return [a];
     case "parse_expect":
@@ -85,9 +83,7 @@ function exact(actual: unknown, wanted: unknown): void {
   } else if (Array.isArray(wanted)) {
     assert.ok(Array.isArray(actual));
     assert.equal(actual.length, wanted.length);
-    wanted.forEach((value: unknown, i: number): void => {
-      exact(actual[i], value);
-    });
+    for (const [i, value] of wanted.entries()) exact(actual[i], value);
   } else assert.equal(actual, wanted);
 }
 await test("Given fixture results, when bound functions run, then bits and Excel errors agree", (): void => {

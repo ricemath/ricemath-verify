@@ -6,12 +6,11 @@ export function at<T>(values: readonly T[], i: number): T {
   return value as T;
 }
 export function slots(text: string): bigint[] {
-  return text === "-"
-    ? []
-    : text.split(",").map((hex): bigint => {
-        assert.match(hex, /^[0-9a-f]{16}$/u);
-        return BigInt(`0x${hex}`);
-      });
+  if (text === "-") return [];
+  return text.split(",").map((hex): bigint => {
+    assert.match(hex, /^[0-9a-f]{16}$/u);
+    return BigInt(`0x${hex}`);
+  });
 }
 export function number(bits: bigint): number {
   const view = new DataView(new ArrayBuffer(8));
@@ -25,9 +24,8 @@ export function hex(value: number): string {
 }
 export async function fixture(path: string): Promise<string[][]> {
   const text = await readFile(new URL(`../../../${path}`, import.meta.url), "utf8");
-  return text
-    .trimEnd()
-    .split("\n")
+  const lines = text.trimEnd().split("\n");
+  return lines
     .filter((line): boolean => !line.startsWith("#") && !/^(function|transform)\t/u.test(line))
     .map((line): string[] => line.replace(/\r$/u, "").split("\t"));
 }
