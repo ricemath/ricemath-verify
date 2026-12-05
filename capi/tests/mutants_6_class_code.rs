@@ -46,7 +46,14 @@ macro_rules! normal_exponents {
     };
 }
 
-normal_exponents!(positive_normal_exponents_f64, f64, u64, 52, 2047, rm_verify_class);
+normal_exponents!(
+    positive_normal_exponents_f64,
+    f64,
+    u64,
+    52,
+    2047,
+    rm_verify_class
+);
 normal_exponents!(
     positive_normal_exponents_f32,
     f32,
