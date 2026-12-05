@@ -30,3 +30,10 @@ The initial full run with cargo-mutants 27.1.0 tested 92 mutants: 72 caught,
 18 unviable, one missed (the equivalent deletion above), and one timeout
 (the division mutation above), returning exit status 3. The command was
 `CARGO_NET_OFFLINE=true cargo mutants -p ricemath-verify-capi -f capi/src/lib.rs --no-shuffle -j 4 -o target/mutants-capi-4`.
+
+The repeat full run with the new tests used the same command and returned
+the same counts and exit status, with no additional missed or timeout mutants.
+Both new tests passed in 0.00 seconds, and `cargo test --offline --locked -j 2
+--workspace` passed. The project gate exited zero with final line `GATE GREEN`
+when run as `XDG_CACHE_HOME="$PWD/target/gate-cache" nice -n 10 tools/gate.sh`;
+the cache override keeps staticcheck writes inside the writable checkout.
