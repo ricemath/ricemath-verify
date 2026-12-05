@@ -1,3 +1,5 @@
+import { VerifyError } from "../../wasm/js/verify.js";
+import type { Axis, Histogram } from "../../wasm/js/verify.js";
 import { call, engine } from "./engine.ts";
 
 /**
@@ -43,4 +45,218 @@ export function abs_error(expected: number, got: number): number {
  */
 export function rel_error(expected: number, got: number): number {
   return call(() => engine().f64.relError(expected, got));
+}
+
+type Integer = number | string;
+type Range = Integer[][];
+const tags = ["Value", "NoValue", "InvalidInput", "Format", "Io"];
+const kinds = ["bin", "under", "over", "nan"];
+function invalid(name: string): never {
+  throw new VerifyError(1, "invalid_input", name, "invalid integer or range");
+}
+function u64(value: Integer, name: string): bigint {
+  if (typeof value === "number" && (!Number.isSafeInteger(value) || value < 0)) invalid(name);
+  if (typeof value === "string" && !/^\d+$/u.test(value)) invalid(name);
+  const result = BigInt(value);
+  if (result > 0xffffffffffffffffn) invalid(name);
+  return result;
+}
+function digits(value: bigint | null): Integer {
+  return value === null
+    ? ""
+    : value <= BigInt(Number.MAX_SAFE_INTEGER)
+      ? Number(value)
+      : String(value);
+}
+function axisOf(value: number[][]): Axis {
+  const [scale, lo, hi] = value.flat();
+  if ((scale !== 0 && scale !== 1) || lo === undefined || hi === undefined) invalid("axis");
+  return { scale: scale === 0 ? "linear" : "log10", lo, hi };
+}
+function hist(value: Range): Histogram {
+  return {
+    axis: axisOf([value[0]!.map(Number)]),
+    samples: value.slice(1).map((row) => ({
+      x: Number(row[0]),
+      ulps: row[2] === 0 ? null : u64(row[1]!, "ulps"),
+    })),
+  };
+}
+function binsOf(value: number): number {
+  if (!Number.isSafeInteger(value) || value < 0 || value > 0xffffffff) invalid("bins");
+  return value;
+}
+
+/** Count representable steps between two doubles.
+ * @customfunction ULP_DISTANCE
+ * @param a Value in input units; any double.
+ * @param b Value in the same units; any double.
+ * @returns ULP steps as a number or digit text; empty text for no distance.
+ */
+export function ulp_distance(a: number, b: number): Integer {
+  return call(() => digits(engine().f64.ulpDistance(a, b)));
+}
+
+/** Measure one ULP at the magnitude of a double.
+ * @customfunction ULP_SIZE
+ * @param x Value in input units; finite double.
+ * @returns ULP size in input units, including at zero and MAX.
+ */
+export function ulp_size(x: number): number {
+  return call(() => engine().f64.ulpSize(x));
+}
+
+/** Parse text directly to a double.
+ * @customfunction PARSE_F64
+ * @param text Number text in core grammar; infinities and NaNs accepted.
+ * @returns Parsed value in the units of the text.
+ */
+export function parse_f64(text: string): number {
+  return call(() => engine().f64.parseF64(text));
+}
+
+/** Parse text directly to single precision.
+ * @customfunction PARSE_F32
+ * @param text Number text in core grammar; infinities and NaNs accepted.
+ * @returns Single precision value in the units of the text.
+ */
+export function parse_f32(text: string): number {
+  return call(() => engine().f64.parseF32(text));
+}
+
+/** Decode a fixture expectation token.
+ * @customfunction PARSE_EXPECT
+ * @param text Exact token: -, NoValue, InvalidInput:name, Format:positive-line or Io.
+ * @returns Unitless row [tag, name, line]; tags 0 Value, 1 NoValue, 2 InvalidInput, 3 Format, 4 Io.
+ */
+export function parse_expect(text: string): Integer[][] {
+  return call(() =>
+    (() => {
+      const v = engine().f64.parseExpect(text);
+      return [[tags.indexOf(v.tag), "name" in v ? v.name : "", "line" in v ? v.line : ""]];
+    })(),
+  );
+}
+
+/** Split text into nonempty items.
+ * @customfunction LIST
+ * @param text Verbatim text; - means an empty list.
+ * @param separator Unitless delimiter; comma or semicolon.
+ * @returns Verbatim items as a column.
+ */
+export function list(text: string, separator: string): string[][] {
+  return call(() =>
+    engine()
+      .f64.list(separator, text)
+      .map((v): string[] => [v]),
+  );
+}
+
+/** Format shortest double round trip digits in Python repr layout.
+ * @customfunction WRITE_REPR_F64
+ * @param x Value in input units; any double, including signed zeros, infinities and NaNs.
+ * @returns Text in input units.
+ */
+export function write_repr_f64(x: number): string {
+  return call(() => engine().f64.writeReprF64(x));
+}
+
+/** Format shortest single precision round trip digits in Python repr layout.
+ * @customfunction WRITE_REPR_F32
+ * @param x Value in input units, rounded to single precision; all values accepted.
+ * @returns Text in input units.
+ */
+export function write_repr_f32(x: number): string {
+  return call(() => engine().f64.writeReprF32(x));
+}
+
+/** Measure absolute error in fractional ULPs.
+ * @customfunction ULP_ERROR
+ * @param oracle Reference in input units; finite double.
+ * @param got Computed value in the same units; finite double.
+ * @returns Nonnegative error in ULPs; NUM on overflow.
+ */
+export function ulp_error(oracle: number, got: number): number {
+  return call(() => engine().f64.ulpError(oracle, got));
+}
+
+/** Measure signed error in fractional ULPs.
+ * @customfunction SIGNED_ULP_ERROR
+ * @param oracle Reference in input units; finite double.
+ * @param got Computed value in the same units; finite double.
+ * @returns Signed ULPs, positive above the oracle; NUM on overflow.
+ */
+export function signed_ulp_error(oracle: number, got: number): number {
+  return call(() => engine().f64.signedUlpError(oracle, got));
+}
+
+/** Find the largest absolute fractional ULP error.
+ * @customfunction MAX_ULP_ERROR
+ * @param oracle Reference values in input units; nonempty range of finite doubles, row order.
+ * @param got Computed values in the same units; finite range of equal length, row order.
+ * @returns Row [error in ULPs, first zero-based index].
+ */
+export function max_ulp_error(oracle: number[][], got: number[][]): number[][] {
+  return call(() =>
+    (() => {
+      const v = engine().f64.maxUlpError(oracle.flat(), got.flat());
+      return [[v.value, v.index]];
+    })(),
+  );
+}
+
+/** Locate an input on a linear or logarithmic axis.
+ * @customfunction X_BIN
+ * @param axis Row [scale, lo, hi]; 0 linear, 1 log10; finite lo < hi, log lo > 0, linear span finite.
+ * @param bins Unitless whole bin count from 1 to 65536.
+ * @param x Value in axis units; any double.
+ * @returns Unitless row [kind, index]; 0 bin, 1 under, 2 over, 3 nan; index starts at zero.
+ */
+export function x_bin(axis: number[][], bins: number, x: number): number[][] {
+  return call(() =>
+    (() => {
+      const v = engine().f64.xBin(axisOf(axis), binsOf(bins), x);
+      return [[kinds.indexOf(v.kind), v.index]];
+    })(),
+  );
+}
+
+/** Locate an integer ULP distance in logarithmic error bins.
+ * @customfunction ERROR_BIN
+ * @param bins Unitless whole bin count from 3 to 66.
+ * @param ulps ULP steps from 0 to 2^64-1, digit text above 2^53; empty text means none.
+ * @returns Unitless zero-based error bin.
+ */
+export function error_bin(bins: number, ulps: Integer): number {
+  return call(() => engine().f64.errorBin(binsOf(bins), ulps === "" ? null : u64(ulps, "ulps")));
+}
+
+/** Merge counts of two histograms with equal axes.
+ * @customfunction MERGE_HISTOGRAMS
+ * @param into Axis row [scale, lo, hi], then [x, ulps, present] samples; 0 linear, 1 log10.
+ * @param from Same layout and axis; finite increasing bounds, log lo > 0; u64 ULPs or digit text.
+ * @returns Unitless row of 32 counts in x then error bin order; digit text above 2^53.
+ */
+export function merge_histograms(into: Range, from: Range): Integer[][] {
+  return call(() => [engine().f64.mergeHistograms(hist(into), hist(from)).flat().map(digits)]);
+}
+
+/** Total histogram counts with saturation.
+ * @customfunction HISTOGRAM_TOTAL
+ * @param h Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; 0 linear, 1 log10.
+ * @returns Unitless count including outside inputs, saturated at 2^64-1; digit text above 2^53.
+ */
+export function histogram_total(h: Range): Integer {
+  return call(() => digits(engine().f64.histogramTotal(hist(h))));
+}
+
+/** Find the first error bin reaching a quantile rank.
+ * @customfunction ERROR_QUANTILE
+ * @param h Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; outside inputs excluded.
+ * @param num Unitless u64 quantile numerator, at most den; digit text accepted.
+ * @param den Unitless u64 quantile denominator, greater than zero; digit text accepted.
+ * @returns Unitless zero-based error bin, or empty text when no inside samples exist.
+ */
+export function error_quantile(h: Range, num: Integer, den: Integer): Integer {
+  return call(() => engine().f64.errorQuantile(u64(num, "num"), u64(den, "den"), hist(h)) ?? "");
 }
