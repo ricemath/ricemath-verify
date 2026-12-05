@@ -5,7 +5,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import * as functions from "../src/functions.ts";
-
 const excel = new URL("../", import.meta.url);
 function copy(): string {
   const dir = mkdtempSync(join(tmpdir(), "verify-addin-"));

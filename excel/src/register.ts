@@ -1,14 +1,12 @@
 import { load } from "../../wasm/js/verify.js";
 import { setEngine, setErrorFactory } from "./engine.ts";
 import * as functions from "./functions.ts";
-
 declare const Office: { onReady(callback: () => Promise<void>): void };
 declare const CustomFunctions: {
   associate(id: string, fn: unknown): void;
   Error: new (code: string, message: string) => Error;
   ErrorCode: { invalidNumber: string; notAvailable: string; invalidValue: string };
 };
-
 const associations = {
   CLASS: functions.class,
   CLASS_MATCH: functions.class_match,
@@ -47,7 +45,6 @@ const associations = {
   MAX_ABS_ERROR: functions.max_abs_error,
   MAX_ULP_DISTANCE: functions.max_ulp_distance,
 };
-
 Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("./ricemath_verify_wasm.wasm", import.meta.url));
   if (!response.ok) throw new Error(`Cannot load wasm: ${String(response.status)}`);
