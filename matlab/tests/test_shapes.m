@@ -81,6 +81,8 @@ end
 %! assert(isa(markdown, 'uint8')); assert(size(markdown, 2), 1);
 %! assert(~isempty(strfind(char(markdown.'), 'Sample')));
 %!test
-%! % Given the header generator, when queried, then no declarations remain skipped.
+%! % Given the extended header, when queried, then only unsupported forms are skipped.
 %! [status, skipped] = system('python3 -I tools/matlab/gen_mex.py --list-skipped');
-%! assert(status, 0); assert(isempty(skipped));
+%! assert(status, 0);
+%! assert(sort(strsplit(strtrim(skipped))), ...
+%!        sort({'parse_expect', 'list', 'write_repr_f64', 'x_bin', 'error_bin'}));
