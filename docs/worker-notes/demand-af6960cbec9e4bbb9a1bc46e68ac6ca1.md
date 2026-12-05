@@ -12,3 +12,4 @@ All workspace tests pass, including both new tests in 0.00 seconds; gate is chec
 No additional mutation findings have appeared; waiting for full mutation and gate completion before recording final validation counts.
 First full mutation run completed: 92 tested, 72 caught, 18 unviable, one equivalent survivor and the documented timeout. Starting the requested repeat run; gate has passed no_std tests and documentation.
 Repeat mutation run is underway; the gate has reached Go static analysis after passing Rust workspace, no_std, docs and the microcontroller build.
+The repeat mutation baseline passes; Go static analysis reports zero issues and the gate is running Go race-detector tests.
