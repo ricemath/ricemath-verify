@@ -123,11 +123,8 @@ await test("Given nine fixture files, when read, then every row has a transcript
   for (const [i, file] of files.entries()) {
     const key = at(keys, i);
     const source = await fixture(`tests/${i < 3 ? "fixtures" : "data"}/${file}.tsv`);
-    assert.equal(
-      rows.filter((r): boolean => at(r, 3).startsWith(`${key}:`)).length,
-      source.length,
-      key,
-    );
+    const count = rows.filter((r): boolean => at(r, 3).startsWith(`${key}:`)).length;
+    assert.equal(count, source.length, key);
   }
 });
 await test("Given invalid integers and delimiters, when dispatched, then Excel receives NUM", (): void => {

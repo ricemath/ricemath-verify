@@ -55,14 +55,15 @@ function parsed(text: string, narrow: boolean): number {
 }
 type Integer = number | string;
 type Range = Integer[][];
-const tags = ["Value", "NoValue", "InvalidInput", "Format", "Io"];
+const tags = "Value NoValue InvalidInput Format Io".split(" ");
 const kinds = ["bin", "under", "over", "nan"];
 function invalid(name: string): never {
   throw new VerifyError(1, "invalid_input", name, "invalid integer or range");
 }
 function u64(value: Integer, name: string): bigint {
-  if (typeof value === "number" && (!Number.isSafeInteger(value) || value < 0)) invalid(name);
-  if (typeof value === "string" && !/^\d+$/u.test(value)) invalid(name);
+  const valid =
+    typeof value === "number" ? Number.isSafeInteger(value) && value >= 0 : /^\d+$/u.test(value);
+  if (!valid) invalid(name);
   const result = BigInt(value);
   if (result > 0xffffffffffffffffn) invalid(name);
   return result;
