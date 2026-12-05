@@ -21,8 +21,8 @@ fn stale_detail() -> c::RmVerifyErrorDetail {
 fn assert_success(code: i32, out: i32, tag: i32, detail: c::RmVerifyErrorDetail) {
     assert_eq!(code, 0);
     assert_eq!(c::rm_verify_error_kind(code), 0);
-    // SAFETY: the helper returns a static, zero-terminated string.
     assert_eq!(
+        // SAFETY: the helper returns a static, zero-terminated string.
         unsafe { CStr::from_ptr(c::rm_verify_error_kind_name(code)) }.to_bytes_with_nul(),
         b"ok\0"
     );
@@ -122,8 +122,8 @@ fn null_class_outputs_report_the_output_parameter() {
 fn check_null(code: i32, detail: c::RmVerifyErrorDetail) {
     assert_eq!(code, 517);
     assert_eq!(c::rm_verify_error_kind(code), 5);
-    // SAFETY: the helper returns a static, zero-terminated string.
     assert_eq!(
+        // SAFETY: the helper returns a static, zero-terminated string.
         unsafe { CStr::from_ptr(c::rm_verify_error_kind_name(code)) }.to_bytes_with_nul(),
         b"null_pointer\0"
     );
