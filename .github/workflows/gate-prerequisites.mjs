@@ -124,3 +124,64 @@ test('Given required gate steps, when read, then skips guard only repository fil
   assert.ok(skips.every(line => /SKIPPED: (no (C|JavaScript) files|excel\/(tools\/addin\.mjs|manifest\.xml) is not present)/.test(line)));
   assert.doesNotMatch(gate, /\bhave(?:_go)?\b|if rustup target|if command -v cc/);
 });
+
+function checkReleaseFiles(mutate = () => {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'gate-release-'));
+  try {
+    for (const name of ['CITATION.cff', '.zenodo.json']) {
+      writeFileSync(join(dir, name), readFileSync(join(root, name), 'utf8'));
+    }
+    mutate(dir);
+    const start = gate.indexOf('step "release files: CITATION.cff and .zenodo.json"');
+    assert.notEqual(start, -1, 'release validation step must exist');
+    const end = gate.indexOf('\nstep ', start + 1);
+    const script = gate.slice(start, end === -1 ? undefined : end);
+    return spawnSync('/bin/bash', ['-eu', '-c', 'step() { :; };\n' + script], {
+      cwd: dir, encoding: 'utf8', timeout: 5000,
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('Given real release files, when release validation runs, then empty owner fields pass', () => {
+  const result = checkReleaseFiles();
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+for (const name of ['CITATION.cff', '.zenodo.json']) {
+  test(`Given a filled doi in ${name}, when release validation runs, then it fails`, () => {
+    const result = checkReleaseFiles(dir => {
+      const path = join(dir, name);
+      const original = readFileSync(path, 'utf8');
+      writeFileSync(path, name.endsWith('.json')
+        ? JSON.stringify({ ...JSON.parse(original), doi: 'filled' })
+        : original + '\ndoi: "filled"\n');
+    });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /doi/);
+  });
+}
+
+test('Given the CI workflow, when read, then push and pull requests run setup, tests and the gate', () => {
+  const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(workflow, /^name: gate$/m);
+  assert.match(workflow, /^on: \[push, pull_request\]$/m);
+  assert.match(workflow, /permissions:\n  contents: read/);
+  assert.match(workflow, /runs-on: ubuntu-24\.04/);
+  assert.match(workflow, /rustup toolchain install 1\.100\.1 --profile minimal --component clippy,rustfmt/);
+  assert.match(workflow, /rustup default 1\.100\.1/);
+  assert.doesNotMatch(workflow, /dtolnay\/rust-toolchain/);
+  const commands = [
+    'bash .github/workflows/gate-setup.sh',
+    'node --test .github/workflows/gate-prerequisites.mjs',
+    'nice -n 10 tools/gate.sh',
+  ];
+  let previous = -1;
+  for (const command of commands) {
+    const index = workflow.indexOf(command);
+    assert.ok(index > previous, `${command} must run in order`);
+    previous = index;
+  }
+  const result = runGate({ workflow });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
