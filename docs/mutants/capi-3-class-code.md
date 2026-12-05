@@ -32,3 +32,8 @@ two workers follow the repository CPU limit.
 The repeat full run with the new tests used the same command and again tested
 92 mutants: 72 caught, 18 unviable, one equivalent missed and one timeout,
 returning exit status 3. No additional MISSED or TIMEOUT mutation was reported.
+
+Validation: both new tests passed in 0.00s, workspace tests passed, and
+`nice -n 10 env XDG_CACHE_HOME="$PWD/target/gate-cache" tools/gate.sh`
+exited 0 with final line `GATE GREEN`. The cache override avoids a read-only
+external staticcheck cache; no gate configuration was changed.
