@@ -207,6 +207,18 @@ def struct_adapters(header: str) -> tuple[dict, list[str]]:
     return structs, code
 
 
+def parameters(signature: str) -> list[tuple[str, str]]:
+    """Split a C parameter list and normalize pointer spacing."""
+    result = []
+    for parameter in signature.split(","):
+        match = re.fullmatch(r"(.+?)(\w+)", parameter.strip())
+        if match is None:
+            raise ValueError(parameter)
+        t, n = match.groups()
+        result.append((re.sub(r"\s*\*\s*", " *", t).strip(), n))
+    return result
+
+
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
     """Read declarations and render scalar, vector, text, and writer forms."""
     header = (ROOT / "capi/include/ricemath_verify.h").read_text()
@@ -216,10 +228,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     for name, signature in declarations:
         if name.endswith("_f32") or name in {"parse_f32", "error_kind"}:
             continue
-        params = [
-            tuple(re.fullmatch(r"(.+?)(\w+)", p.strip()).groups()) for p in signature.split(",")
-        ]
-        params = [(re.sub(r"\s*\*\s*", " *", t).strip(), n) for t, n in params]
+        params = parameters(signature)
         reduction = any(n == "len" or n.endswith("_len") or n == "ctx" for _, n in params)
         inputs = [
             (t, n)
@@ -229,11 +238,10 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         ]
         for export in (name,) if name == "parse_f64" else (name, name + "_f32"):
             typed = dict(declarations)[export]
-            parsed = [re.fullmatch(r"(.+?)(\w+)", p.strip()).groups() for p in typed.split(",")]
             table.append(
                 (slice_adapter if reduction else adapter)(
                     export,
-                    [(re.sub(r"\s*\*\s*", " *", t).strip(), n) for t, n in parsed],
+                    parameters(typed),
                     *([structs] if reduction else []),
                 )
             )
@@ -244,7 +252,10 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         )
         bound.append(name)
         arguments = ", ".join(n for _, n in inputs)
-        doc = re.search(r"/\* ([^\n]*) \*/\nint32_t rm_verify_" + name + r"\(", header)[1]
+        match = re.search(r"/\* ([^\n]*) \*/\nint32_t rm_verify_" + name + r"\(", header)
+        if match is None:
+            raise ValueError(name)
+        doc = match[1]
         files[f"+ricemath/+verify/{name}.m"] = (
             f"function result = {name}(varargin)\n    % {name.upper()} {doc}\n"
             f"    % Usage: result = ricemath.verify.{name}({arguments})\n" +
