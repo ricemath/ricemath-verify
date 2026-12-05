@@ -34,7 +34,7 @@ The Rust column names the core function or method called through the wasm wrappe
 | `VERIFY.PARSE_EXPECT` | `text`: Exact token: -, NoValue, InvalidInput:name, Format:positive-line or Io. | `parse_expect` |
 | `VERIFY.LIST` | `text`: Verbatim text; - means an empty list.; `separator`: Unitless delimiter; comma or semicolon. | `list` |
 | `VERIFY.WRITE_REPR_F64` | `x`: Value in input units; any double, including signed zeros, infinities and NaNs. | `write_repr_f64` |
-| `VERIFY.WRITE_REPR_F32` | `x`: Value in input units, rounded to single precision; all values accepted. | `write_repr_f32` |
+| `VERIFY.WRITE_REPR_F32` | `x`: Value in input units, rounded to single precision; all values accepted. | `write_repr_f64` (after f32 rounding) |
 | `VERIFY.ULP_ERROR` | `oracle`: Reference in input units; finite double.; `got`: Computed value in the same units; finite double. | `ulp_error` |
 | `VERIFY.SIGNED_ULP_ERROR` | `oracle`: Reference in input units; finite double.; `got`: Computed value in the same units; finite double. | `signed_ulp_error` |
 | `VERIFY.MAX_ULP_ERROR` | `oracle`: Reference values in input units; nonempty range of finite doubles, row order.; `got`: Computed values in the same units; finite range of equal length, row order. | `max_ulp_error` |
