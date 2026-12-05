@@ -38,6 +38,17 @@ const column = (v: number[]): number[][] => v.map((x): number[] => [x]);
 function argumentsOf(name: string, bits: bigint[]): unknown[] {
   const a = bits.map(number);
   if (name.startsWith("parse_") || name === "read_file") return [text(a)];
+  if (
+    [
+      "growth_fit",
+      "rel_l2_error",
+      "rel_max_error",
+      "rel_l1_error",
+      "max_abs_error",
+      "max_ulp_distance",
+    ].includes(name)
+  )
+    return [column(a.slice(1, 1 + at(a, 0))), column(a.slice(1 + at(a, 0)))];
   switch (name) {
     case "check":
       return [tolerances(a, bits, 0, 1), at(a, 4), at(a, 5)];
@@ -47,13 +58,6 @@ function argumentsOf(name: string, bits: bigint[]): unknown[] {
       return [null, scoreRange(a, bits, 0)];
     case "write_markdown":
       return [null, text(a.slice(1, 1 + at(a, 0))), scoreRange(a, bits, 1 + at(a, 0))];
-    case "growth_fit":
-    case "rel_l2_error":
-    case "rel_max_error":
-    case "rel_l1_error":
-    case "max_abs_error":
-    case "max_ulp_distance":
-      return [column(a.slice(1, 1 + at(a, 0))), column(a.slice(1 + at(a, 0)))];
     case "l2_norm":
     case "l1_norm":
       return [column(a)];
@@ -85,6 +89,7 @@ function expected(name: string, bits: bigint[]): unknown {
     case "check":
       return a[0] === 1;
     case "first_passing":
+    case "error_quantile":
       return a[1] === 1 ? a[0] : "";
     case "parse_table":
       return [a.slice(0, 3)];
@@ -101,13 +106,17 @@ function expected(name: string, bits: bigint[]): unknown {
       return a[1] === 1 ? integer(at(bits, 0)) : "";
     case "histogram_total":
       return integer(at(bits, 0));
-    case "error_quantile":
-      return a[1] === 1 ? a[0] : "";
     case "merge_histograms":
       return bits.map((v): (number | string)[] => [integer(v)]);
     case "max_ulp_error":
     case "x_bin":
       return [a];
+    default:
+      return expectedFields(name, a);
+  }
+}
+function expectedFields(name: string, a: number[]): unknown {
+  switch (name) {
     case "parse_expect":
       return [[a[0], a[0] === 2 ? text(a.slice(1)) : "", a[0] === 3 ? a[1] : ""]];
     case "list": {

@@ -344,7 +344,6 @@ export function growth_fit(sizes: number[][], errors: number[][]): number[][] {
  * @returns Summary text.
  */
 export function write_summary(w: unknown, score: Range): string {
-  void w;
   return call(() => engine().f64.writeSummary(scoreOf(score)));
 }
 /** Write the markdown report of a score.
@@ -355,7 +354,6 @@ export function write_summary(w: unknown, score: Range): string {
  * @returns Markdown text.
  */
 export function write_markdown(w: unknown, title: string, score: Range): string {
-  void w;
   return call(() => engine().f64.writeMarkdown(title, scoreOf(score)));
 }
 /** Compute the L2 norm.
