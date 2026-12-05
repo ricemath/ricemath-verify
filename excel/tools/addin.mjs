@@ -9,7 +9,6 @@ import {
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-
 const excel = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const root = resolve(excel, "..");
 const read = (path) => readFileSync(resolve(excel, path), "utf8");
