@@ -185,3 +185,42 @@ test('Given the CI workflow, when read, then push and pull requests run setup, t
   const result = runGate({ workflow });
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
+
+for (const [label, mutate] of [
+  ['publication_date', data => { data.publication_date = 'filled'; }],
+  ['creator orcid', data => { data.creators[0].orcid = 'filled'; }],
+  ['second creator orcid', data => { data.creators.push({ name: 'Example', orcid: 'filled' }); }],
+  ['mismatched title', data => { data.title = 'different'; }],
+  ['wrong license', data => { data.license = 'MIT'; }],
+  ['missing doi', data => { delete data.doi; }],
+  ['missing creators', data => { delete data.creators; }],
+  ['invalid creator', data => { data.creators = [null]; }],
+]) {
+  test(`Given Zenodo metadata with ${label}, when release validation runs, then it fails`, () => {
+    const result = checkReleaseFiles(dir => {
+      const path = join(dir, '.zenodo.json');
+      const data = JSON.parse(readFileSync(path, 'utf8'));
+      mutate(data);
+      writeFileSync(path, JSON.stringify(data));
+    });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /release files:/);
+  });
+}
+for (const field of ['orcid', 'date-released']) {
+  test(`Given a filled nested CFF ${field}, when release validation runs, then it fails`, () => {
+    const result = checkReleaseFiles(dir => {
+      const path = join(dir, 'CITATION.cff');
+      writeFileSync(path, readFileSync(path, 'utf8') + `\nauthors-extra:\n  - ${field}: "filled"\n`);
+    });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, new RegExp(field));
+  });
+}
+test('Given explicitly empty CFF owner fields, when release validation runs, then it passes', () => {
+  const result = checkReleaseFiles(dir => {
+    const path = join(dir, 'CITATION.cff');
+    writeFileSync(path, readFileSync(path, 'utf8') + '\norcid: ""\ndoi: ""\ndate-released: ""\n');
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
