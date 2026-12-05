@@ -23,10 +23,40 @@ function histogram(a: number[], b: bigint[]): (number | string)[][] {
     ]),
   ];
 }
+const tolerances = (a: number[], bits: bigint[], from: number, n: number): (number | string)[][] =>
+  Array.from({ length: n }, (_, i): (number | string)[] => {
+    const k = from + 4 * i;
+    return at(a, k) === 1 ? [1, integer(at(bits, k + 3)), 0] : [0, at(a, k + 1), at(a, k + 2)];
+  });
+function scoreRange(a: number[], bits: bigint[], from: number): (number | string)[][] {
+  const rows = tolerances(a, bits, from, 3);
+  rows.push(a.slice(from + 12, from + 15));
+  for (let i = from + 15; i < a.length; i += 4) rows.push(a.slice(i, i + 4));
+  return rows;
+}
+const column = (v: number[]): number[][] => v.map((x): number[] => [x]);
 function argumentsOf(name: string, bits: bigint[]): unknown[] {
   const a = bits.map(number);
-  if (name.startsWith("parse_")) return [text(a)];
+  if (name.startsWith("parse_") || name === "read_file") return [text(a)];
   switch (name) {
+    case "check":
+      return [tolerances(a, bits, 0, 1), at(a, 4), at(a, 5)];
+    case "first_passing":
+      return [tolerances(a, bits, 2, (a.length - 2) / 4), at(a, 0), at(a, 1)];
+    case "write_summary":
+      return [null, scoreRange(a, bits, 0)];
+    case "write_markdown":
+      return [null, text(a.slice(1, 1 + at(a, 0))), scoreRange(a, bits, 1 + at(a, 0))];
+    case "growth_fit":
+    case "rel_l2_error":
+    case "rel_max_error":
+    case "rel_l1_error":
+    case "max_abs_error":
+    case "max_ulp_distance":
+      return [column(a.slice(1, 1 + at(a, 0))), column(a.slice(1 + at(a, 0)))];
+    case "l2_norm":
+    case "l1_norm":
+      return [column(a)];
     case "list":
       return [text(a.slice(1)), String.fromCodePoint(at(a, 0))];
     case "max_ulp_error":
@@ -52,7 +82,21 @@ function expected(name: string, bits: bigint[]): unknown {
   if (name.startsWith("write_repr")) return text(a);
   switch (name) {
     case "class_match":
+    case "check":
       return a[0] === 1;
+    case "first_passing":
+      return a[1] === 1 ? a[0] : "";
+    case "parse_table":
+      return [a.slice(0, 3)];
+    case "growth_fit":
+    case "max_abs_error":
+      return [a.slice(0, 2)];
+    case "max_ulp_distance":
+      return [[integer(at(bits, 0)), at(a, 1)]];
+    case "write_summary":
+    case "write_markdown":
+    case "read_file":
+      return text(a);
     case "ulp_distance":
       return a[1] === 1 ? integer(at(bits, 0)) : "";
     case "histogram_total":
@@ -108,6 +152,12 @@ await test("Given fixture results, when bound functions run, then bits and Excel
     replayed++;
   }
   assert.ok(replayed > 0);
+  assert.deepEqual(Object.fromEntries(unbound), {}, "every R line needs a custom function");
+  for (const member of Object.keys(wrapper.f64).filter((m): boolean => m !== "call")) {
+    const name = member.replace(/[A-Z]/gu, (c): string => `_${c.toLowerCase()}`);
+    const fn: unknown = Reflect.get(functions, name);
+    assert.equal(typeof fn, "function", `wrapper member ${member} has no custom function`);
+  }
   for (const id of [4, 5, 6, 7, 8, 9, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35])
     assert.equal(typeof Reflect.get(functions, at(wrapper.functionNames, id)), "function");
   console.log(
