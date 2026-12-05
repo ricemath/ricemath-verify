@@ -10,3 +10,4 @@ Validation continues: initial full mutation sweep, workspace compilation, and ga
 Workspace tests, focused clippy, and formatting pass. Initial full mutation run: 92 tested, 72 caught, 18 unviable, one equivalent missed, one timeout; exit 3. Starting required repeat sweep.
 Repeat mutation sweep is active. Gate has passed Rust tests, no_std host tests, lint checks, documentation, and the microcontroller build; language-binding checks continue.
 Gate stopped at Go staticcheck: its default cache is read-only in this sandbox. Rerun with XDG_CACHE_HOME under target; no repository configuration changes.
+Repeat sweep reproduces the copy_text timeout; cache-redirected gate is running. The only listed survivor is equivalent because both return paths yield tag 7.
