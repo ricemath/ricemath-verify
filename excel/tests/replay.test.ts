@@ -27,11 +27,8 @@ function histogram(a: number[], b: bigint[]): (number | string)[][] {
 }
 function argumentsOf(name: string, bits: bigint[]): unknown[] {
   const a = bits.map(number);
+  if (name.startsWith("parse_")) return [text(a)];
   switch (name) {
-    case "parse_f64":
-    case "parse_f32":
-    case "parse_expect":
-      return [text(a)];
     case "list":
       return [text(a.slice(1)), String.fromCodePoint(at(a, 0))];
     case "max_ulp_error":
@@ -54,6 +51,7 @@ function argumentsOf(name: string, bits: bigint[]): unknown[] {
 }
 function expected(name: string, bits: bigint[]): unknown {
   const a = bits.map(number);
+  if (name.startsWith("write_repr")) return text(a);
   switch (name) {
     case "class_match":
       return a[0] === 1;
@@ -69,9 +67,6 @@ function expected(name: string, bits: bigint[]): unknown {
       return [a];
     case "x_bin":
       return [a];
-    case "write_repr_f64":
-    case "write_repr_f32":
-      return text(a);
     case "parse_expect":
       return [[a[0], a[0] === 2 ? text(a.slice(1)) : "", a[0] === 3 ? a[1] : ""]];
     case "list": {
@@ -114,13 +109,7 @@ await test("Given fixture results, when bound functions run, then bits and Excel
         { code: (Number(status) & 255) <= 2 ? "#NUM!" : "#VALUE!" },
         label,
       );
-    else {
-      try {
-        exact(fn(...args), expected(name, slots(output ?? "")));
-      } catch (error) {
-        throw new Error(`${String(label)} ${name}`, { cause: error });
-      }
-    }
+    else exact(fn(...args), expected(name, slots(output ?? "")));
     replayed++;
   }
   assert.ok(replayed > 0);
@@ -132,18 +121,14 @@ await test("Given fixture results, when bound functions run, then bits and Excel
 });
 
 await test("Given nine fixture files, when read, then every row has a transcript record", async (): Promise<void> => {
-  for (const [key, file] of Object.entries({
-    exact: "fixtures/exact",
-    values: "fixtures/values",
-    fft: "fixtures/fft",
-    signed: "data/fractional_signed",
-    growth: "data/growth",
-    merge: "data/histogram_merge",
-    repr_f32: "data/repr_f32",
-    min: "data/tolerance_min",
-    vector_l1: "data/vector_l1",
-  })) {
-    const source = await fixture(`tests/${file}.tsv`);
+  const keys = "exact values fft signed growth merge repr_f32 min vector_l1".split(" ");
+  const files =
+    "exact values fft fractional_signed growth histogram_merge repr_f32 tolerance_min vector_l1".split(
+      " ",
+    );
+  for (const [i, file] of files.entries()) {
+    const key = at(keys, i);
+    const source = await fixture(`tests/${i < 3 ? "fixtures" : "data"}/${file}.tsv`);
     assert.equal(
       rows.filter((r): boolean => at(r, 3).startsWith(`${key}:`)).length,
       source.length,

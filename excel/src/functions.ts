@@ -50,10 +50,8 @@ function parsed(text: string, narrow: boolean): number {
   const api = engine().f64;
   const value = narrow ? api.parseF32(text) : api.parseF64(text);
   if (!Number.isNaN(value)) return value;
-  return (
-    api.call(narrow ? "parse_f32" : "parse_f64", Array.from(new TextEncoder().encode(text)))[0] ??
-    value
-  );
+  const args = Array.from(new TextEncoder().encode(text));
+  return api.call(narrow ? "parse_f32" : "parse_f64", args)[0] ?? value;
 }
 type Integer = number | string;
 type Range = Integer[][];
@@ -70,11 +68,8 @@ function u64(value: Integer, name: string): bigint {
   return result;
 }
 function digits(value: bigint | null): Integer {
-  return value === null
-    ? ""
-    : value <= BigInt(Number.MAX_SAFE_INTEGER)
-      ? Number(value)
-      : String(value);
+  if (value === null) return "";
+  return value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : String(value);
 }
 function axisOf(value: number[][]): Axis {
   const [scale, lo, hi] = value.flat();
@@ -84,10 +79,10 @@ function axisOf(value: number[][]): Axis {
 function hist(value: Range): Histogram {
   return {
     axis: axisOf([(value[0] ?? []).map(Number)]),
-    samples: value.slice(1).map((row) => ({
-      x: Number(row[0]),
-      ulps: row[2] === 0 ? null : u64(row[1] ?? "", "ulps"),
-    })),
+    samples: value.slice(1).map(([x, d, present]) => {
+      if (present !== 0 && present !== 1) invalid("present");
+      return { x: Number(x), ulps: present === 0 ? null : u64(d ?? "", "ulps") };
+    }),
   };
 }
 function binsOf(value: number): number {
