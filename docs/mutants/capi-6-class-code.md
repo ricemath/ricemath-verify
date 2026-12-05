@@ -20,3 +20,6 @@ iteration cap or other exit in that loop. The original decrement reaches a bound
 in at most three iterations for UTF-8. The existing unit test
 `copy_text_exact_capacity_and_utf8_boundaries` covers this case. Production code
 is unchanged.
+
+The initial cargo-mutants 27.1.0 sweep tested 92 mutants: 72 caught, 18 unviable,
+one missed (the equivalent deletion above), and one timeout (the loop above).
