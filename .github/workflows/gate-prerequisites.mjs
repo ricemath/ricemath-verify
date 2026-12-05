@@ -8,15 +8,18 @@ import test from 'node:test';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
-const tools = 'c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint nm node perl perlcritic perltidy prove python3 ruff rustup staticcheck tsc'.split(' ');
+const tools = 'c++ cargo cc clang-tidy cppcheck eslint g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 ruff rustup staticcheck tsc'.split(' ');
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
 
-function runGate({ missingTool, missingTarget, rustupFails, module, component, workflow, prefixOnly = workflow !== undefined } = {}) {
+function runGate({ missingTool, missingTarget, rustupFails, module, missingPackage, component, workflow, prefixOnly = workflow !== undefined } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'gate-prerequisites-'));
   try {
     const bin = join(dir, 'bin');
     mkdirSync(bin);
     mkdirSync(join(dir, 'tools'));
+    for (const pkg of ['@types/node', 'typescript-eslint']) {
+      if (pkg !== missingPackage) mkdirSync(join(dir, 'js/node_modules', pkg), { recursive: true });
+    }
     for (const tool of tools) {
       if (tool === missingTool) continue;
       let body = 'exit 0';
@@ -43,7 +46,7 @@ function runGate({ missingTool, missingTarget, rustupFails, module, component, w
     writeFileSync(join(dir, 'tools/gate.sh'), prefixOnly ? prefix : gate);
     return spawnSync('/bin/bash', ['tools/gate.sh'], {
       cwd: dir,
-      env: { HOME: dir, PATH: bin },
+      env: { HOME: dir, PATH: bin, RICEMATH_JS_TOOLS: join(dir, 'js') },
       encoding: 'utf8',
       timeout: 5000,
     });
@@ -61,6 +64,12 @@ function assertFailure(result, message) {
 for (const tool of tools) {
   test(`Given no ${tool}, when the gate runs, then it fails before cargo`, () => {
     assertFailure(runGate({ missingTool: tool }), `required tool ${tool} is not installed`);
+  });
+}
+for (const pkg of ['@types/node', 'typescript-eslint']) {
+  test(`Given no ${pkg}, when the gate runs, then it reports the missing package`, () => {
+    const result = runGate({ missingPackage: pkg });
+    assertFailure(result, `required JavaScript package ${pkg} is missing from `);
   });
 }
 for (const target of targets) {
@@ -111,7 +120,7 @@ test('Given no workflow folder, when pin validation runs, then it passes', () =>
 });
 test('Given required gate steps, when read, then skips guard only repository files', () => {
   const skips = gate.split('\n').filter(line => line.includes('SKIPPED'));
-  assert.equal(skips.length, 2);
-  assert.ok(skips.every(line => /SKIPPED: no (C|JavaScript) files/.test(line)));
+  assert.equal(skips.length, 5);
+  assert.ok(skips.every(line => /SKIPPED: (no (C|JavaScript) files|excel\/(tools\/addin\.mjs|manifest\.xml) is not present)/.test(line)));
   assert.doesNotMatch(gate, /\bhave(?:_go)?\b|if rustup target|if command -v cc/);
 });
