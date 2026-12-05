@@ -3,7 +3,7 @@ function result = ulp_distance(varargin)
     % Usage: result = ricemath.verify.ulp_distance(a, b)
     % Inputs: real arrays in C argument order; singleton dimensions broadcast.
     % Input units: a, b follow the C header description above.
-    % Output: out; optional results have C fields out (uint64), present (int32).
+    % Output: typed numeric result or C struct; text is a uint8 column.
     % Errors: ricemath:verify:<kind> contains the C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
 

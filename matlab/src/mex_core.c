@@ -52,9 +52,78 @@ static void checked(int32_t code, const RmVerifyErrorDetail *detail) {
     mexErrMsgIdAndTxt(identifier, "%s: %s", detail->field, detail->reason);
   }
 }
+static const mxArray *member(const mxArray *a, size_t i, const char *name) {
+  if (!mxIsStruct(a) || i >= mxGetNumberOfElements(a)) { invalid("Expected struct"); }
+  const mxArray *value = mxGetField(a, (mwIndex)i, name);
+  if (value == NULL) { invalid("Missing field"); }
+  return value;
+}
+static double struct_number(const mxArray *a, size_t i, const char *name) {
+  const mxArray *value = member(a, i, name);
+  if (mxGetNumberOfElements(value) != 1) { invalid("Expected scalar field"); }
+  return number(value, 0);
+}
+static uint64_t uint_field(const mxArray *a, size_t i, const char *name) {
+  const mxArray *value = member(a, i, name);
+  if (!mxIsUint64(value) || mxIsComplex(value) || mxGetNumberOfElements(value) != 1) {
+    invalid("Expected uint64 field");
+  }
+  return ((const uint64_t *)mxGetData(value))[0];
+}
+static size_t vector_length(const mxArray *a) {
+  if (!mxIsStruct(a)) { real_array(a); }
+  if (mxGetNumberOfDimensions(a) > 2 ||
+      (mxGetNumberOfElements(a) != 0 && mxGetM(a) != 1 && mxGetN(a) != 1)) {
+    invalid("Expected vector");
+  }
+  return mxGetNumberOfElements(a);
+}
+static mxArray *utf8(const mxArray *a) {
+  if (!mxIsChar(a) || (mxGetNumberOfElements(a) != 0 && mxGetM(a) != 1)) {
+    invalid("Expected text row");
+  }
+  mxArray *result = NULL;
+  mxArray *input[2] = {mxDuplicateArray(a), mxCreateString("UTF-8")};
+  int status = mexCallMATLAB(1, &result, 2, input, "unicode2native");
+  mxDestroyArray(input[0]); mxDestroyArray(input[1]);
+  if (status != 0 || result == NULL || !mxIsUint8(result)) { invalid("Invalid UTF-8 text"); }
+  return result;
+}
+static mxArray *byte_column(const uint8_t *data, size_t len) {
+  if (len > (size_t)PTRDIFF_MAX) { invalid("Byte output is too large"); }
+  mxArray *result = mxCreateNumericMatrix((mwSize)len, 1, mxUINT8_CLASS, mxREAL);
+  if (len != 0) { memcpy(mxGetData(result), data, len); }
+  return result;
+}
+typedef struct { uint8_t *data; size_t len; } Bytes;
+static int32_t append_bytes(void *ctx, const uint8_t *data, size_t len) {
+  Bytes *bytes = ctx;
+  if (len > SIZE_MAX - bytes->len) { return 1; }
+  bytes->data = mxRealloc(bytes->data, bytes->len + len + 1);
+  memcpy(bytes->data + bytes->len, data, len);
+  bytes->len += len;
+  return 0;
+}
+static size_t file_capacity(const mxArray *path) {
+  mxArray *input = mxDuplicateArray(path), *result = NULL;
+  int status = mexCallMATLAB(1, &result, 1, &input, "dir");
+  mxDestroyArray(input);
+  size_t capacity = 0;
+  if (status == 0 && result != NULL && mxGetNumberOfElements(result) == 1) {
+    double value = mxGetScalar(member(result, 0, "bytes"));
+    if (isfinite(value) && value >= 0 && value < (double)SIZE_MAX) { capacity = (size_t)value; }
+  }
+  if (result != NULL) { mxDestroyArray(result); }
+  return capacity;
+}
 #include "ricemath_verify_mex_table.h"
 static mxArray *dispatch(const Entry *entry, int count, const mxArray *const *args) {
   if (count != entry->count) { invalid("Wrong argument count"); }
+  if (entry->shape < 0) {
+    int narrow = 0;
+    for (int j = 0; j < count; ++j) { narrow = narrow || mxIsSingle(args[j]); }
+    return (narrow ? entry->narrow : entry->wide)(args, NULL);
+  }
   const mxArray *shape = args[entry->shape];
   int narrow = 0;
   for (int j = 0; j < count; ++j) {
