@@ -8,3 +8,4 @@ Initial checks exposed a redundant cast and a macro safety-comment placement lin
 Both focused tests pass in 0.00 s. Workspace tests and gate are running; the first mutation sweep still has no additional reported survivors.
 Validation continues: initial full mutation sweep, workspace compilation, and gate are active. No production changes or new dependencies were needed.
 Workspace tests, focused clippy, and formatting pass. Initial full mutation run: 92 tested, 72 caught, 18 unviable, one equivalent missed, one timeout; exit 3. Starting required repeat sweep.
+Repeat mutation sweep is active. Gate has passed Rust tests, no_std host tests, lint checks, documentation, and the microcontroller build; language-binding checks continue.
