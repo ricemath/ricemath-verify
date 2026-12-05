@@ -9,3 +9,5 @@ Gate checks have reached C lint after passing workspace clippy and Rust lint sta
 The mutation runner reproduced the reported copy_text /= timeout at line 119; the gate passed language lints and reached workspace tests.
 The runner also reproduced the equivalent PosNormal deletion at line 267; no other survivors have been reported so far. Workspace tests continue in the gate.
 All workspace tests pass, including both new tests in 0.00 seconds; gate is checking no_std and language bindings while remaining mutants run.
+No additional mutation findings have appeared; waiting for full mutation and gate completion before recording final validation counts.
+First full mutation run completed: 92 tested, 72 caught, 18 unviable, one equivalent survivor and the documented timeout. Starting the requested repeat run; gate has passed no_std tests and documentation.

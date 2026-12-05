@@ -24,3 +24,11 @@ boundary, so it executes at most its initial `len` times. For example,
 The existing unit test `tests::copy_text_exact_capacity_and_utf8_boundaries`
 exercises that input. An external mutation-test timeout stops the test process,
 not the loop. Production code is unchanged.
+
+## Validation
+
+The first complete cargo-mutants 27.1.0 run tested 92 mutants: 72 caught,
+18 unviable, one missed (the equivalent deletion above) and one timeout
+(the unbounded text-copy mutation above). It exited 3 for these findings.
+Both new tests passed in 0.00 seconds, and the workspace tests and focused
+clippy checks passed.
