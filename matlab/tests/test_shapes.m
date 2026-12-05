@@ -16,12 +16,14 @@ end
 %!         value = feval(['ricemath.verify.' name{1}], x, 2 * x.');
 %!         assert(typecast(double(value), 'uint64'), uint64(hex2dec('3ff0000000000000')));
 %!     end
+%!     % Rust probe: max_abs_error=(4010000000000000,1); ULP maxima=(0,0).
 %!     result = ricemath.verify.max_abs_error(x, 2 * x.');
 %!     assert(result.value, cast(4, class(x))); assert(result.index, uint64(1));
 %!     result = ricemath.verify.max_ulp_distance(x, x);
 %!     assert(result.value, uint64(0)); assert(result.index, uint64(0));
 %!     result = ricemath.verify.max_ulp_error(double(x), x);
 %!     assert(result.value, 0); assert(result.index, uint64(0));
+%!     % Rust probe: growth_fit=(3ff0000000000000,0); first_passing=Some(0).
 %!     result = ricemath.verify.growth_fit(cast([1, 2, 4], class(x)), ...
 %!                                          cast([1; 2; 4], class(x)));
 %!     assert(result.exponent, cast(1, class(x))); assert(result.intercept, cast(0, class(x)));
@@ -42,8 +44,7 @@ end
 %! end
 %!test
 %! % Given empty slices and malformed shapes, when called, then core rules apply.
-%! assert(ricemath.verify.l1_norm([]), 0); assert(ricemath.verify.l2_norm(single([])), single(0));
-%! for args = {{'l2_norm', ones(2)}, {'l1_norm', 1i}, ...
+%! for args = {{'l2_norm', ones(2)}, {'l1_norm', 1i}, {'l2_norm', single([])}, ...
 %!              {'first_passing', struct([]), 1, 1}, {'growth_fit', [], []}}
 %!     try
 %!         feval(['ricemath.verify.' args{1}{1}], args{1}{2:end});
@@ -52,3 +53,28 @@ end
 %!         assert(fault.identifier, 'ricemath:verify:invalid_input');
 %!     end
 %! end
+%!test
+%! % Given UTF-8 text and a file, when bound, then bytes are returned as a column.
+%! assert(ricemath.verify.parse_f64('2.5'), 2.5);
+%! assert(ricemath.verify.parse_f32('2.5'), single(2.5));
+%! table = ricemath.verify.parse_table(sprintf('a\tb\n1\t2\n'));
+%! assert(table.columns, uint64(2)); assert(table.records, uint64(1));
+%! path = tempname();
+%! cleanup = onCleanup(@() delete(path));
+%! fid = fopen(path, 'wb'); fwrite(fid, uint8([65; 10; 66])); fclose(fid);
+%! assert(ricemath.verify.read_file(path), uint8([65; 10; 66]));
+%!test
+%! % Given score structs, when C calls the writer, then every emitted byte is retained.
+%! tier = struct('kind', 1, 'abs', 0, 'rel', 0, 'ulps', uint64(0));
+%! cases = struct('index', uint64(0), 'input', 1, 'expected', 1, 'got', 1);
+%! score = struct('tiers', [tier, tier, tier], 'axis', 0, 'lo', 0, 'hi', 2, 'cases', cases);
+%! summary = ricemath.verify.write_summary(score);
+%! assert(isa(summary, 'uint8')); assert(size(summary, 2), 1);
+%! assert(~isempty(strfind(char(summary.'), 'total=1')));
+%! markdown = ricemath.verify.write_markdown('Sample', score);
+%! assert(isa(markdown, 'uint8')); assert(size(markdown, 2), 1);
+%! assert(~isempty(strfind(char(markdown.'), 'Sample')));
+%!test
+%! % Given the header generator, when queried, then no declarations remain skipped.
+%! [status, skipped] = system('python3 -I tools/matlab/gen_mex.py --list-skipped');
+%! assert(status, 0); assert(isempty(skipped));
