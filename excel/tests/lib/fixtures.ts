@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
+export function at<T>(values: readonly T[], i: number): T {
+  const value = values[i];
+  assert.notEqual(value, undefined, `missing slot ${String(i)}`);
+  return value as T;
+}
 export function slots(text: string): bigint[] {
   return text === "-"
     ? []
@@ -33,13 +38,13 @@ export async function results(): Promise<string[][]> {
   assert.ok(path, "RICEMATH_VERIFY_RESULTS must name the native fixture results");
   const lines = (await readFile(path, "utf8")).trimEnd().split("\n");
   const end = lines.pop();
-  assert.equal(end, `END ${lines.length}`, "complete transcript required");
+  assert.equal(end, `END ${String(lines.length)}`, "complete transcript required");
   return lines.map((line): string[] => {
     const fields = line.split("\t");
     assert.equal(fields.length, 8);
     assert.equal(fields[0], "R");
-    slots(fields[4]!);
-    slots(fields[5]!);
+    slots(at(fields, 4));
+    slots(at(fields, 5));
     return fields;
   });
 }
