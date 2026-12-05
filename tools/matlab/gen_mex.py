@@ -254,12 +254,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             "    % Errors: ricemath:verify:<kind> contains the C error detail text.\n"
             f"    % {COPY}\n\n    result = ricemath_verify_call('{name}', varargin{{:}});\nend\n"
         )
-    parsed = [
-        ("const uint8_t *", "text"),
-        ("size_t", "len"),
-        ("float *", "out"),
-        ("RmVerifyErrorDetail *", "detail"),
-    ]
+    parsed = [("const uint8_t *", "text"), ("size_t", "len"),
+              ("float *", "out"), ("RmVerifyErrorDetail *", "detail")]
     table.append(slice_adapter("parse_f32", parsed, structs))
     table.append('ENTRY("parse_f32", 1, -1, call_parse_f32, call_parse_f32),')
     files["+ricemath/+verify/parse_f32.m"] = files["+ricemath/+verify/parse_f64.m"].replace(
