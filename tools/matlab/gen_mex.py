@@ -148,15 +148,17 @@ def slice_result(out: str, names: set[str], structs: dict) -> list[str]:
     else:
         fields = structs.get(out, [(out, "out")])
         if out in structs:
-            names = ", ".join(f'"{n}"' for _, n in fields)
+            field_names = ", ".join(f'"{n}"' for _, n in fields)
             lines += [
-                f"  const char *fields[] = {{{names}}};",
+                f"  const char *fields[] = {{{field_names}}};",
                 f"  mxArray *result = mxCreateStructMatrix(1, 1, {len(fields)}, fields);",
             ]
         for t, n in fields:
             value = f"out.{n}" if out in structs else "out"
-            lines.append(f"  mxArray *{n}_array = mxCreateNumericMatrix(1, 1, {TYPES[t]}, mxREAL);")
-            lines.append(f"  (({t} *)mxGetData({n}_array))[0] = {value};")
+            lines.extend((
+                f"  mxArray *{n}_array = mxCreateNumericMatrix(1, 1, {TYPES[t]}, mxREAL);",
+                f"  (({t} *)mxGetData({n}_array))[0] = {value};",
+            ))
             if out in structs:
                 lines.append(f'mxSetField(result, 0, "{n}", {n}_array);')
         if out not in structs:
@@ -256,8 +258,10 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         )
     parsed = [("const uint8_t *", "text"), ("size_t", "len"),
               ("float *", "out"), ("RmVerifyErrorDetail *", "detail")]
-    table.append(slice_adapter("parse_f32", parsed, structs))
-    table.append('ENTRY("parse_f32", 1, -1, call_parse_f32, call_parse_f32),')
+    table.extend((
+        slice_adapter("parse_f32", parsed, structs),
+        'ENTRY("parse_f32", 1, -1, call_parse_f32, call_parse_f32),',
+    ))
     files["+ricemath/+verify/parse_f32.m"] = files["+ricemath/+verify/parse_f64.m"].replace(
         "parse_f64", "parse_f32"
     )
