@@ -82,9 +82,7 @@ fn positive_normal_null_output() {
             }
         } else {
             // SAFETY: the null output is checked before use; detail is valid and writable.
-            unsafe {
-                capi::rm_verify_class(f64::MIN_POSITIVE, ptr::null_mut(), &raw mut detail)
-            }
+            unsafe { capi::rm_verify_class(f64::MIN_POSITIVE, ptr::null_mut(), &raw mut detail) }
         };
         assert_eq!(code, 517);
         assert_eq!(code & 255, 5);
