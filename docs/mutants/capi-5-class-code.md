@@ -21,3 +21,12 @@ For example, the existing unit test
 `tests::copy_text_exact_capacity_and_utf8_boundaries` calls
 `copy_text::<2>("é")`: `len` starts at 1, inside the two-byte character.
 Division by 1 never reaches a boundary. Production code is unchanged.
+
+## Validation
+
+Both full sweeps used cargo-mutants 27.1.0 with
+`CARGO_NET_OFFLINE=true nice -n 10 cargo mutants -p ricemath-verify-capi -f capi/src/lib.rs --no-shuffle -j 2 -o target/mutants-capi-5`.
+Two jobs follow the repository CPU limit. Each sweep tested 92 mutants:
+72 caught, 18 unviable, the one equivalent deletion above missed, and the
+one `copy_text` timeout above. Both sweeps exited 3 for those findings.
+The three new tests passed in 0.00 seconds, and workspace tests passed.
