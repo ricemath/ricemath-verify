@@ -1,4 +1,4 @@
-"""Generate scalar MATLAB wrappers and MEX adapters from the C header."""
+"""Generate MATLAB wrappers and MEX adapters from the C header."""
 
 import difflib
 import re
@@ -8,8 +8,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEST = ROOT / "matlab/generated"
 COPY = "Copyright (c) 2026 Kevin J. Rice"
-TYPES = {"double": "mxDOUBLE_CLASS", "float": "mxSINGLE_CLASS",
-         "int32_t": "mxINT32_CLASS", "uint64_t": "mxUINT64_CLASS"}
+TYPES = {
+    "double": "mxDOUBLE_CLASS",
+    "float": "mxSINGLE_CLASS",
+    "int32_t": "mxINT32_CLASS",
+    "uint64_t": "mxUINT64_CLASS",
+    "size_t": "mxUINT64_CLASS",
+}
 
 
 def scalar_signature(params: list[tuple[str, str]]) -> bool:
@@ -56,42 +61,237 @@ def adapter(name: str, params: list[tuple[str, str]]) -> str:
         "}"]).replace("(double)", "")
 
 
+def slice_adapter(name: str, params: list[tuple[str, str]], structs: dict) -> str:
+    """Emit one reduction, text, buffer, or callback adapter."""
+    lines = [
+        f"static mxArray *call_{name}(const mxArray *const *a, const mxArray *shape) {{",
+        "  (void)shape;",
+        "  RmVerifyErrorDetail detail = {0};",
+    ]
+    args, frees, inputs = [], [], []
+    for t, n in params:
+        base = t.removeprefix("const ").removesuffix(" *")
+        slot = len(inputs)
+        if n == "detail":
+            args.append("&detail")
+        elif n == "out":
+            lines.append(f"  {base} out = {{0}};")
+            args.append("&out")
+        elif n == "w":
+            lines.append("  Bytes bytes = {NULL, 0};")
+            args.append("append_bytes")
+        elif n == "ctx":
+            args.append("&bytes")
+        elif n == "buffer":
+            lines += [
+                "  size_t capacity = file_capacity(a[0]);",
+                "  uint8_t *buffer = mxCalloc(capacity + 1, 1);",
+            ]
+            args.append("buffer")
+        elif n == "capacity":
+            args.append("capacity")
+        elif n == "len" or n.endswith("_len"):
+            args.append(f"{inputs[-1]}_len")
+        elif "*" in t:
+            inputs.append(n)
+            setup, cleanup, arg = slice_pointer(base, n, slot, structs)
+            lines += setup
+            frees += cleanup
+            args.append(arg)
+        else:
+            inputs.append(n)
+            lines.append(
+                f'  if (mxGetNumberOfElements(a[{slot}]) != 1) {{ invalid("Expected scalar"); }}'
+            )
+            args.append(f"({t})number(a[{slot}], 0)")
+    lines.append(f"  int32_t code = rm_verify_{name}({', '.join(args)});")
+    lines += [f"  {line}" for line in frees]
+    lines.append("  checked(code, &detail);")
+    out = next(t.removesuffix(" *") for t, n in params if n == "out")
+    lines += slice_result(out, {n for _, n in params}, structs)
+    return "\n".join([*lines, "  return result;", "}"])
+
+
+def slice_pointer(base: str, n: str, slot: int, structs: dict) -> tuple[list, list, str]:
+    """Convert one text, numeric vector, or struct vector input."""
+    lines, frees, args = [], [], []
+    if base == "uint8_t":
+        lines += [
+            f"  mxArray *{n}_bytes = utf8(a[{slot}]);",
+            f"  size_t {n}_len = mxGetNumberOfElements({n}_bytes);",
+        ]
+        args.append(f'({n}_len == 0 ? (const uint8_t *)"" : mxGetData({n}_bytes))')
+        frees.append(f"mxDestroyArray({n}_bytes);")
+    else:
+        lines += [
+            f"  size_t {n}_len = vector_length(a[{slot}]);",
+            f"  {base} *{n} = mxCalloc({n}_len + 1, sizeof({base}));",
+            f"  for (size_t i = 0; i < {n}_len; ++i) {{",
+        ]
+        if base in structs:
+            extra = ", &cases_memory" if "Score" in base else ""
+            if extra:
+                lines.insert(0, "  void *cases_memory = NULL;")
+                lines.insert(2, f'  if ({n}_len != 1) {{ invalid("Expected scalar score"); }}')
+            lines.append(f"    {n}[i] = pack_{base}(a[{slot}], i{extra});")
+        else:
+            lines.append(f"    {n}[i] = ({base})number(a[{slot}], i);")
+        lines.append("  }")
+        args.append(n)
+        if "Score" in base:
+            frees.append("mxFree(cases_memory);")
+        frees.append(f"mxFree({n});")
+    return lines, frees, args[0]
+
+
+def slice_result(out: str, names: set[str], structs: dict) -> list[str]:
+    """Emit typed scalar fields or a byte column."""
+    lines = []
+    if "w" in names:
+        lines += [
+            "  mxArray *result = byte_column(bytes.data, bytes.len);",
+            "  mxFree(bytes.data);",
+        ]
+    elif "buffer" in names:
+        lines += ["  mxArray *result = byte_column(buffer, out);", "  mxFree(buffer);"]
+    else:
+        fields = structs.get(out, [(out, "out")])
+        if out in structs:
+            field_names = ", ".join(f'"{n}"' for _, n in fields)
+            lines += [
+                f"  const char *fields[] = {{{field_names}}};",
+                f"  mxArray *result = mxCreateStructMatrix(1, 1, {len(fields)}, fields);",
+            ]
+        for t, n in fields:
+            value = f"out.{n}" if out in structs else "out"
+            lines.extend((
+                f"  mxArray *{n}_array = mxCreateNumericMatrix(1, 1, {TYPES[t]}, mxREAL);",
+                f"  (({t} *)mxGetData({n}_array))[0] = {value};",
+            ))
+            if out in structs:
+                lines.append(f'mxSetField(result, 0, "{n}", {n}_array);')
+        if out not in structs:
+            lines.append("  mxArray *result = out_array;")
+    return lines
+
+
+def struct_adapters(header: str) -> tuple[dict, list[str]]:
+    """Render numeric result descriptions and input struct converters."""
+    structs, code = {}, []
+    for name, body in re.findall(r"typedef struct (\w+) \{(.*?)\}", header, re.DOTALL):
+        fields = re.findall(r"^  (double|float|size_t|uint64_t|int32_t) (\w+);", body, re.MULTILINE)
+        structs[name] = fields
+        if "Tolerance" not in name and "Case" not in name:
+            continue
+        lines = [
+            f"static {name} pack_{name}(const mxArray *a, size_t i) {{",
+            f"  {name} value = {{0}};",
+        ]
+        for t, n in fields:
+            read = (
+                f'uint_field(a, i, "{n}")'
+                if t in {"uint64_t", "size_t"}
+                else (
+                    f'integer(struct_number(a, i, "{n}"))'
+                    if t == "int32_t"
+                    else f'({t})struct_number(a, i, "{n}")'
+                )
+            )
+            lines.append(f"  value.{n} = {read};")
+        code.append("\n".join([*lines, "  return value;", "}"]))
+    for suffix in ("", "_f32"):
+        score, case, tier = (f"RmVerify{n}{suffix}" for n in ("Score", "Case", "Tolerance"))
+        code.append(f"""static {score} pack_{score}(const mxArray *a, size_t i, void **owned) {{
+  const mxArray *tiers = member(a, i, "tiers"), *cases = member(a, i, "cases");
+  if (mxGetNumberOfElements(tiers) != 3) {{ invalid("Expected three tiers"); }}
+  size_t len = vector_length(cases);
+  {case} *values = mxCalloc(len + 1, sizeof({case}));
+  *owned = values;
+  for (size_t j = 0; j < len; ++j) {{ values[j] = pack_{case}(cases, j); }}
+  {score} value = {{ {{ {{0}} }}, integer(struct_number(a, i, "axis")),
+    struct_number(a, i, "lo"), struct_number(a, i, "hi"), values, len }};
+  for (size_t j = 0; j < 3; ++j) {{ value.tiers[j] = pack_{tier}(tiers, j); }}
+  return value;
+}}""")
+    return structs, code
+
+
+def parameters(signature: str) -> list[tuple[str, str]]:
+    """Split a C parameter list and normalize pointer spacing."""
+    result = []
+    for parameter in signature.split(","):
+        match = re.fullmatch(r"(.+?)(\w+)", parameter.strip())
+        if match is None:
+            raise ValueError(parameter)
+        t, n = match.groups()
+        result.append((re.sub(r"\s*\*\s*", " *", t).strip(), n))
+    return result
+
+
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
-    """Read declarations, classify unsupported forms, and render all outputs."""
+    """Read declarations and render scalar, vector, text, and writer forms."""
     header = (ROOT / "capi/include/ricemath_verify.h").read_text()
     declarations = re.findall(r"^int32_t rm_verify_(\w+)\(([^;]+)\);", header, re.MULTILINE)
-    files, table, bound, skipped = {}, [], [], []
+    structs, converters = struct_adapters(header)
+    files, table, bound, skipped = {}, converters, [], []
     for name, signature in declarations:
-        if name == "parse_f32":
-            skipped.append(name)
         if name.endswith("_f32") or name in {"parse_f32", "error_kind"}:
             continue
-        params = [tuple(re.fullmatch(r"(.+?)(\w+)", p.strip()).groups())
-                  for p in signature.split(",")]
-        params = [(re.sub(r"\s*\*\s*", " *", t).strip(), n) for t, n in params]
-        if not scalar_signature(params):
+        params = parameters(signature)
+        reduction = any(n == "len" or n.endswith("_len") or n == "ctx" for _, n in params)
+        # Nested text results and the standalone repr writer need dedicated adapters.
+        if name in {"parse_expect", "list", "write_repr_f64"} or (
+            not reduction and not scalar_signature(params)
+        ):
             skipped.append(name)
             continue
-        inputs = [(t, n) for t, n in params if n not in {"out", "present", "detail"}]
-        for export in (name, name + "_f32"):
+        inputs = [
+            (t, n)
+            for t, n in params
+            if n not in {"out", "present", "detail", "len", "capacity", "buffer", "ctx", "w"}
+            and not n.endswith("_len")
+        ]
+        for export in (name,) if name == "parse_f64" else (name, name + "_f32"):
             typed = dict(declarations)[export]
-            parsed = [re.fullmatch(r"(.+?)(\w+)", p.strip()).groups()
-                      for p in typed.split(",")]
-            table.append(adapter(export, [
-                (re.sub(r"\s*\*\s*", " *", t).strip(), n) for t, n in parsed]))
-        shape = next(i for i, (t, _) in enumerate(inputs) if "*" not in t)
-        table.append(f'ENTRY("{name}", {len(inputs)}, {shape}, call_{name}, call_{name}_f32),')
+            table.append(
+                (slice_adapter if reduction else adapter)(
+                    export,
+                    parameters(typed),
+                    *([structs] if reduction else []),
+                )
+            )
+        shape = -1 if reduction else next(i for i, (t, _) in enumerate(inputs) if "*" not in t)
+        table.append(
+            f'ENTRY("{name}", {len(inputs)}, {shape}, call_{name}, '
+            f"call_{name if name == 'parse_f64' else name + '_f32'}),"
+        )
         bound.append(name)
         arguments = ", ".join(n for _, n in inputs)
-        doc = re.search(r"/\* ([^\n]*) \*/\nint32_t rm_verify_" + name + r"\(", header)[1]
+        match = re.search(r"/\* ([^\n]*) \*/\nint32_t rm_verify_" + name + r"\(", header)
+        if match is None:
+            raise ValueError(name)
+        doc = match[1]
         files[f"+ricemath/+verify/{name}.m"] = (
             f"function result = {name}(varargin)\n    % {name.upper()} {doc}\n"
-            f"    % Usage: result = ricemath.verify.{name}({arguments})\n"
-            "    % Inputs: real arrays in C argument order; singleton dimensions broadcast.\n"
+            f"    % Usage: result = ricemath.verify.{name}({arguments})\n" +
+            ("    % Inputs: real vectors, text rows, or C structs; lengths are inferred.\n"
+             if reduction else
+             "    % Inputs: real arrays in C argument order; singleton dimensions broadcast.\n") +
             f"    % Input units: {arguments} follow the C header description above.\n"
-            "    % Output: out; optional results have C fields out (uint64), present (int32).\n"
+            "    % Output: typed numeric result or C struct; text is a uint8 column.\n"
             "    % Errors: ricemath:verify:<kind> contains the C error detail text.\n"
-            f"    % {COPY}\n\n    result = ricemath_verify_call('{name}', varargin{{:}});\nend\n")
+            f"    % {COPY}\n\n    result = ricemath_verify_call('{name}', varargin{{:}});\nend\n"
+        )
+    parsed = [("const uint8_t *", "text"), ("size_t", "len"),
+              ("float *", "out"), ("RmVerifyErrorDetail *", "detail")]
+    table.extend((
+        slice_adapter("parse_f32", parsed, structs),
+        'ENTRY("parse_f32", 1, -1, call_parse_f32, call_parse_f32),',
+    ))
+    files["+ricemath/+verify/parse_f32.m"] = files["+ricemath/+verify/parse_f64.m"].replace(
+        "parse_f64", "parse_f32"
+    )
+    bound.append("parse_f32")
     for name in ("version", "error_kind", "error_kind_name"):
         bound.append(name)
         files[f"+ricemath/+verify/{name}.m"] = (
@@ -99,12 +299,15 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             "    % Usage: result = ricemath.verify." + name + "(code) (version takes no input).\n"
             "    % Input/output: dimensionless int32 code or library-owned text copied to char.\n"
             f"    % Errors: ricemath:verify:invalid_input for invalid arguments.\n    % {COPY}\n\n"
-            f"    result = ricemath_verify_call('{name}', varargin{{:}});\nend\n")
+            f"    result = ricemath_verify_call('{name}', varargin{{:}});\nend\n"
+        )
     functions = [s for s in table if not s.startswith("ENTRY")]
     entries = [s for s in table if s.startswith("ENTRY")]
-    files["ricemath_verify_mex_table.h"] = "\n".join(
-        ["/* Generated; do not edit. */", *functions, "static const Entry entries[] = {", *entries,
-         "};", "static const char *names[] = {" + ", ".join(f'"{n}"' for n in bound) + "};", ""])
+    files["ricemath_verify_mex_table.h"] = re.sub(
+        r"\(double\)(?=(?:struct_)?number)", "", "\n".join(
+            ["/* Generated; do not edit. */", *functions, "static const Entry entries[] = {",
+             *entries, "};", "static const char *names[] = {" +
+             ", ".join(f'"{n}"' for n in bound) + "};", ""]))
     files["miss_hit.cfg"] = "enable: false\n"
     return files, bound, skipped
 
@@ -113,7 +316,8 @@ def main() -> int:
     """Write generated files or compare their complete set without changing them."""
     files, bound, skipped = generate()
     if sys.argv[1:] in (["--list"], ["--list-skipped"]):
-        print("\n".join(skipped if sys.argv[1] == "--list-skipped" else bound))
+        for name in skipped if sys.argv[1] == "--list-skipped" else bound:
+            print(name)
         return 0
     if sys.argv[1:] not in ([], ["--check"]):
         sys.exit("usage: gen_mex.py [--check|--list|--list-skipped]")
