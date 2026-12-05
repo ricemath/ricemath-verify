@@ -73,7 +73,7 @@ fn packed_error_kinds_and_names() {
         b"io",
         b"null_pointer",
         b"panic",
-        b"unknown",
+        b"unknown_error",
     ];
     for (kind, name) in (0..8).zip(names) {
         for position_bits in [0, 256, 512, 0x7f_ff_ff_00] {
