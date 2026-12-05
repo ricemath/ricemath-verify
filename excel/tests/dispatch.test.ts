@@ -96,25 +96,25 @@ await test("Given an Office error factory, when mapped, then its error is thrown
 });
 
 const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
-const excelGate = gate.slice(gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:'));
+const excelGate = gate.slice(gate.indexOf('step "Excel: functions.json'));
 
-await test("Given absent tools, when Excel gate runs, then it skips and finishes green", (): void => {
-  const result = spawnSync(
-    "bash",
-    [
-      "-c",
-      `set -euo pipefail
-step() { printf '%s\\n' "$*"; }
-have() { echo "SKIPPED: $1 is not installed"; return 1; }
-${excelGate}`,
-    ],
-    { encoding: "utf8", timeout: 10_000 },
-  );
-  assert.equal(result.status, 0, result.stderr);
+await test("Given absent Excel tools, when prerequisites run, then the gate fails early", (): void => {
+  const prerequisites = gate.slice(gate.indexOf("fail()"), gate.indexOf('step "gate prerequisite'));
   for (const tool of ["tsc", "eslint", "prettier", "node"]) {
-    assert.ok(result.stdout.includes(`SKIPPED: ${tool} is not installed`));
+    const result = spawnSync(
+      "bash",
+      [
+        "-c",
+        `set -euo pipefail
+command() { [[ "$2" != '${tool}' ]]; }
+${prerequisites}`,
+      ],
+      { encoding: "utf8", timeout: 1000 },
+    );
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stderr, `gate: ERROR: required tool ${tool} is not installed\n`);
+    assert.doesNotMatch(result.stdout, /SKIPPED|GATE GREEN/);
   }
-  assert.ok(result.stdout.trimEnd().endsWith("GATE GREEN"));
 });
 
 await test("Given a lint exception without rule or reason, when checked, then file and line fail", (): void => {
