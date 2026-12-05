@@ -45,6 +45,16 @@ export function rel_error(expected: number, got: number): number {
   return call(() => engine().f64.relError(expected, got));
 }
 
+// The named parsers canonicalize NaNs in the wrapper array decoder; raw slots retain their bits.
+function parsed(text: string, narrow: boolean): number {
+  const api = engine().f64;
+  const value = narrow ? api.parseF32(text) : api.parseF64(text);
+  if (!Number.isNaN(value)) return value;
+  return (
+    api.call(narrow ? "parse_f32" : "parse_f64", Array.from(new TextEncoder().encode(text)))[0] ??
+    value
+  );
+}
 type Integer = number | string;
 type Range = Integer[][];
 const tags = ["Value", "NoValue", "InvalidInput", "Format", "Io"];
@@ -107,7 +117,7 @@ export function ulp_size(x: number): number {
  * @returns Parsed value in the units of the text.
  */
 export function parse_f64(text: string): number {
-  return call(() => engine().f64.parseF64(text));
+  return call(() => parsed(text, false));
 }
 /** Parse text directly to single precision.
  * @customfunction PARSE_F32
@@ -115,7 +125,7 @@ export function parse_f64(text: string): number {
  * @returns Single precision value in the units of the text.
  */
 export function parse_f32(text: string): number {
-  return call(() => engine().f64.parseF32(text));
+  return call(() => parsed(text, true));
 }
 /** Decode a fixture expectation token.
  * @customfunction PARSE_EXPECT
