@@ -28,3 +28,15 @@ stays at byte 1 forever. The existing unit test
 `tests::copy_text_exact_capacity_and_utf8_boundaries` exercises this case.
 The mutation runner's external timeout stops the test process, not the loop.
 Production code is unchanged.
+
+## Validation
+
+With cargo-mutants 27.1.0, the first full scan tested 92 mutants: 72 caught,
+18 unviable, one missed (the equivalent arm deletion above) and one timeout
+(the text-copy mutation above), exiting 3. The second scan reproduced both
+findings, then stopped with `Disk quota exceeded` while overwriting a temporary
+mutation source; it did not complete all candidates. Both scans used `-j 2`
+and `nice -n 10` to follow the repository's CPU limits.
+
+The two new tests passed in 0.00 seconds. Focused clippy with warnings denied,
+formatting, and the gate's workspace tests passed.
