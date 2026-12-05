@@ -250,7 +250,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
              if reduction else
              "    % Inputs: real arrays in C argument order; singleton dimensions broadcast.\n") +
             f"    % Input units: {arguments} follow the C header description above.\n"
-            "    % Output: typed numeric scalar or C result struct; text is a uint8 column.\n"
+            "    % Output: typed numeric result or C struct; text is a uint8 column.\n"
             "    % Errors: ricemath:verify:<kind> contains the C error detail text.\n"
             f"    % {COPY}\n\n    result = ricemath_verify_call('{name}', varargin{{:}});\nend\n"
         )
@@ -277,9 +277,11 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         )
     functions = [s for s in table if not s.startswith("ENTRY")]
     entries = [s for s in table if s.startswith("ENTRY")]
-    files["ricemath_verify_mex_table.h"] = "\n".join(
-        ["/* Generated; do not edit. */", *functions, "static const Entry entries[] = {", *entries,
-         "};", "static const char *names[] = {" + ", ".join(f'"{n}"' for n in bound) + "};", ""])
+    files["ricemath_verify_mex_table.h"] = re.sub(
+        r"\(double\)(?=(?:struct_)?number)", "", "\n".join(
+            ["/* Generated; do not edit. */", *functions, "static const Entry entries[] = {",
+             *entries, "};", "static const char *names[] = {" +
+             ", ".join(f'"{n}"' for n in bound) + "};", ""]))
     files["miss_hit.cfg"] = "enable: false\n"
     return files, bound, skipped
 

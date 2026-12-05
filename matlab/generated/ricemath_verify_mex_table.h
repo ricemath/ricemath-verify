@@ -2,8 +2,8 @@
 static RmVerifyTolerance pack_RmVerifyTolerance(const mxArray *a, size_t i) {
   RmVerifyTolerance value = {0};
   value.kind = integer(struct_number(a, i, "kind"));
-  value.abs = (double)struct_number(a, i, "abs");
-  value.rel = (double)struct_number(a, i, "rel");
+  value.abs = struct_number(a, i, "abs");
+  value.rel = struct_number(a, i, "rel");
   value.ulps = uint_field(a, i, "ulps");
   return value;
 }
@@ -18,15 +18,15 @@ static RmVerifyTolerance_f32 pack_RmVerifyTolerance_f32(const mxArray *a, size_t
 static RmVerifyCase pack_RmVerifyCase(const mxArray *a, size_t i) {
   RmVerifyCase value = {0};
   value.index = uint_field(a, i, "index");
-  value.input = (double)struct_number(a, i, "input");
-  value.expected = (double)struct_number(a, i, "expected");
-  value.got = (double)struct_number(a, i, "got");
+  value.input = struct_number(a, i, "input");
+  value.expected = struct_number(a, i, "expected");
+  value.got = struct_number(a, i, "got");
   return value;
 }
 static RmVerifyCase_f32 pack_RmVerifyCase_f32(const mxArray *a, size_t i) {
   RmVerifyCase_f32 value = {0};
   value.index = uint_field(a, i, "index");
-  value.input = (double)struct_number(a, i, "input");
+  value.input = struct_number(a, i, "input");
   value.expected = (float)struct_number(a, i, "expected");
   value.got = (float)struct_number(a, i, "got");
   return value;
@@ -249,12 +249,12 @@ static mxArray *call_max_ulp_error(const mxArray *const *a, const mxArray *shape
   size_t oracle_len = vector_length(a[0]);
   double *oracle = mxCalloc(oracle_len + 1, sizeof(double));
   for (size_t i = 0; i < oracle_len; ++i) {
-    oracle[i] = (double)number(a[0], i);
+    oracle[i] = number(a[0], i);
   }
   size_t got_len = vector_length(a[1]);
   double *got = mxCalloc(got_len + 1, sizeof(double));
   for (size_t i = 0; i < got_len; ++i) {
-    got[i] = (double)number(a[1], i);
+    got[i] = number(a[1], i);
   }
   RmVerifyUlpMaximum out = {0};
   int32_t code = rm_verify_max_ulp_error(oracle, oracle_len, got, got_len, &out, &detail);
@@ -277,7 +277,7 @@ static mxArray *call_max_ulp_error_f32(const mxArray *const *a, const mxArray *s
   size_t oracle_len = vector_length(a[0]);
   double *oracle = mxCalloc(oracle_len + 1, sizeof(double));
   for (size_t i = 0; i < oracle_len; ++i) {
-    oracle[i] = (double)number(a[0], i);
+    oracle[i] = number(a[0], i);
   }
   size_t got_len = vector_length(a[1]);
   float *got = mxCalloc(got_len + 1, sizeof(float));
@@ -410,7 +410,7 @@ static mxArray *call_first_passing(const mxArray *const *a, const mxArray *shape
   if (mxGetNumberOfElements(a[1]) != 1) { invalid("Expected scalar"); }
   if (mxGetNumberOfElements(a[2]) != 1) { invalid("Expected scalar"); }
   RmVerifyTier out = {0};
-  int32_t code = rm_verify_first_passing(tiers, tiers_len, (double)number(a[1], 0), (double)number(a[2], 0), &out, &detail);
+  int32_t code = rm_verify_first_passing(tiers, tiers_len, number(a[1], 0), number(a[2], 0), &out, &detail);
   mxFree(tiers);
   checked(code, &detail);
   const char *fields[] = {"value", "present"};
@@ -493,12 +493,12 @@ static mxArray *call_growth_fit(const mxArray *const *a, const mxArray *shape) {
   size_t sizes_len = vector_length(a[0]);
   double *sizes = mxCalloc(sizes_len + 1, sizeof(double));
   for (size_t i = 0; i < sizes_len; ++i) {
-    sizes[i] = (double)number(a[0], i);
+    sizes[i] = number(a[0], i);
   }
   size_t errors_len = vector_length(a[1]);
   double *errors = mxCalloc(errors_len + 1, sizeof(double));
   for (size_t i = 0; i < errors_len; ++i) {
-    errors[i] = (double)number(a[1], i);
+    errors[i] = number(a[1], i);
   }
   RmVerifyGrowth out = {0};
   int32_t code = rm_verify_growth_fit(sizes, sizes_len, errors, errors_len, &out, &detail);
@@ -635,7 +635,7 @@ static mxArray *call_l2_norm(const mxArray *const *a, const mxArray *shape) {
   size_t x_len = vector_length(a[0]);
   double *x = mxCalloc(x_len + 1, sizeof(double));
   for (size_t i = 0; i < x_len; ++i) {
-    x[i] = (double)number(a[0], i);
+    x[i] = number(a[0], i);
   }
   double out = {0};
   int32_t code = rm_verify_l2_norm(x, x_len, &out, &detail);
@@ -669,7 +669,7 @@ static mxArray *call_l1_norm(const mxArray *const *a, const mxArray *shape) {
   size_t x_len = vector_length(a[0]);
   double *x = mxCalloc(x_len + 1, sizeof(double));
   for (size_t i = 0; i < x_len; ++i) {
-    x[i] = (double)number(a[0], i);
+    x[i] = number(a[0], i);
   }
   double out = {0};
   int32_t code = rm_verify_l1_norm(x, x_len, &out, &detail);
@@ -703,12 +703,12 @@ static mxArray *call_rel_l2_error(const mxArray *const *a, const mxArray *shape)
   size_t expected_len = vector_length(a[0]);
   double *expected = mxCalloc(expected_len + 1, sizeof(double));
   for (size_t i = 0; i < expected_len; ++i) {
-    expected[i] = (double)number(a[0], i);
+    expected[i] = number(a[0], i);
   }
   size_t got_len = vector_length(a[1]);
   double *got = mxCalloc(got_len + 1, sizeof(double));
   for (size_t i = 0; i < got_len; ++i) {
-    got[i] = (double)number(a[1], i);
+    got[i] = number(a[1], i);
   }
   double out = {0};
   int32_t code = rm_verify_rel_l2_error(expected, expected_len, got, got_len, &out, &detail);
@@ -749,12 +749,12 @@ static mxArray *call_rel_max_error(const mxArray *const *a, const mxArray *shape
   size_t expected_len = vector_length(a[0]);
   double *expected = mxCalloc(expected_len + 1, sizeof(double));
   for (size_t i = 0; i < expected_len; ++i) {
-    expected[i] = (double)number(a[0], i);
+    expected[i] = number(a[0], i);
   }
   size_t got_len = vector_length(a[1]);
   double *got = mxCalloc(got_len + 1, sizeof(double));
   for (size_t i = 0; i < got_len; ++i) {
-    got[i] = (double)number(a[1], i);
+    got[i] = number(a[1], i);
   }
   double out = {0};
   int32_t code = rm_verify_rel_max_error(expected, expected_len, got, got_len, &out, &detail);
@@ -795,12 +795,12 @@ static mxArray *call_max_abs_error(const mxArray *const *a, const mxArray *shape
   size_t expected_len = vector_length(a[0]);
   double *expected = mxCalloc(expected_len + 1, sizeof(double));
   for (size_t i = 0; i < expected_len; ++i) {
-    expected[i] = (double)number(a[0], i);
+    expected[i] = number(a[0], i);
   }
   size_t got_len = vector_length(a[1]);
   double *got = mxCalloc(got_len + 1, sizeof(double));
   for (size_t i = 0; i < got_len; ++i) {
-    got[i] = (double)number(a[1], i);
+    got[i] = number(a[1], i);
   }
   RmVerifyAbsMaximum out = {0};
   int32_t code = rm_verify_max_abs_error(expected, expected_len, got, got_len, &out, &detail);
@@ -851,12 +851,12 @@ static mxArray *call_rel_l1_error(const mxArray *const *a, const mxArray *shape)
   size_t expected_len = vector_length(a[0]);
   double *expected = mxCalloc(expected_len + 1, sizeof(double));
   for (size_t i = 0; i < expected_len; ++i) {
-    expected[i] = (double)number(a[0], i);
+    expected[i] = number(a[0], i);
   }
   size_t got_len = vector_length(a[1]);
   double *got = mxCalloc(got_len + 1, sizeof(double));
   for (size_t i = 0; i < got_len; ++i) {
-    got[i] = (double)number(a[1], i);
+    got[i] = number(a[1], i);
   }
   double out = {0};
   int32_t code = rm_verify_rel_l1_error(expected, expected_len, got, got_len, &out, &detail);
@@ -897,12 +897,12 @@ static mxArray *call_max_ulp_distance(const mxArray *const *a, const mxArray *sh
   size_t expected_len = vector_length(a[0]);
   double *expected = mxCalloc(expected_len + 1, sizeof(double));
   for (size_t i = 0; i < expected_len; ++i) {
-    expected[i] = (double)number(a[0], i);
+    expected[i] = number(a[0], i);
   }
   size_t got_len = vector_length(a[1]);
   double *got = mxCalloc(got_len + 1, sizeof(double));
   for (size_t i = 0; i < got_len; ++i) {
-    got[i] = (double)number(a[1], i);
+    got[i] = number(a[1], i);
   }
   RmVerifyDistanceMaximum out = {0};
   int32_t code = rm_verify_max_ulp_distance(expected, expected_len, got, got_len, &out, &detail);

@@ -3,7 +3,7 @@ function result = write_summary(varargin)
     % Usage: result = ricemath.verify.write_summary(score)
     % Inputs: real vectors, text rows, or C structs; lengths are inferred.
     % Input units: score follow the C header description above.
-    % Output: typed numeric scalar or C result struct; text is a uint8 column.
+    % Output: typed numeric result or C struct; text is a uint8 column.
     % Errors: ricemath:verify:<kind> contains the C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
 
