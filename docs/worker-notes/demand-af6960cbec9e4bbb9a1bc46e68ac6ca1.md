@@ -2,3 +2,4 @@ I will inspect the C classification export and add a focused regression test for
 I will prove that the test fails with the mutation and passes with the current implementation.
 I will document the survivor and the copy-text timeout, then run the project gate.
 Only the authorized tests, mutation report, and this required worker note will be written.
+Inspection shows the survivor is equivalent (both arms return 7); added boundary/export tests and documented the unbounded copy-text mutation. The first mutation command needed its output parent created; retrying now.
