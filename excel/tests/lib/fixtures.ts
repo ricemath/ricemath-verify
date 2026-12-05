@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 export function slots(text: string): bigint[] {
-  return text === "-" ? [] : text.split(",").map((hex): bigint => {
-    assert.match(hex, /^[0-9a-f]{16}$/u);
-    return BigInt(`0x${hex}`);
-  });
+  return text === "-"
+    ? []
+    : text.split(",").map((hex): bigint => {
+        assert.match(hex, /^[0-9a-f]{16}$/u);
+        return BigInt(`0x${hex}`);
+      });
 }
 export function number(bits: bigint): number {
   const view = new DataView(new ArrayBuffer(8));
@@ -19,8 +21,12 @@ export function hex(value: number): string {
 }
 export async function fixture(path: string): Promise<string[][]> {
   const text = await readFile(new URL(`../../../${path}`, import.meta.url), "utf8");
-  return text.trimEnd().split("\n").filter((line): boolean => !line.startsWith("#"))
-    .map((line): string[] => line.replace(/\r$/u, "").split("\t")).slice(1);
+  return text
+    .trimEnd()
+    .split("\n")
+    .filter((line): boolean => !line.startsWith("#"))
+    .map((line): string[] => line.replace(/\r$/u, "").split("\t"))
+    .slice(1);
 }
 export async function results(): Promise<string[][]> {
   const path = process.env.RICEMATH_VERIFY_RESULTS;

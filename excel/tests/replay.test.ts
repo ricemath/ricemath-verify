@@ -13,47 +13,76 @@ const wrapper = await load(await readFile(path));
 setEngine(wrapper);
 type Cell = number | string | boolean;
 const text = (values: number[]): string => new TextDecoder().decode(Uint8Array.from(values));
-const integer = (bits: bigint): number | string => bits <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(bits) : String(bits);
+const integer = (bits: bigint): number | string =>
+  bits <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(bits) : String(bits);
 function histogram(a: number[], b: bigint[]): (number | string)[][] {
   const count = a[3]!;
-  return [a.slice(0, 3), ...Array.from({ length: count }, (_, i): (number | string)[] =>
-    [a[4 + 3 * i]!, integer(b[5 + 3 * i]!), a[6 + 3 * i]!])];
+  return [
+    a.slice(0, 3),
+    ...Array.from({ length: count }, (_, i): (number | string)[] => [
+      a[4 + 3 * i]!,
+      integer(b[5 + 3 * i]!),
+      a[6 + 3 * i]!,
+    ]),
+  ];
 }
 function argumentsOf(name: string, bits: bigint[]): unknown[] {
   const a = bits.map(number);
   switch (name) {
-    case "parse_f64": case "parse_f32": case "parse_expect": return [text(a)];
-    case "list": return [text(a.slice(1)), String.fromCodePoint(a[0]!)];
-    case "max_ulp_error": return [[a.slice(1, 1 + a[0]!)], [a.slice(1 + a[0]!)]];
-    case "x_bin": return [[a.slice(0, 3)], a[3], a[4]];
-    case "error_bin": return [a[0], a[2] === 1 ? integer(bits[1]!) : ""];
-    case "histogram_total": return [histogram(a, bits)];
-    case "error_quantile": return [histogram(a.slice(2), bits.slice(2)), integer(bits[0]!), integer(bits[1]!)];
+    case "parse_f64":
+    case "parse_f32":
+    case "parse_expect":
+      return [text(a)];
+    case "list":
+      return [text(a.slice(1)), String.fromCodePoint(a[0]!)];
+    case "max_ulp_error":
+      return [[a.slice(1, 1 + a[0]!)], [a.slice(1 + a[0]!)]];
+    case "x_bin":
+      return [[a.slice(0, 3)], a[3], a[4]];
+    case "error_bin":
+      return [a[0], a[2] === 1 ? integer(bits[1]!) : ""];
+    case "histogram_total":
+      return [histogram(a, bits)];
+    case "error_quantile":
+      return [histogram(a.slice(2), bits.slice(2)), integer(bits[0]!), integer(bits[1]!)];
     case "merge_histograms": {
       const split = 4 + 3 * a[3]!;
       return [histogram(a, bits), histogram(a.slice(split), bits.slice(split))];
     }
-    default: return a;
+    default:
+      return a;
   }
 }
 function expected(name: string, bits: bigint[]): unknown {
   const a = bits.map(number);
   switch (name) {
-    case "class_match": return a[0] === 1;
-    case "ulp_distance": return a[1] === 1 ? integer(bits[0]!) : "";
-    case "histogram_total": return integer(bits[0]!);
-    case "error_quantile": return a[1] === 1 ? a[0] : "";
-    case "merge_histograms": return [bits.map(integer)];
-    case "max_ulp_error": return [a];
-    case "x_bin": return [a];
-    case "write_repr_f64": case "write_repr_f32": return text(a);
-    case "parse_expect": return [[a[0], a[0] === 2 ? text(a.slice(1)) : "", a[0] === 3 ? a[1] : ""]];
+    case "class_match":
+      return a[0] === 1;
+    case "ulp_distance":
+      return a[1] === 1 ? integer(bits[0]!) : "";
+    case "histogram_total":
+      return integer(bits[0]!);
+    case "error_quantile":
+      return a[1] === 1 ? a[0] : "";
+    case "merge_histograms":
+      return [bits.map(integer)];
+    case "max_ulp_error":
+      return [a];
+    case "x_bin":
+      return [a];
+    case "write_repr_f64":
+    case "write_repr_f32":
+      return text(a);
+    case "parse_expect":
+      return [[a[0], a[0] === 2 ? text(a.slice(1)) : "", a[0] === 3 ? a[1] : ""]];
     case "list": {
       const items: string[][] = [];
-      for (let i = 0; i < a.length; i += a[i]! + 1) items.push([text(a.slice(i + 1, i + 1 + a[i]!))]);
+      for (let i = 0; i < a.length; i += a[i]! + 1)
+        items.push([text(a.slice(i + 1, i + 1 + a[i]!))]);
       return items;
     }
-    default: return a[0];
+    default:
+      return a[0];
   }
 }
 function exact(actual: unknown, wanted: unknown): void {
@@ -73,13 +102,41 @@ await test("Given fixture results, when bound functions run, then bits and Excel
     if (type === "f32") continue;
     const name = wrapper.functionNames[Number(id)]!;
     const fn = Reflect.get(functions, name) as ((...args: unknown[]) => unknown) | undefined;
-    if (!fn) { unbound.set(name, (unbound.get(name) ?? 0) + 1); continue; }
+    if (!fn) {
+      unbound.set(name, (unbound.get(name) ?? 0) + 1);
+      continue;
+    }
     const args = argumentsOf(name, slots(input!));
-    if (status !== "0") assert.throws((): unknown => fn(...args), { code: Number(status) <= 2 ? "#NUM!" : "#VALUE!" }, label);
+    if (status !== "0")
+      assert.throws(
+        (): unknown => fn(...args),
+        { code: Number(status) <= 2 ? "#NUM!" : "#VALUE!" },
+        label,
+      );
     else exact(fn(...args), expected(name, slots(output!)));
     replayed++;
   }
   assert.ok(replayed > 0);
-  for (const name of ["ulp_distance", "ulp_size", "parse_f64", "parse_f32", "parse_expect", "list", "write_repr_f64", "write_repr_f32", "ulp_error", "signed_ulp_error", "max_ulp_error", "x_bin", "error_bin", "merge_histograms", "histogram_total", "error_quantile"]) assert.equal(typeof Reflect.get(functions, name), "function", name);
-  console.log(`Excel replay: ${replayed} rows with equal bits; unbound: ${JSON.stringify(Object.fromEntries(unbound))}`);
+  for (const name of [
+    "ulp_distance",
+    "ulp_size",
+    "parse_f64",
+    "parse_f32",
+    "parse_expect",
+    "list",
+    "write_repr_f64",
+    "write_repr_f32",
+    "ulp_error",
+    "signed_ulp_error",
+    "max_ulp_error",
+    "x_bin",
+    "error_bin",
+    "merge_histograms",
+    "histogram_total",
+    "error_quantile",
+  ])
+    assert.equal(typeof Reflect.get(functions, name), "function", name);
+  console.log(
+    `Excel replay: ${replayed} rows with equal bits; unbound: ${JSON.stringify(Object.fromEntries(unbound))}`,
+  );
 });
