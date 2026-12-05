@@ -12,6 +12,15 @@ TYPES = {"double": "mxDOUBLE_CLASS", "float": "mxSINGLE_CLASS",
          "int32_t": "mxINT32_CLASS", "uint64_t": "mxUINT64_CLASS"}
 
 
+def scalar_signature(params: list[tuple[str, str]]) -> bool:
+    """Accept only forms represented by the scalar gateway's readers and writers."""
+    inputs = {"double", "float", "const RmVerifyTolerance *", "const RmVerifyTolerance_f32 *"}
+    outputs = {f"{t} *" for t in TYPES}
+    return any(n == "out" for _, n in params) and all(
+        t in outputs if n in {"out", "present"} else t in inputs
+        for t, n in params if n != "detail")
+
+
 def adapter(name: str, params: list[tuple[str, str]]) -> str:
     """Emit a typed adapter with an element loop and exact output storage."""
     inputs = [(t, n) for t, n in params if n not in {"out", "present", "detail"}]
@@ -60,7 +69,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         params = [tuple(re.fullmatch(r"(.+?)(\w+)", p.strip()).groups())
                   for p in signature.split(",")]
         params = [(re.sub(r"\s*\*\s*", " *", t).strip(), n) for t, n in params]
-        if any(n in {"len", "capacity", "ctx"} or n.endswith("_len") for _, n in params):
+        if not scalar_signature(params):
             skipped.append(name)
             continue
         inputs = [(t, n) for t, n in params if n not in {"out", "present", "detail"}]
