@@ -237,9 +237,14 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     for name, signature in declarations:
         if name.endswith("_f32") or name in {"parse_f32", "error_kind"}:
             continue
-<<<<<<< HEAD
         params = parameters(signature)
         reduction = any(n == "len" or n.endswith("_len") or n == "ctx" for _, n in params)
+        # Nested text results and the standalone repr writer need dedicated adapters.
+        if name in {"parse_expect", "list", "write_repr_f64"} or (
+            not reduction and not scalar_signature(params)
+        ):
+            skipped.append(name)
+            continue
         inputs = [
             (t, n)
             for t, n in params
@@ -247,16 +252,6 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             and not n.endswith("_len")
         ]
         for export in (name,) if name == "parse_f64" else (name, name + "_f32"):
-=======
-        params = [tuple(re.fullmatch(r"(.+?)(\w+)", p.strip()).groups())
-                  for p in signature.split(",")]
-        params = [(re.sub(r"\s*\*\s*", " *", t).strip(), n) for t, n in params]
-        if not scalar_signature(params):
-            skipped.append(name)
-            continue
-        inputs = [(t, n) for t, n in params if n not in {"out", "present", "detail"}]
-        for export in (name, name + "_f32"):
->>>>>>> origin/dev-001
             typed = dict(declarations)[export]
             table.append(
                 (slice_adapter if reduction else adapter)(
