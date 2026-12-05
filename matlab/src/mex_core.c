@@ -105,7 +105,8 @@ static int32_t append_bytes(void *ctx, const uint8_t *data, size_t len) {
   return 0;
 }
 static size_t file_capacity(const mxArray *path) {
-  mxArray *input = mxDuplicateArray(path), *result = NULL;
+  mxArray *input = mxDuplicateArray(path);
+  mxArray *result = NULL;
   int status = mexCallMATLAB(1, &result, 1, &input, "dir");
   mxDestroyArray(input);
   size_t capacity = 0;
