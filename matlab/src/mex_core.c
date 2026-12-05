@@ -54,7 +54,7 @@ static void checked(int32_t code, const RmVerifyErrorDetail *detail) {
 }
 static const mxArray *member(const mxArray *a, size_t i, const char *name) {
   if (!mxIsStruct(a) || i >= mxGetNumberOfElements(a)) { invalid("Expected struct"); }
-  const mxArray *value = mxGetField(a, i, name);
+  const mxArray *value = mxGetField(a, (mwIndex)i, name);
   if (value == NULL) { invalid("Missing field"); }
   return value;
 }
@@ -90,7 +90,8 @@ static mxArray *utf8(const mxArray *a) {
   return result;
 }
 static mxArray *byte_column(const uint8_t *data, size_t len) {
-  mxArray *result = mxCreateNumericMatrix(len, 1, mxUINT8_CLASS, mxREAL);
+  if (len > (size_t)PTRDIFF_MAX) { invalid("Byte output is too large"); }
+  mxArray *result = mxCreateNumericMatrix((mwSize)len, 1, mxUINT8_CLASS, mxREAL);
   if (len != 0) { memcpy(mxGetData(result), data, len); }
   return result;
 }
