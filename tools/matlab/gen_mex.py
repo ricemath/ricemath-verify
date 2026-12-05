@@ -206,7 +206,7 @@ def struct_adapters(header: str) -> tuple[dict, list[str]]:
 
 
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
-    """Read declarations, classify unsupported forms, and render all outputs."""
+    """Read declarations and render scalar, vector, text, and writer forms."""
     header = (ROOT / "capi/include/ricemath_verify.h").read_text()
     declarations = re.findall(r"^int32_t rm_verify_(\w+)\(([^;]+)\);", header, re.MULTILINE)
     structs, converters = struct_adapters(header)
