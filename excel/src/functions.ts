@@ -218,9 +218,9 @@ export function error_bin(bins: number, ulps: Integer): number {
 }
 /** Merge counts of two histograms with equal axes.
  * @customfunction MERGE_HISTOGRAMS
- * @param into Axis row [scale, lo, hi], then [x, ulps, present] samples; 0 linear, 1 log10.
+ * @param into Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; 0 linear, 1 log10; present 0 none, 1 distance.
  * @param from Same layout and axis; finite increasing bounds, log lo > 0; u64 ULPs or digit text.
- * @returns Unitless row of 32 counts in x then error bin order; digit text above 2^53.
+ * @returns Unitless column of 32 counts in x then error bin order; digit text above 2^53.
  */
 export function merge_histograms(into: Range, from: Range): Integer[][] {
   return call(() =>
@@ -232,7 +232,7 @@ export function merge_histograms(into: Range, from: Range): Integer[][] {
 }
 /** Total histogram counts with saturation.
  * @customfunction HISTOGRAM_TOTAL
- * @param h Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; 0 linear, 1 log10.
+ * @param h Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; 0 linear, 1 log10; finite lo < hi, log lo > 0; present 0 or 1.
  * @returns Unitless count including outside inputs, saturated at 2^64-1; digit text above 2^53.
  */
 export function histogram_total(h: Range): Integer {
@@ -240,7 +240,7 @@ export function histogram_total(h: Range): Integer {
 }
 /** Find the first error bin reaching a quantile rank.
  * @customfunction ERROR_QUANTILE
- * @param h Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; outside inputs excluded.
+ * @param h Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; 0 linear, 1 log10; finite lo < hi, log lo > 0; present 0 or 1; outside excluded.
  * @param num Unitless u64 quantile numerator, at most den; digit text accepted.
  * @param den Unitless u64 quantile denominator, greater than zero; digit text accepted.
  * @returns Unitless zero-based error bin, or empty text when no inside samples exist.
