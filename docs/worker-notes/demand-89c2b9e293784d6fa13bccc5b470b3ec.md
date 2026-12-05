@@ -8,3 +8,4 @@ Focused lint exposed two meaningless void expressions and replay decoder complex
 Gate stopped at Go staticcheck because its default cache is read-only in this sandbox. Rerunning with XDG_CACHE_HOME under /tmp; Excel formatting and type checks pass, and the last decoder complexity issue is fixed.
 Excel strict lint now passes without exceptions. Running the five focused part 3 Node tests against a fresh offline wasm build; full gate rerun uses a writable cache.
 Focused Node run passed four groups but exposed an impossible host-file success assumption: wasm has no filesystem (docs/wasm.md). Adjusting read_file tests and native-transcript replay to expect wasm Io, matching the existing wasm replay.
+All six focused part 3 Node tests pass (261 ms total), including two existing host paths yielding wasm Io and Excel VALUE errors. Full gate has passed Go lint and race tests; cross-build checks are running.
