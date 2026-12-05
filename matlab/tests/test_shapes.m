@@ -44,7 +44,7 @@ end
 %! end
 %!test
 %! % Given empty slices and malformed shapes, when called, then core rules apply.
-%! for args = {{'l2_norm', ones(2)}, {'l1_norm', 1i}, {'l2_norm', single([])}, ...
+%! for args = {{'l2_norm', ones(2)}, {'l1_norm', 1i}, {'l2_norm', single([])}, {'l1_norm', []}, ...
 %!              {'first_passing', struct([]), 1, 1}, {'growth_fit', [], []}}
 %!     try
 %!         feval(['ricemath.verify.' args{1}{1}], args{1}{2:end});
@@ -57,6 +57,12 @@ end
 %! % Given UTF-8 text and a file, when bound, then bytes are returned as a column.
 %! assert(ricemath.verify.parse_f64('2.5'), 2.5);
 %! assert(ricemath.verify.parse_f32('2.5'), single(2.5));
+%! try
+%!     ricemath.verify.parse_f64('');
+%!     error('test:missing', 'Expected invalid input');
+%! catch fault
+%!     assert(fault.identifier, 'ricemath:verify:invalid_input');
+%! end
 %! table = ricemath.verify.parse_table(sprintf('a\tb\n1\t2\n'));
 %! assert(table.columns, uint64(2)); assert(table.records, uint64(1));
 %! path = tempname();

@@ -1,9 +1,9 @@
 function result = max_ulp_error(varargin)
     % MAX_ULP_ERROR Largest fractional ULP error with its first index; lengths count elements.
     % Usage: result = ricemath.verify.max_ulp_error(oracle, got)
-    % Inputs: real arrays in C argument order; singleton dimensions broadcast.
+    % Inputs: real vectors, text rows, or C structs; lengths are inferred.
     % Input units: oracle, got follow the C header description above.
-    % Output: out; optional results have C fields out (uint64), present (int32).
+    % Output: typed numeric scalar or C result struct; text is a uint8 column.
     % Errors: ricemath:verify:<kind> contains the C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
 

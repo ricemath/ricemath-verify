@@ -195,7 +195,7 @@ static mxArray *call_parse_f64(const mxArray *const *a, const mxArray *shape) {
   mxArray *text_bytes = utf8(a[0]);
   size_t text_len = mxGetNumberOfElements(text_bytes);
   double out = {0};
-  int32_t code = rm_verify_parse_f64(mxGetData(text_bytes), text_len, &out, &detail);
+  int32_t code = rm_verify_parse_f64((text_len == 0 ? (const uint8_t *)"" : mxGetData(text_bytes)), text_len, &out, &detail);
   mxDestroyArray(text_bytes);
   checked(code, &detail);
   mxArray *out_array = mxCreateNumericMatrix(1, 1, mxDOUBLE_CLASS, mxREAL);
@@ -305,7 +305,7 @@ static mxArray *call_parse_table(const mxArray *const *a, const mxArray *shape) 
   mxArray *text_bytes = utf8(a[0]);
   size_t text_len = mxGetNumberOfElements(text_bytes);
   RmVerifyTable out = {0};
-  int32_t code = rm_verify_parse_table(mxGetData(text_bytes), text_len, &out, &detail);
+  int32_t code = rm_verify_parse_table((text_len == 0 ? (const uint8_t *)"" : mxGetData(text_bytes)), text_len, &out, &detail);
   mxDestroyArray(text_bytes);
   checked(code, &detail);
   const char *fields[] = {"columns", "header", "records"};
@@ -327,7 +327,7 @@ static mxArray *call_parse_table_f32(const mxArray *const *a, const mxArray *sha
   mxArray *text_bytes = utf8(a[0]);
   size_t text_len = mxGetNumberOfElements(text_bytes);
   RmVerifyTable out = {0};
-  int32_t code = rm_verify_parse_table_f32(mxGetData(text_bytes), text_len, &out, &detail);
+  int32_t code = rm_verify_parse_table_f32((text_len == 0 ? (const uint8_t *)"" : mxGetData(text_bytes)), text_len, &out, &detail);
   mxDestroyArray(text_bytes);
   checked(code, &detail);
   const char *fields[] = {"columns", "header", "records"};
@@ -351,7 +351,7 @@ static mxArray *call_read_file(const mxArray *const *a, const mxArray *shape) {
   size_t capacity = file_capacity(a[0]);
   uint8_t *buffer = mxCalloc(capacity + 1, 1);
   size_t out = {0};
-  int32_t code = rm_verify_read_file(mxGetData(path_bytes), path_len, buffer, capacity, &out, &detail);
+  int32_t code = rm_verify_read_file((path_len == 0 ? (const uint8_t *)"" : mxGetData(path_bytes)), path_len, buffer, capacity, &out, &detail);
   mxDestroyArray(path_bytes);
   checked(code, &detail);
   mxArray *result = byte_column(buffer, out);
@@ -366,7 +366,7 @@ static mxArray *call_read_file_f32(const mxArray *const *a, const mxArray *shape
   size_t capacity = file_capacity(a[0]);
   uint8_t *buffer = mxCalloc(capacity + 1, 1);
   size_t out = {0};
-  int32_t code = rm_verify_read_file_f32(mxGetData(path_bytes), path_len, buffer, capacity, &out, &detail);
+  int32_t code = rm_verify_read_file_f32((path_len == 0 ? (const uint8_t *)"" : mxGetData(path_bytes)), path_len, buffer, capacity, &out, &detail);
   mxDestroyArray(path_bytes);
   checked(code, &detail);
   mxArray *result = byte_column(buffer, out);
@@ -597,7 +597,7 @@ static mxArray *call_write_markdown(const mxArray *const *a, const mxArray *shap
     score[i] = pack_RmVerifyScore(a[1], i, &cases_memory);
   }
   size_t out = {0};
-  int32_t code = rm_verify_write_markdown(append_bytes, &bytes, mxGetData(title_bytes), title_len, score, &out, &detail);
+  int32_t code = rm_verify_write_markdown(append_bytes, &bytes, (title_len == 0 ? (const uint8_t *)"" : mxGetData(title_bytes)), title_len, score, &out, &detail);
   mxDestroyArray(title_bytes);
   mxFree(cases_memory);
   mxFree(score);
@@ -620,7 +620,7 @@ static mxArray *call_write_markdown_f32(const mxArray *const *a, const mxArray *
     score[i] = pack_RmVerifyScore_f32(a[1], i, &cases_memory);
   }
   size_t out = {0};
-  int32_t code = rm_verify_write_markdown_f32(append_bytes, &bytes, mxGetData(title_bytes), title_len, score, &out, &detail);
+  int32_t code = rm_verify_write_markdown_f32(append_bytes, &bytes, (title_len == 0 ? (const uint8_t *)"" : mxGetData(title_bytes)), title_len, score, &out, &detail);
   mxDestroyArray(title_bytes);
   mxFree(cases_memory);
   mxFree(score);
@@ -953,7 +953,7 @@ static mxArray *call_parse_f32(const mxArray *const *a, const mxArray *shape) {
   mxArray *text_bytes = utf8(a[0]);
   size_t text_len = mxGetNumberOfElements(text_bytes);
   float out = {0};
-  int32_t code = rm_verify_parse_f32(mxGetData(text_bytes), text_len, &out, &detail);
+  int32_t code = rm_verify_parse_f32((text_len == 0 ? (const uint8_t *)"" : mxGetData(text_bytes)), text_len, &out, &detail);
   mxDestroyArray(text_bytes);
   checked(code, &detail);
   mxArray *out_array = mxCreateNumericMatrix(1, 1, mxSINGLE_CLASS, mxREAL);
