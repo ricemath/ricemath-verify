@@ -14,7 +14,10 @@ function block(document: string, language: string, after = ""): { text: string; 
   const content = fence + language.length + 5;
   const end = document.indexOf("\n```", content);
   assert.ok(end >= 0, "docs/excel.md: missing closing fence");
-  return { text: document.slice(content, end) + "\n", line: document.slice(0, content).split("\n").length };
+  return {
+    text: document.slice(content, end) + "\n",
+    line: document.slice(0, content).split("\n").length,
+  };
 }
 
 function compareOutput(document: string, output: string): void {
@@ -32,7 +35,11 @@ await test("Given the guide, when the wasm example runs, then every output line 
   assert.ok(wasm, "RICEMATH_VERIFY_WASM must name the wasm module");
   const result = spawnSync(
     process.execPath,
-    ["--experimental-strip-types", new URL("../examples/example.ts", import.meta.url).pathname, wasm],
+    [
+      "--experimental-strip-types",
+      new URL("../examples/example.ts", import.meta.url).pathname,
+      wasm,
+    ],
     { encoding: "utf8", timeout: 10000 },
   );
   assert.equal(result.status, 0, result.stderr);
@@ -46,10 +53,9 @@ await test("Given one changed output line, when compared, then the document line
   for (let i = 0; i < lines.length - 1; i++) {
     const changed = [...lines];
     changed[i] = `${changed[i] ?? ""} changed`;
-    assert.throws(
-      (): void => compareOutput(document, changed.join("\n")),
-      { message: new RegExp(`docs/excel\\.md: line ${String(expected.line + i)}\\b`, "u") },
-    );
+    assert.throws((): void => compareOutput(document, changed.join("\n")), {
+      message: new RegExp(`docs/excel\\.md: line ${String(expected.line + i)}\\b`, "u"),
+    });
   }
   assert.throws((): void => compareOutput(document, ""), /docs\/excel\.md: line/u);
   assert.throws(
@@ -73,7 +79,15 @@ await test("Given generated metadata, when reading the guide, then every functio
     (match): string => match[1] ?? "",
   );
   assert.deepEqual(documented.sort(), metadata.functions.map((fn): string => fn.id).sort());
-  for (const section of ["Status", "Functions", "Errors", "How it works", "Build and sideload", "Lint and tests", "Example"]) {
+  for (const section of [
+    "Status",
+    "Functions",
+    "Errors",
+    "How it works",
+    "Build and sideload",
+    "Lint and tests",
+    "Example",
+  ]) {
     assert.ok(document.includes(`## ${section}\n`), section);
   }
   assert.match(document, /Owner steps/u);

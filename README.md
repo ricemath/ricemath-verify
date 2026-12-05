@@ -189,6 +189,7 @@ build, the link line, the codes and an example that the gate runs.
 
 ## JavaScript and WebAssembly
 
+- [Excel add-in](docs/excel.md)
 The directory `wasm/` holds a WebAssembly module and a JavaScript wrapper for Node and browsers; neither
 is published, and the JavaScript package is private. See [docs/wasm.md](docs/wasm.md) for the build,
 calling rules and an example whose output the gate compares with the document.
