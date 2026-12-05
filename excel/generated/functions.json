@@ -1,0 +1,790 @@
+{
+  "functions": [
+    {
+      "id": "CLASS",
+      "name": "CLASS",
+      "description": "Classify a double by its bit pattern.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Value in its own units; any double, including NaN and infinities.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CLASS_MATCH",
+      "name": "CLASS_MATCH",
+      "description": "Test whether the computed value meets the expected class rules.",
+      "parameters": [
+        {
+          "name": "expected",
+          "description": "Expected value in its own units; any double, including NaN and infinities.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "got",
+          "description": "Computed value in the same units; any double, including NaN and infinities.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "boolean",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ABS_ERROR",
+      "name": "ABS_ERROR",
+      "description": "Compute the absolute error rounded once to double precision.",
+      "parameters": [
+        {
+          "name": "expected",
+          "description": "Expected value in its own units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "got",
+          "description": "Computed value in the same units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "REL_ERROR",
+      "name": "REL_ERROR",
+      "description": "Compute the absolute difference divided by the magnitude of the expected value.",
+      "parameters": [
+        {
+          "name": "expected",
+          "description": "Expected value in its own units; finite nonzero double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "got",
+          "description": "Computed value in the same units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ULP_DISTANCE",
+      "name": "ULP_DISTANCE",
+      "description": "Count representable steps between two doubles.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Value in input units; any double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Value in the same units; any double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ULP_SIZE",
+      "name": "ULP_SIZE",
+      "description": "Measure one ULP at the magnitude of a double.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Value in input units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PARSE_F64",
+      "name": "PARSE_F64",
+      "description": "Parse text directly to a double.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Number text in core grammar; infinities and NaNs accepted.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PARSE_F32",
+      "name": "PARSE_F32",
+      "description": "Parse text directly to single precision.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Number text in core grammar; infinities and NaNs accepted.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PARSE_EXPECT",
+      "name": "PARSE_EXPECT",
+      "description": "Decode a fixture expectation token.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Exact token: -, NoValue, InvalidInput:name, Format:positive-line or Io.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LIST",
+      "name": "LIST",
+      "description": "Split text into nonempty items.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Verbatim text; - means an empty list.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "separator",
+          "description": "Unitless delimiter; comma or semicolon.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "string",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WRITE_REPR_F64",
+      "name": "WRITE_REPR_F64",
+      "description": "Format shortest double round trip digits in Python repr layout.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Value in input units; any double, including signed zeros, infinities and NaNs.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "string",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "WRITE_REPR_F32",
+      "name": "WRITE_REPR_F32",
+      "description": "Format shortest single precision round trip digits in Python repr layout.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Value in input units, rounded to single precision; all values accepted.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "string",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ULP_ERROR",
+      "name": "ULP_ERROR",
+      "description": "Measure absolute error in fractional ULPs.",
+      "parameters": [
+        {
+          "name": "oracle",
+          "description": "Reference in input units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "got",
+          "description": "Computed value in the same units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SIGNED_ULP_ERROR",
+      "name": "SIGNED_ULP_ERROR",
+      "description": "Measure signed error in fractional ULPs.",
+      "parameters": [
+        {
+          "name": "oracle",
+          "description": "Reference in input units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "got",
+          "description": "Computed value in the same units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MAX_ULP_ERROR",
+      "name": "MAX_ULP_ERROR",
+      "description": "Find the largest absolute fractional ULP error.",
+      "parameters": [
+        {
+          "name": "oracle",
+          "description": "Reference values in input units; nonempty range of finite doubles, row order.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "got",
+          "description": "Computed values in the same units; finite range of equal length, row order.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "X_BIN",
+      "name": "X_BIN",
+      "description": "Locate an input on a linear or logarithmic axis.",
+      "parameters": [
+        {
+          "name": "axis",
+          "description": "Row [scale, lo, hi]; 0 linear, 1 log10; finite lo < hi, log lo > 0, linear span finite.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "bins",
+          "description": "Unitless whole bin count from 1 to 65536.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Value in axis units; any double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ERROR_BIN",
+      "name": "ERROR_BIN",
+      "description": "Locate an integer ULP distance in logarithmic error bins.",
+      "parameters": [
+        {
+          "name": "bins",
+          "description": "Unitless whole bin count from 3 to 66.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ulps",
+          "description": "ULP steps from 0 to 2^64-1, digit text above 2^53; empty text means none.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MERGE_HISTOGRAMS",
+      "name": "MERGE_HISTOGRAMS",
+      "description": "Merge counts of two histograms with equal axes.",
+      "parameters": [
+        {
+          "name": "into",
+          "description": "Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; 0 linear, 1 log10; present 0 none, 1 distance.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "from",
+          "description": "Same layout and axis; finite increasing bounds, log lo > 0; u64 ULPs or digit text.",
+          "type": "any",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "HISTOGRAM_TOTAL",
+      "name": "HISTOGRAM_TOTAL",
+      "description": "Total histogram counts with saturation.",
+      "parameters": [
+        {
+          "name": "h",
+          "description": "Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; 0 linear, 1 log10; finite lo < hi, log lo > 0; present 0 or 1.",
+          "type": "any",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ERROR_QUANTILE",
+      "name": "ERROR_QUANTILE",
+      "description": "Find the first error bin reaching a quantile rank.",
+      "parameters": [
+        {
+          "name": "h",
+          "description": "Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; 0 linear, 1 log10; finite lo < hi, log lo > 0; present 0 or 1; outside excluded.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "num",
+          "description": "Unitless u64 quantile numerator, at most den; digit text accepted.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "den",
+          "description": "Unitless u64 quantile denominator, greater than zero; digit text accepted.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PARSE_TABLE",
+      "name": "PARSE_TABLE",
+      "description": "Count the columns, header lines and records of a table text.",
+      "parameters": [
+        {
+          "name": "text",
+          "description": "Table text in core grammar; unitless lines.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "READ_FILE",
+      "name": "READ_FILE",
+      "description": "Read a file into text.",
+      "parameters": [
+        {
+          "name": "path",
+          "description": "File path as text; no unit.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "string",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CHECK",
+      "name": "CHECK",
+      "description": "Test whether a result meets a tolerance.",
+      "parameters": [
+        {
+          "name": "tolerance",
+          "description": "Row [kind, a, b]; 0 abs a and rel b, finite and nonnegative; 1 ULPs a, u64 or digit text.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "expected",
+          "description": "Expected value in its own units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "got",
+          "description": "Computed value in the same units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "boolean",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "FIRST_PASSING",
+      "name": "FIRST_PASSING",
+      "description": "Find the first tolerance tier that a result meets.",
+      "parameters": [
+        {
+          "name": "tiers",
+          "description": "Rows [kind, a, b] as for CHECK, in tier order.",
+          "type": "any",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "expected",
+          "description": "Expected value in its own units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "got",
+          "description": "Computed value in the same units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MIN_ABS",
+      "name": "MIN_ABS",
+      "description": "Find the smallest absolute tolerance that accepts a result.",
+      "parameters": [
+        {
+          "name": "expected",
+          "description": "Expected value in its own units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "got",
+          "description": "Computed value in the same units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MIN_REL",
+      "name": "MIN_REL",
+      "description": "Find the smallest relative tolerance that accepts a result.",
+      "parameters": [
+        {
+          "name": "expected",
+          "description": "Expected value in its own units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "got",
+          "description": "Computed value in the same units; finite double.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "GROWTH_FIT",
+      "name": "GROWTH_FIT",
+      "description": "Fit the growth of error with size.",
+      "parameters": [
+        {
+          "name": "sizes",
+          "description": "Sizes, unitless; finite positive doubles, row order.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "errors",
+          "description": "Errors in ULPs; finite nonnegative range of equal length, row order.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WRITE_SUMMARY",
+      "name": "WRITE_SUMMARY",
+      "description": "Write the summary text of a score.",
+      "parameters": [
+        {
+          "name": "w",
+          "description": "Unitless output marker; the text is returned and not written.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "score",
+          "description": "Three tolerance rows [kind, a, b], an axis row [scale, lo, hi], then case rows [index, input, expected, got].",
+          "type": "any",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "string",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "WRITE_MARKDOWN",
+      "name": "WRITE_MARKDOWN",
+      "description": "Write the markdown report of a score.",
+      "parameters": [
+        {
+          "name": "w",
+          "description": "Unitless output marker; the text is returned and not written.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "title",
+          "description": "Report title as text.",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "score",
+          "description": "Layout as for WRITE_SUMMARY.",
+          "type": "any",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "string",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "L2_NORM",
+      "name": "L2_NORM",
+      "description": "Compute the L2 norm.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Values in input units; finite range, row order.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "L1_NORM",
+      "name": "L1_NORM",
+      "description": "Compute the L1 norm.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Values in input units; finite range, row order.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "REL_L2_ERROR",
+      "name": "REL_L2_ERROR",
+      "description": "Compute the relative L2 error.",
+      "parameters": [
+        {
+          "name": "expected",
+          "description": "Expected values in input units; nonempty finite range, row order.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "got",
+          "description": "Computed values in the same units; range of equal length.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "REL_MAX_ERROR",
+      "name": "REL_MAX_ERROR",
+      "description": "Compute the relative maximum error.",
+      "parameters": [
+        {
+          "name": "expected",
+          "description": "Expected values in input units; nonempty finite range, row order.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "got",
+          "description": "Computed values in the same units; range of equal length.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "REL_L1_ERROR",
+      "name": "REL_L1_ERROR",
+      "description": "Compute the relative L1 error.",
+      "parameters": [
+        {
+          "name": "expected",
+          "description": "Expected values in input units; nonempty finite range, row order.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "got",
+          "description": "Computed values in the same units; range of equal length.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MAX_ABS_ERROR",
+      "name": "MAX_ABS_ERROR",
+      "description": "Find the largest absolute error.",
+      "parameters": [
+        {
+          "name": "expected",
+          "description": "Expected values in input units; nonempty finite range, row order.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "got",
+          "description": "Computed values in the same units; range of equal length.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MAX_ULP_DISTANCE",
+      "name": "MAX_ULP_DISTANCE",
+      "description": "Find the largest ULP distance.",
+      "parameters": [
+        {
+          "name": "expected",
+          "description": "Expected values in input units; nonempty range, row order.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "got",
+          "description": "Computed values in the same units; range of equal length.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    }
+  ]
+}
