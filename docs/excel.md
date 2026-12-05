@@ -40,12 +40,12 @@ The Rust column names the core function or method called through the wasm wrappe
 | `VERIFY.MAX_ULP_ERROR` | `oracle`: Reference values in input units; nonempty range of finite doubles, row order.; `got`: Computed values in the same units; finite range of equal length, row order. | `max_ulp_error` |
 | `VERIFY.X_BIN` | `axis`: Row [scale, lo, hi]; 0 linear, 1 log10; finite lo < hi, log lo > 0, linear span finite.; `bins`: Unitless whole bin count from 1 to 65536.; `x`: Value in axis units; any double. | `x_bin` |
 | `VERIFY.ERROR_BIN` | `bins`: Unitless whole bin count from 3 to 66.; `ulps`: ULP steps from 0 to 2^64-1, digit text above 2^53; empty text means none. | `error_bin` |
-| `VERIFY.MERGE_HISTOGRAMS` | `into`: Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; 0 linear, 1 log10; present 0 none, 1 distance.; `from`: Same layout and axis; finite increasing bounds, log lo > 0; u64 ULPs or digit text. | `Histogram::merge` |
-| `VERIFY.HISTOGRAM_TOTAL` | `h`: Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; 0 linear, 1 log10; finite lo < hi, log lo > 0; present 0 or 1. | `Histogram::total` |
-| `VERIFY.ERROR_QUANTILE` | `h`: Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; 0 linear, 1 log10; finite lo < hi, log lo > 0; present 0 or 1; outside excluded.; `num`: Unitless u64 quantile numerator, at most den; digit text accepted.; `den`: Unitless u64 quantile denominator, greater than zero; digit text accepted. | `Histogram::error_quantile` |
+| `VERIFY.MERGE_HISTOGRAMS` | `into`: Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; 0 linear, 1 log10; present 0 none, 1 distance.; `from`: Same layout and axis; finite increasing bounds, log lo > 0; u64 ULPs or digit text. | `merge_histograms` |
+| `VERIFY.HISTOGRAM_TOTAL` | `h`: Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; 0 linear, 1 log10; finite lo < hi, log lo > 0; present 0 or 1. | `histogram_total` |
+| `VERIFY.ERROR_QUANTILE` | `h`: Axis row [scale, lo, hi], then [x, u64 ulps, present] samples; 0 linear, 1 log10; finite lo < hi, log lo > 0; present 0 or 1; outside excluded.; `num`: Unitless u64 quantile numerator, at most den; digit text accepted.; `den`: Unitless u64 quantile denominator, greater than zero; digit text accepted. | `error_quantile` |
 | `VERIFY.PARSE_TABLE` | `text`: Table text in core grammar; unitless lines. | `parse_table` |
 | `VERIFY.READ_FILE` | `path`: File path as text; no unit. | `read_file` |
-| `VERIFY.CHECK` | `tolerance`: Row [kind, a, b]; 0 abs a and rel b, finite and nonnegative; 1 ULPs a, u64 or digit text.; `expected`: Expected value in its own units; finite double.; `got`: Computed value in the same units; finite double. | `Tolerance::check` |
+| `VERIFY.CHECK` | `tolerance`: Row [kind, a, b]; 0 abs a and rel b, finite and nonnegative; 1 ULPs a, u64 or digit text.; `expected`: Expected value in its own units; finite double.; `got`: Computed value in the same units; finite double. | `check` |
 | `VERIFY.FIRST_PASSING` | `tiers`: Rows [kind, a, b] as for CHECK, in tier order.; `expected`: Expected value in its own units; finite double.; `got`: Computed value in the same units; finite double. | `first_passing` |
 | `VERIFY.MIN_ABS` | `expected`: Expected value in its own units; finite double.; `got`: Computed value in the same units; finite double. | `min_abs` |
 | `VERIFY.MIN_REL` | `expected`: Expected value in its own units; finite double.; `got`: Computed value in the same units; finite double. | `min_rel` |
@@ -160,7 +160,7 @@ Put `~/.local/share/ricemath-js-tools/node_modules/.bin` on `PATH` for standalon
 Run `nice -n 10 tools/gate.sh` from the repository root. Its Excel steps are:
 
 - Check generated `functions.json` against JSDoc (`functions-json --check`).
-- Run strict `tsc --noEmit` for the adapters and tests, including imported example code where used.
+- Run strict `tsc --noEmit` for the adapters and tests.
 - Check lint exceptions, ESLint with typescript-eslint strict rules, and Prettier for `excel/`.
 - Check the local manifest (`check-manifest`).
 - Run every `excel/tests/*.test.ts` with Node type stripping over the built wasm module and native

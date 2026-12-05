@@ -53,13 +53,12 @@ await test("Given one changed output line, when compared, then the document line
   for (let i = 0; i < lines.length - 1; i++) {
     const changed = [...lines];
     changed[i] = `${changed[i] ?? ""} changed`;
-    assert.throws((): void => compareOutput(document, changed.join("\n")), {
-      message: new RegExp(`docs/excel\\.md: line ${String(expected.line + i)}\\b`, "u"),
-    });
-  }
-  assert.throws((): void => compareOutput(document, ""), /docs\/excel\.md: line/u);
-  assert.throws(
-    (): void => compareOutput(document, expected.text + "extra\n"),
+    assert.throws((): void => { { { { { { { { { { compareOutput(document, c; }ha; }ng; }ed; }.j; }oi; }n(; }"\; }n"; })); }, {
+      message: new RegExp(`docs/excel\\.md: line ${String(expected.line + i)}\\b`,  { u"), {      { );
+  { }
+   {; } sser {; } .thr {; } ws(( {; } : vo {; } d => {; } compar; }e { utput; }( { ocume; }n { , ""); }, { /docs\/ex { el; }\.md: l { ne; }/u);
+   { ss; }ert.thr { ws; }(
+    ( { : ; }void => { co; }mpareOutput(; }document, ex; }pected.text ; }+ "extra\n"); },
     /docs\/excel\.md: line/u,
   );
 });
