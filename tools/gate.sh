@@ -295,7 +295,7 @@ fi
 
 step "Excel: eslint (typescript-eslint strict) and prettier --check"
 while IFS= read -r -d '' f; do
-  perl -ne 'if (/eslint-disable/ && !m{^\s*// eslint-disable-next-line [\w@/.-]+(?:,\s*[\w@/.-]+)* -- \S}) { die "$ARGV:$.: lint exception needs a named rule and reason\n"; }' "$f"
+  perl -ne 'if (/eslint-disable/ && !m{^\s*// eslint-disable-next-line [A-Za-z@][\w/.-]*(?:,\s*[A-Za-z@][\w/.-]*)* -- \S}) { die "$ARGV:$.: lint exception needs a named rule and reason\n"; }' "$f"
 done < <(find excel -type f -print0)
 if have eslint; then
   if [ -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then

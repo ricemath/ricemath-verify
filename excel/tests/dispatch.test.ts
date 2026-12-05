@@ -125,6 +125,7 @@ await test("Given a lint exception without rule or reason, when checked, then fi
     `// ${directive}`,
     `// ${directive}-next-line rule`,
     `// ${directive}-next-line -- reason`,
+    `// ${directive}-next-line -- -- reason`,
   ]) {
     const result = spawnSync("perl", ["-ne", checker, "-"], {
       input: `${comment}\n`,
