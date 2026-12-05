@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { load } from "../../wasm/js/verify.js";
+import type { ScoreInput } from "../../wasm/js/verify.js";
 import { setEngine } from "../src/engine.ts";
 import * as f from "../src/functions.ts";
 import { hex } from "./lib/fixtures.ts";
@@ -24,13 +25,13 @@ const tiers = [
 ];
 const axis = [1, 1, 100];
 const score = [...tiers, axis, [0, 2, 3, 3.5], [1, 5, 7, 7]];
-const scoreIn = {
+const scoreIn: ScoreInput = {
   tiers: [
     { abs: 0, rel: 0 },
     { abs: 0.5, rel: 0.25 },
     { ulps: 4 },
-  ] as const,
-  axis: { scale: "log10" as const, lo: 1, hi: 100 },
+  ],
+  axis: { scale: "log10", lo: 1, hi: 100 },
   cases: [
     { index: 0, input: 2, expected: 3, got: 3.5 },
     { index: 1, input: 5, expected: 7, got: 7 },

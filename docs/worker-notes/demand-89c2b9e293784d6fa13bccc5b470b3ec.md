@@ -2,3 +2,4 @@ Continue the retained Excel part 3 implementation and fix the reviewed TypeScrip
 Keep changes within the named Excel files, apart from these required worker notes.
 Check the existing tests, preserve wrapper coverage, and run the declared project gate.
 Do not change the task plan, fixtures, dependencies, or Git metadata.
+Reproduced the readonly tier tuple error in the Excel test type check; annotated scoreIn with the wrapper ScoreInput type and removed const assertions. Next: rerun the focused check and full gate.
