@@ -151,10 +151,11 @@ await test("Given fixture results, when bound functions run, then bits and Excel
       continue;
     }
     const args = argumentsOf(name, slots(input ?? ""));
-    if (status !== "0")
+    // The wasm target has no filesystem; host read_file rows yield Io (docs/wasm.md).
+    if (status !== "0" || name === "read_file")
       assert.throws(
         (): unknown => fn(...args),
-        { code: (Number(status) & 255) <= 2 ? "#NUM!" : "#VALUE!" },
+        { code: name === "read_file" || (Number(status) & 255) > 2 ? "#VALUE!" : "#NUM!" },
         label,
       );
     else exact(fn(...args), expected(name, slots(output ?? "")));

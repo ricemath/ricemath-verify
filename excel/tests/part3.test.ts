@@ -41,11 +41,13 @@ const g2 = col(8.25, 0.5);
 await test("Given two valid inputs, when table functions run, then bits equal the wrapper", (): void => {
   for (const t of ["a\tb\n1\t2\n", "x\n3\n4\n5\n"])
     same(f.parse_table(t), [Object.values(api.parseTable(t))]);
-  for (const p of [
-    new URL(import.meta.url).pathname,
-    new URL("part3.test.ts", import.meta.url).pathname,
-  ])
-    same(f.read_file(p), api.readFile(p));
+});
+await test("Given two host files, when read through wasm, then Io maps to the Excel error", async (): Promise<void> => {
+  for (const url of [new URL(import.meta.url), new URL("replay.test.ts", import.meta.url)]) {
+    await readFile(url);
+    assert.throws((): unknown => api.readFile(url.pathname), { status: 4 });
+    assert.throws((): unknown => f.read_file(url.pathname), { code: "#VALUE!" });
+  }
 });
 await test("Given two valid inputs, when tolerance functions run, then bits equal the wrapper", (): void => {
   for (const [x, y] of [
