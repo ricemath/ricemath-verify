@@ -70,7 +70,7 @@ end
 %! score = struct('tiers', [tier, tier, tier], 'axis', 0, 'lo', 0, 'hi', 2, 'cases', cases);
 %! summary = ricemath.verify.write_summary(score);
 %! assert(isa(summary, 'uint8')); assert(size(summary, 2), 1);
-%! assert(~isempty(strfind(char(summary.'), 'total=1')));
+%! assert(~isempty(strfind(char(summary.'), 'cases=1')));
 %! markdown = ricemath.verify.write_markdown('Sample', score);
 %! assert(isa(markdown, 'uint8')); assert(size(markdown, 2), 1);
 %! assert(~isempty(strfind(char(markdown.'), 'Sample')));
