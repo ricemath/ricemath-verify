@@ -17,3 +17,4 @@ Go race-detector tests passed; the gate is building cross-platform Go targets. T
 The repeat run reproduced the copy_text timeout at line 119. Go cross builds continue; no source changes are needed or permitted for the timeout mutant.
 Still waiting for the repeat mutation result and Go cross-build completion; neither command has reported a new failure.
 The repeat run reproduced the equivalent PosNormal survivor at line 267; its reported findings match the first run so far. Gate cross builds remain active.
+Go cross builds and all C checks pass, including 1085 smoke checks and static/shared examples; the gate now checks WebAssembly.
