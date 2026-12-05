@@ -24,10 +24,8 @@ def adapter(name: str, params: list[tuple[str, str]]) -> str:
     lines = [f"static mxArray *call_{name}(const mxArray *const *a, const mxArray *shape) {{"]
     if len(outputs) > 1:
         fields = ", ".join(f'"{n}"' for _, n in outputs)
-        lines += [
-            f"  const char *fields[] = {{{fields}}};",
-            f"  mxArray *result = mxCreateStructMatrix(1, 1, {len(outputs)}, fields);",
-        ]
+        lines += [f"  const char *fields[] = {{{fields}}};",
+                  f"  mxArray *result = mxCreateStructMatrix(1, 1, {len(outputs)}, fields);"]
     for t, n in outputs:
         lines += [f"  mxArray *{n}_array = numeric(shape, {TYPES[t]});"]
         if len(outputs) > 1:
@@ -38,11 +36,9 @@ def adapter(name: str, params: list[tuple[str, str]]) -> str:
         if "Tolerance" in t:
             base = t.removeprefix("const ").removesuffix(" *")
             scalar = "float" if name.endswith("_f32") else "double"
-            lines += [
-                f'    {base} tolerance = {{integer_field(a[{j}], "kind"),',
-                f'      ({scalar})field(a[{j}], "abs"),',
-                f'      ({scalar})field(a[{j}], "rel"), ulps_field(a[{j}])}};',
-            ]
+            lines += [f'    {base} tolerance = {{integer_field(a[{j}], "kind"),',
+                      f'      ({scalar})field(a[{j}], "abs"),',
+                      f'      ({scalar})field(a[{j}], "rel"), ulps_field(a[{j}])}};']
             args += ["&tolerance"]
         else:
             args += [f"({t})number(a[{j}], i)"]
@@ -51,9 +47,9 @@ def adapter(name: str, params: list[tuple[str, str]]) -> str:
     args += [f"&{n}" for _, n in outputs] + ["&detail"]
     lines += [f"    checked(rm_verify_{name}({', '.join(args)}), &detail);"]
     lines += [f"    (({t} *)mxGetData({n}_array))[i] = {n};" for t, n in outputs]
-    return "\n".join(
-        [*lines, "  }", f"  return {'result' if len(outputs) > 1 else 'out_array'};", "}"]
-    ).replace("(double)", "")
+    return "\n".join([
+        *lines, "  }", f"  return {'result' if len(outputs) > 1 else 'out_array'};",
+        "}"]).replace("(double)", "")
 
 
 def slice_adapter(name: str, params: list[tuple[str, str]], structs: dict) -> str:
@@ -115,7 +111,7 @@ def slice_pointer(base: str, n: str, slot: int, structs: dict) -> tuple[list, li
             f"  mxArray *{n}_bytes = utf8(a[{slot}]);",
             f"  size_t {n}_len = mxGetNumberOfElements({n}_bytes);",
         ]
-        args.append(f"mxGetData({n}_bytes)")
+        args.append(f'({n}_len == 0 ? (const uint8_t *)"" : mxGetData({n}_bytes))')
         frees.append(f"mxDestroyArray({n}_bytes);")
     else:
         lines += [
@@ -249,10 +245,12 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         doc = re.search(r"/\* ([^\n]*) \*/\nint32_t rm_verify_" + name + r"\(", header)[1]
         files[f"+ricemath/+verify/{name}.m"] = (
             f"function result = {name}(varargin)\n    % {name.upper()} {doc}\n"
-            f"    % Usage: result = ricemath.verify.{name}({arguments})\n"
-            "    % Inputs: real arrays in C argument order; singleton dimensions broadcast.\n"
+            f"    % Usage: result = ricemath.verify.{name}({arguments})\n" +
+            ("    % Inputs: real vectors, text rows, or C structs; lengths are inferred.\n"
+             if reduction else
+             "    % Inputs: real arrays in C argument order; singleton dimensions broadcast.\n") +
             f"    % Input units: {arguments} follow the C header description above.\n"
-            "    % Output: out; optional results have C fields out (uint64), present (int32).\n"
+            "    % Output: typed numeric scalar or C result struct; text is a uint8 column.\n"
             "    % Errors: ricemath:verify:<kind> contains the C error detail text.\n"
             f"    % {COPY}\n\n    result = ricemath_verify_call('{name}', varargin{{:}});\nend\n"
         )
@@ -313,17 +311,9 @@ def main() -> int:
             if "--check" in sys.argv:
                 if old == new:
                     print(f"--- {name}\n+++ /dev/null")
-                print(
-                    "".join(
-                        difflib.unified_diff(
-                            old.splitlines(keepends=True),
-                            new.splitlines(keepends=True),
-                            fromfile=name,
-                            tofile=name,
-                        )
-                    ),
-                    end="",
-                )
+                print("".join(difflib.unified_diff(
+                    old.splitlines(keepends=True), new.splitlines(keepends=True),
+                                                fromfile=name, tofile=name)), end="")
             elif name in files:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(new)
