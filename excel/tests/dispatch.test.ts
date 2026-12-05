@@ -126,15 +126,15 @@ await test("Given a lint exception without rule or reason, when checked, then fi
     `// ${directive}-next-line rule`,
     `// ${directive}-next-line -- reason`,
   ]) {
-    const result = spawnSync("perl", ["-ne", checker, "/dev/stdin"], {
+    const result = spawnSync("perl", ["-ne", checker, "-"], {
       input: `${comment}\n`,
       encoding: "utf8",
       timeout: 10_000,
     });
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /\/dev\/stdin:1: lint exception/);
+    assert.match(result.stderr, /-:1: lint exception/);
   }
-  const valid = spawnSync("perl", ["-ne", checker, "/dev/stdin"], {
+  const valid = spawnSync("perl", ["-ne", checker, "-"], {
     input: `// ${directive}-next-line @typescript-eslint/no-explicit-any -- boundary\n`,
     encoding: "utf8",
     timeout: 10_000,
