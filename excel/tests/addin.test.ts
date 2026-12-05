@@ -45,6 +45,7 @@ for (const [label, from, to] of [
   ["resource", "excel/src/functions.html", "missing.html"],
   ["XML", "</OfficeApp>", "</Wrong>"],
   ["version", "0.1.0.0", "0.2.0.0"],
+  ["origin", "https://localhost:3000/", "https://example.invalid/"],
 ]) {
   await test(`Given wrong ${String(label)}, when manifest checked, then validation fails`, (): void => {
     const dir = copy();
@@ -55,6 +56,28 @@ for (const [label, from, to] of [
     assert.equal(run(dir, "check-manifest").status, 1);
   });
 }
+await test("Given sources, when built, then output retains imports and every runtime resource", (): void => {
+  const dir = mkdtempSync(join(tmpdir(), "verify-dist-"));
+  const result = run(new URL(excel).pathname, "build", dir);
+  assert.equal(result.status, 0, result.stderr);
+  for (const file of [
+    "excel/src/register.js",
+    "excel/src/engine.js",
+    "excel/src/functions.js",
+    "wasm/js/verify.js",
+    "excel/src/functions.html",
+    "excel/generated/functions.json",
+    "manifest.xml",
+  ]) {
+    assert.ok(readFileSync(join(dir, file)).length > 0, file);
+  }
+  assert.match(
+    readFileSync(join(dir, "excel/src/engine.js"), "utf8"),
+    /\.\.\/\.\.\/wasm\/js\/verify.js/,
+  );
+  if (process.env.RICEMATH_VERIFY_WASM)
+    assert.ok(readFileSync(join(dir, "excel/src/ricemath_verify_wasm.wasm")).length > 0);
+});
 await test("Given manifest, when checked, then all resources are build outputs", (): void => {
   const result = run(new URL(excel).pathname, "check-manifest");
   assert.equal(result.status, 0, result.stderr);
