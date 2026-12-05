@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-
 export function at<T>(values: readonly T[], i: number): T {
   const value = values[i];
   assert.notEqual(value, undefined, `missing slot ${String(i)}`);
