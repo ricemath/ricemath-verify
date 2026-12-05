@@ -28,3 +28,7 @@ The initial full run used cargo-mutants 27.1.0 and tested 92 mutants: 72 caught,
 (the division mutation above), returning exit status 3. The command was
 `CARGO_NET_OFFLINE=true cargo mutants -p ricemath-verify-capi -f capi/src/lib.rs --no-shuffle -j 2 -o target/mutants-capi-3`;
 two workers follow the repository CPU limit.
+
+The repeat full run with the new tests used the same command and again tested
+92 mutants: 72 caught, 18 unviable, one equivalent missed and one timeout,
+returning exit status 3. No additional MISSED or TIMEOUT mutation was reported.
