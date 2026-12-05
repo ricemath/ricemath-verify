@@ -23,3 +23,5 @@ is unchanged.
 
 The initial cargo-mutants 27.1.0 sweep tested 92 mutants: 72 caught, 18 unviable,
 one missed (the equivalent deletion above), and one timeout (the loop above).
+The final sweep after adding the tests produced the same counts and locations.
+Both sweeps exited 3 because the equivalent survivor and known timeout remain.
