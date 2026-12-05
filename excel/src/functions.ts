@@ -1,5 +1,5 @@
 import { VerifyError } from "../../wasm/js/verify.js";
-import type { Axis, Histogram } from "../../wasm/js/verify.js";
+import type { Axis, Histogram, ScoreInput, Tolerance } from "../../wasm/js/verify.js";
 import { call, engine } from "./engine.ts";
 
 /**
@@ -247,4 +247,181 @@ export function histogram_total(h: Range): Integer {
  */
 export function error_quantile(h: Range, num: Integer, den: Integer): Integer {
   return call(() => engine().f64.errorQuantile(u64(num, "num"), u64(den, "den"), hist(h)) ?? "");
+}
+function tolOf(row: Integer[]): Tolerance {
+  const [kind, a, b] = row;
+  if (kind === 1) return { ulps: u64(a ?? "", "tolerance") };
+  if (kind !== 0) invalid("tolerance");
+  return { abs: Number(a), rel: Number(b) };
+}
+function scoreOf(value: Range): ScoreInput {
+  const [a, b, c] = value.slice(0, 3).map(tolOf);
+  if (!a || !b || !c) invalid("score");
+  return {
+    tiers: [a, b, c],
+    axis: axisOf([(value[3] ?? []).map(Number)]),
+    cases: value.slice(4).map(([index, input, expected, got]) => ({
+      index: Number(index),
+      input: Number(input),
+      expected: Number(expected),
+      got: Number(got),
+    })),
+  };
+}
+/** Count the columns, header lines and records of a table text.
+ * @customfunction PARSE_TABLE
+ * @param text Table text in core grammar; unitless lines.
+ * @returns Unitless row [columns, header lines, records].
+ */
+export function parse_table(text: string): number[][] {
+  return call(() => {
+    const v = engine().f64.parseTable(text);
+    return [[v.columns, v.headerLines, v.records]];
+  });
+}
+/** Read a file into text.
+ * @customfunction READ_FILE
+ * @param path File path as text; no unit.
+ * @returns File content as text.
+ */
+export function read_file(path: string): string {
+  return call(() => engine().f64.readFile(path));
+}
+/** Test whether a result meets a tolerance.
+ * @customfunction CHECK
+ * @param tolerance Row [kind, a, b]; 0 abs a and rel b, finite and nonnegative; 1 ULPs a, u64 or digit text.
+ * @param expected Expected value in its own units; finite double.
+ * @param got Computed value in the same units; finite double.
+ * @returns Unitless TRUE when the tolerance is met.
+ */
+export function check(tolerance: Range, expected: number, got: number): boolean {
+  return call(() => engine().f64.check(tolOf(tolerance[0] ?? []), expected, got));
+}
+/** Find the first tolerance tier that a result meets.
+ * @customfunction FIRST_PASSING
+ * @param tiers Rows [kind, a, b] as for CHECK, in tier order.
+ * @param expected Expected value in its own units; finite double.
+ * @param got Computed value in the same units; finite double.
+ * @returns Unitless zero-based tier, or empty text when none passes.
+ */
+export function first_passing(tiers: Range, expected: number, got: number): Integer {
+  return call(() => engine().f64.firstPassing(expected, got, tiers.map(tolOf)) ?? "");
+}
+/** Find the smallest absolute tolerance that accepts a result.
+ * @customfunction MIN_ABS
+ * @param expected Expected value in its own units; finite double.
+ * @param got Computed value in the same units; finite double.
+ * @returns Nonnegative absolute tolerance in the input units.
+ */
+export function min_abs(expected: number, got: number): number {
+  return call(() => engine().f64.minAbs(expected, got));
+}
+/** Find the smallest relative tolerance that accepts a result.
+ * @customfunction MIN_REL
+ * @param expected Expected value in its own units; finite double.
+ * @param got Computed value in the same units; finite double.
+ * @returns Nonnegative unitless relative tolerance.
+ */
+export function min_rel(expected: number, got: number): number {
+  return call(() => engine().f64.minRel(expected, got));
+}
+/** Fit the growth of error with size.
+ * @customfunction GROWTH_FIT
+ * @param sizes Sizes, unitless; finite positive doubles, row order.
+ * @param errors Errors in ULPs; finite nonnegative range of equal length, row order.
+ * @returns Row [exponent, intercept], unitless.
+ */
+export function growth_fit(sizes: number[][], errors: number[][]): number[][] {
+  return call(() => {
+    const v = engine().f64.growthFit(sizes.flat(), errors.flat());
+    return [[v.exponent, v.intercept]];
+  });
+}
+/** Write the summary text of a score.
+ * @customfunction WRITE_SUMMARY
+ * @param w Unitless output marker; the text is returned and not written.
+ * @param score Three tolerance rows [kind, a, b], an axis row [scale, lo, hi], then case rows [index, input, expected, got].
+ * @returns Summary text.
+ */
+export function write_summary(w: unknown, score: Range): string {
+  void w;
+  return call(() => engine().f64.writeSummary(scoreOf(score)));
+}
+/** Write the markdown report of a score.
+ * @customfunction WRITE_MARKDOWN
+ * @param w Unitless output marker; the text is returned and not written.
+ * @param title Report title as text.
+ * @param score Layout as for WRITE_SUMMARY.
+ * @returns Markdown text.
+ */
+export function write_markdown(w: unknown, title: string, score: Range): string {
+  void w;
+  return call(() => engine().f64.writeMarkdown(title, scoreOf(score)));
+}
+/** Compute the L2 norm.
+ * @customfunction L2_NORM
+ * @param x Values in input units; finite range, row order.
+ * @returns Norm in the input units; NUM on overflow.
+ */
+export function l2_norm(x: number[][]): number {
+  return call(() => engine().f64.l2Norm(x.flat()));
+}
+/** Compute the L1 norm.
+ * @customfunction L1_NORM
+ * @param x Values in input units; finite range, row order.
+ * @returns Norm in the input units; NUM on overflow.
+ */
+export function l1_norm(x: number[][]): number {
+  return call(() => engine().f64.l1Norm(x.flat()));
+}
+/** Compute the relative L2 error.
+ * @customfunction REL_L2_ERROR
+ * @param expected Expected values in input units; nonempty finite range, row order.
+ * @param got Computed values in the same units; range of equal length.
+ * @returns Unitless relative error.
+ */
+export function rel_l2_error(expected: number[][], got: number[][]): number {
+  return call(() => engine().f64.relL2Error(expected.flat(), got.flat()));
+}
+/** Compute the relative maximum error.
+ * @customfunction REL_MAX_ERROR
+ * @param expected Expected values in input units; nonempty finite range, row order.
+ * @param got Computed values in the same units; range of equal length.
+ * @returns Unitless relative error.
+ */
+export function rel_max_error(expected: number[][], got: number[][]): number {
+  return call(() => engine().f64.relMaxError(expected.flat(), got.flat()));
+}
+/** Compute the relative L1 error.
+ * @customfunction REL_L1_ERROR
+ * @param expected Expected values in input units; nonempty finite range, row order.
+ * @param got Computed values in the same units; range of equal length.
+ * @returns Unitless relative error.
+ */
+export function rel_l1_error(expected: number[][], got: number[][]): number {
+  return call(() => engine().f64.relL1Error(expected.flat(), got.flat()));
+}
+/** Find the largest absolute error.
+ * @customfunction MAX_ABS_ERROR
+ * @param expected Expected values in input units; nonempty finite range, row order.
+ * @param got Computed values in the same units; range of equal length.
+ * @returns Row [error in input units, first zero-based index].
+ */
+export function max_abs_error(expected: number[][], got: number[][]): number[][] {
+  return call(() => {
+    const v = engine().f64.maxAbsError(expected.flat(), got.flat());
+    return [[v.value, v.index]];
+  });
+}
+/** Find the largest ULP distance.
+ * @customfunction MAX_ULP_DISTANCE
+ * @param expected Expected values in input units; nonempty range, row order.
+ * @param got Computed values in the same units; range of equal length.
+ * @returns Row [distance in ULPs as number or digit text, first zero-based index].
+ */
+export function max_ulp_distance(expected: number[][], got: number[][]): Integer[][] {
+  return call(() => {
+    const v = engine().f64.maxUlpDistance(expected.flat(), got.flat());
+    return [[digits(v.distance), v.index]];
+  });
 }
