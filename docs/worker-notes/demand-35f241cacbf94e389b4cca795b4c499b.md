@@ -5,3 +5,4 @@ Run focused tests, workspace tests, and the declared project gate; record limita
 Confirmed PosNormal tag and fallback both equal 7; the listed deletion is equivalent. Mutation run started (92 mutants); add exported boundary coverage and document the equivalence.
 Added optional-detail regression tests for positive normals in both precisions and the equivalence/timeout report. Focused tests started; production code remains unchanged.
 Initial checks exposed a redundant cast and a macro safety-comment placement lint; both corrected. Mutation output confirms the equivalent PosNormal deletion and unbounded copy_text division loop.
+Both focused tests pass in 0.00 s. Workspace tests and gate are running; the first mutation sweep still has no additional reported survivors.
