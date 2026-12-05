@@ -28,6 +28,7 @@ code is changed by this row.
 
 ## Validation
 
-The first full run with cargo-mutants 27.1.0 tested 92 mutants: 72 caught,
+Both full runs with cargo-mutants 27.1.0 tested 92 mutants each: 72 caught,
 18 unviable, one missed (the equivalent deletion in the table) and one timeout
-(the text-copy mutation above). The runner exits 3 for these findings.
+(the text-copy mutation above). The second run included the new tests. Both
+runs exited 3 for these findings.
