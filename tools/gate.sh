@@ -27,9 +27,6 @@ require_target() {
 for tool in c++ cargo cc clang-tidy cppcheck eslint g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
-for package in @types/node typescript-eslint; do
-  [ -d "$JS_TOOLS/node_modules/$package" ] || fail "required JavaScript package $package is missing from $JS_TOOLS/node_modules"
-done
 require_target thumbv7em-none-eabihf
 require_target wasm32-unknown-unknown
 perl -MFFI::Platypus -e1 2>/dev/null || fail "required Perl module FFI::Platypus is missing"
@@ -37,6 +34,9 @@ perl -MTest2::V0 -e1 2>/dev/null || fail "required Perl module Test2::V0 is miss
 python3 -c 'import pytest' 2>/dev/null || fail "required Python module pytest is missing"
 cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is missing"
 cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is missing"
+for package in @types/node typescript-eslint; do
+  [ -d "$JS_TOOLS/node_modules/$package" ] || fail "required JavaScript package $package is missing from $JS_TOOLS/node_modules"
+done
 
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
