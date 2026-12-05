@@ -4,3 +4,4 @@ I will document the survivor and the copy-text timeout, then run the project gat
 Only the authorized tests, mutation report, and this required worker note will be written.
 Inspection shows the survivor is equivalent (both arms return 7); added boundary/export tests and documented the unbounded copy-text mutation. The first mutation command needed its output parent created; retrying now.
 Both new export tests pass in 0.00 seconds and focused clippy passes; the 92-mutant run and full gate are running.
+The mutation baseline passes; full mutation builds and gate workspace clippy are still in progress. No production file has been changed.
