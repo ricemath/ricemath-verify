@@ -25,3 +25,9 @@ The existing unit test `tests::copy_text_exact_capacity_and_utf8_boundaries`
 already exercises this input. The mutation runner's process timeout bounds the
 mutant test run; it does not give the changed loop an internal limit. No production
 code is changed by this row.
+
+## Validation
+
+The first full run with cargo-mutants 27.1.0 tested 92 mutants: 72 caught,
+18 unviable, one missed (the equivalent deletion in the table) and one timeout
+(the text-copy mutation above). The runner exits 3 for these findings.
