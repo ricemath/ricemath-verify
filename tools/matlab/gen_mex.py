@@ -278,16 +278,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     functions = [s for s in table if not s.startswith("ENTRY")]
     entries = [s for s in table if s.startswith("ENTRY")]
     files["ricemath_verify_mex_table.h"] = "\n".join(
-        [
-            "/* Generated; do not edit. */",
-            *functions,
-            "static const Entry entries[] = {",
-            *entries,
-            "};",
-            "static const char *names[] = {" + ", ".join(f'"{n}"' for n in bound) + "};",
-            "",
-        ]
-    )
+        ["/* Generated; do not edit. */", *functions, "static const Entry entries[] = {", *entries,
+         "};", "static const char *names[] = {" + ", ".join(f'"{n}"' for n in bound) + "};", ""])
     files["miss_hit.cfg"] = "enable: false\n"
     return files, bound, skipped
 
