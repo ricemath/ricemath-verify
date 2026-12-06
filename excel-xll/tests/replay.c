@@ -5,7 +5,7 @@ static const char *const replay_names[] = {
 static size_t slots(char *s, double *out, size_t capacity) {
     if (strcmp(s, "-") == 0) { return 0; }
     size_t n = 0; char *context = NULL;
-    for (char *p = strtok_r(s, ",", &context); p != NULL; p = strtok_r(NULL, ",", &context)) {
+    for (const char *p = strtok_r(s, ",", &context); p != NULL; p = strtok_r(NULL, ",", &context)) {
         char *end = NULL; unsigned long long bits = strtoull(p, &end, 16);
         if (strlen(p) != 16 || end == NULL || *end != '\0' || n == capacity) { exit(EXIT_FAILURE); }
         uint64_t value = (uint64_t)bits; memcpy(&out[n++], &value, sizeof(value));
@@ -23,7 +23,7 @@ static const XLOPER12 *invoke(HMODULE module, unsigned f, double *a, size_t n) {
     if (f == 17) { start = 0; stop = 12; }
     if (f == 18) { start = (size_t)a[0] + 1; stop = start + 12; }
     for (size_t i = start; i < stop; i += 4) { uint64_t bits = 0; memcpy(&bits, &a[i+3], sizeof(bits)); a[i+3] = (double)bits; }
-    static XLOPER12 cells[1048576]; XLOPER12 left = range(a, n, cells); XLOPER12 right = {0};
+    static XLOPER12 cells[1048576]; static XLOPER12 left; static XLOPER12 right; left = range(a, n, cells); right = (XLOPER12){0};
     char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", replay_names[f]);
     XLOPER12 *(WINAPI *one)(double); XLOPER12 *(WINAPI *two)(double, double);
     XLOPER12 *(WINAPI *slice)(XLOPER12 *); XLOPER12 *(WINAPI *pair)(XLOPER12 *, XLOPER12 *);

@@ -37,7 +37,7 @@ static int integer(double x, uint64_t *out) {
     if (!(x >= 0 && x < 18446744073709551616.0)) { return 0; }
     *out = (uint64_t)x; return (double)*out == x;
 }
-static double *slice(XLOPER12 *arg, unsigned slot, size_t *len) {
+static const double *slice(XLOPER12 *arg, unsigned slot, size_t *len) {
     XLOPER12 value = {0}; XLOPER12 type = {.val.w = xltypeMulti, .xltype = xltypeInt};
     if (arg == NULL || excel == NULL || excel(xlCoerce, &value, 2, (XLOPER12 *[]){arg, &type}) != xlretSuccess) { return NULL; }
     int ok = value.xltype == xltypeMulti && value.val.array.rows >= 0 && value.val.array.columns >= 0;
@@ -60,7 +60,7 @@ static const uint8_t *utf8(XLOPER12 *arg, unsigned slot, size_t *len) {
         int n = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide, (int)arg->val.str[0], (char *)bytes[slot], CAPACITY, NULL, NULL);
         if (n == 0) { return NULL; } *len = (size_t)n; return bytes[slot];
     }
-    double *a = slice(arg, slot, len); if (a == NULL) { return NULL; }
+    const double *a = slice(arg, slot, len); if (a == NULL) { return NULL; }
     for (size_t i = 0; i < *len; ++i) { uint64_t b = 0; if (integer(a[i], &b) == 0 || b > 255) { return NULL; } bytes[slot][i] = (uint8_t)b; }
     return bytes[slot];
 }
@@ -93,10 +93,10 @@ static XLOPER12 *text_result_size_t(int32_t c, size_t v) { return byte_result(c,
 #define text_file(name) text_wrap(name, size_t, rm_verify_##name(a, n, bytes[0], CAPACITY, &v, NULL))
 #define vector_num(name) \
     XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *arg); \
-    XLOPER12 *WINAPI xll_##name(XLOPER12 *arg) { size_t n = 0; double *a = slice(arg, 0, &n); double v = 0; if (a == NULL) { return finish(RM_VERIFY_FORMAT, 0); } int32_t c = rm_verify_##name(a, n, &v, NULL); return finish(c, v); }
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *arg) { size_t n = 0; const double *a = slice(arg, 0, &n); double v = 0; if (a == NULL) { return finish(RM_VERIFY_FORMAT, 0); } int32_t c = rm_verify_##name(a, n, &v, NULL); return finish(c, v); }
 #define pair_wrap(name, type, expression) \
     XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *left, XLOPER12 *right); \
-    XLOPER12 *WINAPI xll_##name(XLOPER12 *left, XLOPER12 *right) { size_t n = 0; size_t m = 0; double *a = slice(left, 0, &n); double *b = slice(right, 1, &m); if (a == NULL || b == NULL) { return finish(RM_VERIFY_FORMAT, 0); } type v = {0}; int32_t c = rm_verify_##name(a, n, b, m, &v, NULL); return expression; }
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *left, XLOPER12 *right) { size_t n = 0; size_t m = 0; const double *a = slice(left, 0, &n); const double *b = slice(right, 1, &m); if (a == NULL || b == NULL) { return finish(RM_VERIFY_FORMAT, 0); } type v = {0}; int32_t c = rm_verify_##name(a, n, b, m, &v, NULL); return expression; }
 #define pair_num(name) pair_wrap(name, double, finish(c, v))
 #define pair_ulp(name) pair_wrap(name, RmVerifyUlpMaximum, multiple(c, (double[]){v.value, (double)v.index}, 2))
 #define pair_abs(name) pair_wrap(name, RmVerifyAbsMaximum, multiple(c, (double[]){v.value, (double)v.index}, 2))
@@ -112,7 +112,7 @@ static int tolerances(const double *a, size_t n, RmVerifyTolerance *tiers) {
 }
 #define tier_wrap(name, type, expression) \
     XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *arg, double expected, double got); \
-    XLOPER12 *WINAPI xll_##name(XLOPER12 *arg, double expected, double got) { size_t n = 0; double *a = slice(arg, 0, &n); static _Thread_local RmVerifyTolerance tiers[CAPACITY/4]; if (a == NULL || n % 4 != 0 || tolerances(a, n/4, tiers) == 0) { return finish(RM_VERIFY_FORMAT, 0); } type v = {0}; int32_t c = (expression); return tier_result_##type(c, v); }
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *arg, double expected, double got) { size_t n = 0; const double *a = slice(arg, 0, &n); static _Thread_local RmVerifyTolerance tiers[CAPACITY/4]; if (a == NULL || n % 4 != 0 || tolerances(a, n/4, tiers) == 0) { return finish(RM_VERIFY_FORMAT, 0); } type v = {0}; int32_t c = (expression); return tier_result_##type(c, v); }
 static XLOPER12 *tier_result_int32_t(int32_t c, int32_t v) { return finish(c, (double)v); }
 static XLOPER12 *tier_result_RmVerifyTier(int32_t c, RmVerifyTier v) { return multiple(c, (double[]){(double)v.value, (double)v.present}, 2); }
 #define tier_check(name) tier_wrap(name, int32_t, n != 4 ? RM_VERIFY_FORMAT : rm_verify_check(tiers, expected, got, &v, NULL))
@@ -121,7 +121,7 @@ static int32_t writer(void *context, const uint8_t *data, size_t n) {
     size_t *used = context; if (n > CAPACITY - *used) { return 1; } memcpy(bytes[0] + *used, data, n); *used += n; return 0;
 }
 static XLOPER12 *report_result(XLOPER12 *title, XLOPER12 *arg) {
-    size_t n = 0; size_t title_len = 0; size_t used = 0; size_t written = 0; double *a = slice(arg, 0, &n);
+    size_t n = 0; size_t title_len = 0; size_t used = 0; size_t written = 0; const double *a = slice(arg, 0, &n);
     const uint8_t *t = title != NULL ? utf8(title, 1, &title_len) : bytes[1];
     if (a == NULL || t == NULL || n < 15 || (n-15) % 4 != 0) { return finish(RM_VERIFY_FORMAT, 0); }
     RmVerifyScore score = {0}; uint64_t axis = 0;
