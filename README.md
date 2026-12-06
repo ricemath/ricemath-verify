@@ -195,6 +195,7 @@ calling rules and an example whose output the gate compares with the document.
 
 - [Excel add-in](docs/excel.md)
 - [Excel XLL](docs/excel-xll.md)
+- MATLAB and Octave functions: [docs/matlab.md](docs/matlab.md)
 ## Python
 
 The package `python/ricemath_verify/` uses ctypes over the C library and is not published.
