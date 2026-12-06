@@ -10,7 +10,6 @@ use Math::RiceMath::Verify::FFI   ();
 our $VERSION   = '0.1.0';
 our @EXPORT_OK = ();
 
-# One line per C function: name, C name, argument names, kinds, output kind, precisions.
 my @BOTH  = ( [ q{}, 'double' ], [ '_f32', 'float' ] );
 my @F64   = ( [ q{}, 'double' ] );
 my @F32   = ( [ q{}, 'float' ] );
