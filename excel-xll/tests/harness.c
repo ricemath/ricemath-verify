@@ -82,8 +82,9 @@ static void load(HMODULE module, const char *symbol, void *destination, size_t s
     memcpy(destination, (const void *)&address, size);
 }
 #define LOAD(variable, symbol) load(module, symbol, (void *)&(variable), sizeof(variable))
+#include "replay.c"
 int main(int argc, char **argv) {
-    if (argc < 2) { return EXIT_FAILURE; }
+    if (argc < 4) { return EXIT_FAILURE; }
     wchar_t path[32768];
     size_t length = mbstowcs(path, argv[1], sizeof(path) / sizeof(path[0]));
     if (length >= sizeof(path) / sizeof(path[0])) { return EXIT_FAILURE; }
@@ -98,6 +99,7 @@ int main(int argc, char **argv) {
     check(open_addin() == 1);
     check(calls == sizeof(rows) / sizeof(rows[0]) && freed == calls + 1);
     for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i) { check(seen[i] == 1); }
+    coverage(module); replay(module, argv[2]);
     LOAD(unary, "xll_class");
     const double values[] = {1.25, -0.0, 0.0, NAN, INFINITY, -INFINITY, DBL_MIN / 2};
     for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); ++i) {
