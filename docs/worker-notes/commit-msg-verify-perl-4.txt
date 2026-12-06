@@ -1,0 +1,8 @@
+VERIFY-PERL-4-FIXTURE-REPLAY-WITH-EQUAL-BITS: replay test for the Perl dist (not yet run)
+
+Add perl/t/10-replay.t and perl/t/lib/Replay.pm, and list both in perl/MANIFEST.
+The test replays each R line of RICEMATH_VERIFY_RESULTS through the public subs
+and compares status, result bits and detail field. It was not run here: perl,
+prove and tools/gate.sh need approval in this session.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
