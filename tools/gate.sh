@@ -334,4 +334,46 @@ else
   echo "SKIPPED: excel/tools/addin.mjs is not present"
 fi
 
+XLL_CC=x86_64-w64-mingw32-gcc
+XLL_TARGET=x86_64-pc-windows-gnu
+xll_ready() {
+  if ! command -v "$XLL_CC" >/dev/null 2>&1; then echo "SKIPPED: $XLL_CC is missing"; return 1; fi
+  if ! rustup target list --installed | grep -qx "$XLL_TARGET"; then echo "SKIPPED: Rust target $XLL_TARGET is missing"; return 1; fi
+}
+XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
+step "XLL: capi static library (windows-gnu)"
+if xll_ready; then
+  cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-verify-capi
+fi
+step "XLL: cross build with -Werror"
+if xll_ready; then
+  mkdir -p target/xll
+  NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-verify-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
+  NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
+  for pair in src/xll.c:ricemath_verify.xll tests/harness.c:harness.exe; do
+    XLL_SHARED=
+    if [[ "$pair" == src/* ]]; then XLL_SHARED=-shared; fi
+    $XLL_CC $XLL_FLAGS $XLL_SHARED "excel-xll/${pair%:*}" "target/$XLL_TARGET/release/libricemath_verify_capi.a" $NATIVE -o "target/xll/${pair#*:}"
+  done
+fi
+step "XLL: clang-tidy and cppcheck"
+if xll_ready; then
+  XLL_INCLUDE=$($XLL_CC -print-file-name=include)
+  for f in excel-xll/src/xll.c excel-xll/tests/harness.c; do
+    if command -v clang-tidy >/dev/null 2>&1; then
+      clang-tidy --config-file=excel-xll/.clang-tidy --quiet "$f" -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem /usr/x86_64-w64-mingw32/include -isystem "$XLL_INCLUDE"
+    else echo "SKIPPED: clang-tidy is missing"; fi
+    if command -v cppcheck >/dev/null 2>&1; then
+      cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src "$f"
+    else echo "SKIPPED: cppcheck is missing"; fi
+  done
+fi
+step "XLL: UDF harness under wine"
+if xll_ready; then
+  if command -v wine >/dev/null 2>&1; then
+    cargo run --offline --locked $J --quiet -p ricemath-verify-wasm --example fixture_results > target/xll/fixture_results.tsv
+    WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_verify.xll target/xll/fixture_results.tsv tests/fixtures
+  else echo "SKIPPED: wine is missing"; fi
+fi
+
 printf '\nGATE GREEN\n'
