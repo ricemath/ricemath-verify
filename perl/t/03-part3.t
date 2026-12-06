@@ -54,6 +54,26 @@ for my $suffix (q{}, '_f32') {
         is(invoke("read_file$suffix", $path), $text, 'file bytes');
     }
 }
+# Given writers, when called, then byte counts and callback errors are preserved.
+for my $suffix (q{}, '_f32') {
+    my $score = {tiers => [map {{kind=>1,ulps=>$_}} 0..2], axis=>0, lo=>0, hi=>1, cases=>[]};
+    for my $populated (0,1) {
+        $score->{cases} = $populated ? [{index=>7,input=>0.5,expected=>1,got=>1}] : [];
+        for my $name (qw(write_summary write_markdown)) {
+            my $text = q{};
+            my @args = (sub {$text .= $_[0]});
+            push @args, 'sample' if $name eq 'write_markdown';
+            push @args, $score;
+            my $count = invoke("$name$suffix", @args);
+            is($count, length($text), "$name$suffix byte count");
+            like($text, $name eq 'write_summary' ? qr/^cases=$populated;/msx : qr/^##[ ]sample/msx, 'writer text');
+        }
+    }
+    my $error = dies {invoke("write_markdown$suffix", sub {croak 'writer failed'}, 'sample', $score)};
+    isa_ok($error, ['Math::RiceMath::Verify::Error::Io'], 'report error class');
+    is([map {$error->$_} qw(status field reason expected found index expected_value found_value)],
+        [4,q{},q{},undef,undef,undef,undef,undef], 'report C detail');
+}
 # Given invalid inputs, when called, then each module preserves C detail fields.
 for my $case (
     ['parse_table', [''], 'Format', 3, q{}, 'missing column line', 1],
