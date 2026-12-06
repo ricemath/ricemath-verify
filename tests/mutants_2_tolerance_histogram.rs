@@ -1,6 +1,7 @@
 //! Tests for mutants that the other test files did not catch: boundaries of `error_bin`,
 //! `ulp_distance` with one non-finite input, and the reasons of `read_file`.
 
+#[cfg(feature = "std")]
 use ricemath_verify::table::read_file;
 use ricemath_verify::{Error, error_bin, ulp_distance};
 
@@ -40,6 +41,7 @@ fn ulp_distance_with_one_nan_is_none() {
 }
 
 #[test]
+#[cfg(feature = "std")]
 fn read_file_names_the_reason_of_the_failure() {
     let dir = std::env::temp_dir().join("ricemath_mutants_2_read_file");
     std::fs::create_dir_all(&dir).expect("temp folder");
