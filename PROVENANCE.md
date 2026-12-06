@@ -13,6 +13,7 @@ Sources an agent may read for this repository. Add a row here first, after a lic
 | ricemathplan (plan files of the verify shelf and P00) | - | private | yes | scope, report rules D8, D9, R4-9, C12 |
 | rustfft, oxifft, scirs2-fft, apollo-fft | - | - | not read | named as report targets; not run (not in the offline cache) |
 | GPL libraries (for example FFTW, GSL) | - | GPL | not read | not read, not run (D9) |
+| Microsoft Excel C API public reference | checked 2026-12-06 | [CC-BY-4.0 documentation licence](https://raw.githubusercontent.com/MicrosoftDocs/office-developer-client-docs/main/LICENSE); [Learn terms](https://learn.microsoft.com/en-us/legal/termsofuse) | documentation only: data types, memory, registration, Excel12v and XLL callbacks | interface facts for own 64-bit declarations; no SDK files or copied implementation; read: direct; locators: Data types used by Excel, Excel4v/Excel12v, xlfRegister (Form 1), xlGetName, xlFree, xlCoerce, xlAutoOpen |
 
 Values: mpmath 1.4.1, numpy 2.5.5 and scipy 1.18.1 (Python 3.14.4, the oracle environment of the owner).
 The generator and the harness call these packages. Their source code was not read.
