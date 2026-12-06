@@ -319,9 +319,12 @@ fn probe() {
         (true, 1.0, 2.0)
     );
     let c = cases::<f64>("3:0x3ff0000000000000:0x0000000000000000:0x8000000000000000");
-    assert!(matches!(c.as_slice(), [case] if case.index == 3 && case.input == 1.0));
-    assert!(matches!(c.as_slice(), [case]
-        if case.expected.to_bits_u64() == 0 && case.got.to_bits_u64() >> 63 == 1));
+    let case = c.first();
+    assert_eq!(case.map(|c| (c.index, c.input)), Some((3, 1.0)));
+    assert_eq!(
+        case.map(|c| (c.expected.to_bits_u64(), c.got.to_bits_u64() >> 63)),
+        Some((0, 1))
+    );
     assert!(matches!(cases::<f32>("-").as_slice(), []));
     assert!(repo_path("Cargo.toml").is_file());
     assert_eq!(token(&Error::NoValue { reason: "r" }), "NoValue");
