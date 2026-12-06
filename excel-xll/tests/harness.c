@@ -1,6 +1,7 @@
 /* Given the DLL, exercise registration, direct C parity, and callback failures. */
 #include "xll_abi.h"
 #include "ricemath_verify.h"
+#include "replay.h"
 #include <float.h>
 #include <math.h>
 #include <stdio.h>
@@ -21,6 +22,22 @@ static const struct { const char *procedure, *name, *type, *help; } rows[] = {
 #define EXPECT_unary_tag "QB$"
 #define EXPECT_binary_tag "QBB$"
 #define EXPECT_binary_num "QBB$"
+#define EXPECT_unary_num "QB$"
+#define EXPECT_binary_distance "QBB$"
+#define EXPECT_text_f64 "QQ$"
+#define EXPECT_text_f32 "QQ$"
+#define EXPECT_text_table "QQ$"
+#define EXPECT_text_file "QQ$"
+#define EXPECT_pair_ulp "QQQ$"
+#define EXPECT_pair_abs "QQQ$"
+#define EXPECT_pair_growth "QQQ$"
+#define EXPECT_pair_distance "QQQ$"
+#define EXPECT_pair_num "QQQ$"
+#define EXPECT_vector_num "QQ$"
+#define EXPECT_tier_check "QQBB$"
+#define EXPECT_tier_first "QQBB$"
+#define EXPECT_summary "QQ$"
+#define EXPECT_markdown "QQQ$"
 #define UDF(name, id, shape, help) {"xll_" #name, "VERIFY." #id, EXPECT_##shape, help},
 #include "udf_list.h"
 #undef UDF
@@ -82,8 +99,16 @@ static void load(HMODULE module, const char *symbol, void *destination, size_t s
     memcpy(destination, (const void *)&address, size);
 }
 #define LOAD(variable, symbol) load(module, symbol, (void *)&(variable), sizeof(variable))
+static void coverage(HMODULE module) {
+    for (size_t i = 0; i <= 28; ++i) {
+        if (i == 26 || i == 27) { continue; }
+        char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", replay_name(i));
+        size_t row = 0; while (row < sizeof(rows) / sizeof(rows[0]) && strcmp(rows[row].procedure, symbol) != 0) { ++row; }
+        if (row == sizeof(rows) / sizeof(rows[0]) || GetProcAddress(module, symbol) == NULL) { fprintf(stderr, "missing UDF: rm_verify_%s\n", replay_name(i)); ++failures; }
+    }
+}
 int main(int argc, char **argv) {
-    if (argc < 2) { return EXIT_FAILURE; }
+    if (argc < 4) { return EXIT_FAILURE; }
     wchar_t path[32768];
     size_t length = mbstowcs(path, argv[1], sizeof(path) / sizeof(path[0]));
     if (length >= sizeof(path) / sizeof(path[0])) { return EXIT_FAILURE; }
@@ -98,6 +123,7 @@ int main(int argc, char **argv) {
     check(open_addin() == 1);
     check(calls == sizeof(rows) / sizeof(rows[0]) && freed == calls + 1);
     for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i) { check(seen[i] == 1); }
+    coverage(module); failures += replay(module, argv[2]);
     LOAD(unary, "xll_class");
     const double values[] = {1.25, -0.0, 0.0, NAN, INFINITY, -INFINITY, DBL_MIN / 2};
     for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); ++i) {

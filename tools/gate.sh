@@ -354,14 +354,16 @@ if xll_ready; then
     XLL_SHARED=
     if [[ "$pair" == src/* ]]; then XLL_SHARED=-shared; fi
     # Keep the emulated TLS runtime in the XLL; Excel does not ship MinGW DLLs.
-    $XLL_CC $XLL_FLAGS -static-libgcc $XLL_SHARED "excel-xll/${pair%:*}" "target/$XLL_TARGET/release/libricemath_verify_capi.a" $NATIVE -o "target/xll/${pair#*:}"
+    XLL_SOURCES=("excel-xll/${pair%:*}")
+    if [[ "$pair" == tests/harness.c:* ]]; then XLL_SOURCES+=(excel-xll/tests/replay.c); fi
+    $XLL_CC $XLL_FLAGS -static-libgcc $XLL_SHARED "${XLL_SOURCES[@]}" "target/$XLL_TARGET/release/libricemath_verify_capi.a" $NATIVE -o "target/xll/${pair#*:}"
   done
 fi
 step "XLL: clang-tidy and cppcheck"
 if xll_ready; then
   XLL_INCLUDE=$($XLL_CC -print-sysroot)/mingw/include
   if [ ! -d "$XLL_INCLUDE" ]; then XLL_INCLUDE=/usr/x86_64-w64-mingw32/include; fi
-  for f in excel-xll/src/xll.c excel-xll/tests/harness.c; do
+  for f in excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/replay.c; do
     if command -v clang-tidy >/dev/null 2>&1; then
       clang-tidy --config-file=excel-xll/.clang-tidy --quiet "$f" -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_INCLUDE"
     else echo "SKIPPED: clang-tidy is missing"; fi
