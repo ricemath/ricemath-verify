@@ -1,5 +1,18 @@
-/* Included by harness.c so the existing gate builds and lints the document check. */
 /* Given exported UDFs, compare their example output with the document verbatim. */
+#include "xll_abi.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stddef.h>
+#include <minwindef.h>
+#include <libloaderapi.h>
+/* memcpy preserves function-pointer representation without incompatible casts. */
+static void docs_load(HMODULE module, const char *symbol, void *destination, size_t size) {
+    FARPROC address = GetProcAddress(module, symbol);
+    if (address == NULL || size != sizeof(address)) { exit(EXIT_FAILURE); }
+    memcpy(destination, (const void *)&address, size);
+}
+#define LOAD(variable, symbol) docs_load(module, symbol, (void *)&(variable), sizeof(variable))
 static int docs_number(char *line, size_t capacity, const char *formula, const XLOPER12 *value) {
     if (value == NULL || value->xltype != xltypeNum) {
         fprintf(stderr, "XLL example: %s did not return a number\n", formula); return 0;
@@ -51,10 +64,10 @@ static int docs_output(FILE *file, const char *path, unsigned *number, const cha
     }
     return 1;
 }
-static int docs_names(const char *line, unsigned *documented) {
-    for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i) {
+static int docs_names(const char *line, unsigned *documented, const char *const *names, size_t count) {
+    for (size_t i = 0; i < count; ++i) {
         char entry[128];
-        (void)snprintf(entry, sizeof(entry), "| `%s` |", rows[i].name);
+        (void)snprintf(entry, sizeof(entry), "| `%s` |", names[i]);
         if (strncmp(line, entry, strlen(entry)) == 0) { ++documented[i]; }
     }
     return strstr(line, "TODO") == NULL;
@@ -69,18 +82,20 @@ static void docs_content(const char *line, unsigned *found) {
         if (strstr(line, docs_required[i]) != NULL) { found[i] = 1; }
     }
 }
-static unsigned docs_check(HMODULE module, const char *path) {
+unsigned docs_check(HMODULE module, const char *path, const char *const *names, size_t count);
+unsigned docs_check(HMODULE module, const char *path, const char *const *names, size_t count) {
     char actual[4][160];
     if (docs_example(module, actual) == 0) { return 1; }
     FILE *file = fopen(path, "r");
     if (file == NULL) { fprintf(stderr, "XLL document missing: %s\n", path); return 1; }
-    unsigned documented[sizeof(rows) / sizeof(rows[0])] = {0};
+    unsigned *documented = calloc(count, sizeof(unsigned));
+    if (documented == NULL) { (void)fclose(file); return 1; }
     unsigned content[sizeof(docs_required) / sizeof(docs_required[0])] = {0};
     unsigned number = 0; unsigned blocks = 0; unsigned errors = 0;
     char line[2048];
     while (docs_line(file, line, sizeof(line), &number) != 0) {
         docs_content(line, content);
-        if (docs_names(line, documented) == 0) { fprintf(stderr, "%s:%u: unfinished text\n", path, number); ++errors; }
+        if (docs_names(line, documented, names, count) == 0) { fprintf(stderr, "%s:%u: unfinished text\n", path, number); ++errors; }
         if (strcmp(line, "<!-- expected output of the XLL harness example -->") == 0) {
             ++blocks;
             if (docs_output(file, path, &number, (const char *const[]){actual[0], actual[1], actual[2], actual[3]}) == 0) { ++errors; break; }
@@ -89,9 +104,10 @@ static unsigned docs_check(HMODULE module, const char *path) {
     if (ferror(file) != 0) { ++errors; }
     if (fclose(file) != 0) { ++errors; }
     if (blocks != 1) { fprintf(stderr, "%s: expected one XLL example marker, found %u\n", path, blocks); ++errors; }
-    for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i) {
-        if (documented[i] != 1) { fprintf(stderr, "%s: expected one function row for %s, found %u\n", path, rows[i].name, documented[i]); ++errors; }
+    for (size_t i = 0; i < count; ++i) {
+        if (documented[i] != 1) { fprintf(stderr, "%s: expected one function row for %s, found %u\n", path, names[i], documented[i]); ++errors; }
     }
+    free(documented);
     for (size_t i = 0; i < sizeof(docs_required) / sizeof(docs_required[0]); ++i) {
         if (content[i] == 0) { fprintf(stderr, "%s: missing required guidance: %s\n", path, docs_required[i]); ++errors; }
     }
