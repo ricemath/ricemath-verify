@@ -39,7 +39,9 @@ static int docs_line(FILE *file, char *line, size_t capacity, unsigned *number) 
 static int docs_output(FILE *file, const char *path, unsigned *number, char actual[4][160]) {
     char line[2048];
     for (size_t i = 0; i < 6; ++i) {
-        const char *expected = i == 0 ? "```text" : i == 5 ? "```" : actual[i - 1];
+        const char *expected = "```text";
+        if (i == 5) { expected = "```"; }
+        else if (i > 0) { expected = actual[i - 1]; }
         if (docs_line(file, line, sizeof(line), number) == 0) {
             fprintf(stderr, "%s:%u: missing example line: %s\n", path, *number + 1, expected); return 0;
         }
