@@ -4,7 +4,7 @@ use strict;
 use warnings;
 use Carp                          qw(croak);
 use Encode                        qw(encode);
-use FFI::Platypus::Buffer qw(scalar_to_buffer buffer_to_scalar);
+use FFI::Platypus::Buffer         qw(scalar_to_buffer buffer_to_scalar);
 use Exporter                      qw(import);
 use Math::RiceMath::Verify::Error ();
 use Math::RiceMath::Verify::FFI   ();
@@ -26,22 +26,27 @@ my @TABLE = (
     [ 'ulp_error',        'ulp_error',        [qw(oracle got)],   [qw(D T)],  'D',         \@BOTH ],
     [ 'signed_ulp_error', 'signed_ulp_error', [qw(oracle got)],   [qw(D T)],  'D',         \@BOTH ],
     [ 'max_ulp_error',    'max_ulp_error',    [qw(oracle got)], [qw(Darr Tarr)], 'ulpmax', \@BOTH ],
-    [ 'parse_table', 'parse_table', [qw(text)], [qw(text)], 'table', \@BOTH ],
-    [ 'read_file', 'read_file', [qw(path)], [qw(text)], 'bytes', \@BOTH ],
-    [ 'check', 'check', [qw(tolerance expected got)], [qw(tolerance T T)], 'sint32', \@BOTH ],
+    [ 'parse_table',      'parse_table',      [qw(text)],       [qw(text)],      'table',  \@BOTH ],
+    [ 'read_file',        'read_file',        [qw(path)],       [qw(text)],      'bytes',  \@BOTH ],
+    [ 'check', 'check', [qw(tolerance expected got)], [qw(tolerance T T)],       'sint32', \@BOTH ],
     [ 'first_passing', 'first_passing', [qw(tiers expected got)], [qw(tiers T T)], 'tier', \@BOTH ],
-    [ 'min_abs', 'min_abs', [qw(expected got)], [qw(T T)], 'T', \@BOTH ],
-    [ 'min_rel', 'min_rel', [qw(expected got)], [qw(T T)], 'T', \@BOTH ],
-    [ 'growth_fit', 'growth_fit', [qw(sizes errors)], [qw(Tarr Tarr)], 'growth', \@BOTH ],
-    [ 'write_summary', 'write_summary', [qw(w score)], [qw(writer score)], 'count', \@BOTH ],
-    [ 'write_markdown', 'write_markdown', [qw(w title score)], [qw(writer text score)], 'count', \@BOTH ],
-    [ 'l2_norm', 'l2_norm', [qw(x)], [qw(Tarr)], 'T', \@BOTH ],
-    [ 'rel_l2_error', 'rel_l2_error', [qw(expected got)], [qw(Tarr Tarr)], 'T', \@BOTH ],
-    [ 'rel_max_error', 'rel_max_error', [qw(expected got)], [qw(Tarr Tarr)], 'T', \@BOTH ],
+    [ 'min_abs',       'min_abs',       [qw(expected got)],       [qw(T T)],       'T',    \@BOTH ],
+    [ 'min_rel',       'min_rel',       [qw(expected got)],       [qw(T T)],       'T',    \@BOTH ],
+    [ 'growth_fit',    'growth_fit',    [qw(sizes errors)], [qw(Tarr Tarr)],    'growth',  \@BOTH ],
+    [ 'write_summary', 'write_summary', [qw(w score)],      [qw(writer score)], 'count',   \@BOTH ],
+    [   'write_markdown',    'write_markdown',
+        [qw(w title score)], [qw(writer text score)],
+        'count',             \@BOTH
+    ],
+    [ 'l2_norm',       'l2_norm',       [qw(x)],            [qw(Tarr)],      'T',      \@BOTH ],
+    [ 'rel_l2_error',  'rel_l2_error',  [qw(expected got)], [qw(Tarr Tarr)], 'T',      \@BOTH ],
+    [ 'rel_max_error', 'rel_max_error', [qw(expected got)], [qw(Tarr Tarr)], 'T',      \@BOTH ],
     [ 'max_abs_error', 'max_abs_error', [qw(expected got)], [qw(Tarr Tarr)], 'absmax', \@BOTH ],
-    [ 'l1_norm', 'l1_norm', [qw(x)], [qw(Tarr)], 'T', \@BOTH ],
-    [ 'rel_l1_error', 'rel_l1_error', [qw(expected got)], [qw(Tarr Tarr)], 'T', \@BOTH ],
-    [ 'max_ulp_distance', 'max_ulp_distance', [qw(expected got)], [qw(Tarr Tarr)], 'distmax', \@BOTH ],
+    [ 'l1_norm',       'l1_norm',       [qw(x)],            [qw(Tarr)],      'T',      \@BOTH ],
+    [ 'rel_l1_error',  'rel_l1_error',  [qw(expected got)], [qw(Tarr Tarr)], 'T',      \@BOTH ],
+    [   'max_ulp_distance', 'max_ulp_distance', [qw(expected got)], [qw(Tarr Tarr)],
+        'distmax',          \@BOTH
+    ],
 );
 my %OUT = (
     sint32   => [ ['sint32*'], sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ],
@@ -59,82 +64,105 @@ my %OUT = (
     ],
 );
 
-$OUT{count} = [ ['size_t*'], sub { [ \(my $v = 0) ] }, sub { ${$_[0][0]} } ];
+$OUT{count} = [ ['size_t*'], sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ];
 for my $precision (qw(double float)) {
-    for my $row ([table => 'Table', [qw(columns header records)]],
-        [tier => 'Tier', [qw(value present)]], [growth => 'Growth', [qw(exponent intercept)]],
-        [absmax => 'AbsMaximum', [qw(value index)]], [distmax => 'DistanceMaximum', [qw(value index)]]) {
-        my ($key, $class, $fields) = @{$row};
-        $class .= '32' if $precision eq 'float' && ($key eq 'growth' || $key eq 'absmax');
+    for my $row (
+        [ table   => 'Table',           [qw(columns header records)] ],
+        [ tier    => 'Tier',            [qw(value present)] ],
+        [ growth  => 'Growth',          [qw(exponent intercept)] ],
+        [ absmax  => 'AbsMaximum',      [qw(value index)] ],
+        [ distmax => 'DistanceMaximum', [qw(value index)] ]
+        )
+    {
+        my ( $key, $class, $fields ) = @{$row};
+        $class .= '32' if $precision eq 'float' && ( $key eq 'growth' || $key eq 'absmax' );
         $class = 'Math::RiceMath::Verify::FFI::' . $class;
-        $OUT{"${key}_$precision"} = [ ['opaque'], sub { [$class->new] }, sub {
-            my $v = $_[0][0];
-            return $v->present ? $v->value : undef if $key eq 'tier';
-            return {map {$_ => $v->$_} @{$fields}};
-        } ];
+        $OUT{"${key}_$precision"} = [
+            ['opaque'],
+            sub { [ $class->new ] },
+            sub {
+                my $v = $_[0][0];
+                return $v->present ? $v->value : undef if $key eq 'tier';
+                return { map { $_ => $v->$_ } @{$fields} };
+            }
+        ];
     }
 }
+
 sub _record {
-    my ($name, $precision, $values) = @_;
-    my $class = 'Math::RiceMath::Verify::FFI::' . $name . ($precision eq 'float' ? '32' : q{});
-    return $class->new(%{$values});
+    my ( $name, $precision, $values ) = @_;
+    my $class = 'Math::RiceMath::Verify::FFI::' . $name . ( $precision eq 'float' ? '32' : q{} );
+    return $class->new( %{$values} );
 }
+
 sub _buffer {
-    my ($buffer, $keep) = @_;
+    my ( $buffer, $keep ) = @_;
     push @{$keep}, length($buffer) ? $buffer : "\0";
-    my ($pointer) = scalar_to_buffer($keep->[-1]);
+    my ($pointer) = scalar_to_buffer( $keep->[-1] );
     return $pointer;
 }
+
 sub _score {
-    my ($precision, $score, $keep) = @_;
-    croak 'score needs exactly three tiers' if @{$score->{tiers}} != 3;
-    my %values = map {$_ => $score->{$_}} qw(axis lo hi);
-    for my $i (0..2) {
+    my ( $precision, $score, $keep ) = @_;
+    croak 'score needs exactly three tiers' if @{ $score->{tiers} } != 3;
+    my %values = map { $_ => $score->{$_} } qw(axis lo hi);
+    for my $i ( 0 .. 2 ) {
         for my $field (qw(kind abs rel ulps)) {
             $values{"$field$i"} = $score->{tiers}[$i]{$field} // 0;
         }
     }
-    my $cases = join q{}, map { ${_record('Case', $precision, $_)} } @{$score->{cases}};
-    $values{cases} = _buffer($cases, $keep);
-    $values{len} = scalar @{$score->{cases}};
-    return _record('Score', $precision, \%values);
+    my $cases = join q{}, map { ${ _record( 'Case', $precision, $_ ) } } @{ $score->{cases} };
+    $values{cases} = _buffer( $cases, $keep );
+    $values{len}   = scalar @{ $score->{cases} };
+    return _record( 'Score', $precision, \%values );
 }
 
 sub _lower {
     my ( $kind, $precision, $value, $keep ) = @_;
     return $value if $kind eq 'T' || $kind eq 'D';
-    return _buffer(${_score($precision, $value, $keep)}, $keep) if $kind eq 'score';
-    if ($kind eq 'tolerance' || $kind eq 'tiers') {
+    return _buffer( ${ _score( $precision, $value, $keep ) }, $keep ) if $kind eq 'score';
+    if ( $kind eq 'tolerance' || $kind eq 'tiers' ) {
         my @tiers = $kind eq 'tiers' ? @{$value} : ($value);
-        my $bytes = join q{}, map { ${_record('Tolerance', $precision,
-            {kind => $_->{kind} // 0, abs => $_->{abs} // 0, rel => $_->{rel} // 0, ulps => $_->{ulps} // 0})} } @tiers;
-        my $pointer = _buffer($bytes, $keep);
-        return $kind eq 'tiers' ? ($pointer, scalar @tiers) : $pointer;
+        my $bytes = join q{}, map {
+            ${  _record(
+                    'Tolerance',
+                    $precision,
+                    {   kind => $_->{kind} // 0,
+                        abs  => $_->{abs}  // 0,
+                        rel  => $_->{rel}  // 0,
+                        ulps => $_->{ulps} // 0
+                    }
+                )
+            }
+        } @tiers;
+        my $pointer = _buffer( $bytes, $keep );
+        return $kind eq 'tiers' ? ( $pointer, scalar @tiers ) : $pointer;
     }
-    if ($kind eq 'writer') {
-        my $callback = Math::RiceMath::Verify::FFI::platypus()->closure(sub {
-            my ($ctx, $data, $len) = @_;
-            my $ok = eval { $value->(buffer_to_scalar($data, $len)); 1 };
-            return $ok ? 0 : 1;
-        });
+    if ( $kind eq 'writer' ) {
+        my $callback = Math::RiceMath::Verify::FFI::platypus()->closure(
+            sub {
+                my ( $ctx, $data, $len ) = @_;
+                my $ok = eval { $value->( buffer_to_scalar( $data, $len ) ); 1 };
+                return $ok ? 0 : 1;
+            }
+        );
         push @{$keep}, $callback;
-        return ($callback, undef);
+        return ( $callback, undef );
     }
     my $text = $kind eq 'text';
     my $buffer
         = $text
         ? encode( 'UTF-8', $value )
         : pack( $kind eq 'Tarr' && $precision eq 'float' ? 'f*' : 'd*', @{$value} );
-    return ( _buffer($buffer, $keep), $text ? length($buffer) : scalar @{$value} );
+    return ( _buffer( $buffer, $keep ), $text ? length($buffer) : scalar @{$value} );
 }
 
 sub _ctypes {
     my ( $types, $out, $precision ) = @_;
     my @c = map {
-        $_ eq 'writer' ? ('(opaque,opaque,size_t)->sint32','opaque')
-            : $_ eq 'tolerance' || $_ eq 'score' ? ('opaque')
-            : $_ =~ /\A(?:text|tiers|[TD]arr)\z/msx
-            ? ( 'opaque', 'size_t' )
+              $_ eq 'writer'                        ? ( '(opaque,opaque,size_t)->sint32', 'opaque' )
+            : $_ eq 'tolerance' || $_ eq 'score'    ? ('opaque')
+            : $_ =~ /\A(?:text|tiers|[TD]arr)\z/msx ? ( 'opaque', 'size_t' )
             : ( $_ eq 'T' ? $precision : 'double' )
     } @{$types};
     for my $type ( @{ $OUT{$out}[0] } ) {
@@ -149,18 +177,20 @@ sub _make_sub {
     my ( $row, $precision ) = @_;
     my ( $name, $cname, $args, $types, $out ) = @{$row};
     return _file_sub($cname) if $out eq 'bytes';
-    $out .= "_$precision" if $out =~ /\A(?:table|tier|growth|absmax|distmax)\z/msx;
+    $out .= "_$precision"    if $out =~ /\A(?:table|tier|growth|absmax|distmax)\z/msx;
     my $function;
     return sub {
         croak "$name expects " . scalar @{$args} . ' arguments' if @_ != @{$args};
         $function //= Math::RiceMath::Verify::FFI::platypus()
             ->function( "rm_verify_$cname" => _ctypes( $types, $out, $precision ), 'sint32' );
         my @keep;
-        my @values = map { _lower( $types->[$_], $precision, $_[$_], \@keep ) } 0 .. $#_;
-        my $state  = $OUT{$out}[1]->();
-        my $detail = Math::RiceMath::Verify::FFI::Detail->new;
-        my @outputs = map { ref($_) =~ /::FFI::/msx ? (scalar_to_buffer(${$_}))[0] : $_ } @{$state};
-        my $code   = $function->call( @values, @outputs, $detail );
+        my @values  = map { _lower( $types->[$_], $precision, $_[$_], \@keep ) } 0 .. $#_;
+        my $state   = $OUT{$out}[1]->();
+        my $detail  = Math::RiceMath::Verify::FFI::Detail->new;
+        my @outputs = map { $OUT{$out}[0][0] eq 'opaque' ? ( scalar_to_buffer( ${$_} ) )[0] : $_ }
+            @{$state};
+        my $code = $function->call( @values, @outputs, $detail );
+
         if ($code) {
             $detail->code($code) if !$detail->code;
             Math::RiceMath::Verify::Error->from_detail($detail);
@@ -168,23 +198,26 @@ sub _make_sub {
         return $OUT{$out}[2]->($state);
     };
 }
+
 sub _file_sub {
     my ($cname) = @_;
     my $function;
     return sub {
         croak 'read_file expects one path' if @_ != 1;
         $function //= Math::RiceMath::Verify::FFI::platypus()->function(
-            "rm_verify_$cname" => ['opaque','size_t','opaque','size_t','size_t*','detail_t'], 'sint32');
+            "rm_verify_$cname" => [ 'opaque', 'size_t', 'opaque', 'size_t', 'size_t*', 'detail_t' ],
+            'sint32'
+        );
         my @keep;
-        my @path = _lower('text', 'double', $_[0], \@keep);
+        my @path     = _lower( 'text', 'double', $_[0], \@keep );
         my $capacity = 4096;
         while (1) {
-            my $buffer = "\0" x $capacity;
+            my $buffer    = "\0" x $capacity;
             my ($pointer) = scalar_to_buffer($buffer);
-            my $out = 0;
-            my $detail = Math::RiceMath::Verify::FFI::Detail->new;
-            my $code = $function->call(@path, $pointer, $capacity, \$out, $detail);
-            return substr($buffer, 0, $out) if !$code;
+            my $out       = 0;
+            my $detail    = Math::RiceMath::Verify::FFI::Detail->new;
+            my $code      = $function->call( @path, $pointer, $capacity, \$out, $detail );
+            return substr( $buffer, 0, $out )                   if !$code;
             Math::RiceMath::Verify::Error->from_detail($detail) if $detail->field ne 'capacity';
             $capacity *= 2;
         }
