@@ -105,7 +105,7 @@ end
 %!     case 'max_ulp_error'
 %!         out = [r.value, double(r.index)];
 %!     case 'parse_table'
-%!         out = [r.columns, r.header, r.records];
+%!         out = double([r.columns, r.header, r.records]);
 %!     case 'first_passing'
 %!         out = [double(r.value), double(r.present)];
 %!     case 'growth_fit'
