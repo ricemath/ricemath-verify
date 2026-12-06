@@ -154,11 +154,11 @@ end
 %! differences = {};
 %! stated = -1;
 %! for index = 1:numel(lines)
-%!     cols = strsplit(lines{index}, "\t");
-%!     if strcmp(cols{1}, 'END')
-%!         stated = str2double(cols{2});
+%!     if strncmp(lines{index}, 'END ', 4)
+%!         stated = str2double(lines{index}(5:end));
 %!         continue
 %!     end
+%!     cols = strsplit(lines{index}, "\t");
 %!     assert(numel(cols), 8, 'R line needs 8 columns');
 %!     slot = str2double(cols{3}) + 1;
 %!     name = names{slot};
