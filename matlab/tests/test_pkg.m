@@ -23,8 +23,7 @@ end
 %! mkdir(out_dir);
 %! mkdir(prefix);
 %! old_path = path();
-%! old_prefix = pkg('prefix');
-%! old_list = pkg('local_list');
+%! addpath(fullfile(fileparts(which('ricemath_verify_call')), '..', 'pkg'));
 %! cleanup = onCleanup(@() remove_all(out_dir, prefix));
 %! restore = onCleanup(@() path(old_path));
 %! tarball = build_pkg(out_dir, mex_file);
@@ -37,6 +36,4 @@ end
 %! assert(ricemath.verify.abs_error(1, 3), 2);
 %! pkg('unload', 'ricemath-verify');
 %! pkg('uninstall', 'ricemath-verify');
-%! pkg('prefix', old_prefix);
-%! pkg('local_list', old_list);
 %! assert(tree_files(), before);
