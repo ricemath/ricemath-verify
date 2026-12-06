@@ -250,6 +250,30 @@ mod replays {
             $out.push(($name, $ty, common::replay_exact($name, $ty, $f)));
         };
     }
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn given_missing_arguments_when_decoded_then_an_error_is_returned() {
+            assert!(distance_text::<f64>("-").is_err());
+            assert!(decode::<f64>("").is_err());
+            assert!(check_text::<f64>("-,0x3ff0000000000000,0x3ff0000000000000").is_err());
+            assert!(x_bin_text("").is_err());
+            assert!(list_text("").is_err());
+            assert!(list_text("|").is_err());
+            assert!(pair::<f64>("").is_err());
+            assert!(filled::<f64>("ulps:0").is_err());
+            assert!(markdown::<f64>("").is_err());
+        }
+
+        #[test]
+        fn given_invalid_integers_when_decoded_then_an_error_is_returned() {
+            assert!(number("invalid").is_err());
+            assert!(error_bin_text("invalid,none").is_err());
+            assert!(error_bin_text("8,invalid").is_err());
+        }
+    }
     pub(super) fn all() -> Vec<Entry> {
         let out = &mut Vec::new();
         both!(out, "ulp_distance", distance_text);
