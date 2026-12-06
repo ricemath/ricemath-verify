@@ -3,3 +3,4 @@ Inspect the gate build and Windows imports without reading SDK files or changing
 Make the smallest permitted fix and prove it with the XLL harness and full project gate.
 The existing XLL implementation and prerequisite tests are present; reproducing its cross build and Wine load before selecting a fix.
 The cross-built XLL imports libgcc_s_seh-1.dll for compiler-emulated thread-local storage; the gate does not deploy that runtime. Checking Wine reproduction before linking it statically.
+Added -static-libgcc to the two Windows link commands. Rebuilding and running prerequisite regressions; Wine currently cannot create its server directory in the sandbox's read-only runtime path.
