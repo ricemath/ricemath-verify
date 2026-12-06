@@ -103,7 +103,7 @@ sub _score {
 sub _lower {
     my ( $kind, $precision, $value, $keep ) = @_;
     return $value if $kind eq 'T' || $kind eq 'D';
-    return _score($precision, $value, $keep) if $kind eq 'score';
+    return _buffer(${_score($precision, $value, $keep)}, $keep) if $kind eq 'score';
     if ($kind eq 'tolerance' || $kind eq 'tiers') {
         my @tiers = $kind eq 'tiers' ? @{$value} : ($value);
         my $bytes = join q{}, map { ${_record('Tolerance', $precision,
