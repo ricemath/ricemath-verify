@@ -2,3 +2,4 @@ Implement the authorized Perl part 3 bindings in the named Perl files.
 Read the plan, C API contract, and existing binding patterns before editing.
 Write failing Perl tests, then implement table, tolerance, score, report, and vector wrappers.
 Run the focused Perl checks and the project gate; record any environment limitations.
+Read the existing dispatcher and C layouts; found the part 2 test fixes the export count at 20. Requested a narrow scope exception while continuing the new tests and bindings.
