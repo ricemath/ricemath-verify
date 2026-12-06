@@ -270,6 +270,35 @@ static void growth##S(void) \
     CHECK(fit.exponent == 42 && fit.intercept == 99); \
 }
 
+/* Given core examples, when each new C alias runs, then values and error codes agree. */
+#define FIELD_HISTOGRAM(S, REPR) \
+static void field_histogram##S(void) \
+{ \
+    RmVerifyErrorDetail detail; \
+    RmVerifyExpect expect = {0}; \
+    RmVerifyText items[2]; \
+    RmVerifyAxis axis = {0, 0, 8}; \
+    RmVerifyXBin bin = {0, 99}; \
+    struct Output output = {{0}, 0}; \
+    size_t out = 99; \
+    OK(API(parse_expect, S)((const uint8_t *)"Format:12", 9, &expect, &detail)); \
+    CHECK(expect.kind == 3 && expect.line == 12); \
+    CHECK(API(parse_expect, S)((const uint8_t *)"bad", 3, &expect, &detail) == 257); \
+    OK(API(list, S)((const uint8_t *)"a,b", 3, 44, items, 2, &out, &detail)); \
+    CHECK(out == 2 && items[0].len == 1 && items[1].len == 1); \
+    CHECK(memcmp(items[0].data, "a", 1) == 0 && memcmp(items[1].data, "b", 1) == 0); \
+    CHECK(API(list, S)((const uint8_t *)"a,,b", 4, 44, items, 2, &out, &detail) == 257); \
+    OK(API(x_bin, S)(&axis, 4, 5, &bin, &detail)); CHECK(bin.kind == 0 && bin.index == 2); \
+    CHECK(API(x_bin, S)(&axis, 0, 5, &bin, &detail) == 513); \
+    OK(API(error_bin, S)(8, 4, 1, &out, &detail)); CHECK(out == 3); \
+    CHECK(API(error_bin, S)(0, 4, 1, &out, &detail) == 257); \
+    OK(REPR(collect, &output, -0.0, &out, &detail)); \
+    CHECK(out == 4 && memcmp(output.bytes, "-0.0", 4) == 0); \
+    CHECK(REPR(reject, NULL, 1, &out, &detail) == 4); \
+}
+FIELD_HISTOGRAM(, rm_verify_write_repr_f64)
+FIELD_HISTOGRAM(_f32, rm_verify_write_repr_f32)
+
 /* Empty-score expected text from tests/fixtures/exact.tsv (write_summary). */
 static const char summary[] =
     "cases=0;passed=0,0,0;failed=0;class=0;unscored=0;max_ulps=-;max_abs=-;"
@@ -283,6 +312,7 @@ PRECISION(float, _f32, rm_verify_parse_f32, RmVerifyTolerance_f32, RmVerifyGrowt
 /* Given either precision, when exports run, then values, codes and details agree. */
 int main(void)
 {
+    field_histogram(); field_histogram_f32();
     common_layouts(); layouts(); layouts_f32();
     scalars(); scalars_f32();
     scalar_errors(); scalar_errors_f32();
