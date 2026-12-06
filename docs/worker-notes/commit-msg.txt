@@ -1,0 +1,5 @@
+VERIFY-PERL-4-FIXTURE-REPLAY-WITH-EQUAL-BITS: unpack @_ first in Replay.pm subs
+
+Resolves the perlcritic RequireArgUnpacking findings of the review.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
