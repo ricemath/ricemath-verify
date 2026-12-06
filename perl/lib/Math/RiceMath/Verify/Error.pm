@@ -41,6 +41,9 @@ sub from_detail {
     my $code    = $detail->code;
     my $present = $detail->set;
     my %arg     = ( status => $code, field => $detail->field, reason => $detail->reason );
+    for my $text (qw(field reason)) {
+        $arg{$text} =~ s/\x00.*\z//msx;
+    }
     for my $bit ( 0 .. $#NUMBERS ) {
         my $method = $NUMBERS[$bit];
         $arg{$method} = $detail->$method if $present & ( 1 << $bit );
