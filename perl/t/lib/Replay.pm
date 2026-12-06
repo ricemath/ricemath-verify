@@ -41,14 +41,36 @@ sub results_path {
     return $path;
 }
 
-sub is_bound { return !$UNBOUND{ $_[0] } }
+sub is_bound {
+    my ($name) = @_;
+    return !$UNBOUND{$name};
+}
 
 # Bit helpers: a slot is 16 hex digits of the 64 bits of a double.
-sub slot_bits  { return unpack 'Q<', pack 'd<', $_[0] }
-sub slot_hex   { return sprintf '%016x', slot_bits( $_[0] ) }
-sub bits_slot  { return unpack 'd<', pack 'Q<', $_[0] }
-sub hex_double { return unpack 'd<', pack 'Q<', unpack 'Q>', pack 'H16', $_[0] }
-sub f32_bits   { return unpack 'L<', pack 'f<', $_[0] }
+sub slot_bits {
+    my ($v) = @_;
+    return unpack 'Q<', pack 'd<', $v;
+}
+
+sub slot_hex {
+    my ($v) = @_;
+    return sprintf '%016x', slot_bits($v);
+}
+
+sub bits_slot {
+    my ($v) = @_;
+    return unpack 'd<', pack 'Q<', $v;
+}
+
+sub hex_double {
+    my ($hex) = @_;
+    return unpack 'd<', pack 'Q<', unpack 'Q>', pack 'H16', $hex;
+}
+
+sub f32_bits {
+    my ($v) = @_;
+    return unpack 'L<', pack 'f<', $v;
+}
 
 sub parse_slots {
     my ($text) = @_;
@@ -83,9 +105,15 @@ sub _score {
     return \%score;
 }
 
-sub _bytes { return join q{}, map { chr int $_ } @_ }
+sub _bytes {
+    my (@codes) = @_;
+    return join q{}, map { chr int $_ } @codes;
+}
 
-sub _text { return decode( 'UTF-8', _bytes(@_), FB_CROAK ) }
+sub _text {
+    my (@codes) = @_;
+    return decode( 'UTF-8', _bytes(@codes), FB_CROAK );
+}
 
 # The Perl arguments of a call from the slots of the transcript.
 sub perl_args {
@@ -121,7 +149,7 @@ my $collected;
 
 sub _writer {
     $collected = q{};
-    return sub { $collected .= $_[0]; return };
+    return sub { my ($chunk) = @_; $collected .= $chunk; return };
 }
 
 # The result slots of a successful call.
@@ -139,7 +167,10 @@ sub result_slots {
     return ($result);
 }
 
-sub _bytes_slots { return map { ord } split //msx, $_[0] }
+sub _bytes_slots {
+    my ($text) = @_;
+    return map { ord } split //msx, $text;
+}
 
 # Run one transcript line; returns the status, the result slots and the detail field.
 sub run_line {
