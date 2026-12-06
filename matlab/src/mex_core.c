@@ -45,12 +45,45 @@ static uint64_t ulps_field(const mxArray *a) {
 static mxArray *numeric(const mxArray *shape, mxClassID type) {
   return mxCreateNumericArray(mxGetNumberOfDimensions(shape), mxGetDimensions(shape), type, mxREAL);
 }
+typedef struct { int active; int32_t status; RmVerifyErrorDetail detail; } Captured;
+static Captured captured;
 static void checked(int32_t code, const RmVerifyErrorDetail *detail) {
-  if (code != 0) {
-    char identifier[96];
-    (void)snprintf(identifier, sizeof(identifier), "ricemath:verify:%s", rm_verify_error_kind_name(code));
-    mexErrMsgIdAndTxt(identifier, "%s: %s", detail->field, detail->reason);
+  if (code == 0) { return; }
+  if (captured.active) {
+    if (captured.status == 0) { captured.status = code; captured.detail = *detail; }
+    return;
   }
+  char identifier[96];
+  (void)snprintf(identifier, sizeof(identifier), "ricemath:verify:%s", rm_verify_error_kind_name(code));
+  mexErrMsgIdAndTxt(identifier, "%s: %s", detail->field, detail->reason);
+}
+static void add_number(mxArray *s, const char *name, mxClassID type, const void *value, size_t size) {
+  mxArray *item = mxCreateNumericMatrix(1, 1, type, mxREAL);
+  memcpy(mxGetData(item), value, size);
+  mxAddField(s, name);
+  mxSetField(s, 0, name, item);
+}
+static void add_text(mxArray *s, const char *name, const char *text) {
+  mxAddField(s, name);
+  mxSetField(s, 0, name, mxCreateString(text));
+}
+static mxArray *error_struct(void) {
+  const RmVerifyErrorDetail *d = &captured.detail;
+  mxArray *s = mxCreateStructMatrix(1, 1, 0, NULL);
+  const double status = (double)captured.status;
+  add_number(s, "status", mxDOUBLE_CLASS, &status, sizeof(status));
+  add_text(s, "kind_name", rm_verify_error_kind_name(captured.status));
+  char message[200];
+  (void)snprintf(message, sizeof(message), "%s%s%s", d->field, d->field[0] != '\0' ? ": " : "", d->reason);
+  add_text(s, "message", message);
+  if ((d->set & RM_VERIFY_DETAIL_EXPECTED) != 0) { add_number(s, "expected", mxUINT64_CLASS, &d->expected, sizeof(d->expected)); }
+  if ((d->set & RM_VERIFY_DETAIL_FOUND) != 0) { add_number(s, "found", mxUINT64_CLASS, &d->found, sizeof(d->found)); }
+  if ((d->set & RM_VERIFY_DETAIL_INDEX) != 0) { add_number(s, "index", mxUINT64_CLASS, &d->index, sizeof(d->index)); }
+  if ((d->set & RM_VERIFY_DETAIL_EXPECTED_VALUE) != 0) { add_number(s, "expected_value", mxDOUBLE_CLASS, &d->expected_value, sizeof(d->expected_value)); }
+  if ((d->set & RM_VERIFY_DETAIL_FOUND_VALUE) != 0) { add_number(s, "found_value", mxDOUBLE_CLASS, &d->found_value, sizeof(d->found_value)); }
+  if (d->field[0] != '\0') { add_text(s, "field", d->field); }
+  if (d->reason[0] != '\0') { add_text(s, "reason", d->reason); }
+  return s;
 }
 static const mxArray *member(const mxArray *a, size_t i, const char *name) {
   if (!mxIsStruct(a) || i >= mxGetNumberOfElements(a)) { invalid("Expected struct"); }
@@ -158,8 +191,10 @@ static mxArray *command(const char *name, int nrhs, const mxArray *prhs[]) {
 }
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
   char name[128];
-  if (nrhs < 1 || nlhs > 1 || !mxIsChar(prhs[0]) ||
+  if (nrhs < 1 || nlhs > 2 || !mxIsChar(prhs[0]) ||
       mxGetString(prhs[0], name, sizeof(name)) != 0) { invalid("Expected a command name"); }
+  (void)memset(&captured, 0, sizeof(captured));
+  captured.active = nlhs == 2;
   mxArray *result = command(name, nrhs, prhs);
   if (result == NULL) {
     for (size_t j = 0; j < sizeof(entries) / sizeof(entries[0]); ++j) {
@@ -170,5 +205,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
     }
   }
   if (result == NULL) { invalid("Unknown command or wrong argument count"); }
-  if (nlhs == 0) { mxDestroyArray(result); } else { plhs[0] = result; }
+  if (nlhs == 0) { mxDestroyArray(result); return; }
+  plhs[0] = result;
+  if (nlhs == 2) {
+    plhs[1] = mxCreateDoubleMatrix(0, 0, mxREAL);
+    if (captured.status != 0) {
+      mxDestroyArray(plhs[0]);
+      plhs[0] = mxCreateDoubleMatrix(0, 0, mxREAL);
+      mxDestroyArray(plhs[1]);
+      plhs[1] = error_struct();
+    }
+  }
 }
