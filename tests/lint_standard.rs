@@ -60,7 +60,7 @@ for source, expected_count, expected_fault in cases:
     ]);
 }
 
-fn rejects_fixture(decode: impl FnOnce() + std::panic::UnwindSafe, message: &str) {
+fn rejects_fixture(decode: impl FnOnce() + core::panic::UnwindSafe, message: &str) {
     let failure = std::panic::catch_unwind(decode).expect_err("bad fixture must fail");
     let text = failure
         .downcast_ref::<String>()
