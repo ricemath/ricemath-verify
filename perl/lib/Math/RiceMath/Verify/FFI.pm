@@ -9,21 +9,16 @@ our $VERSION = '0.1.0';
 
 sub score_layout {
     my ($precision) = @_;
-    my @layout;
-    for my $i ( 0 .. 2 ) {
-        push @layout,
-            sint32     => "kind$i",
-            $precision => "abs$i",
-            $precision => "rel$i",
-            uint64     => "ulps$i";
-    }
     return (
-        @layout,
-        sint32 => 'axis',
-        double => 'lo',
-        double => 'hi',
-        opaque => 'cases',
-        size_t => 'len'
+        (   map {
+                (   sint32     => "kind$_",
+                    $precision => "abs$_",
+                    $precision => "rel$_",
+                    uint64     => "ulps$_"
+                )
+            } 0 .. 2
+        ),
+        qw(sint32 axis double lo double hi opaque cases size_t len)
     );
 }
 ## no critic (Modules::ProhibitMultiplePackages) -- the record classes belong with their layouts

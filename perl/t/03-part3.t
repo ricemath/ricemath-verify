@@ -21,30 +21,8 @@ sub bits {
 
 # Given valid inputs, when both C precisions run, then they match a native Rust core run.
 # Numeric expectations and writer text checked by one Rust core run on 2026-12-06.
-my $empty_report = <<'REPORT';
-## sample
-
-| measure | value |
-|---|---|
-| cases | 0 |
-| tier 1: 0 ULP | 0 |
-| tier 2: 1 ULP | 0 |
-| tier 3: 2 ULP | 0 |
-| failed | 0 |
-| class mismatch | 0 |
-| no verdict | 0 |
-| largest ULP distance | - |
-| largest absolute error | - |
-
-| input bin | e0 | e1 | e2 | e3 | e4 | e5 | e6 | e7 |
-|---|---|---|---|---|---|---|---|---|
-| 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-
-outside the input range: under 0, over 0, NaN 0
-REPORT
+my $empty_report
+    = "## sample\n\n| measure | value |\n|---|---|\n| cases | 0 |\n| tier 1: 0 ULP | 0 |\n| tier 2: 1 ULP | 0 |\n| tier 3: 2 ULP | 0 |\n| failed | 0 |\n| class mismatch | 0 |\n| no verdict | 0 |\n| largest ULP distance | - |\n| largest absolute error | - |\n\n| input bin | e0 | e1 | e2 | e3 | e4 | e5 | e6 | e7 |\n|---|---|---|---|---|---|---|---|---|\n| 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n| 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n| 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n| 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n\noutside the input range: under 0, over 0, NaN 0\n";
 my $tier = { kind => 1, ulps => 0 };
 
 sub valid_inputs {
@@ -95,6 +73,7 @@ sub valid_inputs {
         }
     }
 
+    return;
 }
 valid_inputs();
 
