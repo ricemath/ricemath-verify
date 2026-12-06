@@ -7,6 +7,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <stddef.h>
+#include <minwindef.h>
 #include <libloaderapi.h>
 
 static unsigned failures;
