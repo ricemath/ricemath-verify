@@ -118,12 +118,37 @@ test('Given no workflow folder, when pin validation runs, then it passes', () =>
   const result = runGate({ prefixOnly: true });
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
-test('Given required gate steps, when read, then skips guard only repository files', () => {
+test('Given gate steps, when read, then skips guard repository files and optional XLL tools', () => {
   const skips = gate.split('\n').filter(line => line.includes('SKIPPED'));
-  assert.equal(skips.length, 5);
-  assert.ok(skips.every(line => /SKIPPED: (no (C|JavaScript) files|excel\/(tools\/addin\.mjs|manifest\.xml) is not present)/.test(line)));
+  assert.equal(skips.length, 10);
+  assert.ok(skips.every(line => /SKIPPED: (no (C|JavaScript) files|excel\/(tools\/addin\.mjs|manifest\.xml) is not present|\$XLL_CC is missing|Rust target \$XLL_TARGET is missing|(clang-tidy|cppcheck|wine) is missing)/.test(line)));
   assert.doesNotMatch(gate, /\bhave(?:_go)?\b|if rustup target|if command -v cc/);
 });
+
+for (const missing of ['compiler', 'target', 'wine']) {
+  test(`Given no XLL ${missing}, when its gate steps run, then they skip and finish green`, () => {
+    const section = gate.slice(gate.indexOf('XLL_CC='));
+    const prelude = section.slice(0, section.indexOf('step "XLL:'));
+    const script = missing === 'wine'
+      ? prelude + section.slice(section.indexOf('step "XLL: UDF harness'))
+      : section;
+    const result = spawnSync('/bin/bash', ['-eu', '-o', 'pipefail', '-c', `
+      step() { :; }
+      command() {
+        if [[ "$2" == x86_64-w64-mingw32-gcc ]]; then ${missing === 'compiler' ? 'return 1' : 'return 0'}; fi
+        if [[ "$2" == wine ]]; then return 1; fi
+        builtin command "$@"
+      }
+      rustup() { printf '%s\\n' ${missing === 'target' ? 'x86_64-unknown-linux-gnu' : 'x86_64-pc-windows-gnu'}; }
+      ${script}
+    `], { encoding: 'utf8', timeout: 5000 });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const reason = { compiler: 'x86_64-w64-mingw32-gcc is missing',
+      target: 'Rust target x86_64-pc-windows-gnu is missing', wine: 'wine is missing' }[missing];
+    assert.equal(result.stdout.split(`SKIPPED: ${reason}`).length - 1, missing === 'wine' ? 1 : 4);
+    assert.match(result.stdout, /GATE GREEN\s*$/);
+  });
+}
 
 function checkReleaseFiles(mutate = () => {}) {
   const dir = mkdtempSync(join(tmpdir(), 'gate-release-'));
