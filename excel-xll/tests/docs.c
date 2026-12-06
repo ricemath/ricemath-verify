@@ -59,15 +59,27 @@ static int docs_names(const char *line, unsigned *documented) {
     }
     return strstr(line, "TODO") == NULL;
 }
+static const char *const docs_required[] = {
+    "64-bit Excel for Windows only", "not signed", "never code-signed",
+    "Owner steps", "Properties", "Unblock", "SmartScreen", "unsigned add-in",
+    "public reference", "No Microsoft SDK file", "size checks", "CC-BY-4.0"
+};
+static void docs_content(const char *line, unsigned *found) {
+    for (size_t i = 0; i < sizeof(docs_required) / sizeof(docs_required[0]); ++i) {
+        if (strstr(line, docs_required[i]) != NULL) { found[i] = 1; }
+    }
+}
 static unsigned docs_check(HMODULE module, const char *path) {
     char actual[4][160];
     if (docs_example(module, actual) == 0) { return 1; }
     FILE *file = fopen(path, "r");
     if (file == NULL) { fprintf(stderr, "XLL document missing: %s\n", path); return 1; }
     unsigned documented[sizeof(rows) / sizeof(rows[0])] = {0};
+    unsigned content[sizeof(docs_required) / sizeof(docs_required[0])] = {0};
     unsigned number = 0; unsigned blocks = 0; unsigned errors = 0;
     char line[2048];
     while (docs_line(file, line, sizeof(line), &number) != 0) {
+        docs_content(line, content);
         if (docs_names(line, documented) == 0) { fprintf(stderr, "%s:%u: unfinished text\n", path, number); ++errors; }
         if (strcmp(line, "<!-- expected output of the XLL harness example -->") == 0) {
             ++blocks;
@@ -79,6 +91,9 @@ static unsigned docs_check(HMODULE module, const char *path) {
     if (blocks != 1) { fprintf(stderr, "%s: expected one XLL example marker, found %u\n", path, blocks); ++errors; }
     for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i) {
         if (documented[i] != 1) { fprintf(stderr, "%s: expected one function row for %s, found %u\n", path, rows[i].name, documented[i]); ++errors; }
+    }
+    for (size_t i = 0; i < sizeof(docs_required) / sizeof(docs_required[0]); ++i) {
+        if (content[i] == 0) { fprintf(stderr, "%s: missing required guidance: %s\n", path, docs_required[i]); ++errors; }
     }
     return errors;
 }
