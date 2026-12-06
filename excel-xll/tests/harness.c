@@ -104,7 +104,7 @@ int main(int argc, char **argv) {
 #undef TEST_ERROR
     XLOPER12 action = {.val.w = 1, .xltype = xltypeInt};
     check(equal_text(info(&action), "ricemath verify"));
-    XLOPER12 *bad = info(NULL);
+    const XLOPER12 *bad = info(NULL);
     check(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrValue);
     action.val.w = 0; bad = info(&action);
     check(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrValue);

@@ -40,9 +40,9 @@ static const struct { const char *procedure, *type, *name, *args, *help; } rows[
 #undef UDF
 };
 static int text(XLOPER12 *out, XCHAR *buffer, const char *ascii) {
-    size_t n = 0;
-    while (n < 255 && ascii[n] != '\0') { buffer[n + 1] = (XCHAR)(unsigned char)ascii[n]; ++n; }
-    if (n == 255) { return 0; }
+    size_t n = strlen(ascii);
+    if (n > 255) { return 0; }
+    for (size_t i = 0; i < n; ++i) { buffer[i + 1] = (XCHAR)(unsigned char)ascii[i]; }
     buffer[0] = (XCHAR)n;
     out->xltype = xltypeStr;
     out->val.str = buffer;
@@ -69,8 +69,8 @@ int WINAPI xlAutoOpen(void) {
             args[j] = &values[j];
         }
         args[0] = &module;
-        values[5].xltype = xltypeNum;
-        values[5].val.num = 1;
+        XLOPER12 macro_type = {.val.num = 1, .xltype = xltypeNum};
+        args[5] = &macro_type;
         if (ok != 0 && (excel(xlfRegister, &registered, 10, args) != xlretSuccess || registered.xltype != xltypeNum)) { ok = 0; }
         excel(xlFree, NULL, 1, (XLOPER12 *[]){&registered});
     }
