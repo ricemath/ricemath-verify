@@ -4,7 +4,6 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <minwindef.h>
-#include <winnt.h>
 #include <libloaderapi.h>
 
 static Excel12vFn excel;

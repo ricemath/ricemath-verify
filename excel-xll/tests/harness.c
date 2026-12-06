@@ -9,7 +9,6 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <minwindef.h>
-#include <winnt.h>
 #include <libloaderapi.h>
 #include <errhandlingapi.h>
 
