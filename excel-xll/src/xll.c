@@ -38,7 +38,7 @@ static const struct { const char *procedure, *type, *name, *args, *help; } rows[
 static int text(XLOPER12 *out, XCHAR *buffer, const char *ascii) {
     size_t n = 0;
     while (n < 255 && ascii[n] != '\0') { buffer[n + 1] = (XCHAR)(unsigned char)ascii[n]; ++n; }
-    if (n == 255 && ascii[n] != '\0') { return 0; }
+    if (n == 255) { return 0; }
     buffer[0] = (XCHAR)n;
     out->xltype = xltypeStr;
     out->val.str = buffer;
