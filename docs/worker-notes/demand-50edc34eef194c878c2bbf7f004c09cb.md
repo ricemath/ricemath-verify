@@ -6,3 +6,5 @@ Focused prove exposed a Test2 call-name collision and unsupported int32 FFI type
 Native calls exposed record arguments passed by value rather than pointer; Platypus type metadata confirmed the ABI mismatch. Corrected both record aliases to pointer types.
 Focused Perl tests now pass (91 assertions). Fixed record pointer ABI, buffer ownership, terminated detail text, and compile-time Test2 exception prototypes; full gate started.
 Expanded error checks for metric, ULP and fractional modules; focused prove now passes 100 assertions and perlcritic is clean. Full gate is still running.
+First gate stopped at staticcheck because its default cache is read-only; restarted unchanged gate with XDG_CACHE_HOME, GOCACHE and GOLANGCI_LINT_CACHE under /tmp.
+A native Rust probe confirmed both precisions of all bound operation test inputs; exact class tags and signed error are now asserted. Focused suite still passes 100 tests.

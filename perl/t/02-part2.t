@@ -35,15 +35,8 @@ for my $suffix ( q{}, q{_f32} ) {
     same_bits( invoke( "rel_error$suffix", 1, 1 ),    0,    $t, "rel_error$suffix 1 1" );
     is( invoke( "class_match$suffix", 1, 1 ),    1, "class_match$suffix 1 1" );
     is( invoke( "class_match$suffix", 1, $inf ), 0, "class_match$suffix 1 inf" );
-    is( invoke( "class$suffix", 1 ),
-        invoke( "class$suffix", 2 ),
-        "class$suffix of normal numbers agrees"
-    );
-    isnt(
-        invoke( "class$suffix", 1 ),
-        invoke( "class$suffix", $inf ),
-        "class$suffix of inf differs"
-    );
+    is( invoke( "class$suffix", 1 ),             7, "class$suffix positive normal" );
+    is( invoke( "class$suffix", $inf ),          8, "class$suffix positive infinity" );
 }
 
 # Given two numbers, when the ULP functions run, then they return the core values.
