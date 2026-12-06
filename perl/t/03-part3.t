@@ -42,11 +42,7 @@ sub valid_inputs {
                 { value => ( $scale - 1 ) * ( $suffix ? 8388608 : 4503599627370496 ), index => 0 },
                 'first distance maximum'
             );
-            bits(
-                invoke( "min_abs$suffix", 3, 3 * $scale ),
-                3 * ( $scale - 1 ),
-                $t, 'minimum absolute'
-            );
+            bits( invoke( "min_abs$suffix", 3, 3 * $scale ), 3 * ( $scale - 1 ), $t, 'min abs' );
             bits( invoke( "min_rel$suffix", 3, 3 * $scale ), $scale - 1, $t, 'minimum relative' );
             is( invoke( "check$suffix", $tier, 3, 3 * $scale ), 2 - $scale, 'tolerance verdict' );
             is( invoke( "first_passing$suffix", [$tier], 3, 3 * $scale ),
@@ -59,6 +55,9 @@ sub valid_inputs {
             bits( $fit->{exponent},  $scale,     $t, 'growth exponent' );
             bits( $fit->{intercept}, 2 - $scale, $t, 'growth intercept' );
         }
+        my $bound = { kind => 0, abs => 0.25, rel => 0 };
+        is( invoke( "check$suffix",         $bound,            1, 1.25 ), 1, 'AbsRel bound' );
+        is( invoke( "first_passing$suffix", [ $tier, $bound ], 1, 1.25 ), 1, 'later tier' );
         for my $text ( "a\tb\n1\t2\n", "# header\nx\n3\n4\n" ) {
             is( invoke( "parse_table$suffix", $text ),
                 $text =~ /header/msx
@@ -66,6 +65,8 @@ sub valid_inputs {
                 : { columns => 2, header => 0, records => 1 },
                 'table counts'
             );
+        }
+        for my $text ( q{}, "a\tb\n1\t2\n", "# header\nx\n3\n4\n", 'x' x 9000 ) {
             my ( $file, $path ) = tempfile( UNLINK => 1 );
             print {$file} $text or croak "Cannot write: $!";
             close $file         or croak "Cannot close: $!";

@@ -97,8 +97,9 @@ sub _record {
 
 sub _buffer {
     my ( $buffer, $keep ) = @_;
+    require FFI::Platypus::Buffer;
     push @{$keep}, length($buffer) ? $buffer : "\0";
-    my ($pointer) = scalar_to_buffer( $keep->[-1] );
+    my ($pointer) = FFI::Platypus::Buffer::scalar_to_buffer( $keep->[-1] );
     return $pointer;
 }
 
@@ -142,7 +143,8 @@ sub _lower {
         my $callback = Math::RiceMath::Verify::FFI::platypus()->closure(
             sub {
                 my ( $ctx, $data, $len ) = @_;
-                my $ok = eval { $value->( buffer_to_scalar( $data, $len ) ); 1 };
+                my $ok
+                    = eval { $value->( FFI::Platypus::Buffer::buffer_to_scalar( $data, $len ) ); 1 };
                 return $ok ? 0 : 1;
             }
         );
@@ -187,8 +189,11 @@ sub _make_sub {
         my @values  = map { _lower( $types->[$_], $precision, $_[$_], \@keep ) } 0 .. $#_;
         my $state   = $OUT{$out}[1]->();
         my $detail  = Math::RiceMath::Verify::FFI::Detail->new;
-        my @outputs = map { $OUT{$out}[0][0] eq 'opaque' ? ( scalar_to_buffer( ${$_} ) )[0] : $_ }
-            @{$state};
+        my @outputs = map {
+            $OUT{$out}[0][0] eq 'opaque'
+                ? ( FFI::Platypus::Buffer::scalar_to_buffer( ${$_} ) )[0]
+                : $_
+        } @{$state};
         my $code = $function->call( @values, @outputs, $detail );
 
         if ($code) {
@@ -213,12 +218,13 @@ sub _file_sub {
         my $capacity = 4096;
         while (1) {
             my $buffer    = "\0" x $capacity;
-            my ($pointer) = scalar_to_buffer($buffer);
+            my ($pointer) = FFI::Platypus::Buffer::scalar_to_buffer($buffer);
             my $out       = 0;
             my $detail    = Math::RiceMath::Verify::FFI::Detail->new;
             my $code      = $function->call( @path, $pointer, $capacity, \$out, $detail );
-            return substr( $buffer, 0, $out )                   if !$code;
-            Math::RiceMath::Verify::Error->from_detail($detail) if $detail->field ne 'capacity';
+            return substr( $buffer, 0, $out ) if !$code;
+            Math::RiceMath::Verify::Error->from_detail($detail)
+                if $detail->field !~ /\Acapacity(?:\x00|\z)/msx;
             $capacity *= 2;
         }
     };
@@ -271,37 +277,21 @@ a hash ref (C<value>, C<index>); C<ulp_distance> returns undef when undefined.
 
 =item max_ulp_error(oracle, got), max_ulp_error_f32(oracle, got)
 
-=item parse_table(text), parse_table_f32(text)
+=item parse_table(text), parse_table_f32(text), read_file(path), read_file_f32(path)
 
-=item read_file(path), read_file_f32(path)
+=item check(tolerance, expected, got), check_f32(tolerance, expected, got), first_passing(tiers, expected, got), first_passing_f32(tiers, expected, got)
 
-=item check(tolerance, expected, got), check_f32(tolerance, expected, got)
+=item min_abs(expected, got), min_abs_f32(expected, got), min_rel(expected, got), min_rel_f32(expected, got)
 
-=item first_passing(tiers, expected, got), first_passing_f32(tiers, expected, got)
+=item growth_fit(sizes, errors), growth_fit_f32(sizes, errors), write_summary(w, score), write_summary_f32(w, score)
 
-=item min_abs(expected, got), min_abs_f32(expected, got)
+=item write_markdown(w, title, score), write_markdown_f32(w, title, score), l2_norm(x), l2_norm_f32(x)
 
-=item min_rel(expected, got), min_rel_f32(expected, got)
+=item rel_l2_error(expected, got), rel_l2_error_f32(expected, got), rel_max_error(expected, got), rel_max_error_f32(expected, got)
 
-=item growth_fit(sizes, errors), growth_fit_f32(sizes, errors)
+=item max_abs_error(expected, got), max_abs_error_f32(expected, got), l1_norm(x), l1_norm_f32(x)
 
-=item write_summary(w, score), write_summary_f32(w, score)
-
-=item write_markdown(w, title, score), write_markdown_f32(w, title, score)
-
-=item l2_norm(x), l2_norm_f32(x)
-
-=item rel_l2_error(expected, got), rel_l2_error_f32(expected, got)
-
-=item rel_max_error(expected, got), rel_max_error_f32(expected, got)
-
-=item max_abs_error(expected, got), max_abs_error_f32(expected, got)
-
-=item l1_norm(x), l1_norm_f32(x)
-
-=item rel_l1_error(expected, got), rel_l1_error_f32(expected, got)
-
-=item max_ulp_distance(expected, got), max_ulp_distance_f32(expected, got)
+=item rel_l1_error(expected, got), rel_l1_error_f32(expected, got), max_ulp_distance(expected, got), max_ulp_distance_f32(expected, got)
 
 =back
 
