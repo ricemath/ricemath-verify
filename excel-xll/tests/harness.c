@@ -100,6 +100,6 @@ int main(int argc, char **argv) {
     check(bad != NULL && bad->xltype == xltypeErr && bad->val.err == xlerrValue);
     reject = 1; check(open_addin() == 0);
     check(close_addin() == 1); check(FreeLibrary(module) != 0);
-    printf("XLL: %zu UDFs; registration, C parity, errors, callbacks: %u failures\n", sizeof(rows) / sizeof(rows[0]), failures);
+    printf("XLL: %u UDFs; registration, C parity, errors, callbacks: %u failures\n", (unsigned)(sizeof(rows) / sizeof(rows[0])), failures);
     return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
