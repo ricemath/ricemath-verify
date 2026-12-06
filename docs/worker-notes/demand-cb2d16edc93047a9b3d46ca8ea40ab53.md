@@ -15,3 +15,4 @@ Retried the full gate using a writable local cache; monitoring its remaining che
 Retried the full gate using a writable local cache; monitoring its remaining checks and preserving the existing acceptance criteria.
 Retried the full gate using a writable local cache; monitoring its remaining checks and preserving the existing acceptance criteria.
 Retried the full gate using a writable local cache; monitoring its remaining checks and preserving the existing acceptance criteria.
+Final: statically linked the MinGW GCC runtime for the XLL and harness, removing the XLL's libgcc_s_seh-1.dll import. All 66 prerequisite tests pass; the full gate with a writable local cache passes every step through XLL cross compilation, clang-tidy and cppcheck, then Wine fails creating its server directory under read-only /run/user/1000. Harness execution, fresh/kept prefix timings, and GATE GREEN require a host with writable Wine runtime storage; no acceptance criterion was weakened.
