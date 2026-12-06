@@ -83,7 +83,7 @@ The gate runs these Perl steps over every `.pm`, `.t`, `.pl` and `Makefile.PL` f
 `perl -c` and `podchecker`; `perlcritic` at severity 3 with `perl/.perlcriticrc`; `perltidy` with
 `perl/.perltidyrc` (no change); and `prove -I perl/lib -r perl/t`. A lint exception is written as
 
-```perl
+```text
 ## no critic (Policy::Name) -- reason
 ```
 
