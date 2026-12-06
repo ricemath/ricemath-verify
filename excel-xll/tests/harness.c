@@ -64,15 +64,23 @@ int __cdecl MdCallBack12(int function, XLOPER12 *out, int count, XLOPER12 **args
     return xlretSuccess;
 }
 static void numeric(const XLOPER12 *value, double expected) {
-    check(value != NULL && value->xltype == xltypeNum && memcmp(&value->val.num, &expected, sizeof(expected)) == 0);
+    if (value == NULL) { ++failures; return; }
+    uint64_t actual_bits = 0;
+    uint64_t expected_bits = 0;
+    memcpy(&actual_bits, &value->val.num, sizeof(actual_bits));
+    memcpy(&expected_bits, &expected, sizeof(expected_bits));
+    check(value->xltype == xltypeNum && actual_bits == expected_bits);
 }
 static void num_error(const XLOPER12 *value) {
     check(value != NULL && value->xltype == xltypeErr && value->val.err == xlerrNum);
 }
 /* memcpy preserves function-pointer representation without incompatible casts. */
-#define LOAD(variable, symbol) do { FARPROC p = GetProcAddress(module, symbol); \
-    _Static_assert(sizeof(variable) == sizeof(p), "procedure pointer size"); \
-    memcpy((void *)&(variable), (const void *)&p, sizeof(variable)); if ((variable) == NULL) { return EXIT_FAILURE; } } while (0)
+static void load(HMODULE module, const char *symbol, void *destination, size_t size) {
+    FARPROC address = GetProcAddress(module, symbol);
+    if (address == NULL || size != sizeof(address)) { exit(EXIT_FAILURE); }
+    memcpy(destination, (const void *)&address, size);
+}
+#define LOAD(variable, symbol) load(module, symbol, (void *)&(variable), sizeof(variable))
 int main(int argc, char **argv) {
     if (argc < 2) { return EXIT_FAILURE; }
     HMODULE module = LoadLibraryA(argv[1]);
