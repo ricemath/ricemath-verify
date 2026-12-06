@@ -86,21 +86,22 @@ const histSlots = (/** @type {{axis: any, samples: {x: number, ulps: bigint|numb
   ...h.samples.flatMap((s) => [s.x, big(s.ulps ?? 0), s.ulps == null ? 0 : 1])];
 
 // Argument encoders: a JS value into f64 slots (a bigint is a bit pattern).
+/** @type {Record<string, (/** @type {any} */ v) => any[]>} */
 const ENCODE = {
-  num: (v) => [Number(v)],
+  num: (/** @type {any} */ v) => [Number(v)],
   text: bytesOf,
-  ntext: (v) => [bytesOf(v).length, ...bytesOf(v)],
-  char: (v) => [v.codePointAt(0)],
-  list: (v) => Array.from(v, Number),
+  ntext: (/** @type {string} */ v) => [bytesOf(v).length, ...bytesOf(v)],
+  char: (/** @type {string} */ v) => [v.codePointAt(0)],
+  list: (/** @type {any} */ v) => Array.from(v, Number),
   nlist: lenList,
-  bits: (v) => [big(v)],
-  obits: (v) => [big(v ?? 0), v == null ? 0 : 1],
+  bits: (/** @type {number|bigint} */ v) => [big(v)],
+  obits: (/** @type {number|bigint|null|undefined} */ v) => [big(v ?? 0), v == null ? 0 : 1],
   tol: tolSlots,
-  tols: (v) => v.flatMap(tolSlots),
+  tols: (/** @type {any[]} */ v) => v.flatMap(tolSlots),
   axis: axisSlots,
   hist: histSlots,
-  score: (v) => [...v.tiers.flatMap(tolSlots), ...axisSlots(v.axis),
-    ...v.cases.flatMap((c) => [c.index, c.input, c.expected, c.got])],
+  score: (/** @type {any} */ v) => [...v.tiers.flatMap(tolSlots), ...axisSlots(v.axis),
+    ...v.cases.flatMap((/** @type {any} */ c) => [c.index, c.input, c.expected, c.got])],
 };
 
 const asText = (/** @type {number[]} */ s) =>
