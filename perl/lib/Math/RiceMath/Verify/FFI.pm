@@ -9,16 +9,16 @@ our $VERSION = '0.1.0';
 
 sub score_layout {
     my ($precision) = @_;
+    my @layout;
+    for my $i ( 0 .. 2 ) {
+        push @layout,
+            sint32     => "kind$i",
+            $precision => "abs$i",
+            $precision => "rel$i",
+            uint64     => "ulps$i";
+    }
     return (
-        (   map {
-                my $i = $_;
-                (   sint32     => "kind$i",
-                    $precision => "abs$i",
-                    $precision => "rel$i",
-                    uint64     => "ulps$i"
-                )
-            } 0 .. 2
-        ),
+        @layout,
         sint32 => 'axis',
         double => 'lo',
         double => 'hi',
@@ -29,9 +29,8 @@ sub score_layout {
 ## no critic (Modules::ProhibitMultiplePackages) -- the record classes belong with their layouts
 sub declare_records {
     require FFI::Platypus::Record;
-    {
 
-        package Math::RiceMath::Verify::FFI::Detail;
+    package Math::RiceMath::Verify::FFI::Detail {
         FFI::Platypus::Record::record_layout_1(
             sint32        => 'code',
             uint32        => 'set',
@@ -44,99 +43,63 @@ sub declare_records {
             'string(128)' => 'reason',
         );
     }
-    {
 
-        package Math::RiceMath::Verify::FFI::UlpMaximum;
+    package Math::RiceMath::Verify::FFI::UlpMaximum {
         FFI::Platypus::Record::record_layout_1( double => 'value', size_t => 'index' );
     }
-    {
 
-        package Math::RiceMath::Verify::FFI::Tolerance;
-        FFI::Platypus::Record::record_layout_1(
-            sint32 => "kind",
-            double => "abs",
-            double => "rel",
-            uint64 => "ulps"
-        );
+    package Math::RiceMath::Verify::FFI::Tolerance {
+        FFI::Platypus::Record::record_layout_1(qw(sint32 kind double abs double rel uint64 ulps));
     }
-    {
 
-        package Math::RiceMath::Verify::FFI::Tolerance32;
-        FFI::Platypus::Record::record_layout_1(
-            sint32 => "kind",
-            float  => "abs",
-            float  => "rel",
-            uint64 => "ulps"
-        );
+    package Math::RiceMath::Verify::FFI::Tolerance32 {
+        FFI::Platypus::Record::record_layout_1(qw(sint32 kind float abs float rel uint64 ulps));
     }
-    {
 
-        package Math::RiceMath::Verify::FFI::Case;
+    package Math::RiceMath::Verify::FFI::Case {
         FFI::Platypus::Record::record_layout_1(
-            size_t => "index",
-            double => "input",
-            double => "expected",
-            double => "got"
-        );
+            qw(size_t index double input double expected double got));
     }
-    {
 
-        package Math::RiceMath::Verify::FFI::Case32;
+    package Math::RiceMath::Verify::FFI::Case32 {
         FFI::Platypus::Record::record_layout_1(
-            size_t => "index",
-            double => "input",
-            float  => "expected",
-            float  => "got"
-        );
+            qw(size_t index double input float expected float got));
     }
-    {
 
-        package Math::RiceMath::Verify::FFI::Tier;
+    package Math::RiceMath::Verify::FFI::Tier {
         FFI::Platypus::Record::record_layout_1( size_t => "value", sint32 => "present" );
     }
-    {
 
-        package Math::RiceMath::Verify::FFI::Growth;
+    package Math::RiceMath::Verify::FFI::Growth {
         FFI::Platypus::Record::record_layout_1( double => "exponent", double => "intercept" );
     }
-    {
 
-        package Math::RiceMath::Verify::FFI::Growth32;
+    package Math::RiceMath::Verify::FFI::Growth32 {
         FFI::Platypus::Record::record_layout_1( float => "exponent", float => "intercept" );
     }
-    {
 
-        package Math::RiceMath::Verify::FFI::AbsMaximum;
+    package Math::RiceMath::Verify::FFI::AbsMaximum {
         FFI::Platypus::Record::record_layout_1( double => "value", size_t => "index" );
     }
-    {
 
-        package Math::RiceMath::Verify::FFI::AbsMaximum32;
+    package Math::RiceMath::Verify::FFI::AbsMaximum32 {
         FFI::Platypus::Record::record_layout_1( float => "value", size_t => "index" );
     }
-    {
 
-        package Math::RiceMath::Verify::FFI::DistanceMaximum;
+    package Math::RiceMath::Verify::FFI::DistanceMaximum {
         FFI::Platypus::Record::record_layout_1( uint64 => "value", size_t => "index" );
     }
-    {
 
-        package Math::RiceMath::Verify::FFI::Table;
-        FFI::Platypus::Record::record_layout_1(
-            size_t => "columns",
-            size_t => "header",
-            size_t => "records"
-        );
+    package Math::RiceMath::Verify::FFI::Table {
+        FFI::Platypus::Record::record_layout_1(qw(size_t columns size_t header size_t records));
     }
-    {
 
-        package Math::RiceMath::Verify::FFI::Score;
+    package Math::RiceMath::Verify::FFI::Score {
         FFI::Platypus::Record::record_layout_1(
             Math::RiceMath::Verify::FFI::score_layout('double') );
     }
-    {
 
-        package Math::RiceMath::Verify::FFI::Score32;
+    package Math::RiceMath::Verify::FFI::Score32 {
         FFI::Platypus::Record::record_layout_1(
             Math::RiceMath::Verify::FFI::score_layout('float') );
     }

@@ -46,51 +46,57 @@ my $empty_report = <<'REPORT';
 outside the input range: under 0, over 0, NaN 0
 REPORT
 my $tier = { kind => 1, ulps => 0 };
-for my $suffix ( q{}, '_f32' ) {
-    my $t = $suffix ? 'f' : 'd';
-    for my $scale ( 1, 2 ) {
-        my ( $a, $b ) = ( [ 3, 4 ], [ 3 * $scale, 4 * $scale ] );
-        bits( invoke( "l2_norm$suffix", $b ), 5 * $scale, $t, "l2 $suffix $scale" );
-        bits( invoke( "l1_norm$suffix", $b ), 7 * $scale, $t, "l1 $suffix $scale" );
-        for my $name (qw(rel_l2_error rel_max_error rel_l1_error)) {
-            bits( invoke( "$name$suffix", $a, $b ), $scale - 1, $t, "$name $suffix $scale" );
+
+sub valid_inputs {
+    for my $suffix ( q{}, '_f32' ) {
+        my $t = $suffix ? 'f' : 'd';
+        for my $scale ( 1, 2 ) {
+            my ( $a, $b ) = ( [ 3, 4 ], [ 3 * $scale, 4 * $scale ] );
+            bits( invoke( "l2_norm$suffix", $b ), 5 * $scale, $t, "l2 $suffix $scale" );
+            bits( invoke( "l1_norm$suffix", $b ), 7 * $scale, $t, "l1 $suffix $scale" );
+            for my $name (qw(rel_l2_error rel_max_error rel_l1_error)) {
+                bits( invoke( "$name$suffix", $a, $b ), $scale - 1, $t, "$name $suffix $scale" );
+            }
+            my $max = invoke( "max_abs_error$suffix", $a, $b );
+            bits( $max->{value}, 4 * ( $scale - 1 ), $t, "absolute maximum $suffix $scale" );
+            is( $max->{index}, $scale - 1, 'first absolute maximum index' );
+            is( invoke( "max_ulp_distance$suffix", $a, $b ),
+                { value => ( $scale - 1 ) * ( $suffix ? 8388608 : 4503599627370496 ), index => 0 },
+                'first distance maximum'
+            );
+            bits(
+                invoke( "min_abs$suffix", 3, 3 * $scale ),
+                3 * ( $scale - 1 ),
+                $t, 'minimum absolute'
+            );
+            bits( invoke( "min_rel$suffix", 3, 3 * $scale ), $scale - 1, $t, 'minimum relative' );
+            is( invoke( "check$suffix", $tier, 3, 3 * $scale ), 2 - $scale, 'tolerance verdict' );
+            is( invoke( "first_passing$suffix", [$tier], 3, 3 * $scale ),
+                $scale == 1 ? 0 : undef,
+                'optional passing tier'
+            );
+            my $fit
+                = invoke( "growth_fit$suffix", [ 1, 2, 4 ],
+                $scale == 1 ? [ 2, 4, 8 ] : [ 1, 4, 16 ] );
+            bits( $fit->{exponent},  $scale,     $t, 'growth exponent' );
+            bits( $fit->{intercept}, 2 - $scale, $t, 'growth intercept' );
         }
-        my $max = invoke( "max_abs_error$suffix", $a, $b );
-        bits( $max->{value}, 4 * ( $scale - 1 ), $t, "absolute maximum $suffix $scale" );
-        is( $max->{index}, $scale - 1, 'first absolute maximum index' );
-        is( invoke( "max_ulp_distance$suffix", $a, $b ),
-            { value => ( $scale - 1 ) * ( $suffix ? 8388608 : 4503599627370496 ), index => 0 },
-            'first distance maximum'
-        );
-        bits(
-            invoke( "min_abs$suffix", 3, 3 * $scale ),
-            3 * ( $scale - 1 ),
-            $t, 'minimum absolute'
-        );
-        bits( invoke( "min_rel$suffix", 3, 3 * $scale ), $scale - 1, $t, 'minimum relative' );
-        is( invoke( "check$suffix", $tier, 3, 3 * $scale ), 2 - $scale, 'tolerance verdict' );
-        is( invoke( "first_passing$suffix", [$tier], 3, 3 * $scale ),
-            $scale == 1 ? 0 : undef,
-            'optional passing tier'
-        );
-        my $fit
-            = invoke( "growth_fit$suffix", [ 1, 2, 4 ], $scale == 1 ? [ 2, 4, 8 ] : [ 1, 4, 16 ] );
-        bits( $fit->{exponent},  $scale,     $t, 'growth exponent' );
-        bits( $fit->{intercept}, 2 - $scale, $t, 'growth intercept' );
+        for my $text ( "a\tb\n1\t2\n", "# header\nx\n3\n4\n" ) {
+            is( invoke( "parse_table$suffix", $text ),
+                $text =~ /header/msx
+                ? { columns => 1, header => 1, records => 2 }
+                : { columns => 2, header => 0, records => 1 },
+                'table counts'
+            );
+            my ( $file, $path ) = tempfile( UNLINK => 1 );
+            print {$file} $text or croak "Cannot write: $!";
+            close $file         or croak "Cannot close: $!";
+            is( invoke( "read_file$suffix", $path ), $text, 'file bytes' );
+        }
     }
-    for my $text ( "a\tb\n1\t2\n", "# header\nx\n3\n4\n" ) {
-        is( invoke( "parse_table$suffix", $text ),
-            $text =~ /header/msx
-            ? { columns => 1, header => 1, records => 2 }
-            : { columns => 2, header => 0, records => 1 },
-            'table counts'
-        );
-        my ( $file, $path ) = tempfile( UNLINK => 1 );
-        print {$file} $text or croak "Cannot write: $!";
-        close $file         or croak "Cannot close: $!";
-        is( invoke( "read_file$suffix", $path ), $text, 'file bytes' );
-    }
+
 }
+valid_inputs();
 
 # Given writers, when called, then byte counts and callback errors are preserved.
 for my $suffix ( q{}, '_f32' ) {
