@@ -87,7 +87,7 @@ static void replay(HMODULE module, const char *path) {
         ++total; unsigned f = (unsigned)strtoul(fields[2], NULL, 10);
         if (f >= sizeof(replay_names) / sizeof(replay_names[0])) { ++failures; break; }
         char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", replay_names[f]);
-        if (strcmp(fields[1], "f32") == 0 || GetProcAddress(module, symbol) == NULL) { ++skipped; continue; }
+        if ((strcmp(fields[1], "f32") == 0 && f != 28) || GetProcAddress(module, symbol) == NULL) { ++skipped; continue; }
         size_t n = slots(fields[4], a, sizeof(a) / sizeof(a[0])); size_t m = slots(fields[5], expected, sizeof(expected) / sizeof(expected[0]));
         const XLOPER12 *value = invoke(module, f, a, n); ++count;
         if (matches(value, expected, m, (int)strtol(fields[6], NULL, 10), f) == 0) {
