@@ -150,12 +150,19 @@ static size_t file_capacity(const mxArray *path) {
   if (result != NULL) { mxDestroyArray(result); }
   return capacity;
 }
+static int struct_is_single(const mxArray *value) {
+  if (!mxIsStruct(value)) { return mxIsSingle(value); }
+  const mxArray *cases = mxGetField(value, 0, "cases");
+  if (cases == NULL || !mxIsStruct(cases) || mxGetNumberOfElements(cases) == 0) { return 0; }
+  const mxArray *expected = mxGetField(cases, 0, "expected");
+  return expected != NULL && mxIsSingle(expected);
+}
 #include "ricemath_verify_mex_table.h"
 static mxArray *dispatch(const Entry *entry, int count, const mxArray *const *args) {
   if (count != entry->count) { invalid("Wrong argument count"); }
   if (entry->shape < 0) {
     int narrow = 0;
-    for (int j = 0; j < count; ++j) { narrow = narrow || mxIsSingle(args[j]); }
+    for (int j = 0; j < count; ++j) { narrow = narrow || struct_is_single(args[j]); }
     return (narrow ? entry->narrow : entry->wide)(args, NULL);
   }
   const mxArray *shape = args[entry->shape];
