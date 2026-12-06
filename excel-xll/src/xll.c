@@ -3,7 +3,9 @@
 #include <string.h>
 #include <stdint.h>
 #include <stddef.h>
-#include <windows.h>
+#include <minwindef.h>
+#include <winnt.h>
+#include <libloaderapi.h>
 
 static Excel12vFn excel;
 static _Thread_local XLOPER12 result;
