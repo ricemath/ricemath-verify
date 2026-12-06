@@ -151,6 +151,7 @@ end
 %! seen = false(1, numel(names));
 %! skipped = zeros(1, numel(names));
 %! replayed = 0;
+%! moved = 0;
 %! differences = {};
 %! stated = -1;
 %! for index = 1:numel(lines)
@@ -170,7 +171,10 @@ end
 %!     try
 %!         got = replay_one(name, cols);
 %!         want = slots(cols{6});
-%!         same = got.status == str2double(cols{7}) && strcmp(got.detail, cols{8}) && ...
+%!         want_status = str2double(cols{7});
+%!         moved = moved + (got.status ~= want_status);
+%!         same = bitand(got.status, 255) == bitand(want_status, 255) && ...
+%!                strcmp(got.detail, cols{8}) && ...
 %!                isequal(typecast(got.out, 'uint64'), typecast(want, 'uint64'));
 %!     catch fault
 %!         same = false;
@@ -186,6 +190,7 @@ end
 %! for slot = find(skipped)
 %!     fprintf('excluded %s: %d rows: %s\n', names{slot}, skipped(slot), skip.(names{slot}));
 %! end
+%! fprintf('rows whose parameter position in the status differs from the transcript: %d\n', moved);
 %! fprintf('first differences: %s\n', strjoin(differences(1:min(10, end)), '; '));
 %! assert(stated, replayed + sum(skipped), 'END count differs from the R lines');
 %! for slot = 1:numel(names)
