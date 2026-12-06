@@ -12,13 +12,16 @@ static size_t slots(char *s, double *out, size_t capacity) {
     }
     return n;
 }
-static XLOPER12 range(double *a, size_t n, XLOPER12 *cells) {
+static XLOPER12 range(const double *a, size_t n, XLOPER12 *cells) {
     for (size_t i = 0; i < n; ++i) { cells[i] = (XLOPER12){.val.num = a[i], .xltype = xltypeNum}; }
     return (XLOPER12){.val.array = {cells, 1, (int32_t)n}, .xltype = xltypeMulti};
 }
 static const XLOPER12 *invoke(HMODULE module, unsigned f, double *a, size_t n) {
-    size_t start = f == 12 ? 0 : f == 13 ? 2 : f == 17 ? 0 : f == 18 ? (size_t)a[0] + 1 : n;
-    size_t stop = f == 12 ? 4 : f == 13 ? n : f == 17 || f == 18 ? start + 12 : n;
+    size_t start = n; size_t stop = n;
+    if (f == 12) { start = 0; stop = 4; }
+    if (f == 13) { start = 2; }
+    if (f == 17) { start = 0; stop = 12; }
+    if (f == 18) { start = (size_t)a[0] + 1; stop = start + 12; }
     for (size_t i = start; i < stop; i += 4) { uint64_t bits = 0; memcpy(&bits, &a[i+3], sizeof(bits)); a[i+3] = (double)bits; }
     static XLOPER12 cells[1048576]; XLOPER12 left = range(a, n, cells); XLOPER12 right = {0};
     char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", replay_names[f]);
@@ -43,6 +46,18 @@ static const XLOPER12 *invoke(HMODULE module, unsigned f, double *a, size_t n) {
     default: LOAD(slice, symbol); return slice(&left);
     }
 }
+static int same_number(const XLOPER12 *v, double expected) {
+    uint64_t actual_bits = 0; uint64_t expected_bits = 0;
+    memcpy(&actual_bits, &v->val.num, sizeof(actual_bits)); memcpy(&expected_bits, &expected, sizeof(expected_bits));
+    return v->xltype == xltypeNum && actual_bits == expected_bits;
+}
+static int same_values(const XLOPER12 *v, const double *expected, size_t n) {
+    const XLOPER12 *values = v;
+    if (v->xltype == xltypeMulti) { if (v->val.array.rows != 1 || v->val.array.columns != (int32_t)n) { return 0; } values = v->val.array.lparray; }
+    else if (n != 1) { return 0; }
+    for (size_t i = 0; i < n; ++i) { if (same_number(&values[i], expected[i]) == 0) { return 0; } }
+    return 1;
+}
 static int matches(const XLOPER12 *v, double *expected, size_t n, int status, unsigned f) {
     if (f == 4 && status == 0) {
         if (n != 2) { return 0; }
@@ -52,11 +67,12 @@ static int matches(const XLOPER12 *v, double *expected, size_t n, int status, un
     if (f == 25 && status == 0 && n == 2) { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; }
     if (v == NULL) { return 0; }
     if (status != 0) { int kind = status & 255; return v->xltype == xltypeErr && v->val.err == (kind == 1 || kind == 2 ? xlerrNum : xlerrValue); }
-    const XLOPER12 *values = v;
-    if (v->xltype == xltypeMulti) { if (v->val.array.rows != 1 || v->val.array.columns != (int32_t)n) { return 0; } values = v->val.array.lparray; }
-    else if (n != 1) { return 0; }
-    for (size_t i = 0; i < n; ++i) { if (values[i].xltype != xltypeNum || memcmp(&values[i].val.num, &expected[i], sizeof(double)) != 0) { return 0; } }
-    return 1;
+    return same_values(v, expected, n);
+}
+static size_t columns_of(char *line, char **fields) {
+    size_t n = 0; char *context = NULL;
+    for (char *p = strtok_r(line, "\t\r\n", &context); p != NULL && n < 8; p = strtok_r(NULL, "\t\r\n", &context)) { fields[n++] = p; }
+    return n;
 }
 /* Given a transcript, replay every registered f64/untyped row and validate END. */
 static void replay(HMODULE module, const char *path) {
@@ -65,9 +81,8 @@ static void replay(HMODULE module, const char *path) {
     unsigned total = 0; unsigned count = 0; unsigned skipped = 0; unsigned differences = 0; unsigned end_count = 0; int ended = 0;
     while (fgets(line, sizeof(line), file) != NULL) {
         if (ended != 0) { ++failures; break; }
-        if (sscanf(line, "END %u", &end_count) == 1) { ended = 1; continue; }
-        char *fields[8]; char *context = NULL; size_t columns = 0;
-        for (char *p = strtok_r(line, "\t\r\n", &context); p != NULL && columns < 8; p = strtok_r(NULL, "\t\r\n", &context)) { fields[columns++] = p; }
+        if (strncmp(line, "END ", 4) == 0) { end_count = (unsigned)strtoul(line + 4, NULL, 10); ended = 1; continue; }
+        char *fields[8]; size_t columns = columns_of(line, fields);
         if (columns != 8 || strcmp(fields[0], "R") != 0) { ++failures; break; }
         ++total; unsigned f = (unsigned)strtoul(fields[2], NULL, 10);
         if (f >= sizeof(replay_names) / sizeof(replay_names[0])) { ++failures; break; }

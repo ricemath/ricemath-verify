@@ -7,6 +7,7 @@
 #include <libloaderapi.h>
 #include <stringapiset.h>
 #include <winnls.h>
+#include <wchar.h>
 
 static Excel12vFn excel;
 static _Thread_local XLOPER12 result;
@@ -54,7 +55,9 @@ static double *slice(XLOPER12 *arg, unsigned slot, size_t *len) {
 static const uint8_t *utf8(XLOPER12 *arg, unsigned slot, size_t *len) {
     if (arg != NULL && arg->xltype == xltypeStr && arg->val.str != NULL) {
         if (arg->val.str[0] == 0) { *len = 0; return bytes[slot]; }
-        int n = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, (const wchar_t *)(const void *)(arg->val.str + 1), (int)arg->val.str[0], (char *)bytes[slot], CAPACITY, NULL, NULL);
+        static _Thread_local wchar_t wide[65536];
+        for (size_t i = 0; i < arg->val.str[0]; ++i) { wide[i] = (wchar_t)arg->val.str[i+1]; }
+        int n = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide, (int)arg->val.str[0], (char *)bytes[slot], CAPACITY, NULL, NULL);
         if (n == 0) { return NULL; } *len = (size_t)n; return bytes[slot];
     }
     double *a = slice(arg, slot, len); if (a == NULL) { return NULL; }
