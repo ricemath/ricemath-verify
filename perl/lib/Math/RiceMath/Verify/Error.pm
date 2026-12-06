@@ -84,8 +84,7 @@ Math::RiceMath::Verify::Error - error classes of Math::RiceMath::Verify
 =head1 DESCRIPTION
 
 C<throw> raises the C kind subclass (or C<LibraryNotFound> for a missing library).
-Objects stringify with C<message>. Readers: C<status>, C<kind>, C<kind_name>,
-C<position>, C<field>, C<reason>, C<expected>, C<found>, C<index>,
-C<expected_value>, C<found_value>. Unset numbers return undef.
+Objects stringify with C<message>. Readers expose the status, kind, position,
+texts and present numeric detail fields; unset numbers return undef.
 
 =cut
