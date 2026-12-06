@@ -1,0 +1,82 @@
+/* Included by harness.c so the existing gate builds and lints the document check. */
+/* Given exported UDFs, compare their example output with the document verbatim. */
+static int docs_number(char *line, size_t capacity, const char *formula, const XLOPER12 *value) {
+    if (value == NULL || value->xltype != xltypeNum) {
+        fprintf(stderr, "XLL example: %s did not return a number\n", formula); return 0;
+    }
+    int n = snprintf(line, capacity, "%s = %.12g", formula, value->val.num);
+    return n >= 0 && (size_t)n < capacity;
+}
+static int docs_example(HMODULE module, char lines[4][160]) {
+    XLOPER12 *(WINAPI *binary)(double, double);
+    XLOPER12 *(WINAPI *unary)(double);
+    XLOPER12 *(WINAPI *vector)(XLOPER12 *);
+    LOAD(binary, "xll_abs_error");
+    if (docs_number(lines[0], 160, "VERIFY.ABS_ERROR(1, 1.25)", binary(1, 1.25)) == 0) { return 0; }
+    LOAD(unary, "xll_ulp_size");
+    if (docs_number(lines[1], 160, "VERIFY.ULP_SIZE(1)", unary(1)) == 0) { return 0; }
+    XLOPER12 cells[] = {{.val.num = 3, .xltype = xltypeNum}, {.val.num = 4, .xltype = xltypeNum}};
+    XLOPER12 range = {.val.array = {cells, 1, 2}, .xltype = xltypeMulti};
+    LOAD(vector, "xll_l2_norm");
+    if (docs_number(lines[2], 160, "VERIFY.L2_NORM({3, 4})", vector(&range)) == 0) { return 0; }
+    LOAD(binary, "xll_rel_error");
+    const XLOPER12 *error = binary(0, 1);
+    if (error == NULL || error->xltype != xltypeErr || error->val.err != xlerrNum) {
+        fprintf(stderr, "XLL example: REL_ERROR(0, 1) did not return #NUM!\n"); return 0;
+    }
+    (void)snprintf(lines[3], 160, "VERIFY.REL_ERROR(0, 1) = #NUM!");
+    for (size_t i = 0; i < 4; ++i) { puts(lines[i]); }
+    return 1;
+}
+static int docs_line(FILE *file, char *line, size_t capacity, unsigned *number) {
+    if (fgets(line, (int)capacity, file) == NULL) { return 0; }
+    ++*number;
+    size_t n = strlen(line);
+    if (n > 0 && line[n - 1] == '\n') { line[--n] = '\0'; }
+    if (n > 0 && line[n - 1] == '\r') { line[n - 1] = '\0'; }
+    return 1;
+}
+static int docs_output(FILE *file, const char *path, unsigned *number, char actual[4][160]) {
+    char line[2048];
+    for (size_t i = 0; i < 6; ++i) {
+        const char *expected = i == 0 ? "```text" : i == 5 ? "```" : actual[i - 1];
+        if (docs_line(file, line, sizeof(line), number) == 0) {
+            fprintf(stderr, "%s:%u: missing example line: %s\n", path, *number + 1, expected); return 0;
+        }
+        if (strcmp(line, expected) != 0) {
+            fprintf(stderr, "%s:%u: first differing example line\n  document: %s\n  harness:  %s\n", path, *number, line, expected); return 0;
+        }
+    }
+    return 1;
+}
+static int docs_names(const char *line, unsigned *documented) {
+    for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i) {
+        char entry[128];
+        (void)snprintf(entry, sizeof(entry), "| `%s` |", rows[i].name);
+        if (strncmp(line, entry, strlen(entry)) == 0) { ++documented[i]; }
+    }
+    return strstr(line, "TODO") == NULL;
+}
+static unsigned docs_check(HMODULE module, const char *path) {
+    char actual[4][160];
+    if (docs_example(module, actual) == 0) { return 1; }
+    FILE *file = fopen(path, "r");
+    if (file == NULL) { fprintf(stderr, "XLL document missing: %s\n", path); return 1; }
+    unsigned documented[sizeof(rows) / sizeof(rows[0])] = {0};
+    unsigned number = 0; unsigned blocks = 0; unsigned errors = 0;
+    char line[2048];
+    while (docs_line(file, line, sizeof(line), &number) != 0) {
+        if (docs_names(line, documented) == 0) { fprintf(stderr, "%s:%u: unfinished text\n", path, number); ++errors; }
+        if (strcmp(line, "<!-- expected output of the XLL harness example -->") == 0) {
+            ++blocks;
+            if (docs_output(file, path, &number, actual) == 0) { ++errors; break; }
+        }
+    }
+    if (ferror(file) != 0) { ++errors; }
+    if (fclose(file) != 0) { ++errors; }
+    if (blocks != 1) { fprintf(stderr, "%s: expected one XLL example marker, found %u\n", path, blocks); ++errors; }
+    for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i) {
+        if (documented[i] != 1) { fprintf(stderr, "%s: expected one function row for %s, found %u\n", path, rows[i].name, documented[i]); ++errors; }
+    }
+    return errors;
+}
