@@ -20,7 +20,7 @@ static const XLOPER12 *invoke(HMODULE module, unsigned f, double *a, size_t n) {
     size_t start = f == 12 ? 0 : f == 13 ? 2 : f == 17 ? 0 : f == 18 ? (size_t)a[0] + 1 : n;
     size_t stop = f == 12 ? 4 : f == 13 ? n : f == 17 || f == 18 ? start + 12 : n;
     for (size_t i = start; i < stop; i += 4) { uint64_t bits = 0; memcpy(&bits, &a[i+3], sizeof(bits)); a[i+3] = (double)bits; }
-    static XLOPER12 cells[131072]; XLOPER12 left = range(a, n, cells), right = {0};
+    static XLOPER12 cells[1048576]; XLOPER12 left = range(a, n, cells); XLOPER12 right = {0};
     char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", replay_names[f]);
     XLOPER12 *(WINAPI *one)(double); XLOPER12 *(WINAPI *two)(double, double);
     XLOPER12 *(WINAPI *slice)(XLOPER12 *); XLOPER12 *(WINAPI *pair)(XLOPER12 *, XLOPER12 *);
@@ -61,12 +61,12 @@ static int matches(const XLOPER12 *v, double *expected, size_t n, int status, un
 /* Given a transcript, replay every registered f64/untyped row and validate END. */
 static void replay(HMODULE module, const char *path) {
     FILE *file = fopen(path, "r"); if (file == NULL) { fprintf(stderr, "missing results: %s\n", path); ++failures; return; }
-    static char line[4194304]; static double a[131072], expected[131072];
-    unsigned total = 0, count = 0, skipped = 0, differences = 0, end_count = 0; int ended = 0;
+    static char line[25165824]; static double a[1048576]; static double expected[1048576];
+    unsigned total = 0; unsigned count = 0; unsigned skipped = 0; unsigned differences = 0; unsigned end_count = 0; int ended = 0;
     while (fgets(line, sizeof(line), file) != NULL) {
         if (ended != 0) { ++failures; break; }
         if (sscanf(line, "END %u", &end_count) == 1) { ended = 1; continue; }
-        char *fields[8], *context = NULL; size_t columns = 0;
+        char *fields[8]; char *context = NULL; size_t columns = 0;
         for (char *p = strtok_r(line, "\t\r\n", &context); p != NULL && columns < 8; p = strtok_r(NULL, "\t\r\n", &context)) { fields[columns++] = p; }
         if (columns != 8 || strcmp(fields[0], "R") != 0) { ++failures; break; }
         ++total; unsigned f = (unsigned)strtoul(fields[2], NULL, 10);
