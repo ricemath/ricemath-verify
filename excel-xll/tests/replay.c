@@ -1,4 +1,23 @@
-/* Included by the harness so the existing gate links the replay without changes. */
+/* Given the results file, replay every registered UDF row through its exported symbol. */
+#include "xll_abi.h"
+#include "replay.h"
+#include "ricemath_verify.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <libloaderapi.h>
+
+static unsigned failures;
+static void check(int ok) { if (ok == 0) { ++failures; } }
+/* memcpy preserves function-pointer representation without incompatible casts. */
+static void load(HMODULE module, const char *symbol, void *destination, size_t size) {
+    FARPROC address = GetProcAddress(module, symbol);
+    if (address == NULL || size != sizeof(address)) { exit(EXIT_FAILURE); }
+    memcpy(destination, (const void *)&address, size);
+}
+#define LOAD(variable, symbol) load(module, symbol, (void *)&(variable), sizeof(variable))
 static const char *const replay_names[] = {
     "class", "class_match", "abs_error", "rel_error", "ulp_distance", "ulp_size", "parse_f64", "ulp_error", "signed_ulp_error", "max_ulp_error", "parse_table", "read_file", "check", "first_passing", "min_abs", "min_rel", "growth_fit", "write_summary", "write_markdown", "l2_norm", "l1_norm", "rel_l2_error", "rel_max_error", "max_abs_error", "rel_l1_error", "max_ulp_distance", "list", "parse_expect", "parse_f32", "write_repr_f64", "error_bin", "x_bin", "write_repr_f32", "merge_histograms", "histogram_total", "error_quantile"
 };
@@ -78,8 +97,8 @@ static int skip_row(HMODULE module, const char *symbol, const char *type, unsign
     return (strcmp(type, "f32") == 0 && f != 28) || GetProcAddress(module, symbol) == NULL;
 }
 /* Given a transcript, replay every registered f64/untyped row and validate END. */
-static void replay(HMODULE module, const char *path) {
-    FILE *file = fopen(path, "r"); if (file == NULL) { fprintf(stderr, "missing results: %s\n", path); ++failures; return; }
+unsigned replay(HMODULE module, const char *path) {
+    FILE *file = fopen(path, "r"); if (file == NULL) { fprintf(stderr, "missing results: %s\n", path); ++failures; return failures; }
     static char line[25165824]; static double a[1048576]; static double expected[1048576];
     unsigned total = 0; unsigned count = 0; unsigned skipped = 0; unsigned differences = 0; unsigned end_count = 0; int ended = 0;
     while (fgets(line, sizeof(line), file) != NULL) {
@@ -99,12 +118,6 @@ static void replay(HMODULE module, const char *path) {
     }
     check(ferror(file) == 0 && ended != 0 && end_count == total && count != 0); check(fclose(file) == 0); check(differences == 0);
     printf("XLL replay: %u rows, %u skipped (f32 or unregistered), %u differences\n", count, skipped, differences);
+    return failures;
 }
-static void coverage(HMODULE module) {
-    for (size_t i = 0; i <= 28; ++i) {
-        if (i == 26 || i == 27) { continue; }
-        char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", replay_names[i]);
-        size_t row = 0; while (row < sizeof(rows) / sizeof(rows[0]) && strcmp(rows[row].procedure, symbol) != 0) { ++row; }
-        if (row == sizeof(rows) / sizeof(rows[0]) || GetProcAddress(module, symbol) == NULL) { fprintf(stderr, "missing UDF: rm_verify_%s\n", replay_names[i]); ++failures; }
-    }
-}
+const char *replay_name(size_t index) { return index < sizeof(replay_names) / sizeof(replay_names[0]) ? replay_names[index] : NULL; }
