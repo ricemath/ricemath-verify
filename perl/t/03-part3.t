@@ -72,7 +72,7 @@ for my $suffix (q{}, '_f32') {
     my $error = dies {invoke("write_markdown$suffix", sub {croak 'writer failed'}, 'sample', $score)};
     isa_ok($error, ['Math::RiceMath::Verify::Error::Io'], 'report error class');
     is([map {$error->$_} qw(status field reason expected found index expected_value found_value)],
-        [4,q{},q{},undef,undef,undef,undef,undef], 'report C detail');
+        [4,q{},q{the writer failed},undef,undef,undef,undef,undef], 'report C detail');
 }
 # Given invalid inputs, when called, then each module preserves C detail fields.
 for my $case (
