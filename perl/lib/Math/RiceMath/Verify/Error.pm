@@ -83,12 +83,9 @@ Math::RiceMath::Verify::Error - error classes of Math::RiceMath::Verify
 
 =head1 DESCRIPTION
 
-Each non-zero C code throws a subclass of this class: C<InvalidInput>,
-C<NoValue>, C<Format>, C<Io>, C<NullPointer>, C<Panic>, C<UnknownError>;
-C<LibraryNotFound> when the library is missing. The object stringifies to
-its message. Methods: C<throw>, C<status>, C<kind>, C<kind_name>,
-C<position>, C<field>, C<reason>, C<message> and the number fields
-C<expected>, C<found>, C<index>, C<expected_value>, C<found_value> (undef
-when the C detail does not set them).
+C<throw> raises the C kind subclass (or C<LibraryNotFound> for a missing library).
+Objects stringify with C<message>. Readers: C<status>, C<kind>, C<kind_name>,
+C<position>, C<field>, C<reason>, C<expected>, C<found>, C<index>,
+C<expected_value>, C<found_value>. Unset numbers return undef.
 
 =cut

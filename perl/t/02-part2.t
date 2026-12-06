@@ -23,7 +23,6 @@ sub invoke {
     return &{ 'Math::RiceMath::Verify::' . $name }(@args);
 }
 
-# Given the C library, when each metric function runs, then it returns the core bits.
 my $inf = 9**9**9;
 for my $suffix ( q{}, q{_f32} ) {
     my $t = $suffix ? q{f} : q{d};
@@ -37,7 +36,6 @@ for my $suffix ( q{}, q{_f32} ) {
     is( invoke( "class$suffix", $inf ),          8, "class$suffix positive infinity" );
 }
 
-# Given two numbers, when the ULP functions run, then they return the core values.
 for my $suffix ( q{}, q{_f32} ) {
     my ( $t, $eps ) = $suffix ? ( q{f}, $eps32 ) : ( q{d}, $eps64 );
     is( invoke( "ulp_distance$suffix", 1, 1 ),        0, "ulp_distance$suffix 1 1" );
@@ -49,7 +47,6 @@ for my $suffix ( q{}, q{_f32} ) {
     same_bits( invoke( $parse, q{-0.125} ), -0.125, $t, "$parse -0.125" );
 }
 
-# Given an oracle and a result, when the fractional functions run, then they return the core values.
 for my $suffix ( q{}, q{_f32} ) {
     my $eps = $suffix ? $eps32 : $eps64;
     same_bits( invoke( "ulp_error$suffix", 1, 1 ),        0, q{d}, "ulp_error$suffix 1 1" );
@@ -67,7 +64,6 @@ for my $suffix ( q{}, q{_f32} ) {
     );
 }
 
-# Given invalid input, when a function runs, then it throws the class with the C detail.
 my $failure = dies { Math::RiceMath::Verify::parse_f64(q{2.5x}) };
 isa_ok( $failure, ['Math::RiceMath::Verify::Error::InvalidInput'], q{parse error class} );
 isa_ok( $failure, ['Math::RiceMath::Verify::Error'],               q{base class} );
@@ -94,7 +90,6 @@ for my $case (
     ok( length $error->reason, "$name reason" );
 }
 
-# Given the module source, when its POD is read, then every export has an entry.
 my $source = $INC{'Math/RiceMath/Verify.pm'};
 open my $input, q{<}, $source or croak "Cannot open $source: $!";
 my $text = do { local $INPUT_RECORD_SEPARATOR = undef; <$input> };
