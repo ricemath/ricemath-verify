@@ -12,3 +12,6 @@ Perl syntax, POD and critic checks pass. Removed redundant whitespace without ch
 Second gate passed Go lint and race tests, then hit disk quota while cross-compiling with the fresh Go cache. Investigating use of the existing prewarmed cache to complete the gate.
 Released only caches created by this session from /tmp; gate now runs with caches and temporary files in target/. Focused Perl checks remain green.
 Kept the Perl implementation within 400 added lines against the declared source head; all remaining verification uses the unchanged project gate.
+Final focused prove passes 100 assertions (0.36 CPU seconds); perltidy output matches every changed Perl source. Full gate remains in Go cross-builds.
+Gate passed Perl syntax/POD, critic, tidy and prove, plus MATLAB; final Excel checks are running.
+Completed: unchanged tools/gate.sh exited 0 with final line GATE GREEN using writable caches under target/. All 100 Perl assertions pass; only authorized Perl files and this required work note differ from the source head.
