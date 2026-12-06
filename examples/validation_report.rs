@@ -1,22 +1,10 @@
 //! Writes the validation report (one JSON line for each function and type of the fixture plan) to the path of the first argument.
 
 #[path = "../tests/common/mod.rs"]
-#[expect(
-    clippy::indexing_slicing,
-    clippy::panic,
-    reason = "the fixture helpers of the tests panic on a bad fixture; tests/common/ is not changed"
-)]
 mod common;
 
 use common::Report;
 type Entry = (&'static str, &'static str, Report);
-#[expect(
-    clippy::unwrap_used,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::unnecessary_wraps,
-    reason = "these closures are the ones of the test files, which may unwrap, index and panic"
-)]
 mod replays {
     use super::{Entry, common};
     use ricemath_verify::{
@@ -50,31 +38,43 @@ mod replays {
             ));
         };
     }
+    fn bad_args() -> Error {
+        Error::InvalidInput {
+            name: "args",
+            reason: "invalid report replay arguments",
+        }
+    }
+    fn operands<T: Float>(s: &str) -> Result<(T, T), Error> {
+        match common::floats::<T>(s).as_slice() {
+            [a, b] => Ok((*a, *b)),
+            _ => Err(bad_args()),
+        }
+    }
     fn distance_text<T: Float>(s: &str) -> Result<String, Error> {
-        let a = common::floats::<T>(s);
-        Ok(ulp_distance(a[0], a[1]).map_or_else(|| "none".to_string(), |d| d.to_string()))
+        let (a, b) = operands::<T>(s)?;
+        Ok(ulp_distance(a, b).map_or_else(|| "none".to_string(), |d| d.to_string()))
     }
     fn size_text<T: Float>(s: &str) -> Result<String, Error> {
         ulp_size(common::float::<T>(s)).map(common::hex)
     }
-    fn class_text<T: Float>(s: &str) -> Result<String, Error> {
-        Ok(class(common::float::<T>(s)).name().to_string())
+    fn class_text<T: Float>(s: &str) -> String {
+        class(common::float::<T>(s)).name().to_string()
     }
     fn match_text<T: Float>(s: &str) -> Result<String, Error> {
-        let a = common::floats::<T>(s);
-        Ok(class_match(a[0], a[1]).to_string())
+        let (a, b) = operands::<T>(s)?;
+        Ok(class_match(a, b).to_string())
     }
     fn abs_text<T: Float>(s: &str) -> Result<String, Error> {
-        let a = common::floats::<T>(s);
-        abs_error(a[0], a[1]).map(common::hex)
+        let (a, b) = operands::<T>(s)?;
+        abs_error(a, b).map(common::hex)
     }
     fn rel<T: Float>(s: &str) -> Result<T, Error> {
-        let a = common::floats::<T>(s);
-        rel_error(a[0], a[1])
+        let (a, b) = operands::<T>(s)?;
+        rel_error(a, b)
     }
     fn decode<T: Float>(text: &str) -> Result<(Vec<Tolerance<T>>, T, T), Error> {
-        let (prefix, got) = text.rsplit_once(',').unwrap();
-        let (tiers, expected) = prefix.rsplit_once(',').unwrap();
+        let (prefix, got) = text.rsplit_once(',').ok_or_else(bad_args)?;
+        let (tiers, expected) = prefix.rsplit_once(',').ok_or_else(bad_args)?;
         let tiers = if tiers == "-" || tiers.is_empty() {
             Vec::new()
         } else {
@@ -84,15 +84,15 @@ mod replays {
     }
     fn check_text<T: Float>(text: &str) -> Result<String, Error> {
         let (tiers, expected, got) = decode::<T>(text)?;
-        check(tiers.first().unwrap(), expected, got).map(|pass| pass.to_string())
+        check(tiers.first().ok_or_else(bad_args)?, expected, got).map(|pass| pass.to_string())
     }
     fn first_text<T: Float>(text: &str) -> Result<String, Error> {
         let (tiers, expected, got) = decode::<T>(text)?;
         first_passing(&tiers, expected, got)
             .map(|tier| tier.map_or_else(|| "none".to_string(), |i| i.to_string()))
     }
-    fn number(text: &str) -> usize {
-        text.parse().unwrap_or_else(|e| panic!("{text}: {e}"))
+    fn number(text: &str) -> Result<usize, Error> {
+        text.parse().map_err(|_| bad_args())
     }
     fn axis_of((log, lo, hi): (bool, f64, f64)) -> Axis {
         if log {
@@ -103,9 +103,11 @@ mod replays {
     }
     fn x_bin_text(args: &str) -> Result<String, Error> {
         let p: Vec<&str> = args.split(',').collect();
-        assert_eq!(p.len(), 5, "bad args {args:?}");
-        let axis = axis_of(common::axis(&p[..3].join(",")));
-        let bin = x_bin(&axis, number(p[3]), common::float::<f64>(p[4]))?;
+        let [kind, lo, hi, bins, input] = p.as_slice() else {
+            return Err(bad_args());
+        };
+        let axis = axis_of(common::axis(&[*kind, *lo, *hi].join(",")));
+        let bin = x_bin(&axis, number(bins)?, common::float::<f64>(input))?;
         Ok(match bin {
             XBin::Bin(i) => format!("bin:{i}"),
             XBin::Under => "under".to_string(),
@@ -115,8 +117,10 @@ mod replays {
     }
     fn error_bin_text(args: &str) -> Result<String, Error> {
         let (bins, d) = args.split_once(',').unwrap_or((args, ""));
-        let d = (d != "none").then(|| d.parse::<u64>().unwrap_or_else(|e| panic!("{args}: {e}")));
-        error_bin(number(bins), d).map(|j| j.to_string())
+        let d = (d != "none")
+            .then(|| d.parse::<u64>().map_err(|_| bad_args()))
+            .transpose()?;
+        error_bin(number(bins)?, d).map(|j| j.to_string())
     }
     fn table_text(args: &str) -> Result<String, Error> {
         let text = common::unescape(args);
@@ -162,13 +166,13 @@ mod replays {
     }
     fn list_text(s: &str) -> Result<String, Error> {
         let text = common::unescape(s);
-        let (separator, text) = text.split_once('|').unwrap();
-        let items: Vec<_> = list(text, separator.chars().next().unwrap())?.collect();
+        let (separator, text) = text.split_once('|').ok_or_else(bad_args)?;
+        let items: Vec<_> = list(text, separator.chars().next().ok_or_else(bad_args)?)?.collect();
         Ok(format!("{}:{}", items.len(), items.join("|")))
     }
     fn repr_text(s: &str) -> Result<String, Error> {
         let mut text = String::new();
-        write_repr_f64(&mut text, common::float::<f64>(s)).unwrap();
+        write_repr_f64(&mut text, common::float::<f64>(s)).map_err(|_| bad_args())?;
         Ok(text)
     }
     fn number_text<T: Float>(parsed: Result<T, Error>) -> Result<String, Error> {
@@ -180,41 +184,40 @@ mod replays {
             }
         })
     }
-    fn pair<T: Float>(s: &str) -> (Vec<T>, Vec<T>) {
-        let (e, g) = s
-            .split_once('|')
-            .unwrap_or_else(|| panic!("bad pair {s:?}"));
-        (common::floats::<T>(e), common::floats::<T>(g))
+    fn pair<T: Float>(s: &str) -> Result<(Vec<T>, Vec<T>), Error> {
+        let (e, g) = s.split_once('|').ok_or_else(bad_args)?;
+        Ok((common::floats::<T>(e), common::floats::<T>(g)))
     }
     fn norm<T: Float>(s: &str) -> Result<T, Error> {
         l2_norm(&common::floats::<T>(s))
     }
     fn rel_l2<T: Float>(s: &str) -> Result<T, Error> {
-        let (e, g) = pair::<T>(s);
+        let (e, g) = pair::<T>(s)?;
         rel_l2_error(&e, &g)
     }
     fn rel_max<T: Float>(s: &str) -> Result<T, Error> {
-        let (e, g) = pair::<T>(s);
+        let (e, g) = pair::<T>(s)?;
         rel_max_error(&e, &g)
     }
     fn max_abs<T: Float>(s: &str) -> Result<String, Error> {
-        let (e, g) = pair::<T>(s);
+        let (e, g) = pair::<T>(s)?;
         max_abs_error(&e, &g).map(|(m, i)| format!("{}@{i}", common::hex(m)))
     }
     fn ulp_error_of<T: Float>(args: &str) -> Result<f64, Error> {
         let (oracle, got) = args.split_once(',').unwrap_or_default();
         ulp_error(common::float::<f64>(oracle), common::float::<T>(got))
     }
-    fn filled<T: Float>(text: &str) -> Fixed<T> {
+    fn filled<T: Float>(text: &str) -> Result<Fixed<T>, Error> {
         let mut parts = text.split('|');
         let tiers =
-            <[Tolerance<T>; 3]>::try_from(tiers_of::<T>(parts.next().unwrap()).unwrap()).unwrap();
-        let axis = axis_of(common::axis(parts.next().unwrap()));
-        let mut score = Score::new(tiers, Histogram::new(axis).unwrap()).unwrap();
-        for c in common::cases::<T>(parts.next().unwrap()) {
+            <[Tolerance<T>; 3]>::try_from(tiers_of::<T>(parts.next().ok_or_else(bad_args)?)?)
+                .map_err(|_| bad_args())?;
+        let axis = axis_of(common::axis(parts.next().ok_or_else(bad_args)?));
+        let mut score = Score::new(tiers, Histogram::new(axis)?)?;
+        for c in common::cases::<T>(parts.next().ok_or_else(bad_args)?) {
             score.add(c.index, c.input, c.expected, c.got);
         }
-        score
+        Ok(score)
     }
     fn tiers_of<T: Float>(list: &str) -> Result<Vec<Tolerance<T>>, Error> {
         let tiers = common::tiers::<T>(list).into_iter();
@@ -227,14 +230,14 @@ mod replays {
     }
     fn summary<T: Float>(text: &str) -> Result<String, Error> {
         let mut line = String::new();
-        write_summary(&mut line, &filled::<T>(text)).unwrap();
+        write_summary(&mut line, &filled::<T>(text)?).map_err(|_| bad_args())?;
         Ok(line)
     }
     fn markdown<T: Float>(text: &str) -> Result<String, Error> {
         let text = common::unescape(text);
-        let (title, rest) = text.split_once('|').unwrap();
+        let (title, rest) = text.split_once('|').ok_or_else(bad_args)?;
         let mut out = String::new();
-        write_markdown(&mut out, title, &filled::<T>(rest)).unwrap();
+        write_markdown(&mut out, title, &filled::<T>(rest)?).map_err(|_| bad_args())?;
         Ok(out)
     }
     macro_rules! one {
@@ -242,11 +245,36 @@ mod replays {
             $out.push(($name, $ty, common::replay_exact($name, $ty, $f)));
         };
     }
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn given_missing_arguments_when_decoded_then_an_error_is_returned() {
+            assert!(distance_text::<f64>("-").is_err());
+            assert!(decode::<f64>("").is_err());
+            assert!(check_text::<f64>("-,0x3ff0000000000000,0x3ff0000000000000").is_err());
+            assert!(x_bin_text("").is_err());
+            assert!(list_text("").is_err());
+            assert!(list_text("|").is_err());
+            assert!(pair::<f64>("").is_err());
+            assert!(filled::<f64>("ulps:0").is_err());
+            assert!(markdown::<f64>("").is_err());
+        }
+
+        #[test]
+        fn given_invalid_integers_when_decoded_then_an_error_is_returned() {
+            assert!(number("invalid").is_err());
+            assert!(error_bin_text("invalid,none").is_err());
+            assert!(error_bin_text("8,invalid").is_err());
+        }
+    }
     pub(super) fn all() -> Vec<Entry> {
         let out = &mut Vec::new();
         both!(out, "ulp_distance", distance_text);
         both!(out, "ulp_size", size_text);
-        both!(out, "class", class_text);
+        one!(out, "class", "f64", |s| Ok(class_text::<f64>(s)));
+        one!(out, "class", "f32", |s| Ok(class_text::<f32>(s)));
         both!(out, "class_match", match_text);
         both!(out, "abs_error", abs_text);
         both_values!(out, "rel_error", rel);
