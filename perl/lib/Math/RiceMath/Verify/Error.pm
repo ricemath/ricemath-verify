@@ -9,10 +9,9 @@ use overload q{""} => \&message, fallback => 1;
 
 our $VERSION = '0.1.0';
 
-my @KIND_NAMES
-    = qw(ok invalid_input no_value format io null_pointer panic unknown_error);
-my @NUMBERS = qw(expected found index expected_value found_value);
-my @SUBS    = qw(InvalidInput NoValue Format Io NullPointer Panic UnknownError);
+my @KIND_NAMES = qw(ok invalid_input no_value format io null_pointer panic unknown_error);
+my @NUMBERS    = qw(expected found index expected_value found_value);
+my @SUBS       = qw(InvalidInput NoValue Format Io NullPointer Panic UnknownError);
 
 ## no critic (Modules::ProhibitMultiplePackages) -- the C kinds are tag classes made in one loop
 for my $name ( @SUBS, 'LibraryNotFound' ) {
@@ -39,21 +38,29 @@ sub throw {
 
 sub from_detail {
     my ( $class, $detail ) = @_;
-    my $code = $detail->code;
-    my $set  = $detail->set;
-    my %arg  = ( status => $code, field => $detail->field, reason => $detail->reason );
+    my $code    = $detail->code;
+    my $present = $detail->set;
+    my %arg     = ( status => $code, field => $detail->field, reason => $detail->reason );
     for my $bit ( 0 .. $#NUMBERS ) {
         my $method = $NUMBERS[$bit];
-        $arg{$method} = $detail->$method if $set & ( 1 << $bit );
+        $arg{$method} = $detail->$method if $present & ( 1 << $bit );
     }
     return $class->throw(%arg);
 }
 
-sub position { return defined $_[0]{status} ? $_[0]{status} >> 8 : 0 }
-sub kind      { return defined $_[0]{status} ? $_[0]{status} & 255 : undef }
+sub position {
+    my ($self) = @_;
+    return defined $self->{status} ? $self->{status} >> 8 : 0;
+}
+
+sub kind {
+    my ($self) = @_;
+    return defined $self->{status} ? $self->{status} & 255 : undef;
+}
 
 sub kind_name {
-    my $kind = $_[0]->kind;
+    my ($self) = @_;
+    my $kind = $self->kind;
     return defined $kind ? ( $KIND_NAMES[$kind] // 'unknown_error' ) : 'library_not_found';
 }
 
@@ -66,8 +73,8 @@ for my $number ( @NUMBERS, qw(status field reason) ) {
 sub message {
     my ($self) = @_;
     my $text = $self->kind_name;
-    $text .= ": $self->{reason}" if defined $self->{reason} && length $self->{reason};
-    $text .= " (argument $self->{field})" if defined $self->{field} && length $self->{field};
+    $text .= ": $self->{reason}"          if defined $self->{reason} && length $self->{reason};
+    $text .= " (argument $self->{field})" if defined $self->{field}  && length $self->{field};
     return $text;
 }
 
