@@ -1,0 +1,6 @@
+VERIFY-REFACTORY-4-VERIFY: JSDoc types in wasm/js/verify.js
+
+Type the ENCODE and DECODE tables, the api record and the rest parameter.
+Rename two unused parameters. No logic change; gate green.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
