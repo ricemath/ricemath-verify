@@ -1,16 +1,12 @@
 package Math::RiceMath::Verify;
-
 use 5.020;
 use strict;
 use warnings;
-
-use Carp     qw(croak);
-use Encode   qw(encode);
-use Exporter qw(import);
-
+use Carp                          qw(croak);
+use Encode                        qw(encode);
+use Exporter                      qw(import);
 use Math::RiceMath::Verify::Error ();
 use Math::RiceMath::Verify::FFI   ();
-
 our $VERSION   = '0.1.0';
 our @EXPORT_OK = ();
 
@@ -31,7 +27,6 @@ my @TABLE = (
     [ 'signed_ulp_error', 'signed_ulp_error', [qw(oracle got)],   [qw(D T)],  'D',         \@BOTH ],
     [ 'max_ulp_error',    'max_ulp_error',    [qw(oracle got)], [qw(Darr Tarr)], 'ulpmax', \@BOTH ],
 );
-
 my %OUT = (
     sint32   => [ ['sint32*'], sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ],
     T        => [ ['T*'],      sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ],
@@ -97,7 +92,6 @@ sub _make_sub {
         return $OUT{$out}[2]->($state);
     };
 }
-
 for my $row (@TABLE) {
     my ( $name, $cname, $args, $types, $out, $precisions ) = @{$row};
     for my $pair ( @{$precisions} ) {
@@ -109,9 +103,7 @@ for my $row (@TABLE) {
         push @EXPORT_OK, $public;
     }
 }
-
 1;
-
 __END__
 
 =head1 NAME
