@@ -10,3 +10,4 @@ First gate stopped at staticcheck because its default cache is read-only; restar
 A native Rust probe confirmed both precisions of all bound operation test inputs; exact class tags and signed error are now asserted. Focused suite still passes 100 tests.
 Perl syntax, POD and critic checks pass. Removed redundant whitespace without changing behavior; awaiting the full gate with writable tool caches.
 Second gate passed Go lint and race tests, then hit disk quota while cross-compiling with the fresh Go cache. Investigating use of the existing prewarmed cache to complete the gate.
+Released only caches created by this session from /tmp; gate now runs with caches and temporary files in target/. Focused Perl checks remain green.

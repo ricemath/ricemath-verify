@@ -115,8 +115,6 @@ Math::RiceMath::Verify - Perl bindings for the RiceMath verification C library
 FFI::Platypus calls; C<_f32> selects single precision. C<max_ulp_error> returns
 a hash ref (C<value>, C<index>); C<ulp_distance> returns undef when undefined.
 
-=head1 FUNCTIONS
-
 =over 4
 
 =item class(x), class_f32(x)
@@ -140,8 +138,6 @@ a hash ref (C<value>, C<index>); C<ulp_distance> returns undef when undefined.
 =item signed_ulp_error(oracle, got), signed_ulp_error_f32(oracle, got)
 
 =item max_ulp_error(oracle, got), max_ulp_error_f32(oracle, got)
-
-Each is the C function of the same name; see the C API document.
 
 =back
 

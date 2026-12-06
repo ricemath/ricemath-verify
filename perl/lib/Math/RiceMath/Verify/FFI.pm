@@ -7,8 +7,6 @@ use File::Spec;
 use Math::RiceMath::Verify::Error ();
 our $VERSION = '0.1.0';
 
-# Layouts follow capi/include/ricemath_verify.h field by field.
-# FFI::Platypus loads on first use, so the modules compile without it.
 ## no critic (Modules::ProhibitMultiplePackages) -- the record classes belong with their layouts
 sub declare_records {
     require FFI::Platypus::Record;
@@ -68,11 +66,5 @@ __END__
 =head1 NAME
 
 Math::RiceMath::Verify::FFI - internal FFI::Platypus plumbing
-
-=head1 DESCRIPTION
-
-Finds C<RICEMATH_VERIFY_LIB> or the repository's C<target/release> C library
-and declares records; throws C<Math::RiceMath::Verify::Error::LibraryNotFound>
-when neither exists.
 
 =cut
