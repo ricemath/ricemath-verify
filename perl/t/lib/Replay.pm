@@ -33,6 +33,30 @@ my %LAYOUT = (
 my %UNBOUND = map { $_ => 1 } qw(list parse_expect write_repr_f64 write_repr_f32 x_bin
     error_bin merge_histograms histogram_total error_quantile);
 
+# C parameter positions include lengths and aliases used by the export macros.
+my %C_PARAMETERS = (
+    check         => [ 'tolerance abs rel', 'expected',   'got' ],
+    first_passing => [ 'tiers abs rel',     'len',        'expected', 'got' ],
+    growth_fit    => [ 'sizes',             'sizes_len',  'errors',   'errors_len' ],
+    max_ulp_error => [ 'oracle',            'oracle_len', 'got',      'got_len' ],
+    (   map { $_ => [ 'expected', 'expected_len', 'got', 'got_len' ] }
+            qw(rel_l2_error rel_max_error max_abs_error rel_l1_error max_ulp_distance)
+    ),
+    write_summary  => [ 'w', 'ctx', 'score tiers axis lo hi' ],
+    write_markdown => [ 'w', 'ctx', 'title', 'title_len', 'score tiers axis lo hi' ],
+);
+
+sub c_status {
+    my ( $name, $status, $field ) = @_;
+    return $status if ( $status & 255 ) != 1 || !exists $C_PARAMETERS{$name};
+    my $parameters = $C_PARAMETERS{$name};
+    for my $i ( 0 .. $#{$parameters} ) {
+        return ( ( $i + 1 ) << 8 ) | ( $status & 255 )
+            if grep { $_ eq $field } split /\s+/msx, $parameters->[$i];
+    }
+    return $status & 255;
+}
+
 sub names { return @NAMES }
 
 sub results_path {
