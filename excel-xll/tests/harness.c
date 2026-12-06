@@ -8,6 +8,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <stddef.h>
+#include <wchar.h>
 #include <minwindef.h>
 #include <libloaderapi.h>
 #include <errhandlingapi.h>
@@ -85,7 +86,7 @@ int main(int argc, char **argv) {
     if (argc < 2) { return EXIT_FAILURE; }
     wchar_t path[32768];
     size_t length = mbstowcs(path, argv[1], sizeof(path) / sizeof(path[0]));
-    if (length == (size_t)-1 || length >= sizeof(path) / sizeof(path[0])) { return EXIT_FAILURE; }
+    if (length >= sizeof(path) / sizeof(path[0])) { return EXIT_FAILURE; }
     HMODULE module = LoadLibraryW(path);
     if (module == NULL) { fprintf(stderr, "XLL load failed: %lu\n", GetLastError()); return EXIT_FAILURE; }
     int (WINAPI *open_addin)(void);
