@@ -183,7 +183,7 @@ the report for the numbers.
 
 ## C library
 
-The directory `capi/` holds a C99 library with 55 functions: the scoring functions in `f64` and `f32` form,
+The directory `capi/` holds a C99 library with 65 functions: the scoring functions in `f64` and `f32` form,
 and three helpers for codes and the version. It is not published. See [docs/c-api.md](docs/c-api.md) for the
 build, the link line, the codes and an example that the gate runs.
 
@@ -192,5 +192,11 @@ build, the link line, the codes and an example that the gate runs.
 The directory `wasm/` holds a WebAssembly module and a JavaScript wrapper for Node and browsers; neither
 is published, and the JavaScript package is private. See [docs/wasm.md](docs/wasm.md) for the build,
 calling rules and an example whose output the gate compares with the document.
+
+- [Excel add-in](docs/excel.md)
+## Python
+
+The package `python/ricemath_verify/` uses ctypes over the C library and is not published.
+See [docs/python.md](docs/python.md) for setup, the API and an example checked by the gate.
 
 Licence: MIT OR Apache-2.0.
