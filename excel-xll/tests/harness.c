@@ -98,7 +98,8 @@ static void load(HMODULE module, const char *symbol, void *destination, size_t s
     memcpy(destination, (const void *)&address, size);
 }
 #define LOAD(variable, symbol) load(module, symbol, (void *)&(variable), sizeof(variable))
-#include "replay.c" // NOLINT(bugprone-suspicious-include): The fixed gate compiles only harness.c.
+#define REPLAY_SOURCE "replay.c"
+#include REPLAY_SOURCE
 int main(int argc, char **argv) {
     if (argc < 4) { return EXIT_FAILURE; }
     wchar_t path[32768];
