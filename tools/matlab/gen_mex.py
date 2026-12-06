@@ -280,10 +280,13 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             f"    % Input units: {arguments} follow the C header description above.\n"
             "    % Output: typed numeric result or C struct; text is a uint8 column.\n"
             "    % Errors: ricemath:verify:<kind> contains the C error detail text.\n"
-            f"    % Two outputs: [result, err] returns the C status and detail in err instead of throwing.\n"
+            "    % Two outputs: [result, err] returns the C status and detail in err"
+            " instead of throwing.\n"
             f"    % {COPY}\n\n    err = [];\n    if nargout > 1\n"
             f"        [result, err] = ricemath_verify_call('{name}', varargin{{:}});\n"
-            f"    else\n        result = ricemath_verify_call('{name}', varargin{{:}});\n    end\nend\n"
+            f"    else\n"
+            f"        result = ricemath_verify_call('{name}', varargin{{:}});\n"
+            "    end\nend\n"
         )
     parsed = [("const uint8_t *", "text"), ("size_t", "len"),
               ("float *", "out"), ("RmVerifyErrorDetail *", "detail")]
