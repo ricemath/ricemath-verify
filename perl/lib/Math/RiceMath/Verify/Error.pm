@@ -1,18 +1,13 @@
 package Math::RiceMath::Verify::Error;
-
 use 5.020;
 use strict;
 use warnings;
-
 use Carp qw(croak);
 use overload q{""} => \&message, fallback => 1;
-
 our $VERSION = '0.1.0';
-
 my @KIND_NAMES = qw(ok invalid_input no_value format io null_pointer panic unknown_error);
 my @NUMBERS    = qw(expected found index expected_value found_value);
 my @SUBS       = qw(InvalidInput NoValue Format Io NullPointer Panic UnknownError);
-
 ## no critic (Modules::ProhibitMultiplePackages) -- the C kinds are tag classes made in one loop
 for my $name ( @SUBS, 'LibraryNotFound' ) {
     my $class = __PACKAGE__ . q{::} . $name;
@@ -66,7 +61,6 @@ sub kind_name {
     my $kind = $self->kind;
     return defined $kind ? ( $KIND_NAMES[$kind] // 'unknown_error' ) : 'library_not_found';
 }
-
 for my $number ( @NUMBERS, qw(status field reason) ) {
     ## no critic (TestingAndDebugging::ProhibitNoStrict) -- the loop installs one reader per number field
     no strict 'refs';
@@ -80,9 +74,7 @@ sub message {
     $text .= " (argument $self->{field})" if defined $self->{field}  && length $self->{field};
     return $text;
 }
-
 1;
-
 __END__
 
 =head1 NAME

@@ -1,13 +1,10 @@
 package Math::RiceMath::Verify::FFI;
-
 use 5.020;
 use strict;
 use warnings;
-
 use File::Basename qw(dirname);
 use File::Spec;
 use Math::RiceMath::Verify::Error ();
-
 our $VERSION = '0.1.0';
 
 # Layouts follow capi/include/ricemath_verify.h field by field.
@@ -37,7 +34,6 @@ sub declare_records {
     }
     return 1;
 }
-
 my $ffi;
 
 sub library_path {
@@ -66,9 +62,7 @@ sub platypus {
     $ffi = $new;
     return $ffi;
 }
-
 1;
-
 __END__
 
 =head1 NAME

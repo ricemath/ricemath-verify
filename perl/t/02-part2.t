@@ -1,9 +1,7 @@
 package main;
-
 use 5.020;
 use strict;
 use warnings;
-
 use Carp                   qw(croak);
 use English                qw(-no_match_vars $INPUT_RECORD_SEPARATOR);
 use Math::RiceMath::Verify ();
@@ -78,7 +76,6 @@ is( [ map { $failure->$_ } qw(status kind kind_name position field reason expect
     q{fields of the C detail}
 );
 like( "$failure", qr/invalid[ ]f64[ ]text/msx, q{stringifies to the message} );
-
 $failure = dies { Math::RiceMath::Verify::max_ulp_error( [1], [ 1, 2 ] ) };
 isa_ok( $failure, ['Math::RiceMath::Verify::Error::InvalidInput'], q{length mismatch class} );
 $failure = dies { Math::RiceMath::Verify::Error::LibraryNotFound->throw( reason => q{missing} ) };
@@ -108,7 +105,5 @@ for my $name (@exports) {
     like( $text, qr/^=item[ ].*\b\Q$name\E\(/msx, "POD for $name" );
 }
 like( $text, qr/^=head1[ ]ERRORS/msx, q{POD has ERRORS} );
-
 done_testing();
-
 1;
