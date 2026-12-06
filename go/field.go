@@ -1,6 +1,7 @@
 package verify
 
 import (
+	"errors"
 	"io"
 	"regexp"
 	"strconv"
@@ -26,7 +27,10 @@ func parseNumber(text string, width int) (float64, error) {
 			normalized = "nan"
 		}
 		// The grammar is validated; range errors retain their rounded value.
-		v, _ := strconv.ParseFloat(normalized, width)
+		v, err := strconv.ParseFloat(normalized, width)
+		if err != nil && !errors.Is(err, strconv.ErrRange) {
+			return 0, &InvalidInputError{Name: "text", Reason: "invalid f" + strconv.Itoa(width) + " text"}
+		}
 		return v, nil
 	}
 	return 0, &InvalidInputError{Name: "text", Reason: "invalid f" + strconv.Itoa(width) + " text"}
@@ -126,7 +130,10 @@ func writeRepr(w io.Writer, x float64, width int) error {
 	text := strings.ToLower(strings.TrimPrefix(strconv.FormatFloat(x, 'e', -1, width), "+"))
 	if isFinite(x) {
 		_, exponent, _ := strings.Cut(text, "e")
-		e, _ := strconv.Atoi(exponent) // FormatFloat always emits a decimal exponent.
+		e, err := strconv.Atoi(exponent) // FormatFloat always emits a decimal exponent.
+		if err != nil {
+			return err
+		}
 		if e >= -4 && e < 16 {
 			text = strconv.FormatFloat(x, 'f', -1, width)
 			if !strings.Contains(text, ".") {
