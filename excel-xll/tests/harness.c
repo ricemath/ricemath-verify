@@ -6,8 +6,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <windows.h>
 
-static unsigned failures, freed, calls;
+static unsigned failures;
+static unsigned freed;
+static unsigned calls;
 static int reject;
 static const struct { const char *procedure, *name, *type, *help; } rows[] = {
 #define EXPECT_unary_tag "QB$"
@@ -65,13 +70,16 @@ static void num_error(const XLOPER12 *value) {
 /* memcpy preserves function-pointer representation without incompatible casts. */
 #define LOAD(variable, symbol) do { FARPROC p = GetProcAddress(module, symbol); \
     _Static_assert(sizeof(variable) == sizeof(p), "procedure pointer size"); \
-    memcpy(&(variable), &p, sizeof(variable)); if ((variable) == NULL) { return EXIT_FAILURE; } } while (0)
+    memcpy((void *)&(variable), (const void *)&p, sizeof(variable)); if ((variable) == NULL) { return EXIT_FAILURE; } } while (0)
 int main(int argc, char **argv) {
     if (argc < 2) { return EXIT_FAILURE; }
     HMODULE module = LoadLibraryA(argv[1]);
     if (module == NULL) { fprintf(stderr, "XLL load failed: %lu\n", GetLastError()); return EXIT_FAILURE; }
-    int (WINAPI *open_addin)(void), (WINAPI *close_addin)(void);
-    XLOPER12 *(WINAPI *info)(XLOPER12 *), *(WINAPI *unary)(double), *(WINAPI *binary)(double, double);
+    int (WINAPI *open_addin)(void);
+    int (WINAPI *close_addin)(void);
+    XLOPER12 *(WINAPI *info)(XLOPER12 *);
+    XLOPER12 *(WINAPI *unary)(double);
+    XLOPER12 *(WINAPI *binary)(double, double);
     LOAD(open_addin, "xlAutoOpen"); LOAD(close_addin, "xlAutoClose"); LOAD(info, "xlAddInManagerInfo12");
     check(open_addin() == 1);
     check(calls == sizeof(rows) / sizeof(rows[0]) && freed == calls + 1);
