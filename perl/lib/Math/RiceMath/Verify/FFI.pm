@@ -71,9 +71,8 @@ Math::RiceMath::Verify::FFI - internal FFI::Platypus plumbing
 
 =head1 DESCRIPTION
 
-Internal. Finds the C library (C<RICEMATH_VERIFY_LIB>, else
-C<target/release/libricemath_verify_capi.so> under the repository root) and
-declares the record types. When neither exists it throws
-C<Math::RiceMath::Verify::Error::LibraryNotFound>.
+Finds C<RICEMATH_VERIFY_LIB> or the repository's C<target/release> C library
+and declares records; throws C<Math::RiceMath::Verify::Error::LibraryNotFound>
+when neither exists.
 
 =cut

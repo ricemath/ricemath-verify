@@ -112,9 +112,8 @@ Math::RiceMath::Verify - Perl bindings for the RiceMath verification C library
 
 =head1 DESCRIPTION
 
-Calls the C library through FFI::Platypus. Each function is one table line; an
-C<_f32> twin uses single precision. C<max_ulp_error> returns a hash ref with
-C<value> and C<index>; C<ulp_distance> returns undef when undefined.
+FFI::Platypus calls; C<_f32> selects single precision. C<max_ulp_error> returns
+a hash ref (C<value>, C<index>); C<ulp_distance> returns undef when undefined.
 
 =head1 FUNCTIONS
 
