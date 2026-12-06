@@ -121,7 +121,7 @@ static int tolerances(const double *a, size_t n, RmVerifyTolerance *tiers) {
 }
 #define tier_wrap(name, type, expression) \
     XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *arg, double expected, double got); \
-    XLOPER12 *WINAPI xll_##name(XLOPER12 *arg, double expected, double got) { size_t n = 0; double *a = slice(arg, 0, &n); RmVerifyTolerance tiers[CAPACITY/4]; if (a == NULL || n % 4 != 0 || tolerances(a, n/4, tiers) == 0) { return finish(RM_VERIFY_FORMAT, 0); } type v = {0}; int32_t c = (expression); return tier_result_##type(c, v); }
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *arg, double expected, double got) { size_t n = 0; double *a = slice(arg, 0, &n); static _Thread_local RmVerifyTolerance tiers[CAPACITY/4]; if (a == NULL || n % 4 != 0 || tolerances(a, n/4, tiers) == 0) { return finish(RM_VERIFY_FORMAT, 0); } type v = {0}; int32_t c = (expression); return tier_result_##type(c, v); }
 static XLOPER12 *tier_result_int32_t(int32_t c, int32_t v) { return finish(c, (double)v); }
 static XLOPER12 *tier_result_RmVerifyTier(int32_t c, RmVerifyTier v) { return multiple(c, (double[]){(double)v.value, (double)v.present}, 2); }
 #define tier_check(name) tier_wrap(name, int32_t, n != 4 ? RM_VERIFY_FORMAT : rm_verify_check(tiers, expected, got, &v, NULL))

@@ -17,6 +17,9 @@ static XLOPER12 range(double *a, size_t n, XLOPER12 *cells) {
     return (XLOPER12){.val.array = {cells, 1, (int32_t)n}, .xltype = xltypeMulti};
 }
 static const XLOPER12 *invoke(HMODULE module, unsigned f, double *a, size_t n) {
+    size_t start = f == 12 ? 0 : f == 13 ? 2 : f == 17 ? 0 : f == 18 ? (size_t)a[0] + 1 : n;
+    size_t stop = f == 12 ? 4 : f == 13 ? n : f == 17 || f == 18 ? start + 12 : n;
+    for (size_t i = start; i < stop; i += 4) { uint64_t bits = 0; memcpy(&bits, &a[i+3], sizeof(bits)); a[i+3] = (double)bits; }
     static XLOPER12 cells[131072]; XLOPER12 left = range(a, n, cells), right = {0};
     char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", replay_names[f]);
     XLOPER12 *(WINAPI *one)(double); XLOPER12 *(WINAPI *two)(double, double);
