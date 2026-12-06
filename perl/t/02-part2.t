@@ -9,7 +9,7 @@ use English                qw(-no_match_vars $INPUT_RECORD_SEPARATOR);
 use Math::RiceMath::Verify ();
 use Test2::V0;
 
-# Expected numbers are exact IEEE 754 powers of two; the Rust core was not run for this file.
+# Expected values were checked by one native Rust core run for these inputs (2026-12-06).
 my $eps64 = 2**-52;
 my $eps32 = 2**-23;
 
@@ -64,8 +64,8 @@ for my $suffix ( q{}, q{_f32} ) {
     same_bits( invoke( "ulp_error$suffix", 1, 1 ),        0, q{d}, "ulp_error$suffix 1 1" );
     same_bits( invoke( "ulp_error$suffix", 1, 1 + $eps ), 1, q{d}, "ulp_error$suffix 1 1+eps" );
     same_bits( invoke( "signed_ulp_error$suffix", 1, 1 ), 0, q{d}, "signed_ulp_error$suffix 1 1" );
-    is( abs( invoke( "signed_ulp_error$suffix", 1, 1 + $eps ) ),
-        1, "signed_ulp_error$suffix has magnitude 1" );
+    same_bits( invoke( "signed_ulp_error$suffix", 1, 1 + $eps ),
+        1, q{d}, "signed_ulp_error$suffix positive" );
     is( invoke( "max_ulp_error$suffix", [ 1, 2 ], [ 1, 2 ] ),
         { value => 0, index => 0 },
         "max_ulp_error$suffix of equal arrays"
@@ -90,6 +90,19 @@ $failure = dies { Math::RiceMath::Verify::max_ulp_error( [1], [ 1, 2 ] ) };
 isa_ok( $failure, ['Math::RiceMath::Verify::Error::InvalidInput'], q{length mismatch class} );
 $failure = dies { Math::RiceMath::Verify::Error::LibraryNotFound->throw( reason => q{missing} ) };
 isa_ok( $failure, ['Math::RiceMath::Verify::Error::LibraryNotFound'], q{library class} );
+
+for my $case (
+    [ rel_error => [ 0, 1 ],    257, q{expected} ],
+    [ ulp_size  => [$inf],      257, q{x} ],
+    [ ulp_error => [ $inf, 1 ], 257, q{oracle} ],
+    )
+{
+    my ( $name, $args, $status, $field ) = @{$case};
+    my $error = dies { invoke( $name, @{$args} ) };
+    isa_ok( $error, ['Math::RiceMath::Verify::Error::InvalidInput'], "$name error class" );
+    is( [ $error->status, $error->field ], [ $status, $field ], "$name detail" );
+    ok( length $error->reason, "$name reason" );
+}
 
 # Given the module source, when its POD is read, then every export has an entry.
 my $source = $INC{'Math/RiceMath/Verify.pm'};

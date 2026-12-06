@@ -19,8 +19,8 @@ my @BOTH  = ( [ q{}, 'double' ], [ '_f32', 'float' ] );
 my @F64   = ( [ q{}, 'double' ] );
 my @F32   = ( [ q{}, 'float' ] );
 my @TABLE = (
-    [ 'class',            'class',            [qw(x)],            [qw(T)],    'sint32',     \@BOTH ],
-    [ 'class_match',      'class_match',      [qw(expected got)], [qw(T T)],  'sint32',     \@BOTH ],
+    [ 'class',            'class',            [qw(x)],            [qw(T)],    'sint32',    \@BOTH ],
+    [ 'class_match',      'class_match',      [qw(expected got)], [qw(T T)],  'sint32',    \@BOTH ],
     [ 'abs_error',        'abs_error',        [qw(expected got)], [qw(T T)],  'T',         \@BOTH ],
     [ 'rel_error',        'rel_error',        [qw(expected got)], [qw(T T)],  'T',         \@BOTH ],
     [ 'ulp_distance',     'ulp_distance',     [qw(a b)],          [qw(T T)],  'distance',  \@BOTH ],
@@ -33,7 +33,7 @@ my @TABLE = (
 );
 
 my %OUT = (
-    sint32    => [ ['sint32*'],  sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ],
+    sint32   => [ ['sint32*'], sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ],
     T        => [ ['T*'],      sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ],
     D        => [ ['double*'], sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ],
     distance => [

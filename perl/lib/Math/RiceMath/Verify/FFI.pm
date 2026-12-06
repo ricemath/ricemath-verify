@@ -19,7 +19,7 @@ sub declare_records {
 
         package Math::RiceMath::Verify::FFI::Detail;
         FFI::Platypus::Record::record_layout_1(
-            sint32         => 'code',
+            sint32        => 'code',
             uint32        => 'set',
             uint64        => 'expected',
             uint64        => 'found',
@@ -42,10 +42,11 @@ my $ffi;
 
 sub library_path {
     my $suffix = $^O eq 'darwin' ? 'dylib' : 'so';
-    my $root   = File::Spec->catdir( dirname( File::Spec->rel2abs(__FILE__) ), ( q{..} ) x 5 );
-    my $built  = File::Spec->catfile( $root, 'target', 'release', "libricemath_verify_capi.$suffix" );
-    my $env    = $ENV{RICEMATH_VERIFY_LIB};
-    return $env if defined $env && length $env && -f $env;
+    my $root   = File::Spec->catdir( dirname( File::Spec->rel2abs(__FILE__) ), (q{..}) x 5 );
+    my $built
+        = File::Spec->catfile( $root, 'target', 'release', "libricemath_verify_capi.$suffix" );
+    my $env = $ENV{RICEMATH_VERIFY_LIB};
+    return $env   if defined $env && length $env && -f $env;
     return $built if -f $built;
     my $named = $env // '(unset)';
     return Math::RiceMath::Verify::Error::LibraryNotFound->throw(
