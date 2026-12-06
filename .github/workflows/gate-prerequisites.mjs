@@ -118,10 +118,10 @@ test('Given no workflow folder, when pin validation runs, then it passes', () =>
   const result = runGate({ prefixOnly: true });
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
-test('Given required gate steps, when read, then skips guard only repository files', () => {
+test('Given gate steps, when read, then skips guard repository files and optional XLL tools', () => {
   const skips = gate.split('\n').filter(line => line.includes('SKIPPED'));
-  assert.equal(skips.length, 5);
-  assert.ok(skips.every(line => /SKIPPED: (no (C|JavaScript) files|excel\/(tools\/addin\.mjs|manifest\.xml) is not present)/.test(line)));
+  assert.equal(skips.length, 10);
+  assert.ok(skips.every(line => /SKIPPED: (no (C|JavaScript) files|excel\/(tools\/addin\.mjs|manifest\.xml) is not present|\$XLL_CC is missing|Rust target \$XLL_TARGET is missing|(clang-tidy|cppcheck|wine) is missing)/.test(line)));
   assert.doesNotMatch(gate, /\bhave(?:_go)?\b|if rustup target|if command -v cc/);
 });
 
