@@ -200,4 +200,6 @@ calling rules and an example whose output the gate compares with the document.
 The package `python/ricemath_verify/` uses ctypes over the C library and is not published.
 See [docs/python.md](docs/python.md) for setup, the API and an example checked by the gate.
 
+The directory `perl/` holds a Perl module over the C library through FFI::Platypus; it is not on CPAN. See [docs/perl.md](docs/perl.md).
+
 Licence: MIT OR Apache-2.0.
