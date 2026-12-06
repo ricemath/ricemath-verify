@@ -99,6 +99,12 @@ static void load(HMODULE module, const char *symbol, void *destination, size_t s
     memcpy(destination, (const void *)&address, size);
 }
 #define LOAD(variable, symbol) load(module, symbol, (void *)&(variable), sizeof(variable))
+unsigned docs_check(HMODULE module, const char *path, const char *const *names, size_t count);
+static unsigned docs_run(HMODULE module, const char *path) {
+    const char *names[sizeof(rows) / sizeof(rows[0])];
+    for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i) { names[i] = rows[i].name; }
+    return docs_check(module, path, names, sizeof(rows) / sizeof(rows[0]));
+}
 static void coverage(HMODULE module) {
     for (size_t i = 0; i <= 28; ++i) {
         if (i == 26 || i == 27) { continue; }
@@ -123,6 +129,12 @@ int main(int argc, char **argv) {
     check(open_addin() == 1);
     check(calls == sizeof(rows) / sizeof(rows[0]) && freed == calls + 1);
     for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i) { check(seen[i] == 1); }
+    if (strcmp(argv[2], "--docs") == 0) {
+        failures += docs_run(module, argv[3]);
+        check(FreeLibrary(module) != 0);
+        return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+    failures += docs_run(module, "docs/excel-xll.md");
     coverage(module); failures += replay(module, argv[2]);
     LOAD(unary, "xll_class");
     const double values[] = {1.25, -0.0, 0.0, NAN, INFINITY, -INFINITY, DBL_MIN / 2};
