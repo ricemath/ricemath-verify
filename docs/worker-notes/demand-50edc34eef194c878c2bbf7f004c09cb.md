@@ -9,3 +9,4 @@ Expanded error checks for metric, ULP and fractional modules; focused prove now 
 First gate stopped at staticcheck because its default cache is read-only; restarted unchanged gate with XDG_CACHE_HOME, GOCACHE and GOLANGCI_LINT_CACHE under /tmp.
 A native Rust probe confirmed both precisions of all bound operation test inputs; exact class tags and signed error are now asserted. Focused suite still passes 100 tests.
 Perl syntax, POD and critic checks pass. Removed redundant whitespace without changing behavior; awaiting the full gate with writable tool caches.
+Second gate passed Go lint and race tests, then hit disk quota while cross-compiling with the fresh Go cache. Investigating use of the existing prewarmed cache to complete the gate.
