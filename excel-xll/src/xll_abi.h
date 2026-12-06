@@ -32,7 +32,7 @@ enum {
     xltypeNil = 256, xltypeSRef = 1024, xltypeInt = 2048,
     xlbitXLFree = 4096, xlbitDLLFree = 16384,
     xlerrValue = 15, xlerrNum = 36, xlretSuccess = 0,
-    xlSpecial = 0x4000, xlFree = xlSpecial | 0,
+    xlSpecial = 0x4000, xlFree = xlSpecial,
     xlCoerce = xlSpecial | 2, xlGetName = xlSpecial | 9, xlfRegister = 149
 };
 typedef int (__cdecl *Excel12vFn)(int, XLOPER12 *, int, XLOPER12 **);
