@@ -32,9 +32,9 @@ end
 %!     v = zeros(1, 0);
 %!     return
 %! end
-%! parts = strsplit(text, ',');
-%! hi = uint64(hex2dec(cellfun(@(s) s(1:8), parts, 'UniformOutput', false)));
-%! lo = uint64(hex2dec(cellfun(@(s) s(9:16), parts, 'UniformOutput', false)));
+%! words = reshape(strrep(text, ',', ''), 16, []);
+%! hi = uint64(hex2dec(words(1:8, :).'));
+%! lo = uint64(hex2dec(words(9:16, :).'));
 %! v = typecast(reshape(bitor(bitshift(hi, 32), lo), 1, []), 'double');
 %!endfunction
 %!function v = typed(v, ty)
