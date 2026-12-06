@@ -276,21 +276,13 @@ a hash ref (C<value>, C<index>); C<ulp_distance> returns undef when undefined.
 
 =item max_ulp_error(oracle, got), max_ulp_error_f32(oracle, got)
 
-=item parse_table(text), parse_table_f32(text), read_file(path), read_file_f32(path)
+=item parse_table(text), parse_table_f32(text), read_file(path), read_file_f32(path), check(tolerance, expected, got), check_f32(tolerance, expected, got), first_passing(tiers, expected, got), first_passing_f32(tiers, expected, got)
 
-=item check(tolerance, expected, got), check_f32(tolerance, expected, got), first_passing(tiers, expected, got), first_passing_f32(tiers, expected, got)
+=item min_abs(expected, got), min_abs_f32(expected, got), min_rel(expected, got), min_rel_f32(expected, got), growth_fit(sizes, errors), growth_fit_f32(sizes, errors), write_summary(w, score), write_summary_f32(w, score)
 
-=item min_abs(expected, got), min_abs_f32(expected, got), min_rel(expected, got), min_rel_f32(expected, got)
+=item write_markdown(w, title, score), write_markdown_f32(w, title, score), l2_norm(x), l2_norm_f32(x), rel_l2_error(expected, got), rel_l2_error_f32(expected, got), rel_max_error(expected, got), rel_max_error_f32(expected, got)
 
-=item growth_fit(sizes, errors), growth_fit_f32(sizes, errors), write_summary(w, score), write_summary_f32(w, score)
-
-=item write_markdown(w, title, score), write_markdown_f32(w, title, score), l2_norm(x), l2_norm_f32(x)
-
-=item rel_l2_error(expected, got), rel_l2_error_f32(expected, got), rel_max_error(expected, got), rel_max_error_f32(expected, got)
-
-=item max_abs_error(expected, got), max_abs_error_f32(expected, got), l1_norm(x), l1_norm_f32(x)
-
-=item rel_l1_error(expected, got), rel_l1_error_f32(expected, got), max_ulp_distance(expected, got), max_ulp_distance_f32(expected, got)
+=item max_abs_error(expected, got), max_abs_error_f32(expected, got), l1_norm(x), l1_norm_f32(x), rel_l1_error(expected, got), rel_l1_error_f32(expected, got), max_ulp_distance(expected, got), max_ulp_distance_f32(expected, got)
 
 =back
 
