@@ -5,6 +5,8 @@
 #include <stddef.h>
 #include <minwindef.h>
 #include <libloaderapi.h>
+#include <stringapiset.h>
+#include <winnls.h>
 
 static Excel12vFn excel;
 static _Thread_local XLOPER12 result;
@@ -26,7 +28,7 @@ static XLOPER12 *finish(int32_t code, double value) {
     XLL_EXPORT XLOPER12 *WINAPI xll_##name(double expected, double got); \
     XLOPER12 *WINAPI xll_##name(double expected, double got) { double v = 0; int32_t c = rm_verify_##name(expected, got, &v, NULL); return finish(c, v); }
 /* Range storage and returned arrays belong to the calling thread. */
-#define CAPACITY 131072
+#define CAPACITY 1048576
 static _Thread_local double inputs[2][CAPACITY];
 static _Thread_local XLOPER12 output[CAPACITY];
 static _Thread_local uint8_t bytes[2][CAPACITY];
@@ -35,7 +37,7 @@ static int integer(double x, uint64_t *out) {
     *out = (uint64_t)x; return (double)*out == x;
 }
 static double *slice(XLOPER12 *arg, unsigned slot, size_t *len) {
-    XLOPER12 value = {0}, type = {.val.w = xltypeMulti, .xltype = xltypeInt};
+    XLOPER12 value = {0}; XLOPER12 type = {.val.w = xltypeMulti, .xltype = xltypeInt};
     if (arg == NULL || excel == NULL || excel(xlCoerce, &value, 2, (XLOPER12 *[]){arg, &type}) != xlretSuccess) { return NULL; }
     int ok = value.xltype == xltypeMulti && value.val.array.rows >= 0 && value.val.array.columns >= 0;
     size_t n = ok != 0 ? (size_t)value.val.array.rows * (size_t)value.val.array.columns : 0;
@@ -51,23 +53,9 @@ static double *slice(XLOPER12 *arg, unsigned slot, size_t *len) {
 }
 static const uint8_t *utf8(XLOPER12 *arg, unsigned slot, size_t *len) {
     if (arg != NULL && arg->xltype == xltypeStr && arg->val.str != NULL) {
-        size_t n = 0;
-        for (size_t i = 1; i <= arg->val.str[0]; ++i) {
-            uint32_t c = arg->val.str[i];
-            if (c >= 0xd800 && c <= 0xdbff) {
-                if (i == arg->val.str[0]) { return NULL; }
-                uint32_t low = arg->val.str[++i]; if (low < 0xdc00 || low > 0xdfff) { return NULL; }
-                c = 0x10000 + ((c - 0xd800) << 10) + low - 0xdc00;
-            } else if (c >= 0xdc00 && c <= 0xdfff) { return NULL; }
-            unsigned width = c < 0x80 ? 1U : c < 0x800 ? 2U : c < 0x10000 ? 3U : 4U;
-            if (n + width > CAPACITY) { return NULL; }
-            if (width == 1) { bytes[slot][n++] = (uint8_t)c; }
-            else {
-                bytes[slot][n++] = (uint8_t)((0xffU << (8U - width)) | (c >> (6U * (width - 1U))));
-                for (unsigned j = width - 1; j > 0; --j) { bytes[slot][n++] = (uint8_t)(0x80U | ((c >> (6U * (j - 1U))) & 63U)); }
-            }
-        }
-        *len = n; return bytes[slot];
+        if (arg->val.str[0] == 0) { *len = 0; return bytes[slot]; }
+        int n = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, (const wchar_t *)(const void *)(arg->val.str + 1), (int)arg->val.str[0], (char *)bytes[slot], CAPACITY, NULL, NULL);
+        if (n == 0) { return NULL; } *len = (size_t)n; return bytes[slot];
     }
     double *a = slice(arg, slot, len); if (a == NULL) { return NULL; }
     for (size_t i = 0; i < *len; ++i) { uint64_t b = 0; if (integer(a[i], &b) == 0 || b > 255) { return NULL; } bytes[slot][i] = (uint8_t)b; }
@@ -102,10 +90,10 @@ static XLOPER12 *text_result_size_t(int32_t c, size_t v) { return byte_result(c,
 #define text_file(name) text_wrap(name, size_t, rm_verify_##name(a, n, bytes[0], CAPACITY, &v, NULL))
 #define vector_num(name) \
     XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *arg); \
-    XLOPER12 *WINAPI xll_##name(XLOPER12 *arg) { size_t n = 0; double *a = slice(arg, 0, &n), v = 0; if (a == NULL) { return finish(RM_VERIFY_FORMAT, 0); } int32_t c = rm_verify_##name(a, n, &v, NULL); return finish(c, v); }
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *arg) { size_t n = 0; double *a = slice(arg, 0, &n); double v = 0; if (a == NULL) { return finish(RM_VERIFY_FORMAT, 0); } int32_t c = rm_verify_##name(a, n, &v, NULL); return finish(c, v); }
 #define pair_wrap(name, type, expression) \
     XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *left, XLOPER12 *right); \
-    XLOPER12 *WINAPI xll_##name(XLOPER12 *left, XLOPER12 *right) { size_t n = 0, m = 0; double *a = slice(left, 0, &n), *b = slice(right, 1, &m); if (a == NULL || b == NULL) { return finish(RM_VERIFY_FORMAT, 0); } type v = {0}; int32_t c = rm_verify_##name(a, n, b, m, &v, NULL); return expression; }
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *left, XLOPER12 *right) { size_t n = 0; size_t m = 0; double *a = slice(left, 0, &n); double *b = slice(right, 1, &m); if (a == NULL || b == NULL) { return finish(RM_VERIFY_FORMAT, 0); } type v = {0}; int32_t c = rm_verify_##name(a, n, b, m, &v, NULL); return expression; }
 #define pair_num(name) pair_wrap(name, double, finish(c, v))
 #define pair_ulp(name) pair_wrap(name, RmVerifyUlpMaximum, multiple(c, (double[]){v.value, (double)v.index}, 2))
 #define pair_abs(name) pair_wrap(name, RmVerifyAbsMaximum, multiple(c, (double[]){v.value, (double)v.index}, 2))
@@ -113,7 +101,7 @@ static XLOPER12 *text_result_size_t(int32_t c, size_t v) { return byte_result(c,
 #define pair_distance(name) pair_wrap(name, RmVerifyDistanceMaximum, multiple(c, (double[]){(double)v.value, (double)v.index}, 2))
 static int tolerances(const double *a, size_t n, RmVerifyTolerance *tiers) {
     for (size_t i = 0; i < n; ++i) {
-        uint64_t kind = 0, ulps = 0;
+        uint64_t kind = 0; uint64_t ulps = 0;
         if (integer(a[4*i], &kind) == 0 || kind > 1 || integer(a[4*i+3], &ulps) == 0) { return 0; }
         tiers[i] = (RmVerifyTolerance){(int32_t)kind, a[4*i+1], a[4*i+2], ulps};
     }
@@ -130,7 +118,7 @@ static int32_t writer(void *context, const uint8_t *data, size_t n) {
     size_t *used = context; if (n > CAPACITY - *used) { return 1; } memcpy(bytes[0] + *used, data, n); *used += n; return 0;
 }
 static XLOPER12 *report_result(XLOPER12 *title, XLOPER12 *arg) {
-    size_t n = 0, title_len = 0, used = 0, written = 0; double *a = slice(arg, 0, &n);
+    size_t n = 0; size_t title_len = 0; size_t used = 0; size_t written = 0; double *a = slice(arg, 0, &n);
     const uint8_t *t = title != NULL ? utf8(title, 1, &title_len) : bytes[1];
     if (a == NULL || t == NULL || n < 15 || (n-15) % 4 != 0) { return finish(RM_VERIFY_FORMAT, 0); }
     RmVerifyScore score = {0}; uint64_t axis = 0;
