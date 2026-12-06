@@ -17,7 +17,7 @@
 //! probe first), so a test file that calls one of them uses them all (no dead code in any
 //! test crate).
 
-use core::fmt::Write as _;
+use core::fmt::{Debug, Write as _};
 use std::fs;
 use std::path::PathBuf;
 
@@ -87,9 +87,16 @@ pub(crate) fn repo_path(relative: &str) -> PathBuf {
     p
 }
 
+/// Fails a fixture check before extracting its value. The default is unreachable after
+/// a failed assertion, and keeps extraction free of a second panic path.
+fn required<T: Default, E: Debug>(result: Result<T, E>, context: &str) -> T {
+    assert!(result.is_ok(), "{context}: {:?}", result.as_ref().err());
+    result.unwrap_or_default()
+}
+
 fn read(name: &str) -> String {
     let path = repo_path(&format!("tests/fixtures/{name}"));
-    fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    required(fs::read_to_string(&path), &path.display().to_string())
 }
 
 fn opt(field: &str) -> Option<String> {
@@ -97,9 +104,7 @@ fn opt(field: &str) -> Option<String> {
 }
 
 fn num(field: &str) -> f64 {
-    field
-        .parse()
-        .unwrap_or_else(|e| panic!("bad number {field:?}: {e}"))
+    required(field.parse(), &format!("bad number {field:?}"))
 }
 
 /// Undoes the escapes of a fixture text: `\\`, `\t`, `\n`, `\r`.
@@ -108,12 +113,17 @@ pub(crate) fn unescape(s: &str) -> String {
     let mut chars = s.chars();
     while let Some(c) = chars.next() {
         if c == '\\' {
-            match chars.next() {
+            let escape = chars.next();
+            assert!(
+                matches!(escape, Some('t' | 'n' | 'r' | '\\')),
+                "bad escape {escape:?} in {s:?}"
+            );
+            match escape {
                 Some('t') => out.push('\t'),
                 Some('n') => out.push('\n'),
                 Some('r') => out.push('\r'),
                 Some('\\') => out.push('\\'),
-                other => panic!("bad escape {other:?} in {s:?}"),
+                _ => {}
             }
         } else {
             out.push(c);
@@ -134,14 +144,15 @@ pub(crate) fn exact_rows() -> Vec<ExactRow> {
     lines
         .map(|l| {
             let f: Vec<&str> = l.split('\t').collect();
-            assert_eq!(f.len(), 6, "exact.tsv: bad row {l:?}");
+            let [function, ty, args, error, value, x]: [&str; 6] =
+                required(f.try_into(), &format!("exact.tsv: bad row {l:?}"));
             ExactRow {
-                function: f[0].to_string(),
-                ty: f[1].to_string(),
-                args: f[2].to_string(),
-                error: opt(f[3]),
-                value: unescape(f[4]),
-                x: opt(f[5]),
+                function: function.to_string(),
+                ty: ty.to_string(),
+                args: args.to_string(),
+                error: opt(error),
+                value: unescape(value),
+                x: opt(x),
             }
         })
         .collect()
@@ -159,16 +170,17 @@ pub(crate) fn value_rows() -> Vec<ValueRow> {
     lines
         .map(|l| {
             let f: Vec<&str> = l.split('\t').collect();
-            assert_eq!(f.len(), 7, "values.tsv: bad row {l:?}");
-            let value = f[3] == "-";
+            let [function, ty, args, error, o, k, x]: [&str; 7] =
+                required(f.try_into(), &format!("values.tsv: bad row {l:?}"));
+            let value = error == "-";
             ValueRow {
-                function: f[0].to_string(),
-                ty: f[1].to_string(),
-                args: f[2].to_string(),
-                error: opt(f[3]),
-                o: if value { num(f[4]) } else { f64::NAN },
-                k: if value { num(f[5]) } else { f64::NAN },
-                x: opt(f[6]).map(|x| num(&x)),
+                function: function.to_string(),
+                ty: ty.to_string(),
+                args: args.to_string(),
+                error: opt(error),
+                o: if value { num(o) } else { f64::NAN },
+                k: if value { num(k) } else { f64::NAN },
+                x: opt(x).map(|x| num(&x)),
             }
         })
         .collect()
@@ -192,16 +204,14 @@ pub(crate) fn token(e: &Error) -> String {
 
 /// The value of a bit pattern token `0x...` of the type `T`.
 pub(crate) fn float<T: Float>(token: &str) -> T {
-    let hex = token
-        .strip_prefix("0x")
-        .unwrap_or_else(|| panic!("bad bits {token:?}"));
+    let hex = required(token.strip_prefix("0x").ok_or(token), "bad bits");
     assert_eq!(
         hex.len() * 4,
         T::BITS as usize,
         "bits {token:?} of {}",
         type_name::<T>()
     );
-    T::from_bits_u64(u64::from_str_radix(hex, 16).unwrap_or_else(|e| panic!("{token}: {e}")))
+    T::from_bits_u64(required(u64::from_str_radix(hex, 16), token))
 }
 
 /// The values of a `,` list of bit patterns (`-`: the empty list).
@@ -216,7 +226,7 @@ pub(crate) fn floats<T: Float>(list: &str) -> Vec<T> {
 pub(crate) fn hex<T: Float>(x: T) -> String {
     let mut s = String::from("0x");
     let width = (T::BITS / 4) as usize;
-    write!(s, "{:0width$x}", x.to_bits_u64()).unwrap_or_else(|e| panic!("{e}"));
+    required(write!(s, "{:0width$x}", x.to_bits_u64()), "write bits");
     s
 }
 
@@ -232,10 +242,14 @@ pub(crate) enum Tier<T> {
 /// The tier of a token.
 pub(crate) fn tier<T: Float>(token: &str) -> Tier<T> {
     let parts: Vec<&str> = token.split(':').collect();
+    assert!(
+        matches!(parts.as_slice(), ["absrel", _, _] | ["ulps", _]),
+        "bad tier {token:?}"
+    );
     match parts.as_slice() {
         ["absrel", a, r] => Tier::AbsRel(float::<T>(a), float::<T>(r)),
-        ["ulps", n] => Tier::Ulps(n.parse().unwrap_or_else(|e| panic!("{token}: {e}"))),
-        _ => panic!("bad tier {token:?}"),
+        ["ulps", n] => Tier::Ulps(required(n.parse(), token)),
+        _ => Tier::Ulps(0),
     }
 }
 
@@ -247,13 +261,9 @@ pub(crate) fn tiers<T: Float>(list: &str) -> Vec<Tier<T>> {
 /// An input axis: `linear` or `log10`, `lo`, `hi` (the text `<kind>,<lo>,<hi>`).
 pub(crate) fn axis(text: &str) -> (bool, f64, f64) {
     let p: Vec<&str> = text.split(',').collect();
-    assert_eq!(p.len(), 3, "bad axis {text:?}");
-    let log = match p[0] {
-        "linear" => false,
-        "log10" => true,
-        other => panic!("bad axis kind {other:?}"),
-    };
-    (log, float::<f64>(p[1]), float::<f64>(p[2]))
+    let [kind, lo, hi]: [&str; 3] = required(p.try_into(), &format!("bad axis {text:?}"));
+    assert!(matches!(kind, "linear" | "log10"), "bad axis kind {kind:?}");
+    (kind == "log10", float::<f64>(lo), float::<f64>(hi))
 }
 
 /// One case of a score row.
@@ -277,12 +287,13 @@ pub(crate) fn cases<T: Float>(list: &str) -> Vec<Case<T>> {
     list.split(',')
         .map(|c| {
             let p: Vec<&str> = c.split(':').collect();
-            assert_eq!(p.len(), 4, "bad case {c:?}");
+            let [index, input, expected, got]: [&str; 4] =
+                required(p.try_into(), &format!("bad case {c:?}"));
             Case {
-                index: p[0].parse().unwrap_or_else(|e| panic!("{c}: {e}")),
-                input: float::<f64>(p[1]),
-                expected: float::<T>(p[2]),
-                got: float::<T>(p[3]),
+                index: required(index.parse(), c),
+                input: float::<f64>(input),
+                expected: float::<T>(expected),
+                got: float::<T>(got),
             }
         })
         .collect()
@@ -301,15 +312,16 @@ fn probe() {
     assert_eq!(tier::<f64>("ulps:4"), Tier::Ulps(4));
     let t = tiers::<f32>("absrel:0x00000000:0x3f800000,ulps:1");
     assert!(
-        matches!(t[0], Tier::AbsRel(a, r) if a.to_bits_u64() == 0 && r.to_bits_u64() == 0x3F80_0000)
+        matches!(t.first(), Some(Tier::AbsRel(a, r)) if a.to_bits_u64() == 0 && r.to_bits_u64() == 0x3F80_0000)
     );
     assert_eq!(
         axis("log10,0x3ff0000000000000,0x4000000000000000"),
         (true, 1.0, 2.0)
     );
     let c = cases::<f64>("3:0x3ff0000000000000:0x0000000000000000:0x8000000000000000");
-    assert_eq!((c[0].index, c[0].input), (3, 1.0));
-    assert!(c[0].expected.to_bits_u64() == 0 && c[0].got.to_bits_u64() >> 63 == 1);
+    assert!(matches!(c.as_slice(), [case] if case.index == 3 && case.input == 1.0));
+    assert!(matches!(c.as_slice(), [case]
+        if case.expected.to_bits_u64() == 0 && case.got.to_bits_u64() >> 63 == 1));
     assert!(matches!(cases::<f32>("-").as_slice(), []));
     assert!(repo_path("Cargo.toml").is_file());
     assert_eq!(token(&Error::NoValue { reason: "r" }), "NoValue");

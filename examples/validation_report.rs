@@ -1,11 +1,6 @@
 //! Writes the validation report (one JSON line for each function and type of the fixture plan) to the path of the first argument.
 
 #[path = "../tests/common/mod.rs"]
-#[expect(
-    clippy::indexing_slicing,
-    clippy::panic,
-    reason = "the fixture helpers of the tests panic on a bad fixture; tests/common/ is not changed"
-)]
 mod common;
 
 use common::Report;
