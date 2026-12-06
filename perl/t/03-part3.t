@@ -71,7 +71,6 @@ sub valid_inputs {
             is( invoke( "read_file$suffix", $path ), $text, 'file bytes' );
         }
     }
-
     return;
 }
 valid_inputs();
