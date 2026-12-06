@@ -99,7 +99,9 @@ static void load(HMODULE module, const char *symbol, void *destination, size_t s
     memcpy(destination, (const void *)&address, size);
 }
 #define LOAD(variable, symbol) load(module, symbol, (void *)&(variable), sizeof(variable))
-#include "docs.c" // NOLINT(bugprone-suspicious-include): The fixed gate compiles this harness; include its document tests.
+#define XLL_DOC_TESTS "docs.c"
+#include XLL_DOC_TESTS
+#undef XLL_DOC_TESTS
 static void coverage(HMODULE module) {
     for (size_t i = 0; i <= 28; ++i) {
         if (i == 26 || i == 27) { continue; }

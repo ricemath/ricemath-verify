@@ -36,7 +36,7 @@ static int docs_line(FILE *file, char *line, size_t capacity, unsigned *number) 
     if (n > 0 && line[n - 1] == '\r') { line[n - 1] = '\0'; }
     return 1;
 }
-static int docs_output(FILE *file, const char *path, unsigned *number, char actual[4][160]) {
+static int docs_output(FILE *file, const char *path, unsigned *number, const char *const actual[4]) {
     char line[2048];
     for (size_t i = 0; i < 6; ++i) {
         const char *expected = "```text";
@@ -71,7 +71,7 @@ static unsigned docs_check(HMODULE module, const char *path) {
         if (docs_names(line, documented) == 0) { fprintf(stderr, "%s:%u: unfinished text\n", path, number); ++errors; }
         if (strcmp(line, "<!-- expected output of the XLL harness example -->") == 0) {
             ++blocks;
-            if (docs_output(file, path, &number, actual) == 0) { ++errors; break; }
+            if (docs_output(file, path, &number, (const char *const[]){actual[0], actual[1], actual[2], actual[3]}) == 0) { ++errors; break; }
         }
     }
     if (ferror(file) != 0) { ++errors; }
