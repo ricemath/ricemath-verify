@@ -125,6 +125,32 @@ test('Given gate steps, when read, then skips guard repository files and optiona
   assert.doesNotMatch(gate, /\bhave(?:_go)?\b|if rustup target|if command -v cc/);
 });
 
+
+for (const missing of ['compiler', 'target', 'wine']) {
+  test(`Given no XLL ${missing}, when its gate steps run, then they skip and finish green`, () => {
+    const section = gate.slice(gate.indexOf('XLL_CC='));
+    const prelude = section.slice(0, section.indexOf('step "XLL:'));
+    const script = missing === 'wine'
+      ? prelude + section.slice(section.indexOf('step "XLL: UDF harness'))
+      : section;
+    const result = spawnSync('/bin/bash', ['-eu', '-o', 'pipefail', '-c', `
+      step() { :; }
+      command() {
+        if [[ "$2" == x86_64-w64-mingw32-gcc ]]; then ${missing === 'compiler' ? 'return 1' : 'return 0'}; fi
+        if [[ "$2" == wine ]]; then return 1; fi
+        builtin command "$@"
+      }
+      rustup() { printf '%s\\n' ${missing === 'target' ? 'x86_64-unknown-linux-gnu' : 'x86_64-pc-windows-gnu'}; }
+      ${script}
+    `], { encoding: 'utf8', timeout: 5000 });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const reason = { compiler: 'x86_64-w64-mingw32-gcc is missing',
+      target: 'Rust target x86_64-pc-windows-gnu is missing', wine: 'wine is missing' }[missing];
+    assert.equal(result.stdout.split(`SKIPPED: ${reason}`).length - 1, missing === 'wine' ? 1 : 4);
+    assert.match(result.stdout, /GATE GREEN\s*$/);
+  });
+}
+
 function checkReleaseFiles(mutate = () => {}) {
   const dir = mkdtempSync(join(tmpdir(), 'gate-release-'));
   try {
