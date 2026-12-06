@@ -194,6 +194,7 @@ is published, and the JavaScript package is private. See [docs/wasm.md](docs/was
 calling rules and an example whose output the gate compares with the document.
 
 - [Excel add-in](docs/excel.md)
+- [Excel XLL](docs/excel-xll.md)
 ## Python
 
 The package `python/ricemath_verify/` uses ctypes over the C library and is not published.
