@@ -58,7 +58,7 @@ sub _lower {
         : pack( $kind eq 'Tarr' && $precision eq 'float' ? 'f*' : 'd*', @{$value} );
     push @{$keep}, $buffer;
     require FFI::Platypus::Buffer;
-    my ( $pointer, $size ) = FFI::Platypus::Buffer::scalar_to_buffer($buffer);
+    my ( $pointer, $size ) = FFI::Platypus::Buffer::scalar_to_buffer( $keep->[-1] );
     return ( $pointer, $text ? $size : scalar @{$value} );
 }
 

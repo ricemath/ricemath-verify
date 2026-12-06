@@ -4,3 +4,4 @@ Reproduce focused tests and lint, fix only the authorized Perl files, then run t
 Record verification results and any environment limitations; leave git writes to the launcher.
 Focused prove exposed a Test2 call-name collision and unsupported int32 FFI type; renamed the test helper and used Platypus sint32, then reran.
 Native calls exposed record arguments passed by value rather than pointer; Platypus type metadata confirmed the ABI mismatch. Corrected both record aliases to pointer types.
+Focused Perl tests now pass (91 assertions). Fixed record pointer ABI, buffer ownership, terminated detail text, and compile-time Test2 exception prototypes; full gate started.

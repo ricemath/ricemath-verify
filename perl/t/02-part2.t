@@ -7,8 +7,7 @@ use warnings;
 use Carp                   qw(croak);
 use English                qw(-no_match_vars $INPUT_RECORD_SEPARATOR);
 use Math::RiceMath::Verify ();
-require Test2::V0;
-Test2::V0->import;
+use Test2::V0;
 
 # Expected numbers are exact IEEE 754 powers of two; the Rust core was not run for this file.
 my $eps64 = 2**-52;
