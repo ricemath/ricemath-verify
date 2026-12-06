@@ -125,7 +125,6 @@ test('Given gate steps, when read, then skips guard repository files and optiona
   assert.doesNotMatch(gate, /\bhave(?:_go)?\b|if rustup target|if command -v cc/);
 });
 
-
 for (const missing of ['compiler', 'target', 'wine']) {
   test(`Given no XLL ${missing}, when its gate steps run, then they skip and finish green`, () => {
     const section = gate.slice(gate.indexOf('XLL_CC='));
