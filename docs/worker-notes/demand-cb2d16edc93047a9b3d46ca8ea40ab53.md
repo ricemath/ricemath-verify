@@ -5,3 +5,4 @@ The existing XLL implementation and prerequisite tests are present; reproducing 
 The cross-built XLL imports libgcc_s_seh-1.dll for compiler-emulated thread-local storage; the gate does not deploy that runtime. Checking Wine reproduction before linking it statically.
 Added -static-libgcc to the two Windows link commands. Rebuilding and running prerequisite regressions; Wine currently cannot create its server directory in the sandbox's read-only runtime path.
 The rebuilt XLL no longer imports libgcc_s_seh-1.dll; both binaries link with -Werror. All 66 prerequisite regressions pass. Full gate is running; Wine still fails before loading the harness because /run/user/1000 is read-only.
+- 2026-12-06T16:52:29Z launcher: no commit for 60 s; 244 s elapsed. Files changed so far: docs/worker-notes/demand-cb2d16edc93047a9b3d46ca8ea40ab53.md, tools/gate.sh.
