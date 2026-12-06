@@ -11,3 +11,4 @@ The full gate continues through the existing project checks; no further source c
 The full gate passed Rust standard/no_std tests, docs and microcontroller build, then stopped when staticcheck tried to write its cache outside the writable checkout. Retrying with XDG_CACHE_HOME inside target; Wine remains separately blocked by /run/user/1000.
 Retried the full gate using a writable local cache; monitoring its remaining checks and preserving the existing acceptance criteria.
 Retried the full gate using a writable local cache; monitoring its remaining checks and preserving the existing acceptance criteria.
+Retried the full gate using a writable local cache; monitoring its remaining checks and preserving the existing acceptance criteria.
