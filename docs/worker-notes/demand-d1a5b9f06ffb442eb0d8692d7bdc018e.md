@@ -5,3 +5,4 @@ Run the focused Perl checks and the project gate; record any environment limitat
 Read the existing dispatcher and C layouts; found the part 2 test fixes the export count at 20. Requested a narrow scope exception while continuing the new tests and bindings.
 The new test failed on the unmodified binding as required. Implemented all 32 names; numeric and table calls now pass, with four expected error-message mismatches to correct from the C contract. Writer coverage is next.
 All numeric/table checks pass after aligning error text with the core. Added writer round-trip and callback failure checks; checking native Rust output and full lint formatting next.
+Native Rust probe confirmed numeric inputs, tables, tolerances, and exact writer text. The 152 part 3 checks pass in about 0.1 seconds CPU. Gate reached Go staticcheck but its default cache is read-only; rerun will use checkout-local caches.
