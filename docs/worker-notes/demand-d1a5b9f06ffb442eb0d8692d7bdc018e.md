@@ -4,3 +4,4 @@ Write failing Perl tests, then implement table, tolerance, score, report, and ve
 Run the focused Perl checks and the project gate; record any environment limitations.
 Read the existing dispatcher and C layouts; found the part 2 test fixes the export count at 20. Requested a narrow scope exception while continuing the new tests and bindings.
 The new test failed on the unmodified binding as required. Implemented all 32 names; numeric and table calls now pass, with four expected error-message mismatches to correct from the C contract. Writer coverage is next.
+All numeric/table checks pass after aligning error text with the core. Added writer round-trip and callback failure checks; checking native Rust output and full lint formatting next.
