@@ -2,6 +2,13 @@
 
 use std::process::Command;
 
+#[test]
+fn given_report_replays_when_inspected_then_no_lint_exceptions_remain() {
+    let source = include_str!("../examples/validation_report.rs");
+    let (_, replays) = source.split_once("type Entry =").expect("report entry type");
+    assert!(!replays.contains("#[expect("));
+}
+
 fn python(arguments: &[&str]) {
     let output = Command::new("python3")
         .arg("-I")
