@@ -25,6 +25,127 @@ static XLOPER12 *finish(int32_t code, double value) {
 #define binary_num(name) \
     XLL_EXPORT XLOPER12 *WINAPI xll_##name(double expected, double got); \
     XLOPER12 *WINAPI xll_##name(double expected, double got) { double v = 0; int32_t c = rm_verify_##name(expected, got, &v, NULL); return finish(c, v); }
+/* Range storage and returned arrays belong to the calling thread. */
+#define CAPACITY 131072
+static _Thread_local double inputs[2][CAPACITY];
+static _Thread_local XLOPER12 output[CAPACITY];
+static _Thread_local uint8_t bytes[2][CAPACITY];
+static int integer(double x, uint64_t *out) {
+    if (!(x >= 0 && x < 18446744073709551616.0)) { return 0; }
+    *out = (uint64_t)x; return (double)*out == x;
+}
+static double *slice(XLOPER12 *arg, unsigned slot, size_t *len) {
+    XLOPER12 value = {0}, type = {.val.w = xltypeMulti, .xltype = xltypeInt};
+    if (arg == NULL || excel == NULL || excel(xlCoerce, &value, 2, (XLOPER12 *[]){arg, &type}) != xlretSuccess) { return NULL; }
+    int ok = value.xltype == xltypeMulti && value.val.array.rows >= 0 && value.val.array.columns >= 0;
+    size_t n = ok != 0 ? (size_t)value.val.array.rows * (size_t)value.val.array.columns : 0;
+    ok = ok != 0 && n <= CAPACITY && (n == 0 || value.val.array.lparray != NULL);
+    for (size_t i = 0; ok != 0 && i < n; ++i) {
+        const XLOPER12 *cell = &value.val.array.lparray[i];
+        if (cell->xltype == xltypeNum) { inputs[slot][i] = cell->val.num; }
+        else if (cell->xltype == xltypeInt) { inputs[slot][i] = (double)cell->val.w; }
+        else { ok = 0; }
+    }
+    excel(xlFree, NULL, 1, (XLOPER12 *[]){&value}); *len = n;
+    return ok != 0 ? inputs[slot] : NULL;
+}
+static const uint8_t *utf8(XLOPER12 *arg, unsigned slot, size_t *len) {
+    if (arg != NULL && arg->xltype == xltypeStr && arg->val.str != NULL) {
+        size_t n = 0;
+        for (size_t i = 1; i <= arg->val.str[0]; ++i) {
+            uint32_t c = arg->val.str[i];
+            if (c >= 0xd800 && c <= 0xdbff) {
+                if (i == arg->val.str[0]) { return NULL; }
+                uint32_t low = arg->val.str[++i]; if (low < 0xdc00 || low > 0xdfff) { return NULL; }
+                c = 0x10000 + ((c - 0xd800) << 10) + low - 0xdc00;
+            } else if (c >= 0xdc00 && c <= 0xdfff) { return NULL; }
+            unsigned width = c < 0x80 ? 1U : c < 0x800 ? 2U : c < 0x10000 ? 3U : 4U;
+            if (n + width > CAPACITY) { return NULL; }
+            if (width == 1) { bytes[slot][n++] = (uint8_t)c; }
+            else {
+                bytes[slot][n++] = (uint8_t)((0xffU << (8U - width)) | (c >> (6U * (width - 1U))));
+                for (unsigned j = width - 1; j > 0; --j) { bytes[slot][n++] = (uint8_t)(0x80U | ((c >> (6U * (j - 1U))) & 63U)); }
+            }
+        }
+        *len = n; return bytes[slot];
+    }
+    double *a = slice(arg, slot, len); if (a == NULL) { return NULL; }
+    for (size_t i = 0; i < *len; ++i) { uint64_t b = 0; if (integer(a[i], &b) == 0 || b > 255) { return NULL; } bytes[slot][i] = (uint8_t)b; }
+    return bytes[slot];
+}
+static XLOPER12 *multiple(int32_t code, const double *values, size_t n) {
+    if (code != 0) { return finish(code, 0); }
+    for (size_t i = 0; i < n; ++i) { output[i] = (XLOPER12){.val.num = values[i], .xltype = xltypeNum}; }
+    result = (XLOPER12){.val.array = {output, 1, (int32_t)n}, .xltype = xltypeMulti}; return &result;
+}
+static XLOPER12 *byte_result(int32_t code, size_t n) {
+    if (code != 0) { return finish(code, 0); }
+    for (size_t i = 0; i < n; ++i) { inputs[0][i] = (double)bytes[0][i]; }
+    return multiple(0, inputs[0], n);
+}
+#define unary_num(name) \
+    XLL_EXPORT XLOPER12 *WINAPI xll_##name(double x); \
+    XLOPER12 *WINAPI xll_##name(double x) { double v = 0; int32_t c = rm_verify_##name(x, &v, NULL); return finish(c, v); }
+#define binary_distance(name) \
+    XLL_EXPORT XLOPER12 *WINAPI xll_##name(double a, double b); \
+    XLOPER12 *WINAPI xll_##name(double a, double b) { uint64_t v = 0; int32_t present = 0; int32_t c = rm_verify_##name(a, b, &v, &present, NULL); return finish(c != 0 ? c : present == 0 ? RM_VERIFY_NO_VALUE : 0, (double)v); }
+#define text_wrap(name, type, expression) \
+    XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *arg); \
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *arg) { size_t n = 0; const uint8_t *a = utf8(arg, 1, &n); if (a == NULL) { return finish(RM_VERIFY_FORMAT, 0); } type v = {0}; int32_t c = (expression); return text_result_##type(c, v); }
+static XLOPER12 *text_result_double(int32_t c, double v) { return finish(c, v); }
+static XLOPER12 *text_result_float(int32_t c, float v) { return finish(c, (double)v); }
+static XLOPER12 *text_result_RmVerifyTable(int32_t c, RmVerifyTable v) { return multiple(c, (double[]){(double)v.columns, (double)v.header, (double)v.records}, 3); }
+static XLOPER12 *text_result_size_t(int32_t c, size_t v) { return byte_result(c, v); }
+#define text_f64(name) text_wrap(name, double, rm_verify_##name(a, n, &v, NULL))
+#define text_f32(name) text_wrap(name, float, rm_verify_##name(a, n, &v, NULL))
+#define text_table(name) text_wrap(name, RmVerifyTable, rm_verify_##name(a, n, &v, NULL))
+#define text_file(name) text_wrap(name, size_t, rm_verify_##name(a, n, bytes[0], CAPACITY, &v, NULL))
+#define vector_num(name) \
+    XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *arg); \
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *arg) { size_t n = 0; double *a = slice(arg, 0, &n), v = 0; if (a == NULL) { return finish(RM_VERIFY_FORMAT, 0); } int32_t c = rm_verify_##name(a, n, &v, NULL); return finish(c, v); }
+#define pair_wrap(name, type, expression) \
+    XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *left, XLOPER12 *right); \
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *left, XLOPER12 *right) { size_t n = 0, m = 0; double *a = slice(left, 0, &n), *b = slice(right, 1, &m); if (a == NULL || b == NULL) { return finish(RM_VERIFY_FORMAT, 0); } type v = {0}; int32_t c = rm_verify_##name(a, n, b, m, &v, NULL); return expression; }
+#define pair_num(name) pair_wrap(name, double, finish(c, v))
+#define pair_ulp(name) pair_wrap(name, RmVerifyUlpMaximum, multiple(c, (double[]){v.value, (double)v.index}, 2))
+#define pair_abs(name) pair_wrap(name, RmVerifyAbsMaximum, multiple(c, (double[]){v.value, (double)v.index}, 2))
+#define pair_growth(name) pair_wrap(name, RmVerifyGrowth, multiple(c, (double[]){v.exponent, v.intercept}, 2))
+#define pair_distance(name) pair_wrap(name, RmVerifyDistanceMaximum, multiple(c, (double[]){(double)v.value, (double)v.index}, 2))
+static int tolerances(const double *a, size_t n, RmVerifyTolerance *tiers) {
+    for (size_t i = 0; i < n; ++i) {
+        uint64_t kind = 0, ulps = 0;
+        if (integer(a[4*i], &kind) == 0 || kind > 1 || integer(a[4*i+3], &ulps) == 0) { return 0; }
+        tiers[i] = (RmVerifyTolerance){(int32_t)kind, a[4*i+1], a[4*i+2], ulps};
+    }
+    return 1;
+}
+#define tier_wrap(name, type, expression) \
+    XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *arg, double expected, double got); \
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *arg, double expected, double got) { size_t n = 0; double *a = slice(arg, 0, &n); RmVerifyTolerance tiers[CAPACITY/4]; if (a == NULL || n % 4 != 0 || tolerances(a, n/4, tiers) == 0) { return finish(RM_VERIFY_FORMAT, 0); } type v = {0}; int32_t c = (expression); return tier_result_##type(c, v); }
+static XLOPER12 *tier_result_int32_t(int32_t c, int32_t v) { return finish(c, (double)v); }
+static XLOPER12 *tier_result_RmVerifyTier(int32_t c, RmVerifyTier v) { return multiple(c, (double[]){(double)v.value, (double)v.present}, 2); }
+#define tier_check(name) tier_wrap(name, int32_t, n != 4 ? RM_VERIFY_FORMAT : rm_verify_check(tiers, expected, got, &v, NULL))
+#define tier_first(name) tier_wrap(name, RmVerifyTier, rm_verify_first_passing(tiers, n/4, expected, got, &v, NULL))
+static int32_t writer(void *context, const uint8_t *data, size_t n) {
+    size_t *used = context; if (n > CAPACITY - *used) { return 1; } memcpy(bytes[0] + *used, data, n); *used += n; return 0;
+}
+static XLOPER12 *report_result(XLOPER12 *title, XLOPER12 *arg) {
+    size_t n = 0, title_len = 0, used = 0, written = 0; double *a = slice(arg, 0, &n);
+    const uint8_t *t = title != NULL ? utf8(title, 1, &title_len) : bytes[1];
+    if (a == NULL || t == NULL || n < 15 || (n-15) % 4 != 0) { return finish(RM_VERIFY_FORMAT, 0); }
+    RmVerifyScore score = {0}; uint64_t axis = 0;
+    if (tolerances(a, 3, score.tiers) == 0 || integer(a[12], &axis) == 0 || axis > 1) { return finish(RM_VERIFY_FORMAT, 0); }
+    static _Thread_local RmVerifyCase cases[CAPACITY/4]; score.axis = (int32_t)axis; score.lo = a[13]; score.hi = a[14]; score.cases = cases; score.len = (n-15)/4;
+    for (size_t i = 0; i < score.len; ++i) { uint64_t index = 0; size_t j = 15+4*i; if (integer(a[j], &index) == 0) { return finish(RM_VERIFY_FORMAT, 0); } cases[i] = (RmVerifyCase){(size_t)index, a[j+1], a[j+2], a[j+3]}; }
+    int32_t c = title == NULL ? rm_verify_write_summary(writer, &used, &score, &written, NULL) : rm_verify_write_markdown(writer, &used, t, title_len, &score, &written, NULL);
+    return byte_result(c, written);
+}
+#define summary(name) \
+    XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *arg); \
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *arg) { return report_result(NULL, arg); }
+#define markdown(name) \
+    XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *title, XLOPER12 *arg); \
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *title, XLOPER12 *arg) { return report_result(title, arg); }
 #define UDF(name, id, shape, help) shape(name)
 #include "udf_list.h"
 #undef UDF
@@ -34,6 +155,38 @@ static XLOPER12 *finish(int32_t code, double value) {
 #define ARGS_unary_tag "x"
 #define ARGS_binary_tag "expected,got"
 #define ARGS_binary_num "expected,got"
+#define TYPE_unary_num "QB$"
+#define ARGS_unary_num "x"
+#define TYPE_binary_distance "QBB$"
+#define ARGS_binary_distance "a,b"
+#define TYPE_text_f64 "QQ$"
+#define ARGS_text_f64 "text"
+#define TYPE_text_f32 "QQ$"
+#define ARGS_text_f32 "text"
+#define TYPE_text_table "QQ$"
+#define ARGS_text_table "text"
+#define TYPE_text_file "QQ$"
+#define ARGS_text_file "path"
+#define TYPE_pair_ulp "QQQ$"
+#define ARGS_pair_ulp "oracle,got"
+#define TYPE_pair_abs "QQQ$"
+#define ARGS_pair_abs "expected,got"
+#define TYPE_pair_growth "QQQ$"
+#define ARGS_pair_growth "sizes,errors"
+#define TYPE_pair_distance "QQQ$"
+#define ARGS_pair_distance "expected,got"
+#define TYPE_pair_num "QQQ$"
+#define ARGS_pair_num "expected,got"
+#define TYPE_vector_num "QQ$"
+#define ARGS_vector_num "x"
+#define TYPE_tier_check "QQBB$"
+#define ARGS_tier_check "tolerance,expected,got"
+#define TYPE_tier_first "QQBB$"
+#define ARGS_tier_first "tiers,expected,got"
+#define TYPE_summary "QQ$"
+#define ARGS_summary "score"
+#define TYPE_markdown "QQQ$"
+#define ARGS_markdown "title,score"
 static const struct { const char *procedure, *type, *name, *args, *help; } rows[] = {
 #define UDF(name, id, shape, help) {"xll_" #name, TYPE_##shape, "VERIFY." #id, ARGS_##shape, help},
 #include "udf_list.h"
