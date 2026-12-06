@@ -26,9 +26,9 @@ end
 %! script = strtrim(fileread('matlab/examples/example.m'));
 %! marker = '<!-- expected output of matlab/examples/example.m -->';
 %! head = doc(1:strfind(doc, marker)(1) - 1);
-%! shown = regexp(head, '(?s)```matlab\n(.*?)```[^`]*$', 'tokens', 'once');
+%! shown = regexp(head, '(?s)```matlab\n(.*?)```', 'tokens');
 %! assert(~isempty(shown));
-%! assert(strtrim(shown{1}), script);
+%! assert(strtrim(shown{end}{1}), script);
 %!test
 %! % Given the generated list, when the document is read, then it names every function.
 %! doc = fileread('docs/matlab.md');
