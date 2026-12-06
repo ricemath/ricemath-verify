@@ -7,6 +7,11 @@ use File::Spec;
 use Math::RiceMath::Verify::Error ();
 our $VERSION = '0.1.0';
 
+sub score_layout {
+    my ($precision) = @_;
+    return ((map {my $i = $_; (sint32 => "kind$i", $precision => "abs$i", $precision => "rel$i", uint64 => "ulps$i")} 0..2),
+        sint32 => 'axis', double => 'lo', double => 'hi', opaque => 'cases', size_t => 'len');
+}
 ## no critic (Modules::ProhibitMultiplePackages) -- the record classes belong with their layouts
 sub declare_records {
     require FFI::Platypus::Record;
@@ -41,8 +46,10 @@ sub declare_records {
     { package Math::RiceMath::Verify::FFI::AbsMaximum32; FFI::Platypus::Record::record_layout_1(float => "value", size_t => "index"); }
     { package Math::RiceMath::Verify::FFI::DistanceMaximum; FFI::Platypus::Record::record_layout_1(uint64 => "value", size_t => "index"); }
     { package Math::RiceMath::Verify::FFI::Table; FFI::Platypus::Record::record_layout_1(size_t => "columns", size_t => "header", size_t => "records"); }
-    { package Math::RiceMath::Verify::FFI::Score; FFI::Platypus::Record::record_layout_1(sint32 => "kind0", double => "abs0", double => "rel0", uint64 => "ulps0", sint32 => "kind1", double => "abs1", double => "rel1", uint64 => "ulps1", sint32 => "kind2", double => "abs2", double => "rel2", uint64 => "ulps2", sint32 => "axis", double => "lo", double => "hi", opaque => "cases", size_t => "len"); }
-    { package Math::RiceMath::Verify::FFI::Score32; FFI::Platypus::Record::record_layout_1(sint32 => "kind0", float => "abs0", float => "rel0", uint64 => "ulps0", sint32 => "kind1", float => "abs1", float => "rel1", uint64 => "ulps1", sint32 => "kind2", float => "abs2", float => "rel2", uint64 => "ulps2", sint32 => "axis", double => "lo", double => "hi", opaque => "cases", size_t => "len"); }
+    { package Math::RiceMath::Verify::FFI::Score;
+        FFI::Platypus::Record::record_layout_1(Math::RiceMath::Verify::FFI::score_layout('double')); }
+    { package Math::RiceMath::Verify::FFI::Score32;
+        FFI::Platypus::Record::record_layout_1(Math::RiceMath::Verify::FFI::score_layout('float')); }
     return 1;
 }
 my $ffi;
