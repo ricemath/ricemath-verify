@@ -1,10 +1,9 @@
 /* Own interface declarations from the public Excel C API reference; Windows x64 only. */
 #ifndef RICEMATH_XLL_ABI_H
 #define RICEMATH_XLL_ABI_H
-#include <windows.h>
 #include <stddef.h>
 #include <stdint.h>
-#if !defined(_WIN64)
+#ifndef _WIN64
 #error Windows x64 is required
 #endif
 typedef uint16_t XCHAR;
@@ -12,8 +11,10 @@ typedef struct XLOPER12 {
     union {
         double num;
         XCHAR *str;
-        int32_t xbool, err, w;
-        struct { struct XLOPER12 *lparray; int32_t rows, columns; } array;
+        int32_t xbool;
+        int32_t err;
+        int32_t w;
+        struct { struct XLOPER12 *lparray; int32_t rows; int32_t columns; } array;
         unsigned char reserved[24];
     } val;
     uint32_t xltype;

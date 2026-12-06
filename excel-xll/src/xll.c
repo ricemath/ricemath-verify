@@ -1,6 +1,9 @@
 #include "xll_abi.h"
 #include "ricemath_verify.h"
 #include <string.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <windows.h>
 
 static Excel12vFn excel;
 static _Thread_local XLOPER12 result;
@@ -48,13 +51,14 @@ XLL_EXPORT int WINAPI xlAutoOpen(void);
 int WINAPI xlAutoOpen(void) {
     FARPROC address = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12");
     _Static_assert(sizeof(address) == sizeof(excel), "callback pointer size");
-    memcpy(&excel, &address, sizeof(excel));
+    memcpy((void *)&excel, (const void *)&address, sizeof(excel));
     if (excel == NULL) { return 0; }
     XLOPER12 module = {0};
     if (excel(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int ok = module.xltype == xltypeStr;
     for (size_t i = 0; ok != 0 && i < sizeof(rows) / sizeof(rows[0]); ++i) {
-        XLOPER12 values[10] = {0}, registered = {0};
+        XLOPER12 values[10] = {0};
+        XLOPER12 registered = {0};
         XCHAR buffers[10][256] = {0};
         XLOPER12 *args[10];
         const char *strings[10] = {"", rows[i].procedure, rows[i].type, rows[i].name,
@@ -77,7 +81,8 @@ int WINAPI xlAutoClose(void) { return 1; }
 XLL_EXPORT XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action);
 XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
     static _Thread_local XCHAR name[256];
-    XLOPER12 coerced = {0}, type = {.val.w = xltypeNum, .xltype = xltypeInt};
+    XLOPER12 coerced = {0};
+    XLOPER12 type = {.val.w = xltypeNum, .xltype = xltypeInt};
     if (action == NULL || excel == NULL) { return finish(RM_VERIFY_FORMAT, 0); }
     int status = excel(xlCoerce, &coerced, 2, (XLOPER12 *[]){action, &type});
     int ok = status == xlretSuccess && coerced.xltype == xltypeNum && coerced.val.num == 1;
