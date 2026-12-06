@@ -57,9 +57,9 @@ for my $suffix (q{}, '_f32') {
 # Given invalid inputs, when called, then each module preserves C detail fields.
 for my $case (
     ['parse_table', [''], 'Format', 3, q{}, 'missing column line', 1],
-    ['min_rel', [0,1], 'InvalidInput', 257, 'expected', 'must be nonzero', undef],
+    ['min_rel', [0,1], 'InvalidInput', 257, 'expected', 'is 0 and the tolerance is relative only', undef],
     ['growth_fit', [[1],[1]], 'InvalidInput', 257, 'sizes', 'need at least two finite positive sizes', undef],
-    ['rel_l2_error', [[1],[1,2]], 'InvalidInput', 769, 'got', 'length must match expected', undef],
+    ['rel_l2_error', [[1],[1,2]], 'InvalidInput', 769, 'got', 'must have the length of expected', undef],
 ) {
     my ($name,$args,$class,$status,$field,$reason,$index) = @{$case};
     for my $suffix (q{}, '_f32') {
