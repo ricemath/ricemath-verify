@@ -36,13 +36,11 @@ func NewUlps[T Float](n uint64) Tolerance[T] { return Tolerance[T]{Kind: Toleran
 // Verdicts are unitless. Bounds validate before ClassMatch for nonfinite inputs.
 // InvalidInputError names abs, rel, unknown tolerance kind, or relative-only zero expected.
 func Check[T Float](tolerance Tolerance[T], expected, got T) (bool, error) {
-	switch tolerance.Kind {
-	case ToleranceAbsRel:
+	if tolerance.Kind == ToleranceAbsRel {
 		if _, err := NewAbsRel(tolerance.Abs, tolerance.Rel); err != nil {
 			return false, err
 		}
-	case ToleranceUlps:
-	default:
+	} else if tolerance.Kind != ToleranceUlps {
 		return false, &InvalidInputError{Name: "tolerance", Reason: "unknown kind"}
 	}
 	if !isFinite(expected) || !isFinite(got) {

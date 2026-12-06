@@ -24,7 +24,9 @@ func (w *markdownWriter) text(format string, args ...any) {
 
 func markdownNumber(x float64) string {
 	var out strings.Builder
-	_ = WriteReprF64(&out, x) // strings.Builder writes never fail.
+	if err := WriteReprF64(&out, x); err != nil {
+		return "" // unreachable: strings.Builder writes never fail.
+	}
 	return out.String()
 }
 

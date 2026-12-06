@@ -156,8 +156,8 @@ func (h *Histogram[T]) Add(x float64, ulps *uint64) {
 	}
 	count := [...]*uint64{nil, &h.under, &h.over, &h.nan}[b.Kind]
 	if b.Kind == XBinBin {
-		j, err := ErrorBin(h.yBins, ulps)
-		if err != nil {
+		j, binErr := ErrorBin(h.yBins, ulps)
+		if binErr != nil {
 			return
 		}
 		count = &h.cells[b.Index*h.yBins+j]
