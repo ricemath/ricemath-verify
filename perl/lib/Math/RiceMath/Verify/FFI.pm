@@ -60,8 +60,8 @@ sub platypus {
     FFI::Platypus->VERSION(2.00);
     declare_records();
     my $new = FFI::Platypus->new( api => 2, lib => [ library_path() ] );
-    $new->type( 'record(Math::RiceMath::Verify::FFI::Detail)'     => 'detail_t' );
-    $new->type( 'record(Math::RiceMath::Verify::FFI::UlpMaximum)' => 'ulp_maximum_t' );
+    $new->type( 'record(Math::RiceMath::Verify::FFI::Detail)*'     => 'detail_t' );
+    $new->type( 'record(Math::RiceMath::Verify::FFI::UlpMaximum)*' => 'ulp_maximum_t' );
     $ffi = $new;
     return $ffi;
 }
