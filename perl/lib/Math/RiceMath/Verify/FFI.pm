@@ -19,7 +19,7 @@ sub declare_records {
 
         package Math::RiceMath::Verify::FFI::Detail;
         FFI::Platypus::Record::record_layout_1(
-            int32         => 'code',
+            sint32         => 'code',
             uint32        => 'set',
             uint64        => 'expected',
             uint64        => 'found',

@@ -4,8 +4,8 @@ use 5.020;
 use strict;
 use warnings;
 
-use Carp qw(croak);
-use Encode qw(encode);
+use Carp     qw(croak);
+use Encode   qw(encode);
 use Exporter qw(import);
 
 use Math::RiceMath::Verify::Error ();
@@ -15,29 +15,29 @@ our $VERSION   = '0.1.0';
 our @EXPORT_OK = ();
 
 # One line per C function: name, C name, argument names, kinds, output kind, precisions.
-my @BOTH = ( [ q{}, 'double' ], [ '_f32', 'float' ] );
-my @F64  = ( [ q{}, 'double' ] );
-my @F32  = ( [ q{}, 'float' ] );
+my @BOTH  = ( [ q{}, 'double' ], [ '_f32', 'float' ] );
+my @F64   = ( [ q{}, 'double' ] );
+my @F32   = ( [ q{}, 'float' ] );
 my @TABLE = (
-    [ 'class',             'class',             [qw(x)],               [qw(T)],      'int32',    \@BOTH ],
-    [ 'class_match',       'class_match',       [qw(expected got)],    [qw(T T)],    'int32',    \@BOTH ],
-    [ 'abs_error',         'abs_error',         [qw(expected got)],    [qw(T T)],    'T',        \@BOTH ],
-    [ 'rel_error',         'rel_error',         [qw(expected got)],    [qw(T T)],    'T',        \@BOTH ],
-    [ 'ulp_distance',      'ulp_distance',      [qw(a b)],             [qw(T T)],    'distance', \@BOTH ],
-    [ 'ulp_size',          'ulp_size',          [qw(x)],               [qw(T)],      'T',        \@BOTH ],
-    [ 'parse_f64',         'parse_f64',         [qw(text)],            [qw(text)],   'T',        \@F64 ],
-    [ 'parse_f32',         'parse_f32',         [qw(text)],            [qw(text)],   'T',        \@F32 ],
-    [ 'ulp_error',         'ulp_error',         [qw(oracle got)],      [qw(D T)],    'D',        \@BOTH ],
-    [ 'signed_ulp_error',  'signed_ulp_error',  [qw(oracle got)],      [qw(D T)],    'D',        \@BOTH ],
-    [ 'max_ulp_error',     'max_ulp_error',     [qw(oracle got)],      [qw(Darr Tarr)], 'ulpmax', \@BOTH ],
+    [ 'class',            'class',            [qw(x)],            [qw(T)],    'sint32',     \@BOTH ],
+    [ 'class_match',      'class_match',      [qw(expected got)], [qw(T T)],  'sint32',     \@BOTH ],
+    [ 'abs_error',        'abs_error',        [qw(expected got)], [qw(T T)],  'T',         \@BOTH ],
+    [ 'rel_error',        'rel_error',        [qw(expected got)], [qw(T T)],  'T',         \@BOTH ],
+    [ 'ulp_distance',     'ulp_distance',     [qw(a b)],          [qw(T T)],  'distance',  \@BOTH ],
+    [ 'ulp_size',         'ulp_size',         [qw(x)],            [qw(T)],    'T',         \@BOTH ],
+    [ 'parse_f64',        'parse_f64',        [qw(text)],         [qw(text)], 'T',         \@F64 ],
+    [ 'parse_f32',        'parse_f32',        [qw(text)],         [qw(text)], 'T',         \@F32 ],
+    [ 'ulp_error',        'ulp_error',        [qw(oracle got)],   [qw(D T)],  'D',         \@BOTH ],
+    [ 'signed_ulp_error', 'signed_ulp_error', [qw(oracle got)],   [qw(D T)],  'D',         \@BOTH ],
+    [ 'max_ulp_error',    'max_ulp_error',    [qw(oracle got)], [qw(Darr Tarr)], 'ulpmax', \@BOTH ],
 );
 
 my %OUT = (
-    int32    => [ ['int32*'],            sub { [ \( my $v = 0 ) ] },     sub { ${ $_[0][0] } } ],
-    T        => [ ['T*'],                sub { [ \( my $v = 0 ) ] },     sub { ${ $_[0][0] } } ],
-    D        => [ ['double*'],           sub { [ \( my $v = 0 ) ] },     sub { ${ $_[0][0] } } ],
+    sint32    => [ ['sint32*'],  sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ],
+    T        => [ ['T*'],      sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ],
+    D        => [ ['double*'], sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ],
     distance => [
-        [ 'uint64*', 'int32*' ],
+        [ 'uint64*', 'sint32*' ],
         sub { [ \( my $v = 0 ), \( my $p = 0 ) ] },
         sub { ${ $_[0][1] } ? ${ $_[0][0] } : undef },
     ],
@@ -51,8 +51,11 @@ my %OUT = (
 sub _lower {
     my ( $kind, $precision, $value, $keep ) = @_;
     return $value if $kind eq 'T' || $kind eq 'D';
-    my $text   = $kind eq 'text';
-    my $buffer = $text ? encode( 'UTF-8', $value ) : pack( $kind eq 'Tarr' && $precision eq 'float' ? 'f*' : 'd*', @{$value} );
+    my $text = $kind eq 'text';
+    my $buffer
+        = $text
+        ? encode( 'UTF-8', $value )
+        : pack( $kind eq 'Tarr' && $precision eq 'float' ? 'f*' : 'd*', @{$value} );
     push @{$keep}, $buffer;
     require FFI::Platypus::Buffer;
     my ( $pointer, $size ) = FFI::Platypus::Buffer::scalar_to_buffer($buffer);
@@ -61,18 +64,27 @@ sub _lower {
 
 sub _ctypes {
     my ( $types, $out, $precision ) = @_;
-    my @c = map { $_ =~ /\A(?:text|[TD]arr)\z/msx ? ( 'opaque', 'size_t' ) : ( $_ eq 'T' ? $precision : 'double' ) } @{$types};
-    push @c, map { my $t = $_; $t =~ s/\AT/$precision/msx; $t } @{ $OUT{$out}[0] };
+    my @c = map {
+        $_ =~ /\A(?:text|[TD]arr)\z/msx
+            ? ( 'opaque', 'size_t' )
+            : ( $_ eq 'T' ? $precision : 'double' )
+    } @{$types};
+    for my $type ( @{ $OUT{$out}[0] } ) {
+        my $resolved = $type;
+        $resolved =~ s/\AT/$precision/msx;
+        push @c, $resolved;
+    }
     return [ @c, 'detail_t' ];
 }
 
 sub _make_sub {
-    my ( $name, $cname, $args, $types, $out, $precision ) = @_;
+    my ( $row, $precision ) = @_;
+    my ( $name, $cname, $args, $types, $out ) = @{$row};
     my $function;
     return sub {
         croak "$name expects " . scalar @{$args} . ' arguments' if @_ != @{$args};
         $function //= Math::RiceMath::Verify::FFI::platypus()
-            ->function( "rm_verify_$cname" => _ctypes( $types, $out, $precision ), 'int32' );
+            ->function( "rm_verify_$cname" => _ctypes( $types, $out, $precision ), 'sint32' );
         my @keep;
         my @values = map { _lower( $types->[$_], $precision, $_[$_], \@keep ) } 0 .. $#_;
         my $state  = $OUT{$out}[1]->();
@@ -93,7 +105,7 @@ for my $row (@TABLE) {
         my $public = $name . $suffix;
         ## no critic (TestingAndDebugging::ProhibitNoStrict) -- the loop installs one public sub per table line
         no strict 'refs';
-        *{$public} = _make_sub( $public, $cname . $suffix, $args, $types, $out, $precision );
+        *{$public} = _make_sub( [ $public, $cname . $suffix, $args, $types, $out ], $precision );
         push @EXPORT_OK, $public;
     }
 }
@@ -144,7 +156,7 @@ Each is the C function of the same name; see the C API document.
 
 =head1 NOT YET BOUND
 
-Not exported by the C library yet, so not bound: C<parse_expect>, C<list>,
+Outside this Perl binding row: C<parse_expect>, C<list>,
 C<write_repr_f64>, C<write_repr_f32>, C<x_bin>, C<error_bin>,
 C<merge_histograms>, C<histogram_total>, C<error_quantile>.
 
