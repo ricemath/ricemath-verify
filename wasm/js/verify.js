@@ -86,7 +86,8 @@ const histSlots = (/** @type {{axis: any, samples: {x: number, ulps: bigint|numb
   ...h.samples.flatMap((s) => [s.x, big(s.ulps ?? 0), s.ulps == null ? 0 : 1])];
 
 // Argument encoders: a JS value into f64 slots (a bigint is a bit pattern).
-/** @type {Record<string, (/** @type {any} */ v) => any[]>} */
+/** @typedef {(v: any) => any[]} Encoder */
+/** @type {Record<string, Encoder>} */
 const ENCODE = {
   num: (/** @type {any} */ v) => [Number(v)],
   text: bytesOf,
@@ -110,10 +111,12 @@ const cellsOf = (/** @type {bigint[]} */ b) =>
   Object.freeze([0, 1, 2, 3].map((i) => Object.freeze(b.slice(i * 8, i * 8 + 8))));
 
 // Result decoders: (numbers, bit patterns) into a value or a frozen object.
+/** @typedef {(n: number[], b: bigint[]) => any} Decoder */
+/** @type {Record<string, Decoder>} */
 const DECODE = {
   num: (n) => n[0],
   bool: (n) => n[0] === 1,
-  big: (n, b) => b[0],
+  big: (_n, b) => b[0],
   text: (n) => asText(n),
   distance: (n, b) => (n[1] === 1 ? b[0] : null),
   tier: (n) => (n[1] === 1 ? n[0] : null),
@@ -122,8 +125,9 @@ const DECODE = {
   fit: (n) => Object.freeze({ exponent: n[0], intercept: n[1] }),
   table: (n) => Object.freeze({ columns: n[0], headerLines: n[1], records: n[2] }),
   bin: (n) => Object.freeze({ kind: ['bin', 'under', 'over', 'nan'][n[0]], index: n[1] }),
-  cells: (n, b) => cellsOf(b),
+  cells: (_n, b) => cellsOf(b),
   items: (n) => {
+    /** @type {string[]} */
     const out = [];
     for (let i = 0; i < n.length; i += n[i] + 1) out.push(asText(n.slice(i + 1, i + 1 + n[i])));
     return Object.freeze(out);
@@ -179,10 +183,11 @@ export async function load(source) {
       const count = x.rm_verify_wasm_result_len();
       return new Float64Array(after.buffer.slice(start, start + 8 * count));
     };
+    /** @type {Record<string, any>} */
     const api = { call };
     for (const [member, name, spec, result] of TABLE) {
       const kinds = spec.split(',').map((a) => a.split(':'));
-      api[member] = (...given) => {
+      api[member] = (/** @type {any[]} */ ...given) => {
         const slots = kinds.flatMap(([, kind], i) => ENCODE[kind ?? 'num'](given[i]));
         const out = call(name, slots);
         const view = new DataView(out.buffer);
