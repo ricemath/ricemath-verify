@@ -18,8 +18,10 @@ my @NAMES = qw(class class_match abs_error rel_error ulp_distance ulp_size parse
 # Kinds of argument layout; the other functions take plain numbers.
 my %LAYOUT = (
     ( map { $_ => 'text' } qw(parse_f64 parse_f32 parse_table read_file) ),
-    ( map { $_ => 'pair' } qw(growth_fit max_ulp_error rel_l2_error rel_max_error max_abs_error
-            rel_l1_error max_ulp_distance) ),
+    (   map { $_ => 'pair' }
+            qw(growth_fit max_ulp_error rel_l2_error rel_max_error max_abs_error
+            rel_l1_error max_ulp_distance)
+    ),
     ( map { $_ => 'rest' } qw(l2_norm l1_norm) ),
     check          => 'check',
     first_passing  => 'first',
@@ -44,6 +46,14 @@ sub results_path {
 sub is_bound {
     my ($name) = @_;
     return !$UNBOUND{$name};
+}
+
+sub read_lines {
+    my ($path) = @_;
+    open my $handle, '<', $path or croak "cannot open $path: $!";
+    my @lines = <$handle>;
+    close $handle or croak "cannot close $path: $!";
+    return @lines;
 }
 
 # Bit helpers: a slot is 16 hex digits of the 64 bits of a double.
@@ -96,7 +106,7 @@ sub _score {
     my @header = splice @{$s}, 0, 3;
     @score{qw(axis lo hi)} = ( int $header[0], @header[ 1, 2 ] );
     $score{cases} = [];
-    while (@{$s}) {
+    while ( @{$s} ) {
         my %case;
         @case{qw(index input expected got)} = splice @{$s}, 0, 4;
         $case{index} = int $case{index};
@@ -155,10 +165,10 @@ sub _writer {
 # The result slots of a successful call.
 sub result_slots {
     my ( $name, $result ) = @_;
-    return _bytes_slots($result) if $name eq 'read_file';
+    return _bytes_slots($result)    if $name eq 'read_file';
     return _bytes_slots($collected) if $name eq 'write_summary' || $name eq 'write_markdown';
     return map { $result->{$_} } qw(columns header records) if $name eq 'parse_table';
-    return map { $result->{$_} } qw(exponent intercept) if $name eq 'growth_fit';
+    return map { $result->{$_} } qw(exponent intercept)     if $name eq 'growth_fit';
     return ( $result->{value}, $result->{index} )
         if $name eq 'max_ulp_error' || $name eq 'max_abs_error';
     return ( bits_slot( $result->{value} ), $result->{index} ) if $name eq 'max_ulp_distance';
@@ -169,7 +179,7 @@ sub result_slots {
 
 sub _bytes_slots {
     my ($text) = @_;
-    return map { ord } split //msx, $text;
+    return map {ord} split //msx, $text;
 }
 
 # Run one transcript line; returns the status, the result slots and the detail field.
