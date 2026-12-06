@@ -1,5 +1,7 @@
 //! Regression coverage for the lint standard checker and its mutation tests.
 
+mod common;
+
 use std::process::Command;
 
 #[test]
@@ -56,4 +58,97 @@ for source, expected_count, expected_fault in cases:
     assert (count, bool(faults)) == (expected_count, expected_fault), (source, count, faults)
 "#,
     ]);
+}
+
+fn rejects_fixture(decode: impl FnOnce() + std::panic::UnwindSafe, message: &str) {
+    let failure = std::panic::catch_unwind(decode).expect_err("bad fixture must fail");
+    let text = failure
+        .downcast_ref::<String>()
+        .expect("fixture diagnostic");
+    assert!(text.contains(message), "{text:?} must contain {message:?}");
+}
+
+#[test]
+fn given_malformed_fixture_fields_when_decoded_then_checks_reject_them() {
+    rejects_fixture(
+        || {
+            common::unescape("\\q");
+        },
+        "bad escape",
+    );
+    rejects_fixture(
+        || {
+            common::unescape("\\");
+        },
+        "bad escape",
+    );
+    rejects_fixture(
+        || {
+            common::float::<f64>("1");
+        },
+        "bad bits",
+    );
+    rejects_fixture(
+        || {
+            common::float::<f64>("0x1");
+        },
+        "bits",
+    );
+    rejects_fixture(
+        || {
+            common::float::<f32>("0xgggggggg");
+        },
+        "0xgggggggg",
+    );
+    rejects_fixture(
+        || {
+            common::tier::<f64>("unknown:1");
+        },
+        "bad tier",
+    );
+    rejects_fixture(
+        || {
+            common::tier::<f64>("ulps:invalid");
+        },
+        "ulps:invalid",
+    );
+    rejects_fixture(
+        || {
+            common::axis("linear");
+        },
+        "bad axis",
+    );
+    rejects_fixture(
+        || {
+            common::axis("unknown,0x0000000000000000,0x3ff0000000000000");
+        },
+        "bad axis kind",
+    );
+    rejects_fixture(
+        || {
+            common::cases::<f64>("0");
+        },
+        "bad case",
+    );
+    rejects_fixture(
+        || {
+            common::cases::<f64>(
+                "invalid:0x0000000000000000:0x0000000000000000:0x0000000000000000",
+            );
+        },
+        "invalid",
+    );
+}
+
+#[test]
+fn given_fixture_oracle_when_replayed_then_shared_checks_accept_it() {
+    let rows = common::exact_rows();
+    let report = common::replay_exact("class", "f64", |args| {
+        let row = rows
+            .iter()
+            .find(|row| row.function == "class" && row.ty == "f64" && row.args == args)
+            .expect("fixture row");
+        Ok(row.value.clone())
+    });
+    assert!(report.rows > 0);
 }
