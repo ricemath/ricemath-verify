@@ -95,7 +95,7 @@ open my $input, q{<}, $source or croak "Cannot open $source: $!";
 my $text = do { local $INPUT_RECORD_SEPARATOR = undef; <$input> };
 close $input or croak "Cannot close $source: $!";
 my @exports = @Math::RiceMath::Verify::EXPORT_OK;
-is( scalar @exports, 20, q{twenty names are exported} );
+is( scalar @exports, 52, q{fifty-two names are exported} );
 for my $name (@exports) {
     like( $text, qr/^=item[ ].*\b\Q$name\E\(/msx, "POD for $name" );
 }
