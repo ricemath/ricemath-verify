@@ -353,7 +353,8 @@ if xll_ready; then
   for pair in src/xll.c:ricemath_verify.xll tests/harness.c:harness.exe; do
     XLL_SHARED=
     if [[ "$pair" == src/* ]]; then XLL_SHARED=-shared; fi
-    $XLL_CC $XLL_FLAGS $XLL_SHARED "excel-xll/${pair%:*}" "target/$XLL_TARGET/release/libricemath_verify_capi.a" $NATIVE -o "target/xll/${pair#*:}"
+    # Keep the emulated TLS runtime in the XLL; Excel does not ship MinGW DLLs.
+    $XLL_CC $XLL_FLAGS -static-libgcc $XLL_SHARED "excel-xll/${pair%:*}" "target/$XLL_TARGET/release/libricemath_verify_capi.a" $NATIVE -o "target/xll/${pair#*:}"
   done
 fi
 step "XLL: clang-tidy and cppcheck"
