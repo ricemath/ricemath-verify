@@ -63,8 +63,8 @@ my %OUT = (
         sub { { value => $_[0][0]->value, index => $_[0][0]->index } },
     ],
 );
-
 $OUT{count} = [ ['size_t*'], sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ];
+
 for my $precision (qw(double float)) {
     for my $row (
         [ table   => 'Table',           [qw(columns header records)] ],
@@ -195,7 +195,6 @@ sub _make_sub {
                 : $_
         } @{$state};
         my $code = $function->call( @values, @outputs, $detail );
-
         if ($code) {
             $detail->code($code) if !$detail->code;
             Math::RiceMath::Verify::Error->from_detail($detail);
@@ -299,11 +298,9 @@ Tolerances are hash refs with C<kind> (0 AbsRel, 1 Ulps), C<abs>, C<rel>, C<ulps
 missing fields default to zero. Tiers and vectors are array refs. Scores contain
 C<tiers> (three tolerances), C<axis> (0 linear, 1 log10), C<lo>, C<hi>, and C<cases>
 (an array of hash refs with C<index>, C<input>, C<expected>, C<got>).
-Table results contain C<columns>, C<header>, C<records>. Growth results contain
-C<exponent>, C<intercept>; maxima contain C<value>, C<index>.
-C<first_passing> returns an index or undef. C<read_file> returns UTF-8 file bytes.
-Writers take a code ref receiving each byte chunk and return the byte count.
-A writer must throw to signal failure; callback exceptions become C<Io> errors.
+Results: tables have C<columns>, C<header>, C<records>; growth fits have C<exponent>, C<intercept>;
+maxima have C<value>, C<index>. C<first_passing> returns an index or undef; C<read_file> returns bytes.
+Writers take a code ref receiving byte chunks and return the byte count; thrown exceptions become C<Io>.
 
 
 =head1 NOT YET BOUND

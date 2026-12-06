@@ -24,8 +24,9 @@ sub score_layout {
 ## no critic (Modules::ProhibitMultiplePackages) -- the record classes belong with their layouts
 sub declare_records {
     require FFI::Platypus::Record;
+    {
 
-    package Math::RiceMath::Verify::FFI::Detail {
+        package Math::RiceMath::Verify::FFI::Detail;
         FFI::Platypus::Record::record_layout_1(
             sint32        => 'code',
             uint32        => 'set',
@@ -39,7 +40,9 @@ sub declare_records {
         );
     }
 
-    package Math::RiceMath::Verify::FFI::UlpMaximum {
+    {
+
+        package Math::RiceMath::Verify::FFI::UlpMaximum;
         FFI::Platypus::Record::record_layout_1( double => 'value', size_t => 'index' );
     }
 

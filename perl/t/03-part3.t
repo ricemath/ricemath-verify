@@ -16,7 +16,7 @@ sub invoke {
 
 sub bits {
     my ( $got, $want, $t, $name ) = @_;
-    return is( unpack( 'H*', pack $t, $got ), unpack( 'H*', pack $t, $want ), $name );
+    return is( pack( $t, $got ), pack( $t, $want ), $name );
 }
 
 # Given valid inputs, when both C precisions run, then they match a native Rust core run.
@@ -40,15 +40,13 @@ sub valid_inputs {
             is( $max->{index}, $scale - 1, 'first absolute maximum index' );
             is( invoke( "max_ulp_distance$suffix", $a, $b ),
                 { value => ( $scale - 1 ) * ( $suffix ? 8388608 : 4503599627370496 ), index => 0 },
-                'first distance maximum'
+                'distance'
             );
             bits( invoke( "min_abs$suffix", 3, 3 * $scale ), 3 * ( $scale - 1 ), $t, 'min abs' );
             bits( invoke( "min_rel$suffix", 3, 3 * $scale ), $scale - 1, $t, 'minimum relative' );
             is( invoke( "check$suffix", $tier, 3, 3 * $scale ), 2 - $scale, 'tolerance verdict' );
             is( invoke( "first_passing$suffix", [$tier], 3, 3 * $scale ),
-                $scale == 1 ? 0 : undef,
-                'optional passing tier'
-            );
+                $scale == 1 ? 0 : undef, 'tier' );
             my $fit
                 = invoke( "growth_fit$suffix", [ 1, 2, 4 ],
                 $scale == 1 ? [ 2, 4, 8 ] : [ 1, 4, 16 ] );
