@@ -57,19 +57,20 @@ package holds the paths of that list only. The gate step `crates.io package: fil
 list of `cargo package --list --allow-dirty --offline` and the size of a gzip tar archive of it (limit
 5000000 bytes). Its output line on this head:
 
-    crates.io package: 86 files, archive 432105 bytes
+    crates.io package: 55 files, archive 387397 bytes
 
-Extra paths in the `include` list (tuple `EXTRA` of the gate step), each read by `tests/doc_examples.rs`:
+Extra paths in the `include` list (tuple `EXTRA` of the gate step): none. Every test data file that a packed
+test reads is under `tests/`.
 
-- `docs/guide/**`: `include_str!` of the guide pages and `read_dir` of `docs/guide`
-  (`index_lists_every_guide_page`, `guide_pages_have_sections_and_tested_rust_blocks`,
-  `every_readme_and_guide_link_resolves`).
-- `docs/c-api.md`, `docs/excel.md`, `docs/excel-xll.md`, `docs/go.md`, `docs/matlab.md`, `docs/perl.md`,
-  `docs/python.md`, `docs/wasm.md`: link targets of `README.md` (`every_readme_and_guide_link_resolves`).
-- `docs/validation-report.json` and `spec/field.yaml`, `spec/fractional.yaml`, `spec/metric.yaml`,
-  `spec/metric_rel.yaml`, `spec/report.yaml`, `spec/score.yaml`, `spec/table.yaml`, `spec/tolerance.yaml`,
-  `spec/ulp.yaml`, `spec/vector.yaml`, `spec/vector_max.yaml`: link targets of the guide pages
-  (`every_readme_and_guide_link_resolves`).
+Left out of the package (owner answer 2026-12-07: the package holds the crate and the tests of its
+functions, not the tests of the repository), each by a `"!/tests/<file>.rs"` entry at the end of `include`:
+
+- `tests/doc_examples.rs`: checks the guide pages, `README.md` links and the `docs/` and `spec/` pages
+  that they link to.
+- `tests/lint_standard.rs`: runs `tools/lint/check_lints.py`, which checks `tools/lint/`,
+  `.cargo/config.toml` and the lint tables of the repository `Cargo.toml`.
+- `tests/matlab_generator.rs`: runs `tools/matlab/gen_mex.py`, which checks
+  `capi/include/ricemath_verify.h` and `matlab/generated/`.
 
 Owner steps for trusted publishing, after the first publish by hand:
 
@@ -81,16 +82,14 @@ Owner steps for trusted publishing, after the first publish by hand:
 
 Proof run once (not a gate step). `cargo package --allow-dirty --offline`, last line:
 
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.29s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.25s
 
-Then `cargo test --offline --no-fail-fast` in a copy of `package/ricemath-verify-0.1.0/` in a temporary
-folder outside the repository (removed after the run). It failed (exit 101), last line:
+Then `cargo test --offline --manifest-path target/package/ricemath-verify-0.1.0/Cargo.toml` on the packed
+folder. It passed (exit 0; 21 test targets, 0 failed), last line:
 
-    `--test matlab_generator`
+    all doctests ran in 0.73s; merged doctests compilation took 0.69s
 
-The two failing targets are `lint_standard` (3 tests) and `matlab_generator` (2 tests). They run
-`tools/lint/check_lints.py` and `tools/matlab/gen_mex.py` from the crate folder, and those scripts check
-repository files (`tools/lint/`, `.cargo/config.toml`, the workspace lint tables of `Cargo.toml`,
-`capi/include/ricemath_verify.h`, `matlab/generated/`). These are repository checks, not crate tests. Every
-other test target and the doc tests passed in the copy. The owner decides (`NEEDS_OWNER.json`) whether
-these targets skip when `tools/` is missing or the package holds them some other way.
+Deviation: this run used the packed folder in the cargo target folder, not a copy in a temporary folder
+outside the repository, because the session that made the run could not write outside the work tree.
+Cargo reads `.cargo/config.toml` of the parent folders there. The owner can repeat the run on a copy
+outside the repository before the first publish by hand.
