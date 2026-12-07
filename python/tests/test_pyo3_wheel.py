@@ -54,8 +54,9 @@ def test_installed_wheel_uses_compiled_module() -> None:
         or "site-packages" not in location.parts
     ):
         pytest.fail(f"pyrmverify._native_pyo3 is not the installed compiled module: {location}")
-    if package.check_f64 is not native.check_f64:
-        pytest.fail("pyrmverify.check_f64 is not the pyo3 function")
+    for name in ("check", "check_f32"):
+        if getattr(package, name) is not getattr(native, name):
+            pytest.fail(f"pyrmverify.{name} is not the pyo3 function")
 
 
 def test_wheel_holds_both_layers() -> None:
