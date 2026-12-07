@@ -8,7 +8,6 @@ from pathlib import Path
 
 from ._types import LibraryNotFoundError
 
-
 _SCALARS = "i:int32 u:uint32 q:uint64 n:size_t d:double f:float"
 TYPES = {key: getattr(c, "c_" + value) for key, value in (s.split(":") for s in _SCALARS.split())}
 TYPES.update(a=c.c_char * 32, b=c.c_char * 128)

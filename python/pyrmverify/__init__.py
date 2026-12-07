@@ -44,4 +44,6 @@ else:
 
     __version__ = LIB.rm_verify_version().decode()
     globals().update({error.__name__: error for error in ERRORS})
-    globals().update({name: factory(name, FUNCTIONS[name]) for name in __all__ if name in FUNCTIONS})
+    globals().update(
+        {name: factory(name, FUNCTIONS[name]) for name in __all__ if name in FUNCTIONS},
+    )
