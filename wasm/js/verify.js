@@ -1,4 +1,5 @@
-// JavaScript wrapper of the ricemath-verify WebAssembly module (ES module, no import, no network).
+// JavaScript wrapper of the ricemath-verify WebAssembly module (ES module).
+// Only load() with no argument reads the packaged module file (Node) or fetches it (browser).
 // The wrapper computes nothing: every number comes from the module.
 
 /** The status codes: the kinds of the C library and the status of a bad call. */
@@ -139,11 +140,36 @@ const DECODE = {
   },
 };
 
+/** The file name of the module in the npm package, next to this file. */
+export const WASM_FILE = 'verify.wasm';
+
+/**
+ * Reads the packaged module file: node:fs/promises in Node, fetch in a browser.
+ * @returns {Promise<Uint8Array | ArrayBuffer>}
+ */
+async function packagedBytes() {
+  const url = new URL(WASM_FILE, import.meta.url);
+  const proc = /** @type {any} */ (globalThis).process;
+  if (proc?.versions?.node !== undefined && url.protocol === 'file:') {
+    // Module names in variables: the type check of the wrapper has no Node types.
+    const fsName = 'node:fs/promises';
+    const urlName = 'node:url';
+    const { readFile } = await import(fsName);
+    const { fileURLToPath } = await import(urlName);
+    return /** @type {Uint8Array} */ (await readFile(fileURLToPath(url)));
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`cannot fetch ${url.href}: ${response.status}`);
+  return response.arrayBuffer();
+}
+
 /**
  * Loads the module and returns the two precision objects.
- * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source The module bytes or a compiled module.
+ * With no argument, loads the module file packaged next to this file.
+ * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} [source] The module bytes or a compiled module.
  */
 export async function load(source) {
+  if (source === undefined) source = await packagedBytes();
   const bytes = ArrayBuffer.isView(source)
     ? new Uint8Array(source.buffer, source.byteOffset, source.byteLength)
     : source;
