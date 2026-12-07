@@ -10,8 +10,8 @@ from functools import cache
 from pathlib import Path
 from typing import Any, TypeAlias
 
-import pytest
 import pyrmverify as verify
+import pytest
 
 Dyn: TypeAlias = Any
 

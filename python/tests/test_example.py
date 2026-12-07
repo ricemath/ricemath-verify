@@ -7,8 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
 import pyrmverify as verify
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 

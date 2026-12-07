@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Build the C library with cargo and put it into the platform wheel of pyrmverify."""
 
@@ -32,7 +31,9 @@ class BuildWithLibrary(build_py):
             message = "cargo is not on PATH: it builds the C library of the wheel"
             raise RuntimeError(message)
         manifest = str(ROOT / "Cargo.toml")
-        self.spawn([cargo, "build", "--release", "--locked", "--manifest-path", manifest, "-p", CRATE])
+        self.spawn(
+            [cargo, "build", "--release", "--locked", "--manifest-path", manifest, "-p", CRATE]
+        )
         triple = os.environ.get("CARGO_BUILD_TARGET")
         target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
         release = target / triple / "release" if triple else target / "release"

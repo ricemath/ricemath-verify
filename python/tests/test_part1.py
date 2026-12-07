@@ -11,8 +11,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
 import pyrmverify as verify
+import pytest
 from pyrmverify._functions import FUNCTIONS
 from pyrmverify._native import LIB, TYPES
 
