@@ -48,7 +48,11 @@ def test_installed_wheel_uses_compiled_module() -> None:
         pytest.fail(f"pyrmverify uses {backend!r}, not the pyo3 module")
     location = Path(str(native.__file__))
     from_source = ROOT / "python" in location.parents
-    if location.suffix not in {".so", ".pyd"} or from_source or "site-packages" not in location.parts:
+    if (
+        location.suffix not in {".so", ".pyd"}
+        or from_source
+        or "site-packages" not in location.parts
+    ):
         pytest.fail(f"pyrmverify._native_pyo3 is not the installed compiled module: {location}")
     if package.check_f64 is not native.check_f64:
         pytest.fail("pyrmverify.check_f64 is not the pyo3 function")
