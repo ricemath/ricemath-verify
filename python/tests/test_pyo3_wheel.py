@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the maturin build settings, the workflow, the docs and the wheel, the pyo3 module is used.
 
@@ -38,7 +39,7 @@ def wheel_names() -> list[str]:
 
 
 def test_installed_wheel_uses_compiled_module() -> None:
-    """Given the installed wheel, when pyrmverify imports, then _native_pyo3 is the module in use."""
+    """Given the installed wheel, when pyrmverify imports, then _native_pyo3 is in use."""
     wheel_names()
     package = importlib.import_module("pyrmverify")
     native = importlib.import_module("pyrmverify._native_pyo3")
