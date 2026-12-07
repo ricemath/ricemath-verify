@@ -9,6 +9,11 @@ from pathlib import Path
 from setuptools import Distribution, setup
 from setuptools.command.build_py import build_py
 
+try:  # setuptools 70.1 and later
+    from setuptools.command.bdist_wheel import bdist_wheel
+except ImportError:  # setuptools 68 to 70.0 take the command from the wheel package
+    from wheel.bdist_wheel import bdist_wheel
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 CRATE = "ricemath-verify-capi"
@@ -54,10 +59,19 @@ class PlatformDistribution(Distribution):
         return True
 
 
+class PlatformWheel(bdist_wheel):
+    """Tag the wheel py3-none-<platform>: ctypes loads the library from any Python 3."""
+
+    def get_tag(self) -> tuple[str, str, str]:
+        """Keep the platform tag and replace the interpreter and ABI tags."""
+        _, _, platform = super().get_tag()
+        return "py3", "none", platform
+
+
 BUILD = ROOT / "target" / "python-build"
 BUILD.mkdir(parents=True, exist_ok=True)
 setup(
-    cmdclass={"build_py": BuildWithLibrary},
+    cmdclass={"build_py": BuildWithLibrary, "bdist_wheel": PlatformWheel},
     distclass=PlatformDistribution,
     options={"build": {"build_base": str(BUILD)}, "egg_info": {"egg_base": str(BUILD)}},
 )
