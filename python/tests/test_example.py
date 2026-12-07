@@ -7,8 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pyrmverify as verify
 import pytest
-import ricemath_verify as verify
 
 ROOT = Path(__file__).resolve().parents[2]
 

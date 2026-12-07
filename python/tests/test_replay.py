@@ -10,8 +10,8 @@ from functools import cache
 from pathlib import Path
 from typing import Any, TypeAlias
 
+import pyrmverify as verify
 import pytest
-import ricemath_verify as verify
 
 Dyn: TypeAlias = Any
 

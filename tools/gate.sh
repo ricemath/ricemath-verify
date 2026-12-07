@@ -290,6 +290,33 @@ step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-verify-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_VERIFY_LIB="$PWD/target/release/libricemath_verify_capi.so" RICEMATH_VERIFY_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
+step "Python: wheel build, install and replay"
+if python3 -c 'import setuptools, wheel' 2>/dev/null; then
+  for copy in README.md LICENSE-MIT LICENSE-APACHE; do
+    cmp -s "$copy" "python/$copy" || fail "python/$copy differs from $copy: copy it again"
+  done
+  mkdir -p target/wheels target/wheel-run
+  PYTHONDONTWRITEBYTECODE=1 python3 -m pip wheel --quiet --no-deps --no-build-isolation --no-index -w target/wheels ./python
+  shopt -s nullglob
+  wheels=(target/wheels/pyrmverify-0.1.0-py3-none-*.whl)
+  shopt -u nullglob
+  [ "${#wheels[@]}" -eq 1 ] || fail "expected one pyrmverify-0.1.0-py3-none-*.whl in target/wheels, found ${#wheels[@]}"
+  wheel_file="${wheels[0]}"
+  case "$wheel_file" in *-any.whl) fail "wheel is not platform specific: $wheel_file" ;; esac
+  python3 -m zipfile -l "$wheel_file" | grep -q 'pyrmverify/_lib/libricemath_verify_capi' || fail "wheel has no pyrmverify/_lib/ library: $wheel_file"
+  python3 -m venv --clear --system-site-packages target/wheel-venv
+  target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "$wheel_file"
+  (
+    cd target/wheel-run
+    unset RICEMATH_VERIFY_LIB PYTHONPATH
+    location=$("$OLDPWD/target/wheel-venv/bin/python" -c 'import pyrmverify; print(pyrmverify.__file__)')
+    case "$location" in *"/target/wheel-venv/"*) ;; *) fail "pyrmverify was imported from $location, not from the wheel" ;; esac
+    PYTHONDONTWRITEBYTECODE=1 RICEMATH_VERIFY_RESULTS="$OLDPWD/target/python/fixture_results.tsv" \
+      "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider "$OLDPWD/python/tests/test_replay.py"
+  )
+else
+  echo "SKIPPED: setuptools or wheel is not installed"
+fi
 
 
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
