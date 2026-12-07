@@ -72,10 +72,8 @@ def load() -> c.CDLL:
     bundled = here / "_lib" / filename
     default = here.parents[1] / "target/release" / filename
     explicit = os.environ.get("RICEMATH_VERIFY_LIB")
-    if explicit:
-        chosen = Path(explicit).resolve()
-    else:
-        chosen = bundled if bundled.is_file() else default
+    installed = bundled if bundled.is_file() else default
+    chosen = Path(explicit).resolve() if explicit else installed
     if not chosen.is_file():
         message = (
             f"Library not found: RICEMATH_VERIFY_LIB={explicit or '(unset)'}; "
