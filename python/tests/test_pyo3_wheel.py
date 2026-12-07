@@ -88,7 +88,13 @@ def test_wheel_workflow_builds_without_publish() -> None:
     for os_name, arch in PLATFORMS:
         if not re.search(rf"- os: {re.escape(os_name)}\n\s+archs: {arch}\n", text):
             pytest.fail(f"wheels.yml has no {os_name} {arch} entry")
-    for forbidden in ("secrets.", "command: publish", "command: upload", "twine", "gh-action-pypi-publish"):
+    for forbidden in (
+        "secrets.",
+        "command: publish",
+        "command: upload",
+        "twine",
+        "gh-action-pypi-publish",
+    ):
         if forbidden in text:
             pytest.fail(f"wheels.yml holds {forbidden!r}")
 
