@@ -29,3 +29,4 @@ and `[lints] workspace = true`. No change to tools/lint. Then run tools/gate.sh.
 - 2026-12-07T20:32:15Z launcher: no commit for 60 s; 1526 s elapsed. Files changed so far: docs/worker-notes/demand-2c7bc99269614d6aae021d3cb18a8aff.md, python/pyo3/Cargo.toml, python/pyo3/tests/__init__.py, python/pyo3/tests/test_pyo3.py.
 - 2026-12-07T20:33:18Z launcher: no commit for 61 s; 1589 s elapsed. Files changed so far: docs/worker-notes/demand-2c7bc99269614d6aae021d3cb18a8aff.md, python/pyo3/Cargo.toml, python/pyo3/tests/__init__.py, python/pyo3/tests/test_pyo3.py.
 - 2026-12-07T20:34:19Z launcher: no commit for 60 s; 1649 s elapsed. Files changed so far: docs/worker-notes/demand-2c7bc99269614d6aae021d3cb18a8aff.md, python/pyo3/Cargo.toml, python/pyo3/tests/__init__.py, python/pyo3/tests/test_pyo3.py.
+- gate rerun: exit 0, last line GATE GREEN; done
