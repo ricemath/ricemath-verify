@@ -2,8 +2,24 @@
 
 ## Status
 
-`python/ricemath_verify/` is a Python 3.10+ package over the C library. It is not published;
-there is no wheel. The package uses only the Python standard library at runtime. The tests use pytest.
+`python/pyrmverify/` is the Python 3.10+ package `pyrmverify` over the C library. Platform wheels
+hold the C library in `pyrmverify/_lib/`. The package uses only the Python standard library at
+runtime. The tests use pytest.
+
+## Install
+
+```sh
+pip install pyrmverify
+```
+
+```python
+import pyrmverify
+```
+
+The wheels are platform wheels (`py3-none-<platform>`) for Linux x86_64 and aarch64, macOS x86_64
+and arm64, and Windows AMD64. `.github/workflows/wheels.yml` builds them with cibuildwheel. A local
+wheel: `python3 -m pip wheel --no-deps --no-build-isolation -w target/wheels python` (it runs
+`cargo build --release --locked -p ricemath-verify-capi`).
 
 ## Why ctypes
 
@@ -28,7 +44,7 @@ A missing library raises `LibraryNotFoundError`, with the explicit and default l
 
 ## API
 
-Import with `import ricemath_verify as verify`. The table names every export in `__all__`.
+Import with `import pyrmverify as verify`. The table names every export in `__all__`.
 Each operation's C name is `rm_verify_` followed by the name shown in the C column. The `_f32`
 variants convert inputs to binary32 and return floating results as Python `float`; other forms use
 binary64. The fractional ULP functions always return binary64. Integers retain their full width.
@@ -81,7 +97,7 @@ Array arguments accept sequences; text arguments accept `str` encoded as UTF-8.
 | `UnknownError` | kind 7 | Also `RuntimeError` |
 | `LibraryNotFoundError` | library loading | `OSError`; raised at import, without C error detail |
 
-The operation signatures are in `python/ricemath_verify/__init__.pyi` and available through
+The operation signatures are in `python/pyrmverify/__init__.pyi` and available through
 `inspect.signature`. Writer functions take a callable `w(bytes)` and a `Score`; `write_markdown` also
 takes a title between them. They return the total byte count. A callback failure becomes a C failure
 and can leave a written prefix. Give each concurrent writer its own sink.

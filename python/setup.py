@@ -32,7 +32,7 @@ class BuildWithLibrary(build_py):
             raise RuntimeError(message)
         manifest = str(ROOT / "Cargo.toml")
         self.spawn(
-            [cargo, "build", "--release", "--locked", "--manifest-path", manifest, "-p", CRATE]
+            [cargo, "build", "--release", "--locked", "--manifest-path", manifest, "-p", CRATE],
         )
         triple = os.environ.get("CARGO_BUILD_TARGET")
         target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))

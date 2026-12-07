@@ -198,7 +198,7 @@ calling rules and an example whose output the gate compares with the document.
 - MATLAB and Octave functions: [docs/matlab.md](docs/matlab.md)
 ## Python
 
-The package `python/ricemath_verify/` uses ctypes over the C library and is not published.
+The package `python/pyrmverify/` uses ctypes over the C library; its PyPI package name is `pyrmverify`.
 See [docs/python.md](docs/python.md) for setup, the API and an example checked by the gate.
 
 The directory `perl/` holds a Perl module over the C library through FFI::Platypus; it is not on CPAN. See [docs/perl.md](docs/perl.md).
