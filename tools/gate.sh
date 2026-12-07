@@ -290,6 +290,15 @@ step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-verify-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_VERIFY_LIB="$PWD/target/release/libricemath_verify_capi.so" RICEMATH_VERIFY_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
+step "Python: pyo3 module pyrmverify._native_pyo3 (python/pyo3): fmt, clippy, cargo test, build, pytest"
+cargo fmt --manifest-path python/pyo3/Cargo.toml --check
+cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3 --all-targets -- -D warnings
+cargo test --offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3
+cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3
+mkdir -p target/pyo3/site/pyrmverify
+cp python/pyrmverify/*.py target/pyo3/site/pyrmverify/
+cp target/pyo3/release/lib_native_pyo3.so target/pyo3/site/pyrmverify/_native_pyo3.abi3.so
+PYTHONPATH=target/pyo3/site PYTHONDONTWRITEBYTECODE=1 RICEMATH_VERIFY_LIB="$PWD/target/release/libricemath_verify_capi.so" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
 step "Python: wheel build, install and replay"
 if python3 -c 'import setuptools, wheel' 2>/dev/null; then
   for copy in README.md LICENSE-MIT LICENSE-APACHE; do

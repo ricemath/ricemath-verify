@@ -14,10 +14,26 @@ use ricemath_verify::Error;
 use crate::MODULE;
 
 /// The class names without the `Error` suffix, in the order of the C status kinds 1 to 7.
-pub const NAMES: [&str; 7] = ["InvalidInput", "NoValue", "Format", "Io", "NullPointer", "Panic", "Unknown"];
+pub const NAMES: [&str; 7] = [
+    "InvalidInput",
+    "NoValue",
+    "Format",
+    "Io",
+    "NullPointer",
+    "Panic",
+    "Unknown",
+];
 
 /// The names that the C function `rm_verify_error_kind_name` gives for the kinds 1 to 7.
-pub const KIND_NAMES: [&str; 7] = ["invalid_input", "no_value", "format", "io", "null_pointer", "panic", "unknown_error"];
+pub const KIND_NAMES: [&str; 7] = [
+    "invalid_input",
+    "no_value",
+    "format",
+    "io",
+    "null_pointer",
+    "panic",
+    "unknown_error",
+];
 
 /// The C status kind of a Rust error: the low byte of the C return code.
 #[must_use]
@@ -99,7 +115,9 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
 /// Returns the Python error when the module or a class cannot be read.
 pub fn to_pyerr(py: Python<'_>, e: &Error) -> PyResult<PyErr> {
     let i = class_index(e);
-    let class = PyModule::import(py, MODULE)?.getattr("ERRORS")?.get_item(i)?;
+    let class = PyModule::import(py, MODULE)?
+        .getattr("ERRORS")?
+        .get_item(i)?;
     let kind_name = KIND_NAMES.get(i).copied().unwrap_or("unknown");
     let (name, reason, index) = match e {
         Error::InvalidInput { name, reason } => (*name, *reason, None),
@@ -129,9 +147,21 @@ mod tests {
     #[test]
     fn error_status_maps_to_ctypes_class() {
         let cases = [
-            (Error::InvalidInput { name: "got", reason: "r" }, "InvalidInput"),
+            (
+                Error::InvalidInput {
+                    name: "got",
+                    reason: "r",
+                },
+                "InvalidInput",
+            ),
             (Error::NoValue { reason: "r" }, "NoValue"),
-            (Error::Format { line: 3, reason: "r" }, "Format"),
+            (
+                Error::Format {
+                    line: 3,
+                    reason: "r",
+                },
+                "Format",
+            ),
             (Error::Io { reason: "r" }, "Io"),
         ];
         for (e, want) in &cases {
@@ -151,6 +181,9 @@ mod tests {
             assert_eq!(NAMES.get(class_index_of_status(code)), Some(&"Unknown"));
         }
         assert_eq!(NAMES.get(class_index_of_status(5)), Some(&"NullPointer"));
-        assert_eq!(NAMES.get(class_index_of_status(6 + 3 * 256)), Some(&"Panic"));
+        assert_eq!(
+            NAMES.get(class_index_of_status(6 + 3 * 256)),
+            Some(&"Panic")
+        );
     }
 }
