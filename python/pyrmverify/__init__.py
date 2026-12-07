@@ -28,9 +28,9 @@ if _backend is not None:
 
     _CALLS = [name for name, value in vars(_backend).items() if type(value) is type(len)]
     _ERRORS = [error.__name__ for error in _backend.ERRORS]
-    __all__ = ["AbsMaximum", "Case", "Class", "Growth", "LibraryNotFoundError", "Score", "Table"]
-    __all__ += ["Tolerance", "UlpMaximum", "VerifyError", "__version__"]
-    __all__.extend(_ERRORS + _CALLS)
+    _TYPES = "AbsMaximum Case Class Growth LibraryNotFoundError Score Table Tolerance UlpMaximum"
+    _NAMES = [*_TYPES.split(), "VerifyError", "__version__", *_ERRORS, *_CALLS]
+    __all__ = [str(name) for name in _NAMES]
     __version__ = _backend.__version__
     globals().update({error.__name__: error for error in _backend.ERRORS})
     globals().update({name: getattr(_backend, name) for name in _CALLS})
