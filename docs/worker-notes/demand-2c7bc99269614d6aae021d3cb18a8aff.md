@@ -25,3 +25,4 @@ and `[lints] workspace = true`. No change to tools/lint. Then run tools/gate.sh.
 - ruff: removed shebang (chmod denied), added tests/__init__.py, check() helper; rerun gate
 - 2026-12-07T20:29:13Z launcher: no commit for 60 s; 1344 s elapsed. Files changed so far: docs/worker-notes/demand-2c7bc99269614d6aae021d3cb18a8aff.md, python/pyo3/Cargo.toml, python/pyo3/tests/__init__.py, python/pyo3/tests/test_pyo3.py.
 - 2026-12-07T20:30:14Z launcher: no commit for 60 s; 1405 s elapsed. Files changed so far: docs/worker-notes/demand-2c7bc99269614d6aae021d3cb18a8aff.md, python/pyo3/Cargo.toml, python/pyo3/tests/__init__.py, python/pyo3/tests/test_pyo3.py.
+- 2026-12-07T20:31:15Z launcher: no commit for 60 s; 1465 s elapsed. Files changed so far: docs/worker-notes/demand-2c7bc99269614d6aae021d3cb18a8aff.md, python/pyo3/Cargo.toml, python/pyo3/tests/__init__.py, python/pyo3/tests/test_pyo3.py.
