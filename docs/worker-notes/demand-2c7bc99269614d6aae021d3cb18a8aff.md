@@ -5,3 +5,4 @@ Plan: make python/pyo3 its own workspace root with `[workspace.lints.*]` (copy o
 and `[lints] workspace = true`. No change to tools/lint. Then run tools/gate.sh.
 - lint check now ok; running tools/gate.sh
 - 2026-12-07T20:08:50Z launcher: no commit for 61 s; 121 s elapsed. Files changed so far: docs/worker-notes/demand-2c7bc99269614d6aae021d3cb18a8aff.md, python/pyo3/Cargo.toml.
+- 2026-12-07T20:09:53Z launcher: no commit for 60 s; 184 s elapsed. Files changed so far: docs/worker-notes/demand-2c7bc99269614d6aae021d3cb18a8aff.md, python/pyo3/Cargo.toml.
