@@ -296,7 +296,7 @@ if python3 -c 'import setuptools, wheel' 2>/dev/null; then
     cmp -s "$copy" "python/$copy" || fail "python/$copy differs from $copy: copy it again"
   done
   mkdir -p target/wheels target/wheel-run
-  PYTHONDONTWRITEBYTECODE=1 python3 -m pip wheel --quiet --no-deps --no-build-isolation --no-index -w target/wheels python
+  PYTHONDONTWRITEBYTECODE=1 python3 -m pip wheel --quiet --no-deps --no-build-isolation --no-index -w target/wheels ./python
   shopt -s nullglob
   wheels=(target/wheels/pyrmverify-0.1.0-py3-none-*.whl)
   shopt -u nullglob
