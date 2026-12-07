@@ -1,0 +1,5 @@
+# demand-2c7bc99269614d6aae021d3cb18a8aff notes
+Review finding: check_lints wants every Cargo.toml to have only `[lints] workspace = true`.
+python/pyo3 is excluded from the root workspace, so it had its own [lints.rust]/[lints.clippy].
+Plan: make python/pyo3 its own workspace root with `[workspace.lints.*]` (copy of root tables)
+and `[lints] workspace = true`. No change to tools/lint. Then run tools/gate.sh.
