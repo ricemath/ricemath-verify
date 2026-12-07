@@ -309,10 +309,10 @@ if python3 -c 'import setuptools, wheel' 2>/dev/null; then
   (
     cd target/wheel-run
     unset RICEMATH_VERIFY_LIB PYTHONPATH
-    location=$(../wheel-venv/bin/python -c 'import pyrmverify; print(pyrmverify.__file__)')
+    location=$("$OLDPWD/target/wheel-venv/bin/python" -c 'import pyrmverify; print(pyrmverify.__file__)')
     case "$location" in *"/target/wheel-venv/"*) ;; *) fail "pyrmverify was imported from $location, not from the wheel" ;; esac
     PYTHONDONTWRITEBYTECODE=1 RICEMATH_VERIFY_RESULTS="$OLDPWD/target/python/fixture_results.tsv" \
-      ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider "$OLDPWD/python/tests/test_replay.py"
+      "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider "$OLDPWD/python/tests/test_replay.py"
   )
 else
   echo "SKIPPED: setuptools or wheel is not installed"
