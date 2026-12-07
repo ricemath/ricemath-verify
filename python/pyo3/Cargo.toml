@@ -13,7 +13,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 ricemath-verify = { path = "../.." }
-pyo3 = { version = "*", features = ["abi3-py311", "extension-module"] }
+pyo3 = { version = "=0.30.1", features = ["abi3-py311", "extension-module"] }
 
 [dev-dependencies]
 ricemath-verify-capi = { path = "../../capi" }

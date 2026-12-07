@@ -1,1 +1,24 @@
+// Copyright (c) 2026 Kevin J. Rice
+//! The pyo3 module `pyrmverify._native_pyo3`.
+//!
+//! This row adds the module and its exception classes. The classes have the names, bases,
+//! instance fields and status numbers of `python/pyrmverify/_errors.py` (the ctypes layer).
 
+use pyo3::prelude::*;
+
+pub mod errors;
+
+/// The full import name of the module.
+pub const MODULE: &str = "pyrmverify._native_pyo3";
+
+/// Fills the module `pyrmverify._native_pyo3`.
+///
+/// # Errors
+///
+/// Returns the Python error when a class cannot be made or added.
+#[pymodule]
+#[pyo3(name = "_native_pyo3")]
+pub fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.setattr("__name__", MODULE)?;
+    errors::register(m)
+}
