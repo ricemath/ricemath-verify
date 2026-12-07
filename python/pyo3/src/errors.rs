@@ -114,6 +114,17 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
 ///
 /// Returns the Python error when the module or a class cannot be read.
 pub fn to_pyerr(py: Python<'_>, e: &Error) -> PyResult<PyErr> {
+    to_pyerr_at(py, e, &[])
+}
+
+/// As `to_pyerr`, for a C export with the parameter names `params`, each with its aliases.
+/// An `InvalidInput` error that names a parameter gets the C parameter position in `status`
+/// (position + 1 in the bits 8 and up) and in `position`, as the ctypes layer reads them.
+///
+/// # Errors
+///
+/// Returns the Python error when the module or a class cannot be read.
+pub fn to_pyerr_at(py: Python<'_>, e: &Error, params: &[&[&str]]) -> PyResult<PyErr> {
     let i = class_index(e);
     let class = PyModule::import(py, MODULE)?
         .getattr("ERRORS")?
@@ -126,13 +137,22 @@ pub fn to_pyerr(py: Python<'_>, e: &Error) -> PyResult<PyErr> {
         _ => ("", "unknown error", None),
     };
     let value = class.call1((format!("{kind_name}: {name}: {reason}"),))?;
-    let status = status_kind(e);
+    let kind = status_kind(e);
+    let position = match e {
+        Error::InvalidInput { name, .. } => params.iter().position(|a| a.contains(name)),
+        _ => None,
+    };
+    let status = position
+        .and_then(|p| i32::try_from(p).ok())
+        .and_then(|p| p.checked_add(1))
+        .and_then(|p| p.checked_mul(256))
+        .map_or(kind, |shift| kind + shift);
     value.setattr("status", status)?;
-    value.setattr("kind", status)?;
+    value.setattr("kind", kind)?;
     value.setattr("kind_name", kind_name)?;
     value.setattr("name", name)?;
     value.setattr("reason", reason)?;
-    value.setattr("position", py.None())?;
+    value.setattr("position", position)?;
     if let Some(index) = index {
         value.setattr("index", index)?;
     }
