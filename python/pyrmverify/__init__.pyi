@@ -4,7 +4,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from ._errors import VerifyError as VerifyError
-from ._functions import Class as Class
+from ._types import Class as Class
 
 __version__: str
 
