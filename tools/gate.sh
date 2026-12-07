@@ -300,33 +300,34 @@ mkdir -p target/pyo3/site/pyrmverify
 cp python/pyrmverify/*.py target/pyo3/site/pyrmverify/
 cp target/pyo3/release/lib_native_pyo3.so target/pyo3/site/pyrmverify/_native_pyo3.abi3.so
 PYTHONPATH=target/pyo3/site PYTHONDONTWRITEBYTECODE=1 RICEMATH_VERIFY_LIB="$PWD/target/release/libricemath_verify_capi.so" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
-step "Python: wheel build, install and replay"
-if python3 -c 'import setuptools, wheel' 2>/dev/null; then
-  for copy in README.md LICENSE-MIT LICENSE-APACHE; do
-    cmp -s "$copy" "python/$copy" || fail "python/$copy differs from $copy: copy it again"
-  done
-  mkdir -p target/wheels target/wheel-run
-  PYTHONDONTWRITEBYTECODE=1 python3 -m pip wheel --quiet --no-deps --no-build-isolation --no-index -w target/wheels ./python
-  shopt -s nullglob
-  wheels=(target/wheels/pyrmverify-0.1.0-py3-none-*.whl)
-  shopt -u nullglob
-  [ "${#wheels[@]}" -eq 1 ] || fail "expected one pyrmverify-0.1.0-py3-none-*.whl in target/wheels, found ${#wheels[@]}"
-  wheel_file="${wheels[0]}"
-  case "$wheel_file" in *-any.whl) fail "wheel is not platform specific: $wheel_file" ;; esac
-  python3 -m zipfile -l "$wheel_file" | grep -q 'pyrmverify/_lib/libricemath_verify_capi' || fail "wheel has no pyrmverify/_lib/ library: $wheel_file"
-  python3 -m venv --clear --system-site-packages target/wheel-venv
-  target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "$wheel_file"
-  (
-    cd target/wheel-run
-    unset RICEMATH_VERIFY_LIB PYTHONPATH
-    location=$("$OLDPWD/target/wheel-venv/bin/python" -c 'import pyrmverify; print(pyrmverify.__file__)')
-    case "$location" in *"/target/wheel-venv/"*) ;; *) fail "pyrmverify was imported from $location, not from the wheel" ;; esac
-    PYTHONDONTWRITEBYTECODE=1 RICEMATH_VERIFY_RESULTS="$OLDPWD/target/python/fixture_results.tsv" \
-      "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider "$OLDPWD/python/tests/test_replay.py"
-  )
-else
-  echo "SKIPPED: setuptools or wheel is not installed"
-fi
+step "Python: maturin wheel build (pyo3 module and ctypes layer), install and replay"
+command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing: it builds the pyrmverify wheel"
+for copy in README.md LICENSE-MIT LICENSE-APACHE; do
+  cmp -s "$copy" "python/$copy" || fail "python/$copy differs from $copy: copy it again"
+done
+mkdir -p python/pyrmverify/_lib target/wheel-run
+cp target/release/libricemath_verify_capi.so python/pyrmverify/_lib/
+find target/wheels -maxdepth 1 -name 'pyrmverify-*.whl' -delete 2>/dev/null || true
+(cd python && CARGO_TARGET_DIR=../target/pyo3 maturin build --quiet --release --locked --offline $J --out ../target/wheels) \
+  || fail "maturin build of the pyrmverify wheel failed"
+shopt -s nullglob
+wheels=(target/wheels/pyrmverify-0.1.0-cp311-abi3-*.whl)
+shopt -u nullglob
+[ "${#wheels[@]}" -eq 1 ] || fail "expected one pyrmverify-0.1.0-cp311-abi3-*.whl in target/wheels, found ${#wheels[@]}"
+wheel_file="$PWD/${wheels[0]}"
+python3 -m venv --clear --system-site-packages target/wheel-venv
+target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "$wheel_file"
+(
+  cd target/wheel-run
+  unset RICEMATH_VERIFY_LIB PYTHONPATH
+  venv="$OLDPWD/target/wheel-venv/bin/python"
+  location=$("$venv" -c 'import pyrmverify, pyrmverify._native_pyo3 as n; assert pyrmverify._backend is n; print(n.__file__)') \
+    || fail "the installed wheel does not use pyrmverify._native_pyo3"
+  case "$location" in *"/target/wheel-venv/"*) ;; *) fail "pyrmverify._native_pyo3 was imported from $location, not from the wheel" ;; esac
+  PYTHONDONTWRITEBYTECODE=1 RICEMATH_VERIFY_REQUIRE_PYO3=1 RICEMATH_VERIFY_WHEEL="$wheel_file" \
+    RICEMATH_VERIFY_RESULTS="$OLDPWD/target/python/fixture_results.tsv" \
+    "$venv" -m pytest -q -p no:cacheprovider "$OLDPWD/python/tests/test_replay.py" "$OLDPWD/python/tests/test_pyo3_wheel.py"
+)
 
 
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)

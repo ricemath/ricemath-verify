@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
-"""Given the Rust core transcript, every fixture row replays through Python with equal bits."""
+"""Given the Rust core transcript, every fixture row replays with equal bits.
 
+The replay runs twice: through the pyo3 module pyrmverify._native_pyo3 and through the ctypes
+layer. Set RICEMATH_VERIFY_REQUIRE_PYO3=1 to fail, not skip, when the pyo3 module is missing.
+"""
+
+import importlib
 import os
 import re
 import struct
 from collections.abc import Callable
 from functools import cache
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, TypeAlias
 
 import pyrmverify as verify
@@ -17,6 +23,8 @@ Dyn: TypeAlias = Any
 
 ROOT = Path(__file__).resolve().parents[2]
 VARIABLE = "RICEMATH_VERIFY_RESULTS"
+REQUIRE_PYO3 = "RICEMATH_VERIFY_REQUIRE_PYO3"
+BACKENDS = ("pyo3", "ctypes")
 # Functions with no C export: their rows are counted and skipped (owner answer 2026-12-03).
 UNBOUND = (
     "parse_expect",
@@ -190,6 +198,22 @@ def package_name(function: str, kind: str) -> str:
 
 
 @cache
+def backend(layer: str) -> Dyn:
+    """Return the pyo3 module, or a namespace of the ctypes layer functions and VerifyError."""
+    if layer == "ctypes":
+        functions = importlib.import_module("pyrmverify._functions")
+        errors = importlib.import_module("pyrmverify._errors")
+        calls = {n: functions.factory(n, p) for n, p in functions.FUNCTIONS.items()}
+        return SimpleNamespace(**calls, VerifyError=errors.VerifyError)
+    try:
+        return importlib.import_module("pyrmverify._native_pyo3")
+    except ImportError:
+        if os.environ.get(REQUIRE_PYO3):
+            pytest.fail(f"{REQUIRE_PYO3} is set and pyrmverify._native_pyo3 does not import")
+        pytest.skip("pyrmverify._native_pyo3 is not built")
+
+
+@cache
 def names() -> list[str]:
     """Read the function names, in number order, from the Rust core declaration."""
     source = (ROOT / "wasm/src/lib.rs").read_text()
@@ -211,13 +235,13 @@ def transcript() -> tuple[list[list[str]], int]:
     return rows, ends[0]
 
 
-def differences(row: list[str]) -> str | None:
+def differences(row: list[str], api: Dyn) -> str | None:
     """Replay one `R` line through the package; return a description of a difference."""
     _, kind, number, case, arguments, results, status, field = row
     function = names()[int(number)]
     slots = [int(s, 16) for s in arguments.split(",")] if arguments != "-" else []
     expected = [int(s, 16) for s in results.split(",")] if results != "-" else []
-    call = getattr(verify, package_name(function, kind))
+    call = getattr(api, package_name(function, kind))
     args = ARGUMENTS[function](slots)
     if function == "read_file":
         args = (str(ROOT / args[0]) if not Path(args[0]).is_absolute() else args[0],)
@@ -229,7 +253,7 @@ def differences(row: list[str]) -> str | None:
         if function in {"write_summary", "write_markdown"}:
             value = b"".join(chunks).decode("utf-8")
         got, code, error_kind, name = encoded(function, value), 0, 0, "-"
-    except verify.VerifyError as error:
+    except api.VerifyError as error:
         got, code, error_kind, name = [], error.status, error.kind, error.name or "-"
     expected_status = c_status(function, int(status), field)
     if (code, error_kind, name, got) == (expected_status, expected_status & 255, field, expected):
@@ -240,13 +264,31 @@ def differences(row: list[str]) -> str | None:
     )
 
 
-def test_fixture_rows_replay() -> None:
+@pytest.mark.parametrize("layer", BACKENDS)
+def test_fixture_rows_replay(layer: str) -> None:
     """Given the transcript, when each row is replayed, then status, bits and detail agree."""
+    api = backend(layer)
     rows, _ = transcript()
-    found = [d for row in rows if names()[int(row[2])] not in UNBOUND for d in [differences(row)]]
+    found = [
+        d for row in rows if names()[int(row[2])] not in UNBOUND for d in [differences(row, api)]
+    ]
     bad = [d for d in found if d]
     if bad:
         pytest.fail(f"{len(bad)} differences; first ten:\n" + "\n".join(bad[:10]))
+
+
+@pytest.mark.parametrize("layer", BACKENDS)
+def test_f64_and_f32_lines_replay(layer: str) -> None:
+    """Given the transcript, when the layer replays it, then both f64 and f32 lines pass."""
+    api = backend(layer)
+    rows = [row for row in transcript()[0] if names()[int(row[2])] not in UNBOUND]
+    for kind in ("f64", "f32"):
+        lines = [row for row in rows if row[1] == kind]
+        if not lines:
+            pytest.fail(f"the transcript has no {kind} lines")
+        bad = [d for row in lines if (d := differences(row, api))]
+        if bad:
+            pytest.fail(f"{kind}: {len(bad)} differences; first: {bad[0]}")
 
 
 def test_every_function_covered() -> None:
