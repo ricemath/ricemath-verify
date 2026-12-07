@@ -1,0 +1,99 @@
+# Copyright (c) 2026 Kevin J. Rice
+"""Given the maturin build settings, the workflow, the docs and the wheel, the pyo3 module is used.
+
+The wheel checks need RICEMATH_VERIFY_WHEEL (the built wheel file) and an installed wheel; without
+it they skip, unless RICEMATH_VERIFY_REQUIRE_PYO3 is set (the gate wheel step sets both).
+"""
+
+import importlib
+import os
+import re
+import tomllib
+import zipfile
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+WHEEL = "RICEMATH_VERIFY_WHEEL"
+REQUIRE_PYO3 = "RICEMATH_VERIFY_REQUIRE_PYO3"
+PLATFORMS = (
+    ("ubuntu-24.04", "x86_64"),
+    ("ubuntu-24.04-arm", "aarch64"),
+    ("macos-13", "x86_64"),
+    ("macos-14", "arm64"),
+    ("windows-2022", "AMD64"),
+)
+
+
+def wheel_names() -> list[str]:
+    """Return the file list of the built wheel; skip or fail when no wheel is named."""
+    path = os.environ.get(WHEEL)
+    if not path:
+        if os.environ.get(REQUIRE_PYO3):
+            pytest.fail(f"{REQUIRE_PYO3} is set and {WHEEL} is unset")
+        pytest.skip(f"{WHEEL} is unset: no built wheel to read")
+    with zipfile.ZipFile(path) as wheel:
+        return wheel.namelist()
+
+
+def test_installed_wheel_uses_compiled_module() -> None:
+    """Given the installed wheel, when pyrmverify imports, then _native_pyo3 is the module in use."""
+    wheel_names()
+    package = importlib.import_module("pyrmverify")
+    native = importlib.import_module("pyrmverify._native_pyo3")
+    backend = vars(package)["_backend"]
+    if backend is not native:
+        pytest.fail(f"pyrmverify uses {backend!r}, not the pyo3 module")
+    location = Path(native.__file__)
+    if location.suffix not in {".so", ".pyd"} or ROOT in location.parents:
+        pytest.fail(f"pyrmverify._native_pyo3 is not the installed compiled module: {location}")
+    if package.check_f64 is not native.check_f64:
+        pytest.fail("pyrmverify.check_f64 is not the pyo3 function")
+
+
+def test_wheel_holds_both_layers() -> None:
+    """Given the built wheel, when its file list is read, then both layers are in it."""
+    names = wheel_names()
+    compiled = [n for n in names if re.fullmatch(r"pyrmverify/_native_pyo3\..*(so|pyd)", n)]
+    if len(compiled) != 1:
+        pytest.fail(f"wheel holds {len(compiled)} pyo3 modules: {compiled}")
+    for name in ("pyrmverify/_native.py", "pyrmverify/_functions.py", "pyrmverify/_errors.py"):
+        if name not in names:
+            pytest.fail(f"wheel has no ctypes layer file {name}")
+    if not any(n.startswith("pyrmverify/_lib/") and "ricemath_verify_capi" in n for n in names):
+        pytest.fail("wheel has no C library in pyrmverify/_lib/")
+
+
+def test_maturin_build_settings() -> None:
+    """Given python/pyproject.toml, when parsed, then maturin builds pyo3 abi3 _native_pyo3."""
+    project = tomllib.loads((ROOT / "python/pyproject.toml").read_text())
+    if project["build-system"]["build-backend"] != "maturin":
+        pytest.fail(f"build backend {project['build-system']['build-backend']}")
+    maturin = project["tool"]["maturin"]
+    if maturin["bindings"] != "pyo3" or maturin["module-name"] != "pyrmverify._native_pyo3":
+        pytest.fail(f"maturin settings {maturin}")
+    crate = tomllib.loads((ROOT / "python" / maturin["manifest-path"]).read_text())
+    features = [*maturin.get("features", []), *crate["dependencies"]["pyo3"]["features"]]
+    if not any(f.removeprefix("pyo3/").startswith("abi3") for f in features):
+        pytest.fail(f"no abi3 feature in {features}")
+
+
+def test_wheel_workflow_builds_without_publish() -> None:
+    """Given wheels.yml, when read, then maturin-action builds every platform, with no publish."""
+    text = (ROOT / ".github/workflows/wheels.yml").read_text()
+    if "uses: PyO3/maturin-action@" not in text or "cibuildwheel" in text:
+        pytest.fail("wheels.yml does not build with maturin-action")
+    for os_name, arch in PLATFORMS:
+        if not re.search(rf"- os: {re.escape(os_name)}\n\s+archs: {arch}\n", text):
+            pytest.fail(f"wheels.yml has no {os_name} {arch} entry")
+    for forbidden in ("secrets.", "command: publish", "upload ", "twine", "gh-action-pypi-publish"):
+        if forbidden in text:
+            pytest.fail(f"wheels.yml holds {forbidden!r}")
+
+
+def test_docs_name_the_compiled_module() -> None:
+    """Given docs/python.md, when read, then it states the wheel uses the compiled pyo3 module."""
+    text = " ".join((ROOT / "docs/python.md").read_text().split())
+    if "The wheel uses the compiled pyo3 module `pyrmverify._native_pyo3`" not in text:
+        pytest.fail("docs/python.md does not state that the wheel uses the compiled module")
