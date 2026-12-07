@@ -14,7 +14,8 @@ const functions = types.match(/export interface Functions \{([^}]+)\}/u);
 assert(functions, "Functions interface missing");
 assert.deepEqual(names(functions[1], /^  (\w+)\(/gmu), Object.keys(m.f64).sort());
 assert.deepEqual(Object.keys(m.f32).sort(), Object.keys(m.f64).sort());
-assert.equal(pkg.private, true);
+assert.equal("private" in pkg, false);
+assert.equal(pkg.publishConfig?.access, "public");
 for (const key of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"])
   assert.equal(Object.keys(pkg[key] ?? {}).length, 0, key);
 console.log(`types check: ${exports.length} value exports; ${Object.keys(m.f64).length} members`);
