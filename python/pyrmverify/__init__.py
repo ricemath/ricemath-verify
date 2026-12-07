@@ -1,27 +1,47 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""ctypes bindings over the repository C library (Python 3.10+); class_ binds C class.
+"""Accuracy scoring: the pyo3 module when it is present, else ctypes over the C library.
 
-Table, tolerance, score, report and vector functions are bound with their _f32 twins.
-Not yet bound: parse_expect, list, write_repr_f64, write_repr_f32, x_bin,
+The pyo3 module pyrmverify._native_pyo3 has the same public names, signatures, f64 and f32
+forms and error classes as the ctypes layer. Without it, the ctypes layer (Python 3.10+)
+loads the C library; set RICEMATH_VERIFY_LIB to override the repository target/release
+library. Not yet bound: parse_expect, list, write_repr_f64, write_repr_f32, x_bin,
 error_bin, merge_histograms, histogram_total, error_quantile: no C exports.
-Set RICEMATH_VERIFY_LIB to override the repository target/release library.
 """
 
-from ._errors import ERRORS
-from ._errors import VerifyError as VerifyError
-from ._functions import FUNCTIONS, factory
-from ._functions import AbsMaximum as AbsMaximum
-from ._functions import Case as Case
-from ._functions import Class as Class
-from ._functions import Growth as Growth
-from ._functions import Score as Score
-from ._functions import Table as Table
-from ._functions import Tolerance as Tolerance
-from ._functions import UlpMaximum as UlpMaximum
-from ._functions import public_names as __all__
-from ._native import LIB
-from ._native import LibraryNotFoundError as LibraryNotFoundError
+from ._types import AbsMaximum as AbsMaximum
+from ._types import Case as Case
+from ._types import Class as Class
+from ._types import Growth as Growth
+from ._types import LibraryNotFoundError as LibraryNotFoundError
+from ._types import Score as Score
+from ._types import Table as Table
+from ._types import Tolerance as Tolerance
+from ._types import UlpMaximum as UlpMaximum
 
-__version__ = LIB.rm_verify_version().decode()
-globals().update({error.__name__: error for error in ERRORS})
-globals().update({name: factory(name, FUNCTIONS[name]) for name in __all__ if name in FUNCTIONS})
+try:
+    from . import _native_pyo3 as _backend
+except ImportError:
+    _backend = None
+
+if _backend is not None:
+    from ._native_pyo3 import VerifyError as VerifyError
+
+    _CALLS = [name for name, value in vars(_backend).items() if type(value) is type(len)]
+    _ERRORS = [error.__name__ for error in _backend.ERRORS]
+    __all__ = [
+        *("AbsMaximum", "Case", "Class", "Growth", "LibraryNotFoundError", "Score", "Table"),
+        *("Tolerance", "UlpMaximum", "VerifyError", "__version__", *_ERRORS, *_CALLS),
+    ]
+    __version__ = _backend.__version__
+    globals().update({error.__name__: error for error in _backend.ERRORS})
+    globals().update({name: getattr(_backend, name) for name in _CALLS})
+else:
+    from ._errors import ERRORS
+    from ._errors import VerifyError as VerifyError
+    from ._functions import FUNCTIONS, factory
+    from ._functions import public_names as __all__
+    from ._native import LIB
+
+    __version__ = LIB.rm_verify_version().decode()
+    globals().update({error.__name__: error for error in ERRORS})
+    globals().update({name: factory(name, FUNCTIONS[name]) for name in __all__ if name in FUNCTIONS})

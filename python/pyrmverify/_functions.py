@@ -4,41 +4,16 @@
 import ctypes as c
 import os
 from collections.abc import Callable
-from dataclasses import make_dataclass
-from enum import IntEnum
 from inspect import Parameter, Signature
 from pathlib import Path
 from typing import Any, TypeAlias
 
 from ._errors import ERRORS, check
 from ._native import LIB, TYPES
+from ._types import AbsMaximum, Class, Growth, Table, UlpMaximum
 
 Dyn: TypeAlias = Any
 
-Class = IntEnum(
-    "Class",
-    "Nan NegInfinite NegNormal NegSubnormal NegZero PosZero PosSubnormal PosNormal PosInfinite",
-    start=0,
-)
-UlpMaximum = make_dataclass("UlpMaximum", [("value", float), ("index", int)], frozen=True)
-AbsMaximum = make_dataclass("AbsMaximum", [("value", float), ("index", int)], frozen=True)
-Growth = make_dataclass("Growth", [("exponent", float), ("intercept", float)], frozen=True)
-Table = make_dataclass("Table", [("columns", int), ("header", int), ("records", int)], frozen=True)
-Tolerance = make_dataclass(
-    "Tolerance",
-    [("kind", int), ("abs", float, 0.0), ("rel", float, 0.0), ("ulps", int, 0)],
-    frozen=True,
-)
-Case = make_dataclass(
-    "Case",
-    [("index", int), ("input", float), ("expected", float), ("got", float)],
-    frozen=True,
-)
-Score = make_dataclass(
-    "Score",
-    [("tiers", tuple), ("axis", int), ("lo", float), ("hi", float), ("cases", tuple, ())],
-    frozen=True,
-)
 _PARAMETERS = """class_ x | class_match expected got | abs_error expected got |
 rel_error expected got | ulp_distance a b | ulp_size x | parse_f64 text | parse_f32 text |
 ulp_error oracle got | signed_ulp_error oracle got | max_ulp_error oracle got |
