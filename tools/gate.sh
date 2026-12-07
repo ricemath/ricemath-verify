@@ -114,14 +114,8 @@ ALLOWED = (
     "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff",
 )
 PREFIXES = ("src/", "tests/", "examples/")
-# Paths of the Cargo.toml include list that tests/doc_examples.rs reads; a final "/" allows a folder.
-EXTRA = (
-    "docs/guide/", "docs/validation-report.json", "docs/c-api.md", "docs/excel.md", "docs/excel-xll.md",
-    "docs/go.md", "docs/matlab.md", "docs/perl.md", "docs/python.md", "docs/wasm.md", "spec/field.yaml",
-    "spec/fractional.yaml", "spec/metric.yaml", "spec/metric_rel.yaml", "spec/report.yaml",
-    "spec/score.yaml", "spec/table.yaml", "spec/tolerance.yaml", "spec/ulp.yaml", "spec/vector.yaml",
-    "spec/vector_max.yaml",
-)
+# Extra paths of the Cargo.toml include list beyond the fixed ones; a final "/" allows a folder.
+EXTRA = ()
 REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
 LIMIT = 5_000_000
 

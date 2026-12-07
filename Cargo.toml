@@ -13,12 +13,8 @@ include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
-    # Read by tests/doc_examples.rs (guide pages and the targets of the README and guide links).
-    "/docs/guide/**", "/docs/validation-report.json", "/docs/c-api.md", "/docs/excel.md",
-    "/docs/excel-xll.md", "/docs/go.md", "/docs/matlab.md", "/docs/perl.md", "/docs/python.md",
-    "/docs/wasm.md", "/spec/field.yaml", "/spec/fractional.yaml", "/spec/metric.yaml",
-    "/spec/metric_rel.yaml", "/spec/report.yaml", "/spec/score.yaml", "/spec/table.yaml",
-    "/spec/tolerance.yaml", "/spec/ulp.yaml", "/spec/vector.yaml", "/spec/vector_max.yaml",
+    # Left out: tests that check repository files, not the crate (docs/release-checklist-0.1.md).
+    "!/tests/doc_examples.rs", "!/tests/lint_standard.rs", "!/tests/matlab_generator.rs",
 ]
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false
