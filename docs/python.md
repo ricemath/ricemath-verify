@@ -36,11 +36,11 @@ cargo build --offline --locked -j 2 --release -p ricemath-verify-capi
 PYTHONPATH=python python3 python/examples/example.py
 ```
 
-`PYTHONPATH=python` makes the source package importable. By default it loads the library from the
-repository's `target/release/`: `libricemath_verify_capi.so` on Linux,
-`libricemath_verify_capi.dylib` on macOS, or `ricemath_verify_capi.dll` on Windows.
-Set `RICEMATH_VERIFY_LIB` to the shared library's path before import to override that lookup.
-A missing library raises `LibraryNotFoundError`, with the explicit and default lookup paths.
+`PYTHONPATH=python` makes the source package importable. The library is
+`libricemath_verify_capi.so` on Linux, `libricemath_verify_capi.dylib` on macOS, or
+`ricemath_verify_capi.dll` on Windows. The lookup order is: `RICEMATH_VERIFY_LIB` when set, then
+`_lib/` next to `_native.py` (installed wheel), then the repository's `target/release/`.
+A missing library raises `LibraryNotFoundError`, naming all three lookup paths.
 
 ## API
 
