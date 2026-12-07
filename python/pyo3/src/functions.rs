@@ -196,7 +196,11 @@ fn b_signed_ulp_error<'py, T: Elem>(
     got: &Bound<'py, PyAny>,
 ) -> PyResult<Bound<'py, PyAny>> {
     let (o, g) = (oracle.extract::<f64>()?, T::pick(got)?);
-    float_out(py, ricemath_verify::fractional::signed_ulp_error(o, g), P_OG)
+    float_out(
+        py,
+        ricemath_verify::fractional::signed_ulp_error(o, g),
+        P_OG,
+    )
 }
 
 fn b_max_ulp_error<'py, T: Elem>(
@@ -248,7 +252,10 @@ fn b_read_file<'py, T: Elem>(
 // ---- tolerance ----
 
 /// Converts a `Tolerance` object, as the C mirror `core` conversion does.
-fn tolerance<T: Elem>(obj: &Bound<'_, PyAny>, name: &'static str) -> PyResult<Result<Tolerance<T>, Error>> {
+fn tolerance<T: Elem>(
+    obj: &Bound<'_, PyAny>,
+    name: &'static str,
+) -> PyResult<Result<Tolerance<T>, Error>> {
     let kind = obj.getattr("kind")?.extract::<i32>()?;
     let abs = T::pick(&obj.getattr("abs")?)?;
     let rel = T::pick(&obj.getattr("rel")?)?;
@@ -351,10 +358,15 @@ fn score<T: Elem>(obj: &Bound<'_, PyAny>) -> PyResult<Result<Score<T, 3, 4, 8>, 
         tiers.push(tolerance::<T>(&item?, "tiers")?);
     }
     if tiers.len() != 3 {
-        return Err(PyTypeError::new_err("score.tiers must hold 3 Tolerance values"));
+        return Err(PyTypeError::new_err(
+            "score.tiers must hold 3 Tolerance values",
+        ));
     }
     let axis = obj.getattr("axis")?.extract::<i32>()?;
-    let (lo, hi) = (obj.getattr("lo")?.extract::<f64>()?, obj.getattr("hi")?.extract::<f64>()?);
+    let (lo, hi) = (
+        obj.getattr("lo")?.extract::<f64>()?,
+        obj.getattr("hi")?.extract::<f64>()?,
+    );
     let mut cases = Vec::new();
     for item in obj.getattr("cases")?.try_iter()? {
         let case = item?;
@@ -477,7 +489,8 @@ fn pair_of<'py, T: Elem, R: Send>(
     f: fn(&[T], &[T]) -> Result<R, Error>,
 ) -> PyResult<R> {
     let (e, g) = (slice::<T>(py, expected)?, slice::<T>(py, got)?);
-    py.detach(|| f(&e, &g)).map_err(|err| fail(py, &err, P_EG_LEN))
+    py.detach(|| f(&e, &g))
+        .map_err(|err| fail(py, &err, P_EG_LEN))
 }
 
 fn b_l2_norm<'py, T: Elem>(py: Python<'py>, x: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
@@ -493,7 +506,12 @@ fn b_rel_l2_error<'py, T: Elem>(
     expected: &Bound<'py, PyAny>,
     got: &Bound<'py, PyAny>,
 ) -> PyResult<Bound<'py, PyAny>> {
-    let v = pair_of(py, expected, got, ricemath_verify::vector::rel_l2_error::<T>)?;
+    let v = pair_of(
+        py,
+        expected,
+        got,
+        ricemath_verify::vector::rel_l2_error::<T>,
+    )?;
     Ok(v.widen().into_pyobject(py)?.into_any())
 }
 
@@ -502,7 +520,12 @@ fn b_rel_l1_error<'py, T: Elem>(
     expected: &Bound<'py, PyAny>,
     got: &Bound<'py, PyAny>,
 ) -> PyResult<Bound<'py, PyAny>> {
-    let v = pair_of(py, expected, got, ricemath_verify::vector::rel_l1_error::<T>)?;
+    let v = pair_of(
+        py,
+        expected,
+        got,
+        ricemath_verify::vector::rel_l1_error::<T>,
+    )?;
     Ok(v.widen().into_pyobject(py)?.into_any())
 }
 
@@ -511,7 +534,12 @@ fn b_rel_max_error<'py, T: Elem>(
     expected: &Bound<'py, PyAny>,
     got: &Bound<'py, PyAny>,
 ) -> PyResult<Bound<'py, PyAny>> {
-    let v = pair_of(py, expected, got, ricemath_verify::vector::rel_max_error::<T>)?;
+    let v = pair_of(
+        py,
+        expected,
+        got,
+        ricemath_verify::vector::rel_max_error::<T>,
+    )?;
     Ok(v.widen().into_pyobject(py)?.into_any())
 }
 
@@ -520,7 +548,12 @@ fn b_max_abs_error<'py, T: Elem>(
     expected: &Bound<'py, PyAny>,
     got: &Bound<'py, PyAny>,
 ) -> PyResult<Bound<'py, PyAny>> {
-    let (v, i) = pair_of(py, expected, got, ricemath_verify::vector::max_abs_error::<T>)?;
+    let (v, i) = pair_of(
+        py,
+        expected,
+        got,
+        ricemath_verify::vector::max_abs_error::<T>,
+    )?;
     make(py, "AbsMaximum", (v.widen(), i))
 }
 
@@ -529,7 +562,12 @@ fn b_max_ulp_distance<'py, T: Elem>(
     expected: &Bound<'py, PyAny>,
     got: &Bound<'py, PyAny>,
 ) -> PyResult<Bound<'py, PyAny>> {
-    let (v, i) = pair_of(py, expected, got, ricemath_verify::vector::max_ulp_distance::<T>)?;
+    let (v, i) = pair_of(
+        py,
+        expected,
+        got,
+        ricemath_verify::vector::max_ulp_distance::<T>,
+    )?;
     make(py, "UlpMaximum", (v, i))
 }
 
@@ -560,24 +598,74 @@ pair!(rel_error, rel_error_f32, b_rel_error, (expected, got));
 pair!(ulp_distance, ulp_distance_f32, b_ulp_distance, (a, b));
 pair!(ulp_size, ulp_size_f32, b_ulp_size, (x));
 pair!(ulp_error, ulp_error_f32, b_ulp_error, (oracle, got));
-pair!(signed_ulp_error, signed_ulp_error_f32, b_signed_ulp_error, (oracle, got));
-pair!(max_ulp_error, max_ulp_error_f32, b_max_ulp_error, (oracle, got));
+pair!(
+    signed_ulp_error,
+    signed_ulp_error_f32,
+    b_signed_ulp_error,
+    (oracle, got)
+);
+pair!(
+    max_ulp_error,
+    max_ulp_error_f32,
+    b_max_ulp_error,
+    (oracle, got)
+);
 pair!(parse_table, parse_table_f32, b_parse_table, (text));
 pair!(read_file, read_file_f32, b_read_file, (path));
 pair!(check, check_f32, b_check, (tolerance, expected, got));
-pair!(first_passing, first_passing_f32, b_first_passing, (tiers, expected, got));
+pair!(
+    first_passing,
+    first_passing_f32,
+    b_first_passing,
+    (tiers, expected, got)
+);
 pair!(min_abs, min_abs_f32, b_min_abs, (expected, got));
 pair!(min_rel, min_rel_f32, b_min_rel, (expected, got));
 pair!(growth_fit, growth_fit_f32, b_growth_fit, (sizes, errors));
-pair!(write_summary, write_summary_f32, b_write_summary, (w, score));
-pair!(write_markdown, write_markdown_f32, b_write_markdown, (w, title, score));
+pair!(
+    write_summary,
+    write_summary_f32,
+    b_write_summary,
+    (w, score)
+);
+pair!(
+    write_markdown,
+    write_markdown_f32,
+    b_write_markdown,
+    (w, title, score)
+);
 pair!(l2_norm, l2_norm_f32, b_l2_norm, (x));
-pair!(rel_l2_error, rel_l2_error_f32, b_rel_l2_error, (expected, got));
-pair!(rel_max_error, rel_max_error_f32, b_rel_max_error, (expected, got));
-pair!(max_abs_error, max_abs_error_f32, b_max_abs_error, (expected, got));
+pair!(
+    rel_l2_error,
+    rel_l2_error_f32,
+    b_rel_l2_error,
+    (expected, got)
+);
+pair!(
+    rel_max_error,
+    rel_max_error_f32,
+    b_rel_max_error,
+    (expected, got)
+);
+pair!(
+    max_abs_error,
+    max_abs_error_f32,
+    b_max_abs_error,
+    (expected, got)
+);
 pair!(l1_norm, l1_norm_f32, b_l1_norm, (x));
-pair!(rel_l1_error, rel_l1_error_f32, b_rel_l1_error, (expected, got));
-pair!(max_ulp_distance, max_ulp_distance_f32, b_max_ulp_distance, (expected, got));
+pair!(
+    rel_l1_error,
+    rel_l1_error_f32,
+    b_rel_l1_error,
+    (expected, got)
+);
+pair!(
+    max_ulp_distance,
+    max_ulp_distance_f32,
+    b_max_ulp_distance,
+    (expected, got)
+);
 
 /// Call parse_f64; raise VerifyError on failure.
 #[pyfunction]
@@ -604,16 +692,77 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     macro_rules! add {
         ($($f:ident),*) => { $(m.add_function(wrap_pyfunction!($f, m)?)?;)* };
     }
-    add!(class_, class_f32, class_match, class_match_f32, abs_error, abs_error_f32);
-    add!(rel_error, rel_error_f32, ulp_distance, ulp_distance_f32, ulp_size, ulp_size_f32);
-    add!(parse_f64, parse_f32, ulp_error, ulp_error_f32, signed_ulp_error);
-    add!(signed_ulp_error_f32, max_ulp_error, max_ulp_error_f32, parse_table);
-    add!(parse_table_f32, read_file, read_file_f32, check, check_f32, first_passing);
-    add!(first_passing_f32, min_abs, min_abs_f32, min_rel, min_rel_f32, growth_fit);
-    add!(growth_fit_f32, write_summary, write_summary_f32, write_markdown);
-    add!(write_markdown_f32, l2_norm, l2_norm_f32, rel_l2_error, rel_l2_error_f32);
-    add!(rel_max_error, rel_max_error_f32, max_abs_error, max_abs_error_f32, l1_norm);
-    add!(l1_norm_f32, rel_l1_error, rel_l1_error_f32, max_ulp_distance);
+    add!(
+        class_,
+        class_f32,
+        class_match,
+        class_match_f32,
+        abs_error,
+        abs_error_f32
+    );
+    add!(
+        rel_error,
+        rel_error_f32,
+        ulp_distance,
+        ulp_distance_f32,
+        ulp_size,
+        ulp_size_f32
+    );
+    add!(
+        parse_f64,
+        parse_f32,
+        ulp_error,
+        ulp_error_f32,
+        signed_ulp_error
+    );
+    add!(
+        signed_ulp_error_f32,
+        max_ulp_error,
+        max_ulp_error_f32,
+        parse_table
+    );
+    add!(
+        parse_table_f32,
+        read_file,
+        read_file_f32,
+        check,
+        check_f32,
+        first_passing
+    );
+    add!(
+        first_passing_f32,
+        min_abs,
+        min_abs_f32,
+        min_rel,
+        min_rel_f32,
+        growth_fit
+    );
+    add!(
+        growth_fit_f32,
+        write_summary,
+        write_summary_f32,
+        write_markdown
+    );
+    add!(
+        write_markdown_f32,
+        l2_norm,
+        l2_norm_f32,
+        rel_l2_error,
+        rel_l2_error_f32
+    );
+    add!(
+        rel_max_error,
+        rel_max_error_f32,
+        max_abs_error,
+        max_abs_error_f32,
+        l1_norm
+    );
+    add!(
+        l1_norm_f32,
+        rel_l1_error,
+        rel_l1_error_f32,
+        max_ulp_distance
+    );
     add!(max_ulp_distance_f32);
     m.add("__version__", ricemath_verify::VERSION)
 }
