@@ -6,10 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-
-class LibraryNotFoundError(OSError):
-    """Neither the explicit library path nor the repository build is available."""
-
+from ._types import LibraryNotFoundError
 
 _SCALARS = "i:int32 u:uint32 q:uint64 n:size_t d:double f:float"
 TYPES = {key: getattr(c, "c_" + value) for key, value in (s.split(":") for s in _SCALARS.split())}

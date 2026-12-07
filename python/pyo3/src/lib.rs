@@ -7,6 +7,7 @@
 use pyo3::prelude::*;
 
 pub mod errors;
+mod functions;
 
 /// The full import name of the module.
 pub const MODULE: &str = "pyrmverify._native_pyo3";
@@ -20,5 +21,6 @@ pub const MODULE: &str = "pyrmverify._native_pyo3";
 #[pyo3(name = "_native_pyo3")]
 pub fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.setattr("__name__", MODULE)?;
-    errors::register(m)
+    errors::register(m)?;
+    functions::register(m)
 }
