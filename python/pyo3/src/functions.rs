@@ -94,11 +94,11 @@ fn make<'py>(
 }
 
 /// Converts a value or core error to a Python float result.
-fn float_out<'py, T: Elem>(
-    py: Python<'py>,
+fn float_out<T: Elem>(
+    py: Python<'_>,
     value: Result<T, Error>,
     params: Params,
-) -> PyResult<Bound<'py, PyAny>> {
+) -> PyResult<Bound<'_, PyAny>> {
     let value = value.map_err(|e| fail(py, &e, params))?;
     Ok(value.widen().into_pyobject(py)?.into_any())
 }
@@ -312,7 +312,7 @@ fn first_tier<T: Elem>(
         });
     }
     for (i, tier) in tiers.iter().enumerate() {
-        let tier = tier.clone()?;
+        let tier = (*tier)?;
         if ricemath_verify::tolerance::first_passing(&[tier], expected, got)?.is_some() {
             return Ok(Some(i));
         }
@@ -400,7 +400,7 @@ fn build_score<T: Elem>(
     };
     let mut core = [Tolerance::Ulps(0); 3];
     for (out, tier) in core.iter_mut().zip(tiers) {
-        *out = tier.clone()?;
+        *out = (*tier)?;
     }
     let mut result = Score::new(core, Histogram::new(axis)?)?;
     for &(index, input, expected, got) in cases {
@@ -576,17 +576,17 @@ fn b_max_ulp_distance<'py, T: Elem>(
 /// Makes the f64 and f32 Python functions of one body.
 macro_rules! pair {
     ($f64:ident, $f32:ident, $body:ident, ($($p:ident),*)) => {
-        #[doc = concat!("Call ", stringify!($f64), "; raise VerifyError on failure.")]
+        #[doc = concat!("Call `", stringify!($f64), "`; raise `VerifyError` on failure.")]
         #[pyfunction]
         #[pyo3(signature = ($($p),*))]
-        fn $f64<'py>(py: Python<'py>, $($p: Bound<'py, PyAny>),*) -> PyResult<Bound<'py, PyAny>> {
-            $body::<f64>(py, $(&$p),*)
+        fn $f64<'py>(py: Python<'py>, $($p: &Bound<'py, PyAny>),*) -> PyResult<Bound<'py, PyAny>> {
+            $body::<f64>(py, $($p),*)
         }
-        #[doc = concat!("Call ", stringify!($f32), "; raise VerifyError on failure.")]
+        #[doc = concat!("Call `", stringify!($f32), "`; raise `VerifyError` on failure.")]
         #[pyfunction]
         #[pyo3(signature = ($($p),*))]
-        fn $f32<'py>(py: Python<'py>, $($p: Bound<'py, PyAny>),*) -> PyResult<Bound<'py, PyAny>> {
-            $body::<f32>(py, $(&$p),*)
+        fn $f32<'py>(py: Python<'py>, $($p: &Bound<'py, PyAny>),*) -> PyResult<Bound<'py, PyAny>> {
+            $body::<f32>(py, $($p),*)
         }
     };
 }
@@ -667,19 +667,19 @@ pair!(
     (expected, got)
 );
 
-/// Call parse_f64; raise VerifyError on failure.
+/// Call `parse_f64`; raise `VerifyError` on failure.
 #[pyfunction]
 #[pyo3(signature = (text))]
-fn parse_f64<'py>(py: Python<'py>, text: Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
-    let source = self::text(&text)?;
+fn parse_f64<'py>(py: Python<'py>, text: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
+    let source = self::text(text)?;
     float_out(py, ricemath_verify::field::parse_f64(&source), P_TEXT)
 }
 
-/// Call parse_f32; raise VerifyError on failure.
+/// Call `parse_f32`; raise `VerifyError` on failure.
 #[pyfunction]
 #[pyo3(signature = (text))]
-fn parse_f32<'py>(py: Python<'py>, text: Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
-    let source = self::text(&text)?;
+fn parse_f32<'py>(py: Python<'py>, text: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
+    let source = self::text(text)?;
     float_out(py, ricemath_verify::field::parse_f32(&source), P_TEXT)
 }
 
@@ -688,7 +688,7 @@ fn parse_f32<'py>(py: Python<'py>, text: Bound<'py, PyAny>) -> PyResult<Bound<'p
 /// # Errors
 ///
 /// Returns the Python error when a function cannot be added.
-pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     macro_rules! add {
         ($($f:ident),*) => { $(m.add_function(wrap_pyfunction!($f, m)?)?;)* };
     }
