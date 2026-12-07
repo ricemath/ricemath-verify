@@ -11,3 +11,4 @@ write docs/mutants/capi-10-class-code.md with counts and the TIMEOUT analysis of
 - 2026-12-07T06:41:57Z launcher: no commit for 60 s; 362 s elapsed. Files changed so far: capi/tests/mutants_10_class_code.rs, docs/mutants/capi-10-class-code.md, docs/worker-notes/demand-ef031ab4a2e042859b7faaf9389bbd91.md.
 - 2026-12-07T06:42:58Z launcher: no commit for 60 s; 423 s elapsed. Files changed so far: capi/tests/mutants_10_class_code.rs, docs/mutants/capi-10-class-code.md, docs/worker-notes/demand-ef031ab4a2e042859b7faaf9389bbd91.md.
 - 2026-12-07T06:43:58Z launcher: no commit for 60 s; 483 s elapsed. Files changed so far: capi/tests/mutants_10_class_code.rs, docs/mutants/capi-10-class-code.md, docs/worker-notes/demand-ef031ab4a2e042859b7faaf9389bbd91.md.
+- gate green; done. Last: equivalent mutant documented, timeout loop limit explained, no production change
