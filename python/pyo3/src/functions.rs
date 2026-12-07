@@ -88,7 +88,7 @@ fn slice<T: Elem>(py: Python<'_>, obj: &Bound<'_, PyAny>) -> PyResult<Vec<T>> {
 fn make<'py>(
     py: Python<'py>,
     class: &str,
-    args: impl IntoPyObject<'py, Target = pyo3::types::PyTuple>,
+    args: impl pyo3::call::PyCallArgs<'py>,
 ) -> PyResult<Bound<'py, PyAny>> {
     PyModule::import(py, TYPES)?.getattr(class)?.call1(args)
 }
