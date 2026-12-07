@@ -17,6 +17,7 @@ from pyrmverify._types import Case, Score, Tolerance
 
 PACKAGE = Path(__file__).resolve().parents[1]
 STUB = PACKAGE.parent / "pyrmverify" / "__init__.pyi"
+F32_FORMS = 26
 FIELDS = ("status", "kind", "kind_name", "name", "reason", "position", "index")
 CTYPES = {name: _functions.factory(name, params) for name, params in _functions.FUNCTIONS.items()}
 TIERS = (Tolerance(1, ulps=0), Tolerance(1, ulps=4), Tolerance(0, abs=1e-3, rel=1e-3))
@@ -59,7 +60,7 @@ def test_public_names_and_signatures_match() -> None:
 def test_f64_and_f32_forms_match() -> None:
     """Given each ctypes function with an f32 form, the pyo3 module has both forms."""
     pairs = [n for n in CTYPES if n.endswith("_f32")]
-    check(len(pairs) >= 25, pairs)
+    check(len(pairs) == F32_FORMS, pairs)
     for name in pairs:
         base = "parse_f64" if name == "parse_f32" else name.removesuffix("_f32")
         base = "class_" if base == "class" else base
@@ -168,7 +169,7 @@ def test_reports_match_the_ctypes_layer(suffix: str) -> None:
         check(mine == outcome(CTYPES[name], boom, *extra, bad), (name, mine))
 
 
-def _origin(hide: bool) -> list[str]:
+def _origin(*, hide: bool) -> list[str]:
     """Import pyrmverify afresh, with the pyo3 module present or hidden, then restore."""
     saved = {k: v for k, v in sys.modules.items() if k.startswith("pyrmverify")}
     for key in saved:
