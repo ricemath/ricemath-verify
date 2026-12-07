@@ -2,9 +2,11 @@
 
 ## Status
 
-`python/pyrmverify/` is the Python 3.10+ package `pyrmverify` over the C library. Platform wheels
-hold the C library in `pyrmverify/_lib/`. The package uses only the Python standard library at
-runtime. The tests use pytest.
+`python/pyrmverify/` is the Python 3.11+ package `pyrmverify`. The wheel uses the compiled pyo3
+module `pyrmverify._native_pyo3`: `import pyrmverify` loads it and takes every public function from it.
+The wheel also holds the ctypes layer and the C library in `pyrmverify/_lib/`; the package uses the
+ctypes layer only when the compiled module does not import (for example a source checkout without a
+pyo3 build). The package uses only the Python standard library at runtime. The tests use pytest.
 
 ## Install
 
@@ -16,10 +18,23 @@ pip install pyrmverify
 import pyrmverify
 ```
 
-The wheels are platform wheels (`py3-none-<platform>`) for Linux x86_64 and aarch64, macOS x86_64
-and arm64, and Windows AMD64. `.github/workflows/wheels.yml` builds them with cibuildwheel. A local
-wheel: `python3 -m pip wheel --no-deps --no-build-isolation -w target/wheels python` (it runs
-`cargo build --release --locked -p ricemath-verify-capi`).
+The wheels are abi3 platform wheels (`cp311-abi3-<platform>`, one wheel for CPython 3.11 and later)
+for Linux x86_64 and aarch64, macOS x86_64 and arm64, and Windows AMD64. maturin builds them
+(`python/pyproject.toml`: `bindings = "pyo3"`, `module-name = "pyrmverify._native_pyo3"`, abi3 through
+the pyo3 feature `abi3-py311`). `.github/workflows/wheels.yml` builds them with maturin-action, installs
+each wheel and replays the fixtures through both layers. A local wheel (the C library goes into
+`python/pyrmverify/_lib/` first; that folder is not tracked):
+
+```sh
+cargo build --offline --locked -j 2 --release -p ricemath-verify-capi
+mkdir -p python/pyrmverify/_lib
+cp target/release/libricemath_verify_capi.so python/pyrmverify/_lib/
+(cd python && CARGO_TARGET_DIR=../target/pyo3 maturin build --release --locked --offline --out ../target/wheels)
+```
+
+`tools/gate.sh` runs the same build, installs the wheel in a fresh virtual environment, checks that
+`pyrmverify._native_pyo3` is the module in use, and replays the fixtures through the pyo3 module and the
+ctypes layer with equal bits (f64 and f32).
 
 ## Why ctypes
 
