@@ -1,0 +1,7 @@
+VERIFY-PYTHON-PYO3-PYRMVERIFY-2: gate waits for the golangci-lint lock
+
+The review gate run failed with "parallel golangci-lint is running" because
+another worktree held the shared lock. Use --allow-serial-runners so the gate
+waits for the lock instead of exiting.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
