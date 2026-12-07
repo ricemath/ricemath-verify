@@ -4,7 +4,7 @@
 
 import sys
 
-import ricemath_verify as verify
+import pyrmverify as verify
 
 sys.stdout.write(f"abs_error(1, 1.25) = {verify.abs_error(1.0, 1.25):.15g}\n")
 distance = verify.ulp_distance(1.0, 1.0000000000000002)

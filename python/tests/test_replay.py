@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, TypeAlias
 
 import pytest
-import ricemath_verify as verify
+import pyrmverify as verify
 
 Dyn: TypeAlias = Any
 
