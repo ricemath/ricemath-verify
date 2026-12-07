@@ -24,7 +24,10 @@ macro_rules! sign_test {
         fn $name() {
             let values: [$float; 4] = [<$float>::MIN_POSITIVE, 0.5, 3.0, <$float>::MAX];
             for magnitude in values {
-                for (input, expected, tag) in [(magnitude, Class::PosNormal, 7), (-magnitude, Class::NegNormal, 2)] {
+                for (input, expected, tag) in [
+                    (magnitude, Class::PosNormal, 7),
+                    (-magnitude, Class::NegNormal, 2),
+                ] {
                     assert_eq!(ricemath_verify::class(input), expected);
                     let mut output = -1;
                     let mut detail = RmVerifyErrorDetail::default();
