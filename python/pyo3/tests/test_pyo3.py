@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the built pyo3 module, it imports and its error classes equal the ctypes classes."""
 
@@ -7,7 +6,6 @@ import tomllib
 from pathlib import Path
 
 import pytest
-
 from pyrmverify import _errors, _native_pyo3
 
 PACKAGE = Path(__file__).resolve().parents[1]
