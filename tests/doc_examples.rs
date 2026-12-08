@@ -252,6 +252,6 @@ fn readme_example_has_a_runnable_copy() {
         .unwrap_or_default();
     let body = body.strip_suffix("}\n").unwrap_or_default();
     assert_ne!(body, "");
-    let copy = format!("{}\n{}", normalize(imports), normalize(body));
+    let copy = format!("{}\n\n{}", normalize(imports), normalize(body));
     assert!(tests.contains(&copy), "README example differs from test");
 }
