@@ -18,7 +18,9 @@ Table columns:n header:n records:n | Tolerance@ kind:i abs:F rel:F ulps:q
 Growth@ exponent:F intercept:F | AbsMaximum@ value:F index:n
 Case@ index:n input:d expected:F got:F
 Score@ tiers:Tolerance@[3] axis:i lo:d hi:d cases:*Case@ len:n"""
-_ROWS: list[list[str]] = [row.strip().split(" ", 1) for row in _STRUCTS.strip().replace("\n", "|").split("|")]
+_ROWS: list[list[str]] = [
+    row.strip().split(" ", 1) for row in _STRUCTS.strip().replace("\n", "|").split("|")
+]
 SCHEMAS: dict[str, str] = {row[0]: row[1] for row in _ROWS}
 
 

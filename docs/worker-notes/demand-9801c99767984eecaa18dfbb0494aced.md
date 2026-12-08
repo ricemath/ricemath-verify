@@ -1,0 +1,2 @@
+- Start: fixing gate failure (Python type error at gate line ~21 in _ROWS); then rename check.
+- Fixed E501 at python/pyrmathverify/_native.py:21 (ruff). Running gate.
