@@ -27,7 +27,11 @@ fn growth_fit_of_a_constant_error_has_slope_zero_f64() {
             let (p, c) = growth_fit(&sizes, &[e, e]).unwrap();
             // With two equal errors the mean of log2(e) is exact, so every centred error is 0.
             assert_eq!(p.to_bits(), 0.0_f64.to_bits(), "slope for {sizes:?}, {e}");
-            assert_eq!(c.to_bits(), libm::log2(e).to_bits(), "intercept for {sizes:?}, {e}");
+            assert_eq!(
+                c.to_bits(),
+                libm::log2(e).to_bits(),
+                "intercept for {sizes:?}, {e}"
+            );
         }
     }
 }
