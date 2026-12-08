@@ -65,7 +65,8 @@ def test_wheel_holds_both_layers() -> None:
     compiled = [n for n in names if re.fullmatch(r"pyrmathverify/_native_pyo3\..*(so|pyd)", n)]
     if len(compiled) != 1:
         pytest.fail(f"wheel holds {len(compiled)} pyo3 modules: {compiled}")
-    for name in ("pyrmathverify/_native.py", "pyrmathverify/_functions.py", "pyrmathverify/_errors.py"):
+    layer = ("pyrmathverify/_native.py", "pyrmathverify/_functions.py", "pyrmathverify/_errors.py")
+    for name in layer:
         if name not in names:
             pytest.fail(f"wheel has no ctypes layer file {name}")
     if not any(n.startswith("pyrmathverify/_lib/") and "ricemath_verify_capi" in n for n in names):
