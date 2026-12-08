@@ -7,7 +7,7 @@ import struct
 from pathlib import Path
 from typing import Any, TypeAlias
 
-import pyrmverify as verify
+import pyrmathverify as verify
 import pytest
 
 Dyn: TypeAlias = Any
