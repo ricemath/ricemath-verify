@@ -10,3 +10,4 @@ killing "delete match arm Class::PosNormal"; document TIMEOUT mutant of copy_tex
 - 2026-12-08T01:53:39Z launcher: no commit for 60 s; 363 s elapsed. Files changed so far: capi/tests/mutants_11_class_code.rs, docs/mutants/capi-11-class-code.md, docs/worker-notes/demand-a3901b61afbe4c3b9b71e6b279ad20d7.md.
 - 2026-12-08T01:54:39Z launcher: no commit for 60 s; 423 s elapsed. Files changed so far: capi/tests/mutants_11_class_code.rs, docs/mutants/capi-11-class-code.md, docs/worker-notes/demand-a3901b61afbe4c3b9b71e6b279ad20d7.md.
 - 2026-12-08T01:55:40Z launcher: no commit for 60 s; 483 s elapsed. Files changed so far: capi/tests/mutants_11_class_code.rs, docs/mutants/capi-11-class-code.md, docs/worker-notes/demand-a3901b61afbe4c3b9b71e6b279ad20d7.md.
+- hand mutant survives (equivalent, fallback=7); gate GREEN; cargo mutants not approved; done

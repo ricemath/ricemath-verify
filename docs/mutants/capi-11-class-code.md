@@ -28,3 +28,12 @@ runs at most `len` times, because index zero is always a boundary. Only the
 mutated line can make the loop run with no limit; the existing unit test of
 `copy_text` (multi-byte text at buffer sizes 1 to 4) reaches that state, so
 the mutant is detected as a timeout. This row does not change production code.
+
+## Validation
+
+This session could not run `cargo mutants`, because the command needed an
+approval that the session did not have. As step 1 of the task allows, the
+mutant was made by hand: with the `Class::PosNormal => 7` line deleted from
+`capi/src/lib.rs`, every test of `ricemath-verify-capi` passed, including the
+three new tests. The file was then restored from git. The new tests run in
+0.00 seconds. `tools/gate.sh` ends with `GATE GREEN`.
