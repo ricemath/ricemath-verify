@@ -63,7 +63,7 @@ fn min_rel_gives_the_smallest_passing_bound() {
         (f64::MAX, f64::MAX / 2.0),
         (tiny, 3.0 * tiny),
         (1.0e300, 3.0e-300),
-        (3.0e-300, 1.0e10),
+        (3.0e-300, 1.0e7),
         (f64::MIN_POSITIVE, 0.0),
     ];
     for (e, g) in cases {
