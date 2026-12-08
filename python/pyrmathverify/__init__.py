@@ -8,6 +8,8 @@ library. Not yet bound: parse_expect, list, write_repr_f64, write_repr_f32, x_bi
 error_bin, merge_histograms, histogram_total, error_quantile: no C exports.
 """
 
+import importlib
+
 from ._types import AbsMaximum as AbsMaximum
 from ._types import Case as Case
 from ._types import Class as Class
@@ -19,18 +21,18 @@ from ._types import Tolerance as Tolerance
 from ._types import UlpMaximum as UlpMaximum
 
 try:
-    from . import _native_pyo3 as _backend
+    _backend = importlib.import_module("._native_pyo3", __package__)
 except ImportError:
     _backend = None
 
 if _backend is not None:
-    from ._native_pyo3 import VerifyError as VerifyError
+    VerifyError = _backend.VerifyError
 
     _CALLS = [name for name, value in vars(_backend).items() if type(value) is type(len)]
     _ERRORS = [error.__name__ for error in _backend.ERRORS]
     _TYPES = "AbsMaximum Case Class Growth LibraryNotFoundError Score Table Tolerance UlpMaximum"
     _NAMES = [*_TYPES.split(), "VerifyError", "__version__", *_ERRORS, *_CALLS]
-    __all__ = [str(name) for name in _NAMES]
+    globals()["__all__"] = [str(name) for name in _NAMES]
     __version__ = _backend.__version__
     globals().update({error.__name__: error for error in _backend.ERRORS})
     globals().update({name: getattr(_backend, name) for name in _CALLS})
