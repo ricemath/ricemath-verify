@@ -1,0 +1,7 @@
+VERIFY-PYPI-NAME-PYRMATH: fix pyright findings in pyrmathverify package
+
+- __init__.py: import the optional pyo3 module with importlib (same ImportError path).
+- __init__.py: set __all__ through globals() so pyright accepts the comprehension.
+- _native.py: annotate SCHEMAS as dict[str, str] so pyright picks the str overload.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>

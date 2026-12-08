@@ -1,0 +1,8 @@
+VERIFY-PYPI-NAME-PYRMATH: rename the Python package prefix pyrm to pyrmath
+
+The Python package is now pyrmathverify (PyPI name, import package, folder
+python/pyrmathverify/, pyo3 module pyrmathverify._native_pyo3, wheel names,
+environment names). Gate step "Python: package name prefix is pyrmath" fails
+on any remaining old prefix. No alias or shim is kept.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>

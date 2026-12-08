@@ -12,11 +12,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pyrmverify import _errors, _functions, _native_pyo3
-from pyrmverify._types import Case, Score, Tolerance
+from pyrmathverify import _errors, _functions, _native_pyo3
+from pyrmathverify._types import Case, Score, Tolerance
 
 PACKAGE = Path(__file__).resolve().parents[1]
-STUB = PACKAGE.parent / "pyrmverify" / "__init__.pyi"
+STUB = PACKAGE.parent / "pyrmathverify" / "__init__.pyi"
 F32_FORMS = 26
 FIELDS = ("status", "kind", "kind_name", "name", "reason", "position", "index")
 CTYPES = {name: _functions.factory(name, params) for name, params in _functions.FUNCTIONS.items()}
@@ -112,7 +112,7 @@ def _calls(suffix: str) -> list[tuple[str, tuple[object, ...]]]:
         ("parse_table", ("",)),
         ("parse_table", ("a\tb\n1\n",)),
         ("parse_table", ("# h\na\tb\n1\t2\n",)),
-        ("read_file", ("/nonexistent/pyrmverify",)),
+        ("read_file", ("/nonexistent/pyrmathverify",)),
         ("check", (Tolerance(5), 1.0, 1.0)),
         ("check", (Tolerance(0, abs=-1.0), 1.0, 1.0)),
         ("check", (Tolerance(1, ulps=2), 1.0, 1.0)),
@@ -170,30 +170,30 @@ def test_reports_match_the_ctypes_layer(suffix: str) -> None:
 
 
 def _origin(*, hide: bool) -> list[str]:
-    """Import pyrmverify afresh, with the pyo3 module present or hidden, then restore."""
-    saved = {k: v for k, v in sys.modules.items() if k.startswith("pyrmverify")}
+    """Import pyrmathverify afresh, with the pyo3 module present or hidden, then restore."""
+    saved = {k: v for k, v in sys.modules.items() if k.startswith("pyrmathverify")}
     for key in saved:
         del sys.modules[key]
     if hide:
-        sys.modules["pyrmverify._native_pyo3"] = None  # type: ignore[assignment]
+        sys.modules["pyrmathverify._native_pyo3"] = None  # type: ignore[assignment]
     try:
-        fresh = importlib.import_module("pyrmverify")
+        fresh = importlib.import_module("pyrmathverify")
         source = getattr(fresh.l2_norm, "__module__", None)
-        native = sys.modules.get("pyrmverify._native_pyo3")
+        native = sys.modules.get("pyrmathverify._native_pyo3")
         same = native is not None and fresh.l2_norm is native.l2_norm
         return [str(source), str(same), fresh.InvalidInputError.__module__]
     finally:
-        for key in [k for k in sys.modules if k.startswith("pyrmverify")]:
+        for key in [k for k in sys.modules if k.startswith("pyrmathverify")]:
             del sys.modules[key]
         sys.modules.update(saved)
 
 
 def test_import_switch() -> None:
-    """Given the pyo3 module present or hidden, import pyrmverify picks pyo3 or ctypes."""
+    """Given the pyo3 module present or hidden, import pyrmathverify picks pyo3 or ctypes."""
     present = _origin(hide=False)
-    check(present[1:] == ["True", "pyrmverify._native_pyo3"], present)
+    check(present[1:] == ["True", "pyrmathverify._native_pyo3"], present)
     hidden = _origin(hide=True)
-    check(hidden[0] == "pyrmverify._functions" and hidden[2] == "pyrmverify._errors", hidden)
+    check(hidden[0] == "pyrmathverify._functions" and hidden[2] == "pyrmathverify._errors", hidden)
 
 
 def test_stubs_match() -> None:

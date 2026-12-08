@@ -1,7 +1,7 @@
 name: wheels
-# Builds the pyrmverify platform wheels with maturin and keeps them as a workflow artifact.
-# Each wheel holds the pyo3 module pyrmverify._native_pyo3 (abi3, CPython 3.11+) and the
-# ctypes layer with the C library in pyrmverify/_lib/.
+# Builds the pyrmathverify platform wheels with maturin and keeps them as a workflow artifact.
+# Each wheel holds the pyo3 module pyrmathverify._native_pyo3 (abi3, CPython 3.11+) and the
+# ctypes layer with the C library in pyrmathverify/_lib/.
 # No publish step and no secret: an upload to PyPI is a separate owner action.
 on:
   push:
@@ -49,8 +49,8 @@ jobs:
         shell: bash
         run: |
           cargo build --locked --release -p ricemath-verify-capi
-          mkdir -p python/pyrmverify/_lib
-          cp "target/release/${{ matrix.library }}" python/pyrmverify/_lib/
+          mkdir -p python/pyrmathverify/_lib
+          cp "target/release/${{ matrix.library }}" python/pyrmathverify/_lib/
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           working-directory: python
@@ -61,8 +61,8 @@ jobs:
           # Linux builds in the manylinux container: build the C library there too.
           before-script-linux: >-
             cargo build --locked --release -p ricemath-verify-capi --manifest-path ../Cargo.toml
-            && mkdir -p pyrmverify/_lib
-            && cp ../target/release/${{ matrix.library }} pyrmverify/_lib/
+            && mkdir -p pyrmathverify/_lib
+            && cp ../target/release/${{ matrix.library }} pyrmathverify/_lib/
       - name: Install the wheel and replay the fixtures through both layers
         shell: bash
         run: |
@@ -70,7 +70,7 @@ jobs:
           python -m venv wheel-venv
           if [ -d wheel-venv/Scripts ]; then venv=wheel-venv/Scripts/python; else venv=wheel-venv/bin/python; fi
           "$venv" -m pip install pytest
-          "$venv" -m pip install --no-deps --no-index --find-links wheelhouse pyrmverify
+          "$venv" -m pip install --no-deps --no-index --find-links wheelhouse pyrmathverify
           wheel_file=$(ls wheelhouse/*.whl)
           mkdir -p wheel-run && cd wheel-run
           RICEMATH_VERIFY_REQUIRE_PYO3=1 RICEMATH_VERIFY_WHEEL="$PWD/../$wheel_file" \
