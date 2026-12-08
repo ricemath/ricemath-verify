@@ -219,3 +219,39 @@ fn guide_pages_have_sections_and_tested_rust_blocks() {
         assert_eq!(blocks, 1);
     }
 }
+
+// The runnable copy of the README example.
+#[test]
+fn readme_example_block_1() -> Result<(), ricemath_verify::Error> {
+    use ricemath_verify::{Error, rel_error, ulp_distance};
+
+    let expected = 0.1_f64;
+    let got = f64::from_bits(expected.to_bits() + 2);
+    assert_eq!(ulp_distance(expected, got), Some(2));
+    assert!(rel_error(expected, got)? < 4.0 * f64::EPSILON);
+    // The relative error has no meaning for an expected value of 0.
+    let result = rel_error(0.0_f64, 1.0);
+    assert!(matches!(result, Err(Error::InvalidInput { .. })));
+    Ok(())
+}
+
+#[test]
+fn readme_example_has_a_runnable_copy() {
+    // Given the README example, when its lines are read, then this file holds each of them.
+    let normalize = |s: &str| s.lines().map(str::trim).collect::<Vec<_>>().join("\n");
+    let tests = normalize(include_str!("doc_examples.rs"));
+    let blocks: Vec<&str> = include_str!("../README.md")
+        .split("```rust\n")
+        .skip(1)
+        .collect();
+    assert_eq!(blocks.len(), 1);
+    let (block, _) = blocks[0].split_once("```").unwrap_or_default();
+    // The README wraps the code in `main`; the test function takes its place.
+    let (imports, body) = block
+        .split_once("\nfn main() -> Result<(), Error> {\n")
+        .unwrap_or_default();
+    let body = body.strip_suffix("}\n").unwrap_or_default();
+    assert_ne!(body, "");
+    let copy = format!("{}\n\n{}", normalize(imports), normalize(body));
+    assert!(tests.contains(&copy), "README example differs from test");
+}
