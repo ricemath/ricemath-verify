@@ -264,7 +264,6 @@ fn class_code(value: Class) -> i32 {
         Class::NegZero => 4,
         Class::PosZero => 5,
         Class::PosSubnormal => 6,
-        Class::PosNormal => 7,
         Class::PosInfinite => 8,
         _ => RM_VERIFY_UNKNOWN_ERROR,
     }
