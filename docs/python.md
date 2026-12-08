@@ -22,7 +22,8 @@ The wheels are abi3 platform wheels (`cp311-abi3-<platform>`, one wheel for CPyt
 for Linux x86_64 and aarch64, macOS x86_64 and arm64, and Windows AMD64. maturin builds them
 (`python/pyproject.toml`: `bindings = "pyo3"`, `module-name = "pyrmathverify._native_pyo3"`, abi3 through
 the pyo3 feature `abi3-py311`). `.github/workflows/wheels.yml` builds them with maturin-action, installs
-each wheel and replays the fixtures through both layers. A local wheel (the C library goes into
+each wheel and replays the fixtures through both layers. On a `py-v*` tag it publishes the wheels to PyPI by
+trusted publishing, with no token and no secret; see [python-release.md](python-release.md). A local wheel (the C library goes into
 `python/pyrmathverify/_lib/` first; that folder is not tracked):
 
 ```sh
