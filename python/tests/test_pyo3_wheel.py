@@ -39,13 +39,13 @@ def wheel_names() -> list[str]:
 
 
 def test_installed_wheel_uses_compiled_module() -> None:
-    """Given the installed wheel, when pyrmverify imports, then _native_pyo3 is in use."""
+    """Given the installed wheel, when pyrmathverify imports, then _native_pyo3 is in use."""
     wheel_names()
-    package = importlib.import_module("pyrmverify")
-    native = importlib.import_module("pyrmverify._native_pyo3")
+    package = importlib.import_module("pyrmathverify")
+    native = importlib.import_module("pyrmathverify._native_pyo3")
     backend = vars(package)["_backend"]
     if backend is not native:
-        pytest.fail(f"pyrmverify uses {backend!r}, not the pyo3 module")
+        pytest.fail(f"pyrmathverify uses {backend!r}, not the pyo3 module")
     location = Path(str(native.__file__))
     from_source = ROOT / "python" in location.parents
     if (
@@ -53,23 +53,23 @@ def test_installed_wheel_uses_compiled_module() -> None:
         or from_source
         or "site-packages" not in location.parts
     ):
-        pytest.fail(f"pyrmverify._native_pyo3 is not the installed compiled module: {location}")
+        pytest.fail(f"pyrmathverify._native_pyo3 is not the installed compiled module: {location}")
     for name in ("check", "check_f32"):
         if getattr(package, name) is not getattr(native, name):
-            pytest.fail(f"pyrmverify.{name} is not the pyo3 function")
+            pytest.fail(f"pyrmathverify.{name} is not the pyo3 function")
 
 
 def test_wheel_holds_both_layers() -> None:
     """Given the built wheel, when its file list is read, then both layers are in it."""
     names = wheel_names()
-    compiled = [n for n in names if re.fullmatch(r"pyrmverify/_native_pyo3\..*(so|pyd)", n)]
+    compiled = [n for n in names if re.fullmatch(r"pyrmathverify/_native_pyo3\..*(so|pyd)", n)]
     if len(compiled) != 1:
         pytest.fail(f"wheel holds {len(compiled)} pyo3 modules: {compiled}")
-    for name in ("pyrmverify/_native.py", "pyrmverify/_functions.py", "pyrmverify/_errors.py"):
+    for name in ("pyrmathverify/_native.py", "pyrmathverify/_functions.py", "pyrmathverify/_errors.py"):
         if name not in names:
             pytest.fail(f"wheel has no ctypes layer file {name}")
-    if not any(n.startswith("pyrmverify/_lib/") and "ricemath_verify_capi" in n for n in names):
-        pytest.fail("wheel has no C library in pyrmverify/_lib/")
+    if not any(n.startswith("pyrmathverify/_lib/") and "ricemath_verify_capi" in n for n in names):
+        pytest.fail("wheel has no C library in pyrmathverify/_lib/")
 
 
 def test_maturin_build_settings() -> None:
@@ -78,7 +78,7 @@ def test_maturin_build_settings() -> None:
     if project["build-system"]["build-backend"] != "maturin":
         pytest.fail(f"build backend {project['build-system']['build-backend']}")
     maturin = project["tool"]["maturin"]
-    if maturin["bindings"] != "pyo3" or maturin["module-name"] != "pyrmverify._native_pyo3":
+    if maturin["bindings"] != "pyo3" or maturin["module-name"] != "pyrmathverify._native_pyo3":
         pytest.fail(f"maturin settings {maturin}")
     crate = tomllib.loads((ROOT / "python" / maturin["manifest-path"]).read_text())
     features = [*maturin.get("features", []), *crate["dependencies"]["pyo3"]["features"]]
@@ -108,5 +108,5 @@ def test_wheel_workflow_builds_without_publish() -> None:
 def test_docs_name_the_compiled_module() -> None:
     """Given docs/python.md, when read, then it states the wheel uses the compiled pyo3 module."""
     text = " ".join((ROOT / "docs/python.md").read_text().split())
-    if "The wheel uses the compiled pyo3 module `pyrmverify._native_pyo3`" not in text:
+    if "The wheel uses the compiled pyo3 module `pyrmathverify._native_pyo3`" not in text:
         pytest.fail("docs/python.md does not state that the wheel uses the compiled module")

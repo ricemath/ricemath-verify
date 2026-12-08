@@ -2,38 +2,38 @@
 
 ## Status
 
-`python/pyrmverify/` is the Python 3.11+ package `pyrmverify`. The wheel uses the compiled pyo3
-module `pyrmverify._native_pyo3`: `import pyrmverify` loads it and takes every public function from it.
-The wheel also holds the ctypes layer and the C library in `pyrmverify/_lib/`; the package uses the
+`python/pyrmathverify/` is the Python 3.11+ package `pyrmathverify`. The wheel uses the compiled pyo3
+module `pyrmathverify._native_pyo3`: `import pyrmathverify` loads it and takes every public function from it.
+The wheel also holds the ctypes layer and the C library in `pyrmathverify/_lib/`; the package uses the
 ctypes layer only when the compiled module does not import (for example a source checkout without a
 pyo3 build). The package uses only the Python standard library at runtime. The tests use pytest.
 
 ## Install
 
 ```sh
-pip install pyrmverify
+pip install pyrmathverify
 ```
 
 ```python
-import pyrmverify
+import pyrmathverify
 ```
 
 The wheels are abi3 platform wheels (`cp311-abi3-<platform>`, one wheel for CPython 3.11 and later)
 for Linux x86_64 and aarch64, macOS x86_64 and arm64, and Windows AMD64. maturin builds them
-(`python/pyproject.toml`: `bindings = "pyo3"`, `module-name = "pyrmverify._native_pyo3"`, abi3 through
+(`python/pyproject.toml`: `bindings = "pyo3"`, `module-name = "pyrmathverify._native_pyo3"`, abi3 through
 the pyo3 feature `abi3-py311`). `.github/workflows/wheels.yml` builds them with maturin-action, installs
 each wheel and replays the fixtures through both layers. A local wheel (the C library goes into
-`python/pyrmverify/_lib/` first; that folder is not tracked):
+`python/pyrmathverify/_lib/` first; that folder is not tracked):
 
 ```sh
 cargo build --offline --locked -j 2 --release -p ricemath-verify-capi
-mkdir -p python/pyrmverify/_lib
-cp target/release/libricemath_verify_capi.so python/pyrmverify/_lib/
+mkdir -p python/pyrmathverify/_lib
+cp target/release/libricemath_verify_capi.so python/pyrmathverify/_lib/
 (cd python && CARGO_TARGET_DIR=../target/pyo3 maturin build --release --locked --offline --out ../target/wheels)
 ```
 
 `tools/gate.sh` runs the same build, installs the wheel in a fresh virtual environment, checks that
-`pyrmverify._native_pyo3` is the module in use, and replays the fixtures through the pyo3 module and the
+`pyrmathverify._native_pyo3` is the module in use, and replays the fixtures through the pyo3 module and the
 ctypes layer with equal bits (f64 and f32).
 
 ## Why ctypes
@@ -59,7 +59,7 @@ A missing library raises `LibraryNotFoundError`, naming all three lookup paths.
 
 ## API
 
-Import with `import pyrmverify as verify`. The table names every export in `__all__`.
+Import with `import pyrmathverify as verify`. The table names every export in `__all__`.
 Each operation's C name is `rm_verify_` followed by the name shown in the C column. The `_f32`
 variants convert inputs to binary32 and return floating results as Python `float`; other forms use
 binary64. The fractional ULP functions always return binary64. Integers retain their full width.
@@ -112,7 +112,7 @@ Array arguments accept sequences; text arguments accept `str` encoded as UTF-8.
 | `UnknownError` | kind 7 | Also `RuntimeError` |
 | `LibraryNotFoundError` | library loading | `OSError`; raised at import, without C error detail |
 
-The operation signatures are in `python/pyrmverify/__init__.pyi` and available through
+The operation signatures are in `python/pyrmathverify/__init__.pyi` and available through
 `inspect.signature`. Writer functions take a callable `w(bytes)` and a `Score`; `write_markdown` also
 takes a title between them. They return the total byte count. A callback failure becomes a C failure
 and can leave a written prefix. Give each concurrent writer its own sink.

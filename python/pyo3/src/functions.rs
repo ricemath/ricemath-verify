@@ -19,7 +19,7 @@ use ricemath_verify::{Error, Float};
 use crate::errors::to_pyerr_at;
 
 /// The pure-Python module with the result classes.
-const TYPES: &str = "pyrmverify._types";
+const TYPES: &str = "pyrmathverify._types";
 
 /// The parameter names of the C export, in order, with the aliases of each parameter.
 type Params = &'static [&'static [&'static str]];
@@ -84,7 +84,7 @@ fn slice<T: Elem>(py: Python<'_>, obj: &Bound<'_, PyAny>) -> PyResult<Vec<T>> {
     obj.try_iter()?.map(|item| T::pick(&item?)).collect()
 }
 
-/// Makes an instance of a class of `pyrmverify._types`.
+/// Makes an instance of a class of `pyrmathverify._types`.
 fn make<'py>(
     py: Python<'py>,
     class: &str,
@@ -105,7 +105,7 @@ fn float_out<T: Elem>(
 
 // ---- metric ----
 
-/// The position of a class in the order of `pyrmverify._types.Class`.
+/// The position of a class in the order of `pyrmathverify._types.Class`.
 fn class_code(class: Class) -> u8 {
     match class {
         Class::Nan => 0,

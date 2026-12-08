@@ -3,7 +3,7 @@ requires = ["maturin>=1.9,<2"]
 build-backend = "maturin"
 
 [project]
-name = "pyrmverify"
+name = "pyrmathverify"
 version = "0.1.0"
 description = "ULP distance, absolute and relative error, tolerance tiers and accuracy reports over the ricemath-verify C library."
 readme = "README.md"
@@ -30,13 +30,13 @@ classifiers = [
 Repository = "https://github.com/ricemath/ricemath-verify-rust"
 
 [tool.maturin]
-# The wheel holds the pyo3 module pyrmverify._native_pyo3 (abi3, CPython 3.11+) and the
-# ctypes layer with the C library in pyrmverify/_lib/ (copied there before the build).
+# The wheel holds the pyo3 module pyrmathverify._native_pyo3 (abi3, CPython 3.11+) and the
+# ctypes layer with the C library in pyrmathverify/_lib/ (copied there before the build).
 bindings = "pyo3"
-module-name = "pyrmverify._native_pyo3"
+module-name = "pyrmathverify._native_pyo3"
 manifest-path = "pyo3/Cargo.toml"
 python-source = "."
-python-packages = ["pyrmverify"]
+python-packages = ["pyrmathverify"]
 features = ["pyo3/abi3-py311"]
-include = [{ path = "pyrmverify/_lib/*", format = "wheel" }]
-exclude = ["pyrmverify/__pycache__/**"]
+include = [{ path = "pyrmathverify/_lib/*", format = "wheel" }]
+exclude = ["pyrmathverify/__pycache__/**"]
