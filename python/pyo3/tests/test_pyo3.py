@@ -6,7 +6,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from pyrmverify import _errors, _native_pyo3
+from pyrmathverify import _errors, _native_pyo3
 
 PACKAGE = Path(__file__).resolve().parents[1]
 ROOT = PACKAGE.parents[1]
@@ -36,7 +36,7 @@ def test_package_is_outside_the_workspace() -> None:
 
 def test_compiled_module_imports() -> None:
     """Given the module built in development mode, the import gives the full module name."""
-    check(_native_pyo3.__name__ == "pyrmverify._native_pyo3", _native_pyo3.__name__)
+    check(_native_pyo3.__name__ == "pyrmathverify._native_pyo3", _native_pyo3.__name__)
     check(Path(_native_pyo3.__file__).suffix == ".so", _native_pyo3.__file__)
 
 

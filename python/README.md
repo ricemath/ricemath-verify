@@ -151,7 +151,7 @@ Read the report for the numbers.
 
 ### Python
 
-The repository of this crate also contains a binding over the C library for Python (package `pyrmverify`).
+The repository of this crate also contains a binding over the C library for Python (package `pyrmathverify`).
 Status: partial.
 See [docs/python.md](docs/python.md).
 

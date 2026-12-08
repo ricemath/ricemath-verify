@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Given the Rust core transcript, every fixture row replays with equal bits.
 
-The replay runs twice: through the pyo3 module pyrmverify._native_pyo3 and through the ctypes
+The replay runs twice: through the pyo3 module pyrmathverify._native_pyo3 and through the ctypes
 layer. Set RICEMATH_VERIFY_REQUIRE_PYO3=1 to fail, not skip, when the pyo3 module is missing.
 """
 
@@ -16,7 +16,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, TypeAlias
 
-import pyrmverify as verify
+import pyrmathverify as verify
 import pytest
 
 Dyn: TypeAlias = Any
@@ -201,16 +201,16 @@ def package_name(function: str, kind: str) -> str:
 def backend(layer: str) -> Dyn:
     """Return the pyo3 module, or a namespace of the ctypes layer functions and VerifyError."""
     if layer == "ctypes":
-        functions = importlib.import_module("pyrmverify._functions")
-        errors = importlib.import_module("pyrmverify._errors")
+        functions = importlib.import_module("pyrmathverify._functions")
+        errors = importlib.import_module("pyrmathverify._errors")
         calls = {n: functions.factory(n, p) for n, p in functions.FUNCTIONS.items()}
         return SimpleNamespace(**calls, VerifyError=errors.VerifyError)
     try:
-        return importlib.import_module("pyrmverify._native_pyo3")
+        return importlib.import_module("pyrmathverify._native_pyo3")
     except ImportError:
         if os.environ.get(REQUIRE_PYO3):
-            pytest.fail(f"{REQUIRE_PYO3} is set and pyrmverify._native_pyo3 does not import")
-        pytest.skip("pyrmverify._native_pyo3 is not built")
+            pytest.fail(f"{REQUIRE_PYO3} is set and pyrmathverify._native_pyo3 does not import")
+        pytest.skip("pyrmathverify._native_pyo3 is not built")
 
 
 @cache

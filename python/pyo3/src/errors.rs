@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Kevin J. Rice
-//! The exception classes of `python/pyrmverify/_errors.py`, and the map from a Rust error to
+//! The exception classes of `python/pyrmathverify/_errors.py`, and the map from a Rust error to
 //! the class that the ctypes layer raises for the same C status.
 //!
 //! The ctypes layer raises `ERRORS[min((code & 255) - 1, len(ERRORS) - 1)]`. The classes are
