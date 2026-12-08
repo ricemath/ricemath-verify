@@ -96,4 +96,8 @@ export interface Verify {
   f32: Functions;
 }
 
-export function load(source: Source): Promise<Verify>;
+/** The file name of the module in the npm package, next to verify.js. */
+export const WASM_FILE: string;
+
+/** Loads the module; with no argument, loads the module file packaged next to verify.js. */
+export function load(source?: Source): Promise<Verify>;

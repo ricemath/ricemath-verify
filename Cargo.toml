@@ -9,20 +9,16 @@ readme = "README.md"
 keywords = ["accuracy", "ulp", "floating-point", "testing", "no-std"]
 categories = ["development-tools::testing", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-verify-rust"
-# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 include = [
-    "/src/**",
-    "/tests/**",
-    "/examples/**",
-    "/README.md",
-    "/LICENSE-MIT",
-    "/LICENSE-APACHE",
-    "/NOTICE",
-    "/PROVENANCE.md",
-    "/CHANGELOG.md",
-    "/CITATION.cff",
-    "/Cargo.toml",
+    "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
+    "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
+    "/CITATION.cff", "/Cargo.toml",
+    # Left out: tests that check repository files, not the crate (docs/release-checklist-0.1.md).
+    "!/tests/doc_examples.rs", "!/tests/lint_standard.rs", "!/tests/matlab_generator.rs",
 ]
+# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+publish = false
+
 [lib]
 name = "ricemath_verify"
 
@@ -41,6 +37,7 @@ workspace = true
 
 [workspace]
 members = ["capi", "wasm"]
+exclude = ["python/pyo3"]
 
 [workspace.lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }

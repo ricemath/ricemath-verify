@@ -2,8 +2,39 @@
 
 ## Status
 
-`python/ricemath_verify/` is a Python 3.10+ package over the C library. It is not published;
-there is no wheel. The package uses only the Python standard library at runtime. The tests use pytest.
+`python/pyrmverify/` is the Python 3.11+ package `pyrmverify`. The wheel uses the compiled pyo3
+module `pyrmverify._native_pyo3`: `import pyrmverify` loads it and takes every public function from it.
+The wheel also holds the ctypes layer and the C library in `pyrmverify/_lib/`; the package uses the
+ctypes layer only when the compiled module does not import (for example a source checkout without a
+pyo3 build). The package uses only the Python standard library at runtime. The tests use pytest.
+
+## Install
+
+```sh
+pip install pyrmverify
+```
+
+```python
+import pyrmverify
+```
+
+The wheels are abi3 platform wheels (`cp311-abi3-<platform>`, one wheel for CPython 3.11 and later)
+for Linux x86_64 and aarch64, macOS x86_64 and arm64, and Windows AMD64. maturin builds them
+(`python/pyproject.toml`: `bindings = "pyo3"`, `module-name = "pyrmverify._native_pyo3"`, abi3 through
+the pyo3 feature `abi3-py311`). `.github/workflows/wheels.yml` builds them with maturin-action, installs
+each wheel and replays the fixtures through both layers. A local wheel (the C library goes into
+`python/pyrmverify/_lib/` first; that folder is not tracked):
+
+```sh
+cargo build --offline --locked -j 2 --release -p ricemath-verify-capi
+mkdir -p python/pyrmverify/_lib
+cp target/release/libricemath_verify_capi.so python/pyrmverify/_lib/
+(cd python && CARGO_TARGET_DIR=../target/pyo3 maturin build --release --locked --offline --out ../target/wheels)
+```
+
+`tools/gate.sh` runs the same build, installs the wheel in a fresh virtual environment, checks that
+`pyrmverify._native_pyo3` is the module in use, and replays the fixtures through the pyo3 module and the
+ctypes layer with equal bits (f64 and f32).
 
 ## Why ctypes
 
@@ -20,15 +51,15 @@ cargo build --offline --locked -j 2 --release -p ricemath-verify-capi
 PYTHONPATH=python python3 python/examples/example.py
 ```
 
-`PYTHONPATH=python` makes the source package importable. By default it loads the library from the
-repository's `target/release/`: `libricemath_verify_capi.so` on Linux,
-`libricemath_verify_capi.dylib` on macOS, or `ricemath_verify_capi.dll` on Windows.
-Set `RICEMATH_VERIFY_LIB` to the shared library's path before import to override that lookup.
-A missing library raises `LibraryNotFoundError`, with the explicit and default lookup paths.
+`PYTHONPATH=python` makes the source package importable. The library is
+`libricemath_verify_capi.so` on Linux, `libricemath_verify_capi.dylib` on macOS, or
+`ricemath_verify_capi.dll` on Windows. The lookup order is: `RICEMATH_VERIFY_LIB` when set, then
+`_lib/` next to `_native.py` (installed wheel), then the repository's `target/release/`.
+A missing library raises `LibraryNotFoundError`, naming all three lookup paths.
 
 ## API
 
-Import with `import ricemath_verify as verify`. The table names every export in `__all__`.
+Import with `import pyrmverify as verify`. The table names every export in `__all__`.
 Each operation's C name is `rm_verify_` followed by the name shown in the C column. The `_f32`
 variants convert inputs to binary32 and return floating results as Python `float`; other forms use
 binary64. The fractional ULP functions always return binary64. Integers retain their full width.
@@ -81,7 +112,7 @@ Array arguments accept sequences; text arguments accept `str` encoded as UTF-8.
 | `UnknownError` | kind 7 | Also `RuntimeError` |
 | `LibraryNotFoundError` | library loading | `OSError`; raised at import, without C error detail |
 
-The operation signatures are in `python/ricemath_verify/__init__.pyi` and available through
+The operation signatures are in `python/pyrmverify/__init__.pyi` and available through
 `inspect.signature`. Writer functions take a callable `w(bytes)` and a `Score`; `write_markdown` also
 takes a title between them. They return the total byte count. A callback failure becomes a C failure
 and can leave a written prefix. Give each concurrent writer its own sink.

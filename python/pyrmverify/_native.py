@@ -6,10 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-
-class LibraryNotFoundError(OSError):
-    """Neither the explicit library path nor the repository build is available."""
-
+from ._types import LibraryNotFoundError
 
 _SCALARS = "i:int32 u:uint32 q:uint64 n:size_t d:double f:float"
 TYPES = {key: getattr(c, "c_" + value) for key, value in (s.split(":") for s in _SCALARS.split())}
@@ -65,13 +62,20 @@ PROTOTYPES.update(error_kind="i -> i", error_kind_name="i -> text", version=" ->
 
 
 def load() -> c.CDLL:
-    """Load the explicit path, or the platform library under target/release."""
-    filename = {"darwin": "libricemath_verify_capi.dylib", "win32": "ricemath_verify_capi.dll"}
-    default = Path(__file__).resolve().parents[2] / "target/release"
-    default /= filename.get(sys.platform, "libricemath_verify_capi.so")
-    chosen = Path(os.environ.get("RICEMATH_VERIFY_LIB", default)).resolve()
+    """Load the explicit path, the wheel's _lib copy, or the library under target/release."""
+    filenames = {"darwin": "libricemath_verify_capi.dylib", "win32": "ricemath_verify_capi.dll"}
+    filename = filenames.get(sys.platform, "libricemath_verify_capi.so")
+    here = Path(__file__).resolve().parent
+    bundled = here / "_lib" / filename
+    default = here.parents[1] / "target/release" / filename
+    explicit = os.environ.get("RICEMATH_VERIFY_LIB")
+    installed = bundled if bundled.is_file() else default
+    chosen = Path(explicit).resolve() if explicit else installed
     if not chosen.is_file():
-        message = f"Library not found: RICEMATH_VERIFY_LIB={chosen}; repository build={default}"
+        message = (
+            f"Library not found: RICEMATH_VERIFY_LIB={explicit or '(unset)'}; "
+            f"installed wheel={bundled}; repository build={default}"
+        )
         raise LibraryNotFoundError(message)
     library = c.CDLL(str(chosen))
     for name, schema in PROTOTYPES.items():

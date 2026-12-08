@@ -11,10 +11,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pyrmverify as verify
 import pytest
-import ricemath_verify as verify
-from ricemath_verify._functions import FUNCTIONS
-from ricemath_verify._native import LIB, TYPES
+from pyrmverify._functions import FUNCTIONS
+from pyrmverify._native import LIB, TYPES
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = os.environ.get("RICEMATH_VERIFY_RESULTS", ROOT / "target/python/fixture_results.tsv")
@@ -70,7 +70,7 @@ def test_core_bits(row: list[str]) -> None:
 
 def test_package() -> None:
     """Given exports, when inspected, then stubs, signatures, and core version agree."""
-    tree = ast.parse((ROOT / "python/ricemath_verify/__init__.pyi").read_text())
+    tree = ast.parse((ROOT / "python/pyrmverify/__init__.pyi").read_text())
     nodes = (n for n in tree.body if isinstance(n, (ast.ClassDef, ast.FunctionDef)))
     declarations = {node.name: node for node in nodes}
     imported = {a.asname for n in tree.body if isinstance(n, ast.ImportFrom) for a in n.names}
@@ -88,7 +88,7 @@ def test_package() -> None:
 def test_missing_library(tmp_path: Path) -> None:
     """Given an absent explicit path, when importing, then both lookup places are named."""
     result = subprocess.run(
-        [sys.executable, "-c", "import ricemath_verify"],
+        [sys.executable, "-c", "import pyrmverify"],
         check=False,
         capture_output=True,
         text=True,
