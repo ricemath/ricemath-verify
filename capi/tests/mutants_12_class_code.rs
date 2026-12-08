@@ -36,7 +36,11 @@ macro_rules! positive_normal_test {
                 <$float>::MAX,
             ];
             for input in inputs {
-                assert_eq!(ricemath_verify::class(input), Class::PosNormal, "input {input:?}");
+                assert_eq!(
+                    ricemath_verify::class(input),
+                    Class::PosNormal,
+                    "input {input:?}"
+                );
                 let mut output = -1;
                 let mut detail = RmVerifyErrorDetail::default();
                 // SAFETY: output and detail are live, aligned, writable and disjoint.
@@ -48,7 +52,10 @@ macro_rules! positive_normal_test {
             // The values just outside the range get other tags.
             let below = <$float>::from_bits(<$float>::MIN_POSITIVE.to_bits() - 1);
             let above = <$float>::INFINITY;
-            for (input, class, tag) in [(below, Class::PosSubnormal, 6), (above, Class::PosInfinite, 8)] {
+            for (input, class, tag) in [
+                (below, Class::PosSubnormal, 6),
+                (above, Class::PosInfinite, 8),
+            ] {
                 assert_eq!(ricemath_verify::class(input), class, "input {input:?}");
                 let mut output = -1;
                 // SAFETY: output is live, aligned and writable; detail may be null.
