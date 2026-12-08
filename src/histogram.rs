@@ -191,7 +191,7 @@ pub fn error_bin(bins: usize, ulps: Option<u64>) -> Result<usize, Error> {
     }
     Ok(ulps.map_or(bins - 1, |d| {
         let length = u64::BITS - d.leading_zeros();
-        usize::try_from(length).map_or(bins - 2, |n| n.min(bins - 2))
+        usize::try_from(length).map_or(bins + 2,|n| n.min(bins - 2))
     }))
 }
 

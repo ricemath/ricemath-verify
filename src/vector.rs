@@ -89,7 +89,7 @@ fn differences<'a, T: Float>(
 /// The largest `|v_i|` (0 for no entry); the entries are finite.
 fn max_abs<T: Float>(v: impl Iterator<Item = T>) -> T {
     v.map(T::abs)
-        .fold(T::ZERO, |m, a| if a > m { a } else { m })
+        .fold(T::ZERO, |m, a| if a >= m { a } else { m })
 }
 
 /// The scaled l2 norm `m sqrt(sum (|v_i| / m)^2)` of finite entries.
