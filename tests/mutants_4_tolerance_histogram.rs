@@ -11,7 +11,16 @@ use ricemath_verify::{error_bin, ulp_distance};
 fn ulp_distance_with_a_nan_is_none_for_every_other_input() {
     let nan = f64::NAN;
     let other_nan = f64::from_bits(f64::NAN.to_bits() | 1);
-    for x in [0.0, -0.0, 1.0, f64::MAX, f64::INFINITY, f64::NEG_INFINITY, nan, other_nan] {
+    for x in [
+        0.0,
+        -0.0,
+        1.0,
+        f64::MAX,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        nan,
+        other_nan,
+    ] {
         assert_eq!(ulp_distance(nan, x), None);
         assert_eq!(ulp_distance(x, nan), None);
     }
@@ -70,18 +79,32 @@ fn min_rel_gives_the_smallest_passing_bound() {
         assert_smallest_passing_f64(e, g);
     }
     let tiny32 = f32::from_bits(1);
-    for (e, g) in [(2.0_f32, 3.0), (tiny32, 5.0 * tiny32), (1.0e30, 1.0e-30), (1.0e-30, 7.0)] {
+    for (e, g) in [
+        (2.0_f32, 3.0),
+        (tiny32, 5.0 * tiny32),
+        (1.0e30, 1.0e-30),
+        (1.0e-30, 7.0),
+    ] {
         assert_smallest_passing_f32(e, g);
     }
     // Exact: |3 - 2| / 2 = 0.5, and |1 - 1| gives 0.
-    assert_eq!(min_rel(2.0_f64, 3.0).map(f64::to_bits), Ok(0.5_f64.to_bits()));
+    assert_eq!(
+        min_rel(2.0_f64, 3.0).map(f64::to_bits),
+        Ok(0.5_f64.to_bits())
+    );
     assert_eq!(min_rel(5.0_f64, 5.0).map(f64::to_bits), Ok(0));
 }
 
 #[test]
 fn l2_norm_of_equal_magnitudes_is_exact() {
     // sqrt(4 * 2^2) = 4 exactly; sqrt(2 * 0) = +0.
-    assert_eq!(l2_norm(&[-2.0_f64, 2.0, -2.0, 2.0]).map(f64::to_bits), Ok(4.0_f64.to_bits()));
+    assert_eq!(
+        l2_norm(&[-2.0_f64, 2.0, -2.0, 2.0]).map(f64::to_bits),
+        Ok(4.0_f64.to_bits())
+    );
     assert_eq!(l2_norm(&[-0.0_f64, 0.0]).map(f64::to_bits), Ok(0));
-    assert_eq!(l2_norm(&[3.0_f32, -3.0, 3.0, -3.0]).map(f32::to_bits), Ok(6.0_f32.to_bits()));
+    assert_eq!(
+        l2_norm(&[3.0_f32, -3.0, 3.0, -3.0]).map(f32::to_bits),
+        Ok(6.0_f32.to_bits())
+    );
 }
