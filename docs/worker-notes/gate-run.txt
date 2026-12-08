@@ -457,3 +457,959 @@ harness self-test: 78 scored rows pass, a broken target fails
 harness check: 4 files match docs/reports/MANIFEST; reports re-render
 
 == cargo fmt --check
+
+== cargo clippy -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.15s
+
+== lint standard v1
+lint standard v1: ok, 1 baseline exceptions
+lint standard v1: ok, 1 baseline exceptions
+
+== C lint v1
+    Finished `release` profile [optimized] target(s) in 0.06s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-108612-5dba8b6030b7421da99c9f6dc760dc10/demand-7451048da0974cc6ae07317a35dfb309-20261208-091648/work/capi/examples/example.c.
+1452 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-108612-5dba8b6030b7421da99c9f6dc760dc10/demand-7451048da0974cc6ae07317a35dfb309-20261208-091648/work/capi/tests/smoke.c.
+5573 warnings generated.
+
+== JavaScript lint v1
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running unittests src/lib.rs (target/debug/build/ricemath-verify/361204ba7c5f4ee6/out/ricemath_verify-361204ba7c5f4ee6)
+
+running 12 tests
+test error::tests::errors_display ... ok
+test error::tests::checks ... ok
+test float::tests::bits_and_signs ... ok
+test float::tests::libm_functions_are_used ... ok
+test metric::tests::class_rules ... ok
+test metric::tests::classes_of_the_edges ... ok
+test metric::tests::overflow_paths ... ok
+test tests::version_is_set ... ok
+test ulp::tests::ordinal_joins_the_zeros ... ok
+test float::tests::conversions_constants_and_flags ... ok
+test ulp::tests::sizes_at_the_binade_edges ... ok
+test ulp::tests::steps_at_the_edges ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-verify/2fd7af3ecea46d77/out/doc_examples-2fd7af3ecea46d77)
+
+running 10 tests
+test absolute_and_relative_error_of_a_computed_value_block_1 ... ok
+test check_result_against_tolerance_tiers_block_1 ... ok
+test error_in_ulps_of_an_oracle_block_1 ... ok
+test every_readme_and_guide_link_resolves ... ok
+test index_lists_every_guide_page ... ok
+test guide_pages_have_sections_and_tested_rust_blocks ... ok
+test norm_errors_of_vectors_block_1 ... ok
+test read_fixture_tsv_files_block_1 ... ok
+test ulp_distance_of_two_floats_block_1 ... ok
+test write_markdown_accuracy_report_block_1 ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/field.rs (target/debug/build/ricemath-verify/078d4c11e4aa56d2/out/field-078d4c11e4aa56d2)
+
+running 9 tests
+test finite_f32_display_round_trips ... ok
+test finite_f64_representations_round_trip ... ok
+test invalid_input_tokens_borrow_the_name ... ok
+test joined_lists_preserve_items ... ok
+test expectations_replay_every_row ... ok
+test lists_replay_every_row ... ok
+test representation_propagates_writer_errors ... ok
+test representations_replay_every_row ... ok
+test numbers_replay_every_row ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/fixtures.rs (target/debug/build/ricemath-verify/800800cc7c3ed99e/out/fixtures-800800cc7c3ed99e)
+
+running 2 tests
+test fft_rows_have_outputs_of_the_stated_length ... ok
+test every_planned_function_has_its_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/fractional.rs (target/debug/build/ricemath-verify/db09ba1b6833d03e/out/fractional-db09ba1b6833d03e)
+
+running 8 tests
+test equal_finite_values_have_zero_error ... ok
+test f32_error_uses_f64_arithmetic_and_f32_spacing ... ok
+test f32_rounding_is_at_most_half_an_ulp ... ok
+test input_checks_follow_signature_order_and_overflow_is_reported ... ok
+test next_up_of_non_power_of_two_is_one_ulp_away ... ok
+test simultaneous_negation_keeps_the_error ... ok
+test oracle_binade_is_chosen_before_rounding_to_f32 ... ok
+test ulp_error_replays_every_row ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/fractional_signed.rs (target/debug/build/ricemath-verify/59e4a2cf31a78ce7/out/fractional_signed-59e4a2cf31a78ce7)
+
+running 7 tests
+test data_has_the_counted_rows ... ok
+test reflected_got_flips_the_sign ... ok
+test signed_error_rows_give_the_named_variant ... ok
+test signed_is_the_ulp_error_bit_for_bit ... ok
+test signed_rows_match_route_o_and_route_x ... ok
+test vector_rows_give_the_largest_error_and_its_first_index ... ok
+test vector_maximum_is_the_largest_entry_error ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/growth.rs (target/debug/build/ricemath-verify/30d48a655eca1ed1/out/growth-30d48a655eca1ed1)
+
+running 2 tests
+test generated_rows_o_x_and_error_names ... ok
+test powers_doubling_and_permutations ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/histogram.rs (target/debug/build/ricemath-verify/f4b99a20b709854c/out/histogram-f4b99a20b709854c)
+
+running 7 tests
+test ends_of_the_axis_give_the_first_and_last_bin ... ok
+test every_distance_has_one_error_bin_that_never_goes_down ... ok
+test histogram_counts_sum_to_the_number_of_adds ... ok
+test linear_bin_never_goes_down_when_x_grows ... ok
+test new_checks_the_axis_then_the_sizes ... ok
+test error_bin_replays_every_row ... ok
+test x_bin_replays_every_row ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/histogram_merge.rs (target/debug/build/ricemath-verify/16a96f78e28d41a9/out/histogram_merge-16a96f78e28d41a9)
+
+running 2 tests
+test route_p_merge_and_quantiles ... ok
+test generated_rows_routes_o_and_x ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/lint_standard.rs (target/debug/build/ricemath-verify/323e3a2e7a9303a3/out/lint_standard-323e3a2e7a9303a3)
+
+running 6 tests
+test given_fixture_oracle_when_replayed_then_shared_checks_accept_it ... ok
+test given_malformed_fixture_fields_when_decoded_then_checks_reject_them ... ok
+test given_report_replays_when_inspected_then_no_lint_exceptions_remain ... ok
+test given_attribute_strings_when_counted_then_only_lint_directives_count ... ok
+test given_standard_tree_when_checked_then_configuration_and_baselines_match ... ok
+test given_valid_copy_when_lint_rules_are_weakened_then_mutations_are_rejected ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s
+
+     Running tests/matlab_generator.rs (target/debug/build/ricemath-verify/5408ae3fe0608273/out/matlab_generator-5408ae3fe0608273)
+
+running 2 tests
+test generated_matlab_bindings_match_the_header ... ok
+test unsupported_c_exports_are_skipped_by_scalar_matlab_bindings ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/metric.rs (target/debug/build/ricemath-verify/14e2250a724eafb5/out/metric-14e2250a724eafb5)
+
+running 7 tests
+test abs_error_is_symmetric_and_zero_for_equal_values ... ok
+test abs_error_replays_every_row ... ok
+test class_match_rules ... ok
+test class_match_replays_every_row ... ok
+test rel_error_does_not_change_under_a_power_of_two_scale ... ok
+test rel_error_replays_every_row ... ok
+test class_replays_every_row ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/mutants_2_tolerance_histogram.rs (target/debug/build/ricemath-verify/689c32c3ad979dc5/out/mutants_2_tolerance_histogram-689c32c3ad979dc5)
+
+running 4 tests
+test error_bin_uses_the_bit_length_of_the_distance ... ok
+test read_file_names_the_reason_of_the_failure ... ok
+test ulp_distance_of_one_non_finite_input_is_none ... ok
+test ulp_distance_with_one_nan_is_none ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_3_tolerance_histogram.rs (target/debug/build/ricemath-verify/f9a52690e21f2977/out/mutants_3_tolerance_histogram-f9a52690e21f2977)
+
+running 2 tests
+test growth_fit_of_a_constant_error_has_slope_zero_f32 ... ok
+test growth_fit_of_a_constant_error_has_slope_zero_f64 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_4_tolerance_histogram.rs (target/debug/build/ricemath-verify/2aab385981b3cea1/out/mutants_4_tolerance_histogram-2aab385981b3cea1)
+
+running 4 tests
+test error_bin_at_the_ends_of_the_bins_range ... ok
+test l2_norm_of_equal_magnitudes_is_exact ... ok
+test ulp_distance_with_a_nan_is_none_for_every_other_input ... ok
+test min_rel_gives_the_smallest_passing_bound ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-verify/1b998331a604bc13/out/replay_guard-1b998331a604bc13)
+
+running 9 tests
+test exact_replay_rejects_a_distance_off_by_one - should panic ... ok
+test exact_replay_rejects_a_missing_input_check - should panic ... ok
+test exact_replay_rejects_an_abs_error_of_the_wrong_sign - should panic ... ok
+test value_replay_accepts_the_oracle_of_every_function ... ok
+test value_replay_rejects_a_value_off_by_a_small_factor - should panic ... ok
+test value_replay_rejects_a_wrong_error_name - should panic ... ok
+test value_replay_rejects_an_f32_value_off_by_a_small_factor - should panic ... ok
+test value_replay_rejects_the_relative_error_without_the_overflow_path - should panic ... ok
+test exact_replay_accepts_the_oracle_of_every_function ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running tests/report.rs (target/debug/build/ricemath-verify/125ae74701e06a26/out/report-125ae74701e06a26)
+
+running 5 tests
+test empty_score_has_zero_counts_and_no_maxima ... ok
+test replays_every_row ... ok
+test title_is_written_verbatim ... ok
+test writer_errors_stop_at_every_output_boundary ... ok
+test layout_float_roundtrip_and_repeatability ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/repr_f32.rs (target/debug/build/ricemath-verify/0f27070121721e24/out/repr_f32-0f27070121721e24)
+
+running 3 tests
+test route_p_round_trip_digits_and_sign ... ok
+test writer_errors_propagate ... ok
+test generated_rows_routes_o_and_x ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/score.rs (target/debug/build/ricemath-verify/9ea0b82af9426969/out/score-9ea0b82af9426969)
+
+running 5 tests
+test empty_score_writes_dashes ... ok
+test new_rejects_empty_and_invalid_tiers ... ok
+test counts_are_consistent_and_order_free ... ok
+test ties_keep_the_first_index ... ok
+test replays_every_row ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/table.rs (target/debug/build/ricemath-verify/6b2461f432a9924d/out/table-6b2461f432a9924d)
+
+running 4 tests
+test line_endings_and_format_errors_preserve_physical_lines ... ok
+test parse_table_replays_every_row ... ok
+test read_file_replays_every_row ... ok
+test fixture_records_match_manifest_columns_and_helper_count ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/tolerance.rs (target/debug/build/ricemath-verify/e12329ed46f7672a/out/tolerance-e12329ed46f7672a)
+
+running 5 tests
+test relative_only_zero_needs_an_absolute_scale ... ok
+test finite_grid_properties ... ok
+test special_values_use_class_match_before_numeric_rules ... ok
+test validation_and_tier_order ... ok
+test replays_every_row ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/tolerance_min.rs (target/debug/build/ricemath-verify/44084f50ec602a2b/out/tolerance_min-44084f50ec602a2b)
+
+running 3 tests
+test route_p_both_types ... ok
+test validation_order_and_zero_rule ... ok
+test generated_rows_routes_o_and_x ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/ulp.rs (target/debug/build/ricemath-verify/6ed2afb291e182b2/out/ulp-6ed2afb291e182b2)
+
+running 5 tests
+test distance_grows_by_one_along_next_up ... ok
+test size_is_the_step_to_the_next_value ... ok
+test distance_is_symmetric_and_zero_only_for_one_point ... ok
+test ulp_distance_replays_every_row ... ok
+test ulp_size_replays_every_row ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/vector.rs (target/debug/build/ricemath-verify/21ff5a1cdc9c60b7/out/vector-21ff5a1cdc9c60b7)
+
+running 11 tests
+test input_rules_are_checked_in_order ... ok
+test l2_norm_does_not_change_under_a_permutation ... ok
+test l2_norm_scales_exactly_with_a_power_of_two ... ok
+test max_abs_error_gives_the_first_index_of_a_tie ... ok
+test max_abs_error_is_the_largest_abs_error ... ok
+test l2_norm_replays_every_row ... ok
+test rel_l2_error_replays_every_row ... ok
+test rel_max_error_is_at_most_rel_l2_error_times_sqrt_n ... ok
+test rel_max_error_replays_every_row ... ok
+test relative_errors_of_equal_vectors_are_zero ... ok
+test max_abs_error_replays_every_row ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/vector_l1.rs (target/debug/build/ricemath-verify/6ffc5ea682105f79/out/vector_l1-6ffc5ea682105f79)
+
+running 2 tests
+test generated_rows_routes_o_and_x ... ok
+test route_p_both_types ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-verify-capi/56c23aaa61c2078d/out/ricemath_verify_capi-56c23aaa61c2078d)
+
+running 35 tests
+test tests::abs_f32_layout ... ok
+test tests::abs_f64_layout ... ok
+test tests::axis_layout ... ok
+test tests::case_f32_layout ... ok
+test tests::case_f64_layout ... ok
+test tests::class_f32 ... ok
+test tests::class_f64 ... ok
+test tests::copy_text_exact_capacity_and_utf8_boundaries ... ok
+test tests::detail_layout ... ok
+test tests::distance_layout ... ok
+test tests::errors_and_write_order ... ok
+test tests::errors_f64 ... ok
+test tests::expect_layout ... ok
+test tests::fixed_functions_and_text ... ok
+test tests::growth_f32_layout ... ok
+test tests::growth_f64_layout ... ok
+test tests::errors_f32 ... ok
+test tests::maximum_layout ... ok
+test tests::panic_details ... ok
+test tests::part3::field_histogram_f32 ... ok
+test tests::part3::part3_errors_f32 ... ok
+test tests::part3::part3_errors_f64 ... ok
+test tests::part3::field_histogram_f64 ... ok
+test tests::part3::part3_f32 ... ok
+test tests::score_f32_layout ... ok
+test tests::part3::part3_f64 ... ok
+test tests::score_f64_layout ... ok
+test tests::table_layout ... ok
+test tests::text_layout ... ok
+test tests::tolerance_f32_layout ... ok
+test tests::tolerance_f64_layout ... ok
+test tests::tier_layout ... ok
+test tests::wrappers_f32 ... ok
+test tests::xbin_layout ... ok
+test tests::wrappers_f64 ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/mutants_10_class_code.rs (target/debug/build/ricemath-verify-capi/54f2c4be5b8f53c9/out/mutants_10_class_code-54f2c4be5b8f53c9)
+
+running 3 tests
+test fallback_code_equals_positive_normal_tag ... ok
+test normal_signs_f32 ... ok
+test normal_signs_f64 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_11_class_code.rs (target/debug/build/ricemath-verify-capi/7be474d9b80f37fb/out/mutants_11_class_code-7be474d9b80f37fb)
+
+running 3 tests
+test all_class_tags_f32 ... ok
+test all_class_tags_f64 ... ok
+test fallback_code_is_the_positive_normal_tag ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_12_class_code.rs (target/debug/build/ricemath-verify-capi/d053fb26305a9950/out/mutants_12_class_code-d053fb26305a9950)
+
+running 3 tests
+test fallback_constant_equals_positive_normal_tag ... ok
+test positive_normal_bounds_f32 ... ok
+test positive_normal_bounds_f64 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_1_error_kind.rs (target/debug/build/ricemath-verify-capi/a52344aed2cd8ba4/out/mutants_1_error_kind-a52344aed2cd8ba4)
+
+running 7 tests
+test error_code_preserves_kinds_positions_and_aliases ... ok
+test every_kind_has_its_exact_exported_name ... ok
+test exported_errors_preserve_details_and_output_bits ... ok
+test exported_format_error_preserves_line_and_output ... ok
+test exported_io_error_preserves_reason_and_output ... ok
+test exported_success_and_null_output ... ok
+test positive_normal_tag_matches_core_at_boundaries ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_2_class_code.rs (target/debug/build/ricemath-verify-capi/6e075966f1d3dc2f/out/mutants_2_class_code-6e075966f1d3dc2f)
+
+running 3 tests
+test f32_class_tags_and_details_at_boundaries ... ok
+test f64_class_tags_and_details_at_boundaries ... ok
+test null_class_outputs_report_the_output_parameter ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_3_class_code.rs (target/debug/build/ricemath-verify-capi/e5c007226b6ab9b9/out/mutants_3_class_code-e5c007226b6ab9b9)
+
+running 2 tests
+test f32_positive_normal_exponents_are_successful ... ok
+test f64_positive_normal_exponents_are_successful ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_4_class_code.rs (target/debug/build/ricemath-verify-capi/cb288e70b686721c/out/mutants_4_class_code-cb288e70b686721c)
+
+running 2 tests
+test positive_normals_f32_with_optional_detail ... ok
+test positive_normals_f64_with_optional_detail ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_5_class_code.rs (target/debug/build/ricemath-verify-capi/0b439bf47530d96c/out/mutants_5_class_code-0b439bf47530d96c)
+
+running 3 tests
+test class_tags_f32 ... ok
+test class_tags_f64 ... ok
+test positive_normal_null_output ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_6_class_code.rs (target/debug/build/ricemath-verify-capi/393431b26cb425f7/out/mutants_6_class_code-393431b26cb425f7)
+
+running 2 tests
+test positive_normal_exponents_f32 ... ok
+test positive_normal_exponents_f64 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_7_class_code.rs (target/debug/build/ricemath-verify-capi/2a618c92dbb32e3e/out/mutants_7_class_code-2a618c92dbb32e3e)
+
+running 3 tests
+test class_tags_f32 ... ok
+test class_tags_f64 ... ok
+test packed_error_kinds_and_names ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_8_class_code.rs (target/debug/build/ricemath-verify-capi/e3316a7f9e949ed2/out/mutants_8_class_code-e3316a7f9e949ed2)
+
+running 2 tests
+test positive_normals_f32 ... ok
+test positive_normals_f64 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_9_class_code.rs (target/debug/build/ricemath-verify-capi/a1568a8c1e9a7deb/out/mutants_9_class_code-a1568a8c1e9a7deb)
+
+running 2 tests
+test normal_boundaries_f32 ... ok
+test normal_boundaries_f64 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay.rs (target/debug/build/ricemath-verify-capi/6e7ef6d4727158cb/out/replay-6e7ef6d4727158cb)
+
+running 2 tests
+test threads_match_the_serial_run ... ok
+test rows_replay_through_c ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-verify-wasm/ba3e9a65330d8ac7/out/ricemath_verify_wasm-ba3e9a65330d8ac7)
+
+running 6 tests
+test tests::core_error_gives_its_c_code_and_detail ... ok
+test tests::exports_run_a_call ... ok
+test tests::function_names_count_the_exports_and_the_core_only_functions ... ok
+test tests::each_function_gives_the_core_bits ... ok
+test tests::score_text_is_the_core_text ... ok
+test tests::wrong_count_or_number_is_bad_call ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ricemath_verify
+
+running 29 tests
+test src/field.rs - field::parse_f64 (line 64) ... ok
+test src/field.rs - field::write_repr_f32 (line 196) ... ok
+test src/fractional.rs - fractional::max_ulp_error (line 98) ... ok
+test src/fractional.rs - fractional::signed_ulp_error (line 77) ... ok
+test src/fractional.rs - fractional::ulp_error (line 54) ... ok
+test src/histogram.rs - histogram::error_quantile (line 352) ... ok
+test src/histogram.rs - histogram::histogram_total (line 329) ... ok
+test src/histogram.rs - histogram::merge_histograms (line 293) ... ok
+test src/histogram.rs - histogram::x_bin (line 143) ... ok
+test src/lib.rs - (line 34) ... ok
+test src/metric.rs - metric::abs_error (line 120) ... ok
+test src/metric.rs - metric::class (line 56) ... ok
+test src/lib.rs - (line 21) ... ok
+test src/metric.rs - metric::rel_error (line 148) ... ok
+test src/metric.rs - metric::class_match (line 89) ... ok
+test src/score.rs - score::growth_fit (line 86) ... ok
+test src/report.rs - report::write_markdown (line 60) ... ok
+test src/table.rs - table::parse_table (line 108) ... ok
+test src/score.rs - score::write_summary (line 295) ... ok
+test src/tolerance.rs - tolerance::min_abs (line 186) ... ok
+test src/tolerance.rs - tolerance::check (line 125) ... ok
+test src/ulp.rs - ulp::ulp_distance (line 38) ... ok
+test src/tolerance.rs - tolerance::min_rel (line 208) ... ok
+test src/vector.rs - vector::l1_norm (line 211) ... ok
+test src/ulp.rs - ulp::ulp_size (line 69) ... ok
+test src/vector.rs - vector::l2_norm (line 135) ... ok
+test src/vector.rs - vector::max_abs_error (line 192) ... ok
+test src/vector.rs - vector::max_ulp_distance (line 242) ... ok
+test src/vector.rs - vector::rel_l1_error (line 228) ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+all doctests ran in 0.50s; merged doctests compilation took 0.48s
+   Doc-tests ricemath_verify_capi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ricemath_verify_wasm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+== validation report equals docs/validation-report.json
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running `target/debug/examples/validation_report target/validation-report.json`
+
+== cargo test --no-default-features (no_std mode on the host)
+warning: unused import: `Error`
+ --> tests/mutants_2_tolerance_histogram.rs:6:23
+  |
+6 | use ricemath_verify::{Error, error_bin, ulp_distance};
+  |                       ^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ricemath-verify` (test "mutants_2_tolerance_histogram") generated 1 warning (run `cargo fix --test "mutants_2_tolerance_histogram" -p ricemath-verify` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/build/ricemath-verify/24e4f518dfd3326b/out/ricemath_verify-24e4f518dfd3326b)
+
+running 11 tests
+test error::tests::checks ... ok
+test float::tests::bits_and_signs ... ok
+test float::tests::conversions_constants_and_flags ... ok
+test float::tests::libm_functions_are_used ... ok
+test metric::tests::class_rules ... ok
+test metric::tests::classes_of_the_edges ... ok
+test metric::tests::overflow_paths ... ok
+test tests::version_is_set ... ok
+test ulp::tests::ordinal_joins_the_zeros ... ok
+test ulp::tests::sizes_at_the_binade_edges ... ok
+test ulp::tests::steps_at_the_edges ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-verify/705378233dae01df/out/doc_examples-705378233dae01df)
+
+running 10 tests
+test absolute_and_relative_error_of_a_computed_value_block_1 ... ok
+test check_result_against_tolerance_tiers_block_1 ... ok
+test error_in_ulps_of_an_oracle_block_1 ... ok
+test guide_pages_have_sections_and_tested_rust_blocks ... ok
+test index_lists_every_guide_page ... ok
+test norm_errors_of_vectors_block_1 ... ok
+test every_readme_and_guide_link_resolves ... ok
+test read_fixture_tsv_files_block_1 ... ok
+test ulp_distance_of_two_floats_block_1 ... ok
+test write_markdown_accuracy_report_block_1 ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/field.rs (target/debug/build/ricemath-verify/efa1be613837b509/out/field-efa1be613837b509)
+
+running 9 tests
+test finite_f32_display_round_trips ... ok
+test finite_f64_representations_round_trip ... ok
+test invalid_input_tokens_borrow_the_name ... ok
+test joined_lists_preserve_items ... ok
+test expectations_replay_every_row ... ok
+test lists_replay_every_row ... ok
+test representation_propagates_writer_errors ... ok
+test representations_replay_every_row ... ok
+test numbers_replay_every_row ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/fixtures.rs (target/debug/build/ricemath-verify/efa082457c6ebe01/out/fixtures-efa082457c6ebe01)
+
+running 2 tests
+test fft_rows_have_outputs_of_the_stated_length ... ok
+test every_planned_function_has_its_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/fractional.rs (target/debug/build/ricemath-verify/be04411146fb3542/out/fractional-be04411146fb3542)
+
+running 8 tests
+test equal_finite_values_have_zero_error ... ok
+test f32_error_uses_f64_arithmetic_and_f32_spacing ... ok
+test f32_rounding_is_at_most_half_an_ulp ... ok
+test input_checks_follow_signature_order_and_overflow_is_reported ... ok
+test oracle_binade_is_chosen_before_rounding_to_f32 ... ok
+test next_up_of_non_power_of_two_is_one_ulp_away ... ok
+test simultaneous_negation_keeps_the_error ... ok
+test ulp_error_replays_every_row ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/fractional_signed.rs (target/debug/build/ricemath-verify/283dd1708be62d45/out/fractional_signed-283dd1708be62d45)
+
+running 7 tests
+test data_has_the_counted_rows ... ok
+test reflected_got_flips_the_sign ... ok
+test signed_error_rows_give_the_named_variant ... ok
+test signed_is_the_ulp_error_bit_for_bit ... ok
+test signed_rows_match_route_o_and_route_x ... ok
+test vector_maximum_is_the_largest_entry_error ... ok
+test vector_rows_give_the_largest_error_and_its_first_index ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/growth.rs (target/debug/build/ricemath-verify/06881fb98aecb698/out/growth-06881fb98aecb698)
+
+running 2 tests
+test powers_doubling_and_permutations ... ok
+test generated_rows_o_x_and_error_names ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/histogram.rs (target/debug/build/ricemath-verify/6ed19f8fffc18892/out/histogram-6ed19f8fffc18892)
+
+running 7 tests
+test ends_of_the_axis_give_the_first_and_last_bin ... ok
+test every_distance_has_one_error_bin_that_never_goes_down ... ok
+test histogram_counts_sum_to_the_number_of_adds ... ok
+test linear_bin_never_goes_down_when_x_grows ... ok
+test new_checks_the_axis_then_the_sizes ... ok
+test x_bin_replays_every_row ... ok
+test error_bin_replays_every_row ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/histogram_merge.rs (target/debug/build/ricemath-verify/db050508ae6428d3/out/histogram_merge-db050508ae6428d3)
+
+running 2 tests
+test route_p_merge_and_quantiles ... ok
+test generated_rows_routes_o_and_x ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/lint_standard.rs (target/debug/build/ricemath-verify/edd88f196e477759/out/lint_standard-edd88f196e477759)
+
+running 6 tests
+test given_fixture_oracle_when_replayed_then_shared_checks_accept_it ... ok
+test given_malformed_fixture_fields_when_decoded_then_checks_reject_them ... ok
+test given_report_replays_when_inspected_then_no_lint_exceptions_remain ... ok
+test given_attribute_strings_when_counted_then_only_lint_directives_count ... ok
+test given_standard_tree_when_checked_then_configuration_and_baselines_match ... ok
+test given_valid_copy_when_lint_rules_are_weakened_then_mutations_are_rejected ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+
+     Running tests/matlab_generator.rs (target/debug/build/ricemath-verify/01a99170ca0fc5d8/out/matlab_generator-01a99170ca0fc5d8)
+
+running 2 tests
+test generated_matlab_bindings_match_the_header ... ok
+test unsupported_c_exports_are_skipped_by_scalar_matlab_bindings ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/metric.rs (target/debug/build/ricemath-verify/74c44e9fdfef0167/out/metric-74c44e9fdfef0167)
+
+running 7 tests
+test abs_error_is_symmetric_and_zero_for_equal_values ... ok
+test class_match_replays_every_row ... ok
+test class_match_rules ... ok
+test abs_error_replays_every_row ... ok
+test rel_error_does_not_change_under_a_power_of_two_scale ... ok
+test rel_error_replays_every_row ... ok
+test class_replays_every_row ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/mutants_2_tolerance_histogram.rs (target/debug/build/ricemath-verify/864464c080176b94/out/mutants_2_tolerance_histogram-864464c080176b94)
+
+running 3 tests
+test error_bin_uses_the_bit_length_of_the_distance ... ok
+test ulp_distance_of_one_non_finite_input_is_none ... ok
+test ulp_distance_with_one_nan_is_none ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_3_tolerance_histogram.rs (target/debug/build/ricemath-verify/5fb59fab8ea1901a/out/mutants_3_tolerance_histogram-5fb59fab8ea1901a)
+
+running 2 tests
+test growth_fit_of_a_constant_error_has_slope_zero_f32 ... ok
+test growth_fit_of_a_constant_error_has_slope_zero_f64 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_4_tolerance_histogram.rs (target/debug/build/ricemath-verify/a5e12a523cd3ec21/out/mutants_4_tolerance_histogram-a5e12a523cd3ec21)
+
+running 4 tests
+test error_bin_at_the_ends_of_the_bins_range ... ok
+test l2_norm_of_equal_magnitudes_is_exact ... ok
+test min_rel_gives_the_smallest_passing_bound ... ok
+test ulp_distance_with_a_nan_is_none_for_every_other_input ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-verify/0853255a83904799/out/replay_guard-0853255a83904799)
+
+running 9 tests
+test exact_replay_rejects_a_distance_off_by_one - should panic ... ok
+test exact_replay_rejects_a_missing_input_check - should panic ... ok
+test exact_replay_rejects_an_abs_error_of_the_wrong_sign - should panic ... ok
+test value_replay_accepts_the_oracle_of_every_function ... ok
+test value_replay_rejects_a_value_off_by_a_small_factor - should panic ... ok
+test value_replay_rejects_a_wrong_error_name - should panic ... ok
+test value_replay_rejects_an_f32_value_off_by_a_small_factor - should panic ... ok
+test value_replay_rejects_the_relative_error_without_the_overflow_path - should panic ... ok
+test exact_replay_accepts_the_oracle_of_every_function ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+     Running tests/report.rs (target/debug/build/ricemath-verify/a8b66e9d60380784/out/report-a8b66e9d60380784)
+
+running 5 tests
+test empty_score_has_zero_counts_and_no_maxima ... ok
+test replays_every_row ... ok
+test title_is_written_verbatim ... ok
+test writer_errors_stop_at_every_output_boundary ... ok
+test layout_float_roundtrip_and_repeatability ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/repr_f32.rs (target/debug/build/ricemath-verify/ec678a920e2ef686/out/repr_f32-ec678a920e2ef686)
+
+running 3 tests
+test route_p_round_trip_digits_and_sign ... ok
+test writer_errors_propagate ... ok
+test generated_rows_routes_o_and_x ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/score.rs (target/debug/build/ricemath-verify/2c245579a93a911d/out/score-2c245579a93a911d)
+
+running 5 tests
+test empty_score_writes_dashes ... ok
+test new_rejects_empty_and_invalid_tiers ... ok
+test counts_are_consistent_and_order_free ... ok
+test ties_keep_the_first_index ... ok
+test replays_every_row ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/table.rs (target/debug/build/ricemath-verify/404496661d7e3162/out/table-404496661d7e3162)
+
+running 2 tests
+test line_endings_and_format_errors_preserve_physical_lines ... ok
+test parse_table_replays_every_row ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/tolerance.rs (target/debug/build/ricemath-verify/9a23850c1861a2de/out/tolerance-9a23850c1861a2de)
+
+running 5 tests
+test relative_only_zero_needs_an_absolute_scale ... ok
+test finite_grid_properties ... ok
+test special_values_use_class_match_before_numeric_rules ... ok
+test validation_and_tier_order ... ok
+test replays_every_row ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/tolerance_min.rs (target/debug/build/ricemath-verify/a1f42124c516c31e/out/tolerance_min-a1f42124c516c31e)
+
+running 3 tests
+test route_p_both_types ... ok
+test validation_order_and_zero_rule ... ok
+test generated_rows_routes_o_and_x ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/ulp.rs (target/debug/build/ricemath-verify/3e8d0fe4c17318ba/out/ulp-3e8d0fe4c17318ba)
+
+running 5 tests
+test distance_grows_by_one_along_next_up ... ok
+test size_is_the_step_to_the_next_value ... ok
+test distance_is_symmetric_and_zero_only_for_one_point ... ok
+test ulp_distance_replays_every_row ... ok
+test ulp_size_replays_every_row ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/vector.rs (target/debug/build/ricemath-verify/1bb7e92373ec805c/out/vector-1bb7e92373ec805c)
+
+running 11 tests
+test input_rules_are_checked_in_order ... ok
+test l2_norm_does_not_change_under_a_permutation ... ok
+test l2_norm_scales_exactly_with_a_power_of_two ... ok
+test max_abs_error_gives_the_first_index_of_a_tie ... ok
+test max_abs_error_is_the_largest_abs_error ... ok
+test l2_norm_replays_every_row ... ok
+test rel_l2_error_replays_every_row ... ok
+test rel_max_error_is_at_most_rel_l2_error_times_sqrt_n ... ok
+test rel_max_error_replays_every_row ... ok
+test relative_errors_of_equal_vectors_are_zero ... ok
+test max_abs_error_replays_every_row ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/vector_l1.rs (target/debug/build/ricemath-verify/4da6facee645e242/out/vector_l1-4da6facee645e242)
+
+running 2 tests
+test generated_rows_routes_o_and_x ... ok
+test route_p_both_types ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ricemath_verify
+
+running 29 tests
+test src/field.rs - field::parse_f64 (line 64) ... ok
+test src/field.rs - field::write_repr_f32 (line 196) ... ok
+test src/fractional.rs - fractional::max_ulp_error (line 98) ... ok
+test src/fractional.rs - fractional::signed_ulp_error (line 77) ... ok
+test src/fractional.rs - fractional::ulp_error (line 54) ... ok
+test src/histogram.rs - histogram::error_quantile (line 352) ... ok
+test src/histogram.rs - histogram::histogram_total (line 329) ... ok
+test src/histogram.rs - histogram::merge_histograms (line 293) ... ok
+test src/histogram.rs - histogram::x_bin (line 143) ... ok
+test src/lib.rs - (line 21) ... ok
+test src/lib.rs - (line 34) ... ok
+test src/metric.rs - metric::abs_error (line 120) ... ok
+test src/metric.rs - metric::class (line 56) ... ok
+test src/metric.rs - metric::class_match (line 89) ... ok
+test src/metric.rs - metric::rel_error (line 148) ... ok
+test src/score.rs - score::growth_fit (line 86) ... ok
+test src/report.rs - report::write_markdown (line 60) ... ok
+test src/score.rs - score::write_summary (line 295) ... ok
+test src/table.rs - table::parse_table (line 108) ... ok
+test src/tolerance.rs - tolerance::check (line 125) ... ok
+test src/tolerance.rs - tolerance::min_abs (line 186) ... ok
+test src/tolerance.rs - tolerance::min_rel (line 208) ... ok
+test src/ulp.rs - ulp::ulp_size (line 69) ... ok
+test src/ulp.rs - ulp::ulp_distance (line 38) ... ok
+test src/vector.rs - vector::l2_norm (line 135) ... ok
+test src/vector.rs - vector::max_abs_error (line 192) ... ok
+test src/vector.rs - vector::l1_norm (line 211) ... ok
+test src/vector.rs - vector::rel_l1_error (line 228) ... ok
+test src/vector.rs - vector::max_ulp_distance (line 242) ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+all doctests ran in 0.36s; merged doctests compilation took 0.35s
+
+== cargo doc, warnings are errors
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-108612-5dba8b6030b7421da99c9f6dc760dc10/demand-7451048da0974cc6ae07317a35dfb309-20261208-091648/work/target/doc/ricemath_verify/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
+ok  	github.com/ricemath/ricemath-verify-rust/go	1.567s
+?   	github.com/ricemath/ricemath-verify-rust/go/internal/fixture	[no test files]
+PASS
+ok  	github.com/ricemath/ricemath-verify-rust/go	0.003s
+?   	github.com/ricemath/ricemath-verify-rust/go/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.01s
+
+== C library: header names equal the exported symbols
+
+== C library: header is valid C99 and C++11
+
+== C library: C99 smoke test
+1085 checks
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build
+    Finished `release` profile [optimized] target(s) in 0.02s
+types check: 4 value exports; 37 members
+wasm replay: 8182 fixture rows with equal bits
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Python: package name prefix is pyrmath
+
+== Python: ruff check and ruff format --check (python/)
+warning: `incorrect-blank-line-before-class` (D203) and `blank-line-before-class` (D211) are incompatible. Ignoring `incorrect-blank-line-before-class`.
+warning: `multi-line-summary-first-line` (D212) and `multi-line-summary-second-line` (D213) are incompatible. Ignoring `multi-line-summary-second-line`.
+C416 Unnecessary dict comprehension (rewrite using `dict()`)
+  --> python/pyrmathverify/_native.py:21:27
+   |
+19 |   Case@ index:n input:d expected:F got:F
+20 |   Score@ tiers:Tolerance@[3] axis:i lo:d hi:d cases:*Case@ len:n"""
+21 |   SCHEMAS: dict[str, str] = {
+   |  ___________________________^
+22 | |     name: schema
+23 | |     for name, schema in (row.strip().split(" ", 1) for row in _STRUCTS.strip().replace("\n", "|").split("|"))
+24 | | }
+   | |_^
+help: Rewrite using `dict()`
+   |
+20 | Score@ tiers:Tolerance@[3] axis:i lo:d hi:d cases:*Case@ len:n"""
+   - SCHEMAS: dict[str, str] = {
+   -     name: schema
+   -     for name, schema in (row.strip().split(" ", 1) for row in _STRUCTS.strip().replace("\n", "|").split("|"))
+   - }
+21 + SCHEMAS: dict[str, str] = dict((row.strip().split(" ", 1) for row in _STRUCTS.strip().replace("\n", "|").split("|")))
+22 |
+   |
+note: This is an unsafe fix and may change runtime behavior
+
+E501 Line too long (109 > 100)
+  --> python/pyrmathverify/_native.py:23:101
+   |
+21 | SCHEMAS: dict[str, str] = {
+22 |     name: schema
+23 |     for name, schema in (row.strip().split(" ", 1) for row in _STRUCTS.strip().replace("\n", "|").split("|"))
+   |                                                                                                     ^^^^^^^^^
+24 | }
+   |
+
+E501 Line too long (104 > 100)
+  --> python/tests/test_pyo3_wheel.py:68:101
+   |
+66 |     if len(compiled) != 1:
+67 |         pytest.fail(f"wheel holds {len(compiled)} pyo3 modules: {compiled}")
+68 |     for name in ("pyrmathverify/_native.py", "pyrmathverify/_functions.py", "pyrmathverify/_errors.py"):
+   |                                                                                                     ^^^^
+69 |         if name not in names:
+70 |             pytest.fail(f"wheel has no ctypes layer file {name}")
+   |
+
+Found 3 errors.
+1 unsafe fix available with `--fix --unsafe-fixes`.
