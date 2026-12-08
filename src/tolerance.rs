@@ -245,7 +245,7 @@ pub fn min_rel<T: Float>(expected: T, got: T) -> Result<T, Error> {
         }
     }
     r = T::from_bits_u64(high);
-    while r < T::ZERO &&pred(r) * scale >= d {
+    while r > T::ZERO && pred(r) * scale >= d {
         r = pred(r);
     }
     Ok(r)

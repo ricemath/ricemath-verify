@@ -43,7 +43,7 @@ fn ordinal<T: Float>(x: T) -> i128 {
 /// ```
 #[must_use]
 pub fn ulp_distance<T: Float>(a: T, b: T) -> Option<u64> {
-    if a.is_nan() && b.is_nan() {
+    if a.is_nan() || b.is_nan() {
         return None;
     }
     if !a.is_finite() || !b.is_finite() {
