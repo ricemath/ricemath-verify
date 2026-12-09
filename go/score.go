@@ -37,11 +37,11 @@ func GrowthFit[T Float](sizes, errors []T) (slope, intercept T, err error) {
 		denominator += float64(u * u)
 	}
 	p := numerator / denominator
-	slope, err := finiteValue(T(p))
+	slope, err = finiteValue(T(p))
 	if err != nil {
 		return 0, 0, err
 	}
-	intercept, err := finiteValue(T(wbar - float64(p*ubar)))
+	intercept, err = finiteValue(T(wbar - float64(p*ubar)))
 	if err != nil {
 		return 0, 0, err
 	}
@@ -149,10 +149,14 @@ func (s *Score[T]) ClassMismatches() uint64 { return s.classMismatches }
 func (s *Score[T]) Unscored() uint64 { return s.unscored }
 
 // MaxUlps returns the largest distance in ULP steps, its first index, and whether set; no errors.
-func (s *Score[T]) MaxUlps() (ulps, index uint64, set bool) { return s.maxUlps, s.maxUlpsIndex, s.maxUlpsSet }
+func (s *Score[T]) MaxUlps() (ulps, index uint64, set bool) {
+	return s.maxUlps, s.maxUlpsIndex, s.maxUlpsSet
+}
 
 // MaxAbs returns the largest absolute error in input units, its first index, and whether set; no errors.
-func (s *Score[T]) MaxAbs() (abs T, index uint64, set bool) { return s.maxAbs, s.maxAbsIndex, s.maxAbsSet }
+func (s *Score[T]) MaxAbs() (value T, index uint64, set bool) {
+	return s.maxAbs, s.maxAbsIndex, s.maxAbsSet
+}
 
 // Tiers returns a copy of the ordered bounds (absolute input units, relative unitless, ULP steps); no errors.
 func (s *Score[T]) Tiers() []Tolerance[T] { return slices.Clone(s.tiers) }
