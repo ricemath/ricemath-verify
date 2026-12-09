@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathverify"
-version = "0.1.0"
+version = "0.1.1"
 description = "Measure the error of computed floats: ULP distance, absolute and relative error, tolerance tiers."
 readme = "README.md"
 license = "MIT OR Apache-2.0"

@@ -4,7 +4,7 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use overload q{""} => \&message, fallback => 1;
-our $VERSION = '0.1.0';
+our $VERSION = '0.1.1';
 my @KIND_NAMES = qw(ok invalid_input no_value format io null_pointer panic unknown_error);
 my @NUMBERS    = qw(expected found index expected_value found_value);
 my @SUBS       = qw(InvalidInput NoValue Format Io NullPointer Panic UnknownError);

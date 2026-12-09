@@ -17,14 +17,14 @@ dependencies = [
 
 [[package]]
 name = "ricemath-verify-capi"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ricemath-verify",
 ]
 
 [[package]]
 name = "ricemath-verify-wasm"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ricemath-verify",
  "ricemath-verify-capi",

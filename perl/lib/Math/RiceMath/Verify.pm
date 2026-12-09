@@ -8,7 +8,7 @@ use FFI::Platypus::Buffer         qw(scalar_to_buffer buffer_to_scalar);
 use Exporter                      qw(import);
 use Math::RiceMath::Verify::Error ();
 use Math::RiceMath::Verify::FFI   ();
-our $VERSION   = '0.1.0';
+our $VERSION   = '0.1.1';
 our @EXPORT_OK = ();
 
 my @BOTH  = ( [ q{}, 'double' ], [ '_f32', 'float' ] );

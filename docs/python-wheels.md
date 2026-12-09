@@ -9,8 +9,8 @@ All wheels are abi3 wheels for CPython 3.11 and later (`cp311-abi3`).
 |------------------|---------|------------------|----------------------------------|
 | Linux            | x86_64  | `ubuntu-24.04`     | `manylinux` (`manylinux: auto`)  |
 | Linux            | aarch64 | `ubuntu-24.04-arm` | `manylinux` (`manylinux: auto`)  |
-| macOS            | x86_64  | `macos-13`         | `macosx_11_0_x86_64`             |
-| macOS            | arm64   | `macos-14`         | `macosx_11_0_arm64`              |
+| macOS            | x86_64  | `macos-15-intel`   | `macosx_11_0_x86_64`             |
+| macOS            | arm64   | `macos-15`         | `macosx_11_0_arm64`              |
 | Windows          | x64     | `windows-2022`     | `win_amd64`                      |
 
 The workflow builds no `musllinux` wheel and no 32-bit wheel.

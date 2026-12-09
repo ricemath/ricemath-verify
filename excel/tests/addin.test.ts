@@ -44,7 +44,7 @@ for (const [label, from, to] of [
   ["namespace", 'DefaultValue="VERIFY"', 'DefaultValue="OTHER"'],
   ["resource", "excel/src/functions.html", "missing.html"],
   ["XML", "</OfficeApp>", "</Wrong>"],
-  ["version", "0.1.0.0", "0.2.0.0"],
+  ["version", "0.1.1.0", "0.2.0.0"],
   ["origin", "https://localhost:3000/", "https://example.invalid/"],
 ]) {
   await test(`Given wrong ${String(label)}, when manifest checked, then validation fails`, (): void => {

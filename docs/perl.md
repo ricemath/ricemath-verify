@@ -2,7 +2,7 @@
 
 ## Status
 
-`perl/` is the Perl distribution `Math-RiceMath-Verify` (module `Math::RiceMath::Verify`, version 0.1.0).
+`perl/` is the Perl distribution `Math-RiceMath-Verify` (module `Math::RiceMath::Verify`, version 0.1.1).
 It is not on CPAN and there is no upload. It needs Perl 5.20 or later, `FFI::Platypus` 2.00 or later at
 run time and `Test2::V0` for the tests.
 

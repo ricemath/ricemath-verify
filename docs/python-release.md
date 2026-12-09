@@ -4,6 +4,9 @@ The workflow `.github/workflows/wheels.yml` builds the wheels of `pyrmathverify`
 `py-v*` tag, publishes them to PyPI. The Rust tag `v*` (for example `v0.1.0`) does not start
 this workflow.
 
+The Python version follows the crate version. The first PyPI release is 0.1.1 and its tag is
+`py-v0.1.1`.
+
 ## Before the first release: the trusted publisher
 
 The publish job uses PyPI trusted publishing (OpenID Connect). It has no token and no secret.

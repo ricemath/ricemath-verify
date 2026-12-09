@@ -5,7 +5,7 @@ use warnings;
 use File::Basename qw(dirname);
 use File::Spec;
 use Math::RiceMath::Verify::Error ();
-our $VERSION = '0.1.0';
+our $VERSION = '0.1.1';
 
 sub score_layout {
     my ($precision) = @_;
