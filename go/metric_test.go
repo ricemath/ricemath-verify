@@ -30,8 +30,8 @@ func TestAbsErrorIsSymmetricAndZeroForEqualValues(t *testing.T) {
 	v, err := RelError(math.MaxFloat64, -math.MaxFloat64)
 	assertTest(t, !(err != nil || v != 2), v, err)
 	for _, f := range []func() (float64, error){func() (float64, error) { return RelError(1e-300, 1e300) }, func() (float64, error) { return AbsError(math.MaxFloat64, -math.MaxFloat64) }} {
-		_, err := f()
-		assertTest(t, errors.Is(err, ErrNoValue), err)
+		_, ferr := f()
+		assertTest(t, errors.Is(ferr, ErrNoValue), ferr)
 	}
 	_, err = RelError(math.NaN(), 1.)
 	assertTest(t, token(err) == "InvalidInput:expected", err)
@@ -58,7 +58,7 @@ func TestClassMatchRules(t *testing.T) {
 		}
 	}
 	assertTest(t, !(ClassMatch(math.Copysign(0, -1), 0.) || ClassMatch(math.Inf(1), math.MaxFloat64) || ClassMatch(float32(2), float32(math.NaN()))), "class rules")
-	assertTest(t, !(NewClass(math.Float32frombits(0xffc00001)).String() != "nan"), "NaN payload")
+	assertTest(t, NewClass(math.Float32frombits(0xffc00001)).String() == "nan", "NaN payload")
 	assertTest(t, !(NewClass(math.Float64frombits(0x0010000000000000)) != ClassPosNormal || NewClass(-math.Float32frombits(0x007fffff)) != ClassNegSubnormal || NewClass(float32(math.Inf(-1))) != ClassNegInfinite || NewClass(math.Float64frombits(0x7ff0000000000001)) != ClassNan || ClassPosZero.String() != "+zero" || ClassNegInfinite.String() != "-inf"), "edge classes")
 	assertTest(t, unescape("a\\tb\\n\\\\\\r") == "a\tb\n\\\r", "escapes")
 	assertTest(t, reflect.DeepEqual(tiers[float32]("absrel:"+hex(float32(0))+":"+hex(float32(1))+",ulps:4"), []replayTier[float32]{{Rel: 1}, {Ulps: 4, IsUlps: true}}), "tiers")

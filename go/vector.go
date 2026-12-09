@@ -95,7 +95,7 @@ func RelL1Error[T Float](expected, got []T) (T, error) { return vectorRelative(e
 // RelMaxError returns dimensionless max(abs(got-expected))/max(abs(expected)), rounded in T. InvalidInputError checks expected empty/nonfinite, got length/nonfinite, then zero expected; NoValueError means nonfinite arithmetic.
 func RelMaxError[T Float](expected, got []T) (T, error) { return vectorRelative(expected, got, 0) }
 
-func vectorWorst[T Float, V Float | uint64](expected, got []T, distance func(T, T) (V, error)) (V, int, error) {
+func vectorWorst[T Float, V Float | uint64](expected, got []T, distance func(T, T) (V, error)) (worst V, at int, err error) {
 	var best V
 	index := 0
 	if err := checkVectorPair(expected, got); err != nil {
@@ -114,12 +114,12 @@ func vectorWorst[T Float, V Float | uint64](expected, got []T, distance func(T, 
 }
 
 // MaxAbsError returns max(abs(got-expected)) in input units and its first index. InvalidInputError checks expected empty/nonfinite, then got length/nonfinite; NoValueError means a nonfinite difference rounded in T.
-func MaxAbsError[T Float](expected, got []T) (T, int, error) {
+func MaxAbsError[T Float](expected, got []T) (worst T, at int, err error) {
 	return vectorWorst(expected, got, AbsError[T])
 }
 
 // MaxUlpDistance returns the largest ULP step count and its first index; signed zeros coincide. InvalidInputError checks expected empty/nonfinite, then got length/nonfinite; NoValueError means no finite distance.
-func MaxUlpDistance[T Float](expected, got []T) (uint64, int, error) {
+func MaxUlpDistance[T Float](expected, got []T) (worst uint64, at int, err error) {
 	return vectorWorst(expected, got, vectorUlp[T])
 }
 

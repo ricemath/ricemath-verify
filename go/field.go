@@ -11,7 +11,7 @@ import (
 var (
 	decimalText = regexp.MustCompile(`^[+-]?(?:(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?|(?i:inf(?:inity)?|nan))$`)
 	inputName   = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
-	lineNumber  = regexp.MustCompile(`^[1-9][0-9]*$`)
+	lineNumber  = regexp.MustCompile(`^[1-9]\d*$`)
 )
 
 // ParseF64 decodes a decimal directly to f64, rounding ties to even, in input units; InvalidInputError names text for any other grammar.

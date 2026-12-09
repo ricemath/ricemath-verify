@@ -9,13 +9,11 @@ import (
 	"github.com/ricemath/ricemath-verify-rust/go/internal/fixture"
 )
 
-func decodeTolerance[T Float](s string) ([]Tolerance[T], T, T, error) {
+func decodeTolerance[T Float](s string) (bounds []Tolerance[T], expected, got T, err error) {
 	p := strings.Split(s, ",")
-	var bounds []Tolerance[T]
 	for _, v := range tiers[T](strings.Join(p[:len(p)-2], ",")) {
 		bound := NewUlps[T](v.Ulps)
 		if !v.IsUlps {
-			var err error
 			bound, err = NewAbsRel(v.Abs, v.Rel)
 			if err != nil {
 				return nil, 0, 0, err
@@ -39,16 +37,16 @@ func replayTolerance[T Float](t *testing.T) {
 				if name == "min_rel" {
 					f = MinRel[T]
 				}
-				v, err := f(a[0], a[1])
-				return hex(v), err
+				v, merr := f(a[0], a[1])
+				return hex(v), merr
 			}
 			bounds, e, g, err := decodeTolerance[T](s)
 			if err != nil {
 				return "", err
 			}
 			if name == "check" {
-				v, err := Check(bounds[0], e, g)
-				return strconv.FormatBool(v), err
+				v, cerr := Check(bounds[0], e, g)
+				return strconv.FormatBool(v), cerr
 			}
 			i, ok, err := FirstPassing(bounds, e, g)
 			if !ok {

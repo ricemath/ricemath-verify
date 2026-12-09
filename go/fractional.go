@@ -18,7 +18,7 @@ func SignedUlpError[T Float](oracle float64, got T) (float64, error) {
 }
 
 // MaxUlpError returns max(UlpError(oracle[i],got[i])) in ULPs, with its first index. InvalidInputError checks empty oracle then got length; entry errors propagate in index order; first maximum wins ties.
-func MaxUlpError[T Float](oracle []float64, got []T) (float64, int, error) {
+func MaxUlpError[T Float](oracle []float64, got []T) (worst float64, at int, err error) {
 	if len(oracle) == 0 {
 		return 0, 0, &InvalidInputError{Name: "oracle", Reason: "must not be empty"}
 	}

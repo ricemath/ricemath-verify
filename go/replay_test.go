@@ -101,7 +101,7 @@ func tier[T Float](s string) replayTier[T] {
 	panic("bad tier " + s)
 }
 func tiers[T Float](s string) []replayTier[T] { return decodeList(s, tier[T]) }
-func axis(s string) (bool, float64, float64) {
+func axis(s string) (isLog bool, lo, hi float64) {
 	p := strings.Split(s, ",")
 	demand(len(p) == 3 && (p[0] == "linear" || p[0] == "log10"), "bad axis "+s)
 	return p[0] == "log10", float[float64](p[1]), float[float64](p[2])
@@ -160,7 +160,7 @@ func replayExact(t replayTester, function, ty string, f func(string) (string, er
 }
 
 // compareValues uses result-type eps and minimum normal tiny: unit=eps*|o|+tiny; bound=k*unit; X permits bound+|x-o|; worst=|y-o|/unit.
-func compareValues[R Float](row []string, v R) (bool, float64) {
+func compareValues[R Float](row []string, v R) (ok bool, worst float64) {
 	y, o := toF64(v), must(strconv.ParseFloat(row[4], 64))
 	unit := float64(toF64(epsilon[R]())*math.Abs(o)) + toF64(minPositive[R]())
 	bound := must(strconv.ParseFloat(row[5], 64)) * unit
