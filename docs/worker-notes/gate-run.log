@@ -1545,3 +1545,18 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
    Compiling heck v0.5.0
    Compiling libm v0.2.16
    Compiling pyo3 v0.30.1
+   Compiling once_cell v1.21.4
+   Compiling ricemath-verify v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work)
+   Compiling pyo3-macros v0.30.1
+   Compiling pyrmathverify-pyo3 v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work/python/pyo3)
+    Finished `release` profile [optimized] target(s) in 20.63s
+..............                                                           [100%]
+14 passed in 0.11s
+
+== Python: maturin wheel build (pyo3 module and ctypes layer), install and replay
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
+📦 Including files matching "pyrmathverify/_lib/*"
+📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathverify-0.1.0-cp311-abi3-manylinux_2_34_x86_64.whl
