@@ -32,7 +32,7 @@ try {
 ## Documentation
 
 The functions, the argument rules and the status codes are in
-[docs/wasm.md](https://github.com/ricemath/ricemath-verify-rust/blob/HEAD/docs/wasm.md).
+[docs/wasm.md](https://github.com/ricemath/ricemath-verify/blob/HEAD/docs/wasm.md).
 
 ## Licence
 
