@@ -25,6 +25,12 @@ ricemath-verify = "0.1"
 
 For `no_std`, set `default-features = false`.
 
+For JavaScript, use the WebAssembly package from npm (see [docs/wasm.md](https://github.com/ricemath/ricemath-verify/blob/HEAD/docs/wasm.md)):
+
+```sh
+npm install @ricemath/verify
+```
+
 ## Example
 
 ```rust

@@ -136,7 +136,7 @@ yet; their call uses the Rust core directly.
 ## JavaScript wrapper
 
 The folder `wasm/js/` holds `verify.js` (ES module for Node 22 and browsers, JSDoc types, no import, no
-network), `verify.d.ts` (hand-written declarations) and `package.json` (`@ricemath/verify`, private).
+network), `verify.d.ts` (hand-written declarations) and `package.json` (`@ricemath/verify`).
 The wrapper computes nothing: every number comes from the module.
 
 Exports of `verify.js`:
