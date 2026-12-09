@@ -57,12 +57,13 @@ func Check[T Float](tolerance Tolerance[T], expected, got T) (bool, error) {
 }
 
 // FirstPassing returns the first passing index and true, or false (unitless). InvalidInputError names empty tiers; otherwise the first Check error returns.
-func FirstPassing[T Float](tiers []Tolerance[T], expected, got T) (int, bool, error) {
+func FirstPassing[T Float](tiers []Tolerance[T], expected, got T) (index int, found bool, err error) {
 	if len(tiers) == 0 {
 		return 0, false, &InvalidInputError{Name: "tiers", Reason: "must not be empty"}
 	}
 	for i, tier := range tiers {
-		pass, err := Check(tier, expected, got)
+		var pass bool
+		pass, err = Check(tier, expected, got)
 		if err != nil {
 			return 0, false, err
 		}
