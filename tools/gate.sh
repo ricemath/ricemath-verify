@@ -54,11 +54,6 @@ for workflow in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
-step "python/pyproject.toml version equals the root Cargo.toml version"
-crate_version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "${GATE_CRATE_TOML:-Cargo.toml}" | head -n 1)
-py_version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "${GATE_PYPROJECT_TOML:-python/pyproject.toml}" | head -n 1)
-[ -n "$crate_version" ] && [ "$crate_version" = "$py_version" ] \
-  || fail "python/pyproject.toml version '$py_version' differs from Cargo.toml version '$crate_version'"
 step "wheels workflow: py-v* trigger, publish needs wheels, id-token only on publish, version check, pins"
 python3 -I tools/check_wheels_workflow.py
 python3 -I tools/check_wheels_workflow.py --self-test
@@ -323,6 +318,17 @@ mkdir -p target/pyo3/site/pyrmathverify
 cp python/pyrmathverify/*.py target/pyo3/site/pyrmathverify/
 cp target/pyo3/release/lib_native_pyo3.so target/pyo3/site/pyrmathverify/_native_pyo3.abi3.so
 PYTHONPATH=target/pyo3/site PYTHONDONTWRITEBYTECODE=1 RICEMATH_VERIFY_LIB="$PWD/target/release/libricemath_verify_capi.so" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+step "python/pyproject.toml version equals the root Cargo.toml version"
+first_version() {
+  local line
+  while IFS= read -r line; do
+    if [[ "$line" =~ ^version\ =\ \"(.*)\"$ ]]; then printf '%s' "${BASH_REMATCH[1]}"; return 0; fi
+  done <"$1"
+}
+crate_version=$(first_version "${GATE_CRATE_TOML:-Cargo.toml}")
+py_version=$(first_version "${GATE_PYPROJECT_TOML:-python/pyproject.toml}")
+[ -n "$crate_version" ] && [ "$crate_version" = "$py_version" ] \
+  || fail "python/pyproject.toml version '$py_version' differs from Cargo.toml version '$crate_version'"
 step "Python: maturin wheel build (pyo3 module and ctypes layer), install and replay"
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing: it builds the pyrmathverify wheel"
 for copy in LICENSE-MIT LICENSE-APACHE; do
