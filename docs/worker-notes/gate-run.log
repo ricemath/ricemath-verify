@@ -1494,4 +1494,54 @@ All checks passed!
 ........................................................................ [ 95%]
 ........................................................................ [ 97%]
 ........................................................................ [ 98%]
-.......................ss................s.s............
+.......................ss................s.s.............                [100%]
+4661 passed, 4 skipped in 10.52s
+
+== Python: pyo3 module pyrmathverify._native_pyo3 (python/pyo3): fmt, clippy, cargo test, build, pytest
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling pyo3-build-config v0.30.1
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libc v0.2.191
+   Compiling pyo3-ffi v0.30.1
+   Compiling libm v0.2.16
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+   Compiling pyo3 v0.30.1
+    Checking ricemath-verify v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work)
+    Checking once_cell v1.21.4
+    Checking ricemath-verify-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work/capi)
+   Compiling pyo3-macros v0.30.1
+    Checking pyrmathverify-pyo3 v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work/python/pyo3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.39s
+   Compiling libm v0.2.16
+   Compiling libc v0.2.191
+   Compiling pyo3-ffi v0.30.1
+   Compiling ricemath-verify v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work)
+   Compiling once_cell v1.21.4
+   Compiling pyo3 v0.30.1
+   Compiling ricemath-verify-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work/capi)
+   Compiling pyrmathverify-pyo3 v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work/python/pyo3)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.41s
+     Running unittests src/lib.rs (target/pyo3/debug/build/pyrmathverify-pyo3/c45c61ecde8b6efc/out/_native_pyo3-c45c61ecde8b6efc)
+
+running 2 tests
+test errors::tests::statuses_outside_the_table_map_to_unknown ... ok
+test errors::tests::error_status_maps_to_ctypes_class ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling pyo3-build-config v0.30.1
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libc v0.2.191
+   Compiling pyo3-ffi v0.30.1
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+   Compiling libm v0.2.16
+   Compiling pyo3 v0.30.1
