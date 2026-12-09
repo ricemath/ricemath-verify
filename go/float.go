@@ -30,7 +30,7 @@ func fromBits[T Float](b uint64) T {
 }
 func abs[T Float](x T) T               { return T(math.Abs(float64(x))) }
 func sqrt[T Float](x T) T              { return T(math.Sqrt(float64(x))) }
-func frexp[T Float](x T) (T, int)      { m, e := math.Frexp(float64(x)); return T(m), e }
+func frexp[T Float](x T) (mantissa T, exponent int) { m, e := math.Frexp(float64(x)); return T(m), e }
 func ldexp[T Float](x T, e int) T      { return T(math.Ldexp(float64(x), e)) }
 func isFinite[T Float](x T) bool       { return !isNan(x) && !math.IsInf(float64(x), 0) }
 func isNan[T Float](x T) bool          { return math.IsNaN(float64(x)) }

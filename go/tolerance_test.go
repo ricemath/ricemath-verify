@@ -9,7 +9,7 @@ import (
 	"github.com/ricemath/ricemath-verify-rust/go/internal/fixture"
 )
 
-func decodeTolerance[T Float](s string) ([]Tolerance[T], T, T, error) {
+func decodeTolerance[T Float](s string) (bounds []Tolerance[T], expected, got T, err error) {
 	p := strings.Split(s, ",")
 	var bounds []Tolerance[T]
 	for _, v := range tiers[T](strings.Join(p[:len(p)-2], ",")) {

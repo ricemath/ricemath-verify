@@ -12,7 +12,7 @@ import (
 // returning dimensionless p and c rounded to T. InvalidInputError checks sizes
 // (at least two finite positive values), errors (same length, finite positive),
 // then sizes not all equal. NoValueError means either rounded result is nonfinite.
-func GrowthFit[T Float](sizes, errors []T) (T, T, error) {
+func GrowthFit[T Float](sizes, errors []T) (slope, intercept T, err error) {
 	if len(sizes) < 2 || slices.ContainsFunc(sizes, growthInvalid[T]) {
 		return 0, 0, &InvalidInputError{Name: "sizes", Reason: "need at least two finite positive sizes"}
 	}
@@ -149,10 +149,10 @@ func (s *Score[T]) ClassMismatches() uint64 { return s.classMismatches }
 func (s *Score[T]) Unscored() uint64 { return s.unscored }
 
 // MaxUlps returns the largest distance in ULP steps, its first index, and whether set; no errors.
-func (s *Score[T]) MaxUlps() (uint64, uint64, bool) { return s.maxUlps, s.maxUlpsIndex, s.maxUlpsSet }
+func (s *Score[T]) MaxUlps() (ulps, index uint64, set bool) { return s.maxUlps, s.maxUlpsIndex, s.maxUlpsSet }
 
 // MaxAbs returns the largest absolute error in input units, its first index, and whether set; no errors.
-func (s *Score[T]) MaxAbs() (T, uint64, bool) { return s.maxAbs, s.maxAbsIndex, s.maxAbsSet }
+func (s *Score[T]) MaxAbs() (abs T, index uint64, set bool) { return s.maxAbs, s.maxAbsIndex, s.maxAbsSet }
 
 // Tiers returns a copy of the ordered bounds (absolute input units, relative unitless, ULP steps); no errors.
 func (s *Score[T]) Tiers() []Tolerance[T] { return slices.Clone(s.tiers) }
