@@ -25,11 +25,24 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ricemath/ricemath-verify-rust.git",
+    "url": "git+https://github.com/ricemath/ricemath-verify.git",
     "directory": "wasm/js"
   },
   "engines": {
     "node": ">=22"
   },
-  "license": "MIT OR Apache-2.0"
+  "license": "MIT OR Apache-2.0",
+  "homepage": "https://github.com/ricemath/ricemath-verify/blob/HEAD/docs/wasm.md",
+  "bugs": {
+    "url": "https://github.com/ricemath/ricemath-verify/issues"
+  },
+  "keywords": [
+    "accuracy",
+    "ulp",
+    "floating-point",
+    "testing",
+    "no-std",
+    "webassembly",
+    "wasm"
+  ]
 }
