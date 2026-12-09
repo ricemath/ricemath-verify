@@ -20,6 +20,8 @@ USES = re.compile(r"^\s*(?:-\s+)?uses:")
 JOB = re.compile(r"^  ([A-Za-z0-9_-]+):\s*$")
 PUBLISH_ACTION = "pypa/gh-action-pypi-publish@"
 Jobs = list[tuple[str, list[str]]]
+RETIRED = re.compile(r"macos-1[34](?![0-9])")
+WORKFLOWS = pathlib.Path(".github/workflows")
 
 # Each rule of the publish job: a regular expression that must match, and the error text.
 PUBLISH_RULES = (
@@ -155,6 +157,26 @@ def check_pins(lines: list[str], errors: list[str]) -> None:
         errors.append("remove the 'owner: confirm the SHA' comment")
 
 
+def check_runners(text: str, name: str) -> list[str]:
+    """Return one error per line that names a retired macOS runner (macos-13 or macos-14)."""
+    errors: list[str] = []
+    for number, line in enumerate(text.splitlines(), 1):
+        match = RETIRED.search(line)
+        if match:
+            errors.append(
+                f"{name}:{number}: retired runner {match.group(0)}, use macos-15-intel or macos-15"
+            )
+    return errors
+
+
+def check_all_runners() -> list[str]:
+    """Return the retired-runner errors of every workflow file under .github/workflows/."""
+    errors: list[str] = []
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        errors.extend(check_runners(path.read_text(encoding="utf-8"), str(path)))
+    return errors
+
+
 def check(text: str) -> list[str]:
     """Return the errors of the workflow text (empty when it is correct)."""
     lines = text.splitlines()
@@ -191,6 +213,14 @@ def self_test(text: str) -> list[str]:
     failures = []
     if check(text):
         failures.append("the real workflow does not pass")
+    if not check_runners("    runs-on: macos-13\n", "sample"):
+        failures.append("retired runner macos-13 is not rejected")
+    if not check_runners("    runs-on: macos-14\n", "sample"):
+        failures.append("retired runner macos-14 is not rejected")
+    if check_runners("    runs-on: macos-15-intel\n    runs-on: macos-15\n", "sample"):
+        failures.append("current runners macos-15-intel and macos-15 are rejected")
+    if check_all_runners():
+        failures.append("a workflow file under .github/workflows names a retired runner")
     for old, new in MUTATIONS:
         if old not in text:
             failures.append(f"mutation source not found: {old!r}")
@@ -210,7 +240,7 @@ def main() -> int:
             return 1
         print(f"check_wheels_workflow self-test: {len(MUTATIONS)} mutations rejected")
         return 0
-    errors = check(text)
+    errors = check(text) + check_all_runners()
     for error in errors:
         print(f"gate: ERROR: {WORKFLOW}: {error}", file=sys.stderr)
     if errors:
