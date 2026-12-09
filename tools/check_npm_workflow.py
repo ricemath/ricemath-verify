@@ -117,8 +117,10 @@ def check_version_step(lines: list[str], name: str) -> list[str]:
     """Return errors for the tag/version comparison."""
     if not any(TAG_CHECK in line for line in lines):
         return [
-            f"{name}:1: tag/version check is missing: compare the tag with npm-v "
-            + "plus package.json version"
+            (
+                f"{name}:1: tag/version check is missing: compare the tag with npm-v "
+                "plus package.json version"
+            )
         ]
     if not any(TAG_PREFIX in line for line in lines):
         return [f'{name}:1: tag/version check must build expected="npm-v$(...)"']
