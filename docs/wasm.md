@@ -1,8 +1,7 @@
 # WebAssembly module and JavaScript wrapper
 
 The workspace member `wasm/` builds the crate `ricemath-verify-wasm` as a WebAssembly module with a
-plain C ABI. It has no import and no `wasm-bindgen`. It is not published.
-
+plain C ABI. It has no import and no `wasm-bindgen`.
 ## Status
 
 | Part | Content | State |
@@ -12,7 +11,15 @@ plain C ABI. It has no import and no `wasm-bindgen`. It is not published.
 | 3 | The gate step with the types check and the fixture replay | done |
 | 4 | The document and the example | done |
 
-## Build
+## Install from npm
+
+```sh
+npm install @ricemath/verify
+```
+
+Use Node 22 or later. The npm page is https://www.npmjs.com/package/@ricemath/verify
+
+## Build from source
 
 The owner installs the target once with `rustup target add wasm32-unknown-unknown`.
 From the repository root, build the module with:
@@ -49,7 +56,7 @@ with `status`, `code`, `input` and `reason`. The wrapper API and argument shapes
 - An argument list may contain at most 16,777,216 f64 slots, including encoded text and slice prefixes.
   A larger list gives `BAD_CALL` (100). U64 values use `bigint` in the wrapper to preserve all bits.
 - A panic traps and appears as a `WebAssembly.RuntimeError`; it is not a `VerifyError` status.
-- The module is not published. The JavaScript package `@ricemath/verify` is private.
+- The JavaScript package `@ricemath/verify` is on npm.
 
 ## Module ABI
 
