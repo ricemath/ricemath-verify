@@ -54,6 +54,14 @@ for workflow in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "wheels workflow: py-v* trigger, publish needs wheels, id-token only on publish, version check, pins"
+python3 -I tools/check_wheels_workflow.py
+python3 -I tools/check_wheels_workflow.py --self-test
+
+step "action pins: no pin of the nonexistent pypi-publish commit, sha is 40 hex"
+python3 -I tools/check_action_pins.py
+python3 -I tools/check_action_pins.py --self-test
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY'
 import json
@@ -308,9 +316,10 @@ cp target/pyo3/release/lib_native_pyo3.so target/pyo3/site/pyrmathverify/_native
 PYTHONPATH=target/pyo3/site PYTHONDONTWRITEBYTECODE=1 RICEMATH_VERIFY_LIB="$PWD/target/release/libricemath_verify_capi.so" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
 step "Python: maturin wheel build (pyo3 module and ctypes layer), install and replay"
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing: it builds the pyrmathverify wheel"
-for copy in README.md LICENSE-MIT LICENSE-APACHE; do
+for copy in LICENSE-MIT LICENSE-APACHE; do
   cmp -s "$copy" "python/$copy" || fail "python/$copy differs from $copy: copy it again"
 done
+[ -s python/README.md ] || fail "python/README.md is missing or empty: it is the PyPI page of the package"
 mkdir -p python/pyrmathverify/_lib target/wheel-run
 cp target/release/libricemath_verify_capi.so python/pyrmathverify/_lib/
 find target/wheels -maxdepth 1 -name 'pyrmathverify-*.whl' -delete 2>/dev/null || true

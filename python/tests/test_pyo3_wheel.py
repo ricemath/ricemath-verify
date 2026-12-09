@@ -87,8 +87,8 @@ def test_maturin_build_settings() -> None:
         pytest.fail(f"no abi3 feature in {features}")
 
 
-def test_wheel_workflow_builds_without_publish() -> None:
-    """Given wheels.yml, when read, then maturin-action builds every platform, with no publish."""
+def test_wheel_workflow_builds_and_publishes_by_trusted_publishing() -> None:
+    """Given wheels.yml, when read, then it builds every platform and publishes without a token."""
     text = (ROOT / ".github/workflows/wheels.yml").read_text()
     if "uses: PyO3/maturin-action@" not in text or "cibuildwheel" in text:
         pytest.fail("wheels.yml does not build with maturin-action")
@@ -100,10 +100,12 @@ def test_wheel_workflow_builds_without_publish() -> None:
         "command: publish",
         "command: upload",
         "twine",
-        "gh-action-pypi-publish",
+        "password:",
     ):
         if forbidden in text:
             pytest.fail(f"wheels.yml holds {forbidden!r}")
+    if "pypa/gh-action-pypi-publish@" not in text or "id-token: write" not in text:
+        pytest.fail("wheels.yml has no trusted-publishing publish job")
 
 
 def test_docs_name_the_compiled_module() -> None:
