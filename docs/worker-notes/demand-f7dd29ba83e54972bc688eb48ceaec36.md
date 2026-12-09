@@ -12,3 +12,4 @@
 - 2026-12-09T04:57:13Z launcher: no commit for 60 s; 543 s elapsed. Files changed so far: docs/python.md, docs/worker-notes/demand-f7dd29ba83e54972bc688eb48ceaec36.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py, tools/check_npm_workflow.py, tools/gate.sh.
 - 2026-12-09T04:58:14Z launcher: no commit for 60 s; 604 s elapsed. Files changed so far: docs/python.md, docs/worker-notes/demand-f7dd29ba83e54972bc688eb48ceaec36.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py, tools/check_npm_workflow.py, tools/gate.sh.
 - Full gate: all steps through XLL clang-tidy passed; waiting for tail (GATE GREEN).
+- Gate finished exit 0; GATE GREEN.
