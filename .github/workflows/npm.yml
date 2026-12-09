@@ -1,15 +1,17 @@
 name: npm
-# Publishes wasm/js as the npm package @ricemath/verify with npm trusted publishing (OIDC).
-# No token secret: npm gets an OIDC token from GitHub (id-token: write).
+# Builds, tests and publishes wasm/js as the npm package @ricemath/verify.
+# A tag run publishes with npm trusted publishing (OIDC) from the GitHub environment npm.
+# A manual run (workflow_dispatch) only builds, tests and runs npm publish --dry-run.
+# npm trusted publishing names this file and the environment npm: do not rename them.
+# tools/check_npm_workflow.py checks this file in the gate.
 on:
   push:
     tags: ['npm-v*']
   workflow_dispatch:
 permissions:
   contents: read
-  id-token: write
 jobs:
-  publish:
+  test:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -21,8 +23,8 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
-      - name: npm 11 (trusted publishing needs npm 11.5.1 or later)
-        run: npm install -g npm@11
+      - name: Install npm 11.5.1 (trusted publishing needs npm 11.5.1 or later)
+        run: npm install -g npm@11.5.1
       - name: Build the module and copy it into wasm/js
         run: wasm/build-npm.sh
       - name: Replay the recorded fixture results through wasm/js/verify.js
@@ -33,6 +35,42 @@ jobs:
           node wasm/tests/replay.mjs
       - name: Package test (npm pack, install, load() with no argument)
         run: node --test wasm/tests/package.mjs
-      - name: Publish
+      - name: Manual run only - dry run of the publish (no upload)
+        if: github.event_name == 'workflow_dispatch'
         working-directory: wasm/js
-        run: npm publish --access public
+        run: npm publish --dry-run --access public
+  publish:
+    needs: test
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install Rust with the wasm32-unknown-unknown target
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.100.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Install npm 11.5.1 (trusted publishing needs npm 11.5.1 or later)
+        run: npm install -g npm@11.5.1
+      - name: Build the module and copy it into wasm/js
+        run: wasm/build-npm.sh
+      - name: Check that the tag is npm-v plus the version in wasm/js/package.json
+        working-directory: wasm/js
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          expected="npm-v$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$expected" ]; then
+            echo "::error::tag $TAG does not match $expected (npm-v plus the version in wasm/js/package.json)" >&2
+            exit 1
+          fi
+      - name: Publish with provenance
+        working-directory: wasm/js
+        run: npm publish --provenance --access public
