@@ -1711,3 +1711,226 @@ warning: called from
     test at line 685 column 11
     run_tests at line 8 column 10
 
+replayed 7067 rows, excluded 1115 rows, 0 differences, END 8182, 40.3 s
+excluded list: 11 rows: no generated wrapper (tools/matlab/gen_mex.py --list-skipped)
+excluded parse_expect: 17 rows: no generated wrapper (tools/matlab/gen_mex.py --list-skipped)
+excluded write_repr_f64: 63 rows: no generated wrapper (tools/matlab/gen_mex.py --list-skipped)
+excluded error_bin: 98 rows: no C API contract for the histogram operations (docs/c-api.md)
+excluded x_bin: 848 rows: no C API contract for the histogram operations (docs/c-api.md)
+excluded write_repr_f32: 40 rows: no generated wrapper (tools/matlab/gen_mex.py --list-skipped)
+excluded merge_histograms: 10 rows: no C API contract for the histogram operations (docs/c-api.md)
+excluded histogram_total: 8 rows: no C API contract for the histogram operations (docs/c-api.md)
+excluded error_quantile: 20 rows: no C API contract for the histogram operations (docs/c-api.md)
+rows whose parameter position in the status differs from the transcript: 167
+first differences: 
+
+== Excel: functions.json matches the JSDoc
+
+== Excel: tsc --strict --noEmit
+
+== Excel: eslint (typescript-eslint strict) and prettier --check
+Checking formatting...
+All matched files use Prettier code style!
+
+== Excel: manifest check
+
+== Excel: custom functions under Node over the wasm module
+TAP version 13
+# Subtest: Given JSDoc, when checked, then metadata contains exactly 36 functions
+ok 1 - Given JSDoc, when checked, then metadata contains exactly 36 functions
+  ---
+  duration_ms: 67.150488
+  type: 'test'
+  ...
+# Subtest: Given changed param text, when checked, then failure names function and first line
+ok 2 - Given changed param text, when checked, then failure names function and first line
+  ---
+  duration_ms: 100.474205
+  type: 'test'
+  ...
+# Subtest: Given wrong namespace, when manifest checked, then validation fails
+ok 3 - Given wrong namespace, when manifest checked, then validation fails
+  ---
+  duration_ms: 91.814829
+  type: 'test'
+  ...
+# Subtest: Given wrong resource, when manifest checked, then validation fails
+ok 4 - Given wrong resource, when manifest checked, then validation fails
+  ---
+  duration_ms: 70.060833
+  type: 'test'
+  ...
+# Subtest: Given wrong XML, when manifest checked, then validation fails
+ok 5 - Given wrong XML, when manifest checked, then validation fails
+  ---
+  duration_ms: 60.732501
+  type: 'test'
+  ...
+# Subtest: Given wrong version, when manifest checked, then validation fails
+ok 6 - Given wrong version, when manifest checked, then validation fails
+  ---
+  duration_ms: 55.234642
+  type: 'test'
+  ...
+# Subtest: Given wrong origin, when manifest checked, then validation fails
+ok 7 - Given wrong origin, when manifest checked, then validation fails
+  ---
+  duration_ms: 66.483834
+  type: 'test'
+  ...
+# Subtest: Given sources, when built, then output retains imports and every runtime resource
+ok 8 - Given sources, when built, then output retains imports and every runtime resource
+  ---
+  duration_ms: 2032.452547
+  type: 'test'
+  ...
+# Subtest: Given manifest, when checked, then all resources are build outputs
+ok 9 - Given manifest, when checked, then all resources are build outputs
+  ---
+  duration_ms: 69.419933
+  type: 'test'
+  ...
+# Subtest: Given missing description, when generating, then failure names function
+ok 10 - Given missing description, when generating, then failure names function
+  ---
+  duration_ms: 68.82046
+  type: 'test'
+  ...
+# Subtest: Given missing param text, when generating, then failure names function
+ok 11 - Given missing param text, when generating, then failure names function
+  ---
+  duration_ms: 77.770488
+  type: 'test'
+  ...
+# Subtest: Given no engine, when accessed, then initialization is required
+ok 12 - Given no engine, when accessed, then initialization is required
+  ---
+  duration_ms: 2.994332
+  type: 'test'
+  ...
+# Subtest: Given the wasm engine, when dispatched, then metric results match exactly
+ok 13 - Given the wasm engine, when dispatched, then metric results match exactly
+  ---
+  duration_ms: 6.551406
+  type: 'test'
+  ...
+# Subtest: Given invalid inputs or overflow, when dispatched, then Excel receives NUM
+ok 14 - Given invalid inputs or overflow, when dispatched, then Excel receives NUM
+  ---
+  duration_ms: 2.326733
+  type: 'test'
+  ...
+# Subtest: Given other failures, when called, then VALUE maps only wrapper errors
+ok 15 - Given other failures, when called, then VALUE maps only wrapper errors
+  ---
+  duration_ms: 1.027135
+  type: 'test'
+  ...
+# Subtest: Given an Office error factory, when mapped, then its error is thrown
+ok 16 - Given an Office error factory, when mapped, then its error is thrown
+  ---
+  duration_ms: 1.150419
+  type: 'test'
+  ...
+# Subtest: Given absent Excel tools, when prerequisites run, then the gate fails early
+ok 17 - Given absent Excel tools, when prerequisites run, then the gate fails early
+  ---
+  duration_ms: 28.669185
+  type: 'test'
+  ...
+# Subtest: Given a lint exception without rule or reason, when checked, then file and line fail
+ok 18 - Given a lint exception without rule or reason, when checked, then file and line fail
+  ---
+  duration_ms: 29.556558
+  type: 'test'
+  ...
+# Subtest: Given the guide, when the wasm example runs, then every output line matches
+ok 19 - Given the guide, when the wasm example runs, then every output line matches
+  ---
+  duration_ms: 182.6683
+  type: 'test'
+  ...
+# Subtest: Given one changed output line, when compared, then the document line is named
+ok 20 - Given one changed output line, when compared, then the document line is named
+  ---
+  duration_ms: 11.545133
+  type: 'test'
+  ...
+# Subtest: Given the example source, when read in the guide, then it is identical
+ok 21 - Given the example source, when read in the guide, then it is identical
+  ---
+  duration_ms: 1.304875
+  type: 'test'
+  ...
+# Subtest: Given generated metadata, when reading the guide, then every function is documented
+ok 22 - Given generated metadata, when reading the guide, then every function is documented
+  ---
+  duration_ms: 4.929708
+  type: 'test'
+  ...
+# Subtest: Given two valid inputs, when table functions run, then bits equal the wrapper
+ok 23 - Given two valid inputs, when table functions run, then bits equal the wrapper
+  ---
+  duration_ms: 5.258779
+  type: 'test'
+  ...
+# Subtest: Given two host files, when read through wasm, then Io maps to the Excel error
+ok 24 - Given two host files, when read through wasm, then Io maps to the Excel error
+  ---
+  duration_ms: 9.58857
+  type: 'test'
+  ...
+# Subtest: Given two valid inputs, when tolerance functions run, then bits equal the wrapper
+ok 25 - Given two valid inputs, when tolerance functions run, then bits equal the wrapper
+  ---
+  duration_ms: 2.468254
+  type: 'test'
+  ...
+# Subtest: Given two valid inputs, when score and report functions run, then bits equal the wrapper
+ok 26 - Given two valid inputs, when score and report functions run, then bits equal the wrapper
+  ---
+  duration_ms: 5.150415
+  type: 'test'
+  ...
+# Subtest: Given two valid inputs, when vector functions run, then bits equal the wrapper
+ok 27 - Given two valid inputs, when vector functions run, then bits equal the wrapper
+  ---
+  duration_ms: 2.696096
+  type: 'test'
+  ...
+# Subtest: Given one bad input per module, when a function runs, then Excel receives its error
+ok 28 - Given one bad input per module, when a function runs, then Excel receives its error
+  ---
+  duration_ms: 1.671026
+  type: 'test'
+  ...
+# Excel replay: 4854 rows with equal bits; unbound: {}
+# Subtest: Given fixture results, when bound functions run, then bits and Excel errors agree
+ok 29 - Given fixture results, when bound functions run, then bits and Excel errors agree
+  ---
+  duration_ms: 347.279566
+  type: 'test'
+  ...
+# Subtest: Given nine fixture files, when read, then every row has a transcript record
+ok 30 - Given nine fixture files, when read, then every row has a transcript record
+  ---
+  duration_ms: 29.086196
+  type: 'test'
+  ...
+# Subtest: Given invalid integers and delimiters, when dispatched, then Excel receives NUM
+ok 31 - Given invalid integers and delimiters, when dispatched, then Excel receives NUM
+  ---
+  duration_ms: 0.863711
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2952.008463
+
+== Excel: add-in build
