@@ -53,6 +53,26 @@ test('package.json: no private key, root Cargo.toml version, files list', async 
   }
 });
 
+test('package.json repository, homepage, bugs and keywords name the repository in Cargo.toml', async () => {
+  const pkg = JSON.parse(await readFile(join(pkgDir, 'package.json'), 'utf8'));
+  const cargo = await readFile(join(root, 'Cargo.toml'), 'utf8');
+  const repo = /^repository\s*=\s*"([^"]+)"/mu.exec(cargo);
+  assert(repo, 'Cargo.toml has no repository field');
+  assert.equal(pkg.repository?.url, `git+${repo[1]}.git`, 'package.json field repository.url differs from Cargo.toml repository');
+  assert.equal(pkg.repository?.directory, 'wasm/js', 'package.json field repository.directory is not wasm/js');
+  assert(String(pkg.homepage).startsWith(repo[1]), 'package.json field homepage does not start with the Cargo.toml repository');
+  assert(String(pkg.bugs?.url).startsWith(repo[1]), 'package.json field bugs.url does not start with the Cargo.toml repository');
+  assert(Array.isArray(pkg.keywords) && pkg.keywords.includes('webassembly') && pkg.keywords.includes('wasm'),
+    'package.json field keywords lacks webassembly or wasm');
+});
+
+test('no file of the packed tarball contains the text ricemath-verify-rust', async () => {
+  for (const f of packed.files.map((/** @type {{path: string}} */ f) => f.path)) {
+    const text = await readFile(join(installed, f), 'utf8').catch(() => '');
+    assert(!text.includes('ricemath-verify-rust'), `file ${f} in the tarball names ricemath-verify-rust`);
+  }
+});
+
 test('the tarball lists the .wasm file and no file outside the files list', async () => {
   const pkg = JSON.parse(await readFile(join(pkgDir, 'package.json'), 'utf8'));
   const allowed = new Set([...pkg.files, 'package.json']);
