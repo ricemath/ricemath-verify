@@ -163,7 +163,9 @@ def check_runners(text: str, name: str) -> list[str]:
     for number, line in enumerate(text.splitlines(), 1):
         match = RETIRED.search(line)
         if match:
-            errors.append(f"{name}:{number}: retired runner {match.group(0)}, use macos-15-intel or macos-15")
+            errors.append(
+                f"{name}:{number}: retired runner {match.group(0)}, use macos-15-intel or macos-15"
+            )
     return errors
 
 
