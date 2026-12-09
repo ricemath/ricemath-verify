@@ -54,6 +54,11 @@ for workflow in .github/workflows/*.yml; do
 done
 shopt -u nullglob
 
+step "python/pyproject.toml version equals the root Cargo.toml version"
+crate_version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "${GATE_CRATE_TOML:-Cargo.toml}" | head -n 1)
+py_version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "${GATE_PYPROJECT_TOML:-python/pyproject.toml}" | head -n 1)
+[ -n "$crate_version" ] && [ "$crate_version" = "$py_version" ] \
+  || fail "python/pyproject.toml version '$py_version' differs from Cargo.toml version '$crate_version'"
 step "wheels workflow: py-v* trigger, publish needs wheels, id-token only on publish, version check, pins"
 python3 -I tools/check_wheels_workflow.py
 python3 -I tools/check_wheels_workflow.py --self-test
