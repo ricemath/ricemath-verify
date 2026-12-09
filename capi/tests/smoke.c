@@ -324,7 +324,7 @@ int main(void)
     CHECK(rm_verify_error_kind(773) == RM_VERIFY_NULL_POINTER);
     CHECK(strcmp(rm_verify_error_kind_name(773), "null_pointer") == 0);
     CHECK(strcmp(rm_verify_error_kind_name(255), "unknown") == 0);
-    CHECK(strcmp(rm_verify_version(), "0.1.0") == 0);
+    CHECK(strcmp(rm_verify_version(), "0.1.1") == 0);
     printf("%u checks\n", checks);
     return failed;
 }
