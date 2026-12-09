@@ -3,6 +3,7 @@
 """Check the PyPI documents: install guide, wheel notes and Python notes."""
 
 import re
+import runpy
 import tomllib
 from pathlib import Path
 
@@ -68,10 +69,16 @@ def test_forbidden_strings_absent() -> None:
                 pytest.fail(f"{name} contains {word!r}")
 
 
-def test_python_blocks_run() -> None:
+def test_python_blocks_run(tmp_path: Path) -> None:
     """Given the install guide and the notes, when their Python blocks run, then none fails."""
+    count = 0
     for name in ("python-install.md", "python-notes.md"):
         for block in re.findall(r"```python\n(.*?)```", text_of(name), re.DOTALL):
             if block.startswith("# not run"):
                 continue
-            exec(compile(block, name, "exec"), {"__name__": "__doc_block__"})  # noqa: S102
+            count += 1
+            script = tmp_path / f"block_{count}.py"
+            script.write_text(block)
+            runpy.run_path(str(script), run_name="doc_block")
+    if count == 0:
+        pytest.fail("no Python block found")
