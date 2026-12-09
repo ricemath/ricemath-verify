@@ -489,3 +489,17 @@ lint standard v1: ok, 1 baseline exceptions
 [1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work/capi/examples/example.c.
 1452 warnings generated.
 [2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work/capi/tests/smoke.c.
+5573 warnings generated.
+
+== JavaScript lint v1
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+   Compiling libm v0.2.16
+   Compiling ricemath-verify v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work)
+   Compiling ricemath-verify-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work/capi)
+   Compiling ricemath-verify-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work/wasm)
