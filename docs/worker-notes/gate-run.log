@@ -1371,3 +1371,20 @@ all doctests ran in 0.68s; merged doctests compilation took 0.67s
  Documenting ricemath-verify v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work)
     Checking ricemath-verify-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work/capi)
  Documenting ricemath-verify-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work/capi)
+ Documenting ricemath-verify-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.95s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work/target/doc/ricemath_verify/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+   Compiling libm v0.2.16
+   Compiling ricemath-verify v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.85s
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
