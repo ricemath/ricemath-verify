@@ -1934,3 +1934,15 @@ ok 31 - Given invalid integers and delimiters, when dispatched, then Excel recei
 # duration_ms 2952.008463
 
 == Excel: add-in build
+
+== XLL: capi static library (windows-gnu)
+   Compiling libm v0.2.16
+   Compiling ricemath-verify v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work)
+   Compiling ricemath-verify-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117919-eb2b95e8b31b43b896f44e083e4bdbe1/demand-96ca9f8020604fd6ab39542e6ac8df17-20261209-000138/work/capi)
+    Finished `release` profile [optimized] target(s) in 4.87s
+
+== XLL: cross build with -Werror
+
+== XLL: clang-tidy and cppcheck
+74104 warnings generated.
+76196 warnings generated.
