@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-verify"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "ULP distance, absolute and relative error of f32 and f64, tolerance tiers, vector norm errors and markdown accuracy reports for testing numerical code. no_std, no allocation."
