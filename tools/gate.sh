@@ -58,6 +58,10 @@ step "wheels workflow: py-v* trigger, publish needs wheels, id-token only on pub
 python3 -I tools/check_wheels_workflow.py
 python3 -I tools/check_wheels_workflow.py --self-test
 
+step "action pins: no pin of the nonexistent pypi-publish commit, sha is 40 hex"
+python3 -I tools/check_action_pins.py
+python3 -I tools/check_action_pins.py --self-test
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY'
 import json
