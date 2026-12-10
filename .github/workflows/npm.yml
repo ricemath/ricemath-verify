@@ -8,6 +8,8 @@ on:
   push:
     tags: ['npm-v*']
   workflow_dispatch:
+env:
+  RUSTUP_TOOLCHAIN: 1.100.1
 permissions:
   contents: read
 jobs:
@@ -26,7 +28,7 @@ jobs:
       - name: Install npm 11.5.1 (trusted publishing needs npm 11.5.1 or later)
         run: npm install -g npm@11.5.1
       - name: Build the module and copy it into wasm/js
-        run: wasm/build-npm.sh
+        run: bash wasm/build-npm.sh
       - name: Replay the recorded fixture results through wasm/js/verify.js
         run: |
           mkdir -p target/wasm
@@ -60,7 +62,7 @@ jobs:
       - name: Install npm 11.5.1 (trusted publishing needs npm 11.5.1 or later)
         run: npm install -g npm@11.5.1
       - name: Build the module and copy it into wasm/js
-        run: wasm/build-npm.sh
+        run: bash wasm/build-npm.sh
       - name: Check that the tag is npm-v plus the version in wasm/js/package.json
         working-directory: wasm/js
         env:

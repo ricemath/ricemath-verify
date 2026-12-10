@@ -1,0 +1,2 @@
+- Task: npm.yml top-level RUSTUP_TOOLCHAIN env and bash wasm/build-npm.sh; then run tools/gate.sh.
+- Added env block before permissions; next: bash prefix on run lines.
