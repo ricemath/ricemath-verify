@@ -1,2 +1,3 @@
 - Task: npm.yml top-level RUSTUP_TOOLCHAIN env and bash wasm/build-npm.sh; then run tools/gate.sh.
 - Added env block before permissions; next: bash prefix on run lines.
+- 2026-12-10T04:07:06Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: .github/workflows/npm.yml, docs/worker-notes/demand-5cf734f59a334542adb491dbfc8b31ce.md.
