@@ -8,7 +8,7 @@ license = "MIT OR Apache-2.0"
 readme = "README.md"
 keywords = ["accuracy", "ulp", "floating-point", "testing", "no-std"]
 categories = ["development-tools::testing", "mathematics", "no-std"]
-repository = "https://github.com/ricemath/ricemath-verify-rust"
+repository = "https://github.com/ricemath/ricemath-verify"
 include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",

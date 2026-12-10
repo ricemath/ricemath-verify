@@ -212,7 +212,7 @@ func HistogramTotal[T Float](h *Histogram[T]) uint64 {
 }
 
 // ErrorQuantile returns the first unitless bin reaching max(1,ceil(num*n/den)) inside cases, or false if empty; InvalidInputError checks den!=0, then num<=den.
-func ErrorQuantile[T Float](h *Histogram[T], num, den uint64) (int, bool, error) {
+func ErrorQuantile[T Float](h *Histogram[T], num, den uint64) (bin int, ok bool, err error) {
 	if den == 0 {
 		return 0, false, &InvalidInputError{Name: "den", Reason: "must be nonzero"}
 	}
