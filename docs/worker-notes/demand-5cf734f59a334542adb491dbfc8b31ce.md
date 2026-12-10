@@ -2,3 +2,4 @@
 - Added env block before permissions; next: bash prefix on run lines.
 - 2026-12-10T04:07:06Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: .github/workflows/npm.yml, docs/worker-notes/demand-5cf734f59a334542adb491dbfc8b31ce.md.
 - 2026-12-10T04:08:06Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: .github/workflows/npm.yml, docs/worker-notes/demand-5cf734f59a334542adb491dbfc8b31ce.md.
+- 2026-12-10T04:09:07Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: .github/workflows/npm.yml, docs/worker-notes/demand-5cf734f59a334542adb491dbfc8b31ce.md.
