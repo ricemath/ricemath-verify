@@ -1,2 +1,3 @@
 Plan: read the 4 src sites, write tests in tests/mutants_6_tolerance_histogram.rs and doc table.
 Wrote tests+doc; running gate.
+- 2026-12-11T01:49:01Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/mutants/6-tolerance-histogram.md, docs/worker-notes/demand-df35cbf454554ca6ac76ea8b5ede8862.md, tests/mutants_6_tolerance_histogram.rs.
