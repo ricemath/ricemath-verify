@@ -30,3 +30,4 @@ The full gate rerun is in progress with its cache redirected into target/cache. 
 The full gate rerun is in progress with its cache redirected into target/cache. The focused Excel tests passed; I am watching for any remaining failure before handoff.
 The full gate rerun is in progress with its cache redirected into target/cache. The focused Excel tests passed; I am watching for any remaining failure before handoff.
 The full gate rerun is in progress with its cache redirected into target/cache. The focused Excel tests passed; I am watching for any remaining failure before handoff.
+The rerun passed all 31 Excel tests, the add-in build, XLL cross-build, and XLL static analysis. Wine then failed on its runtime directory under read-only /run/user/1000. I will redirect XDG_RUNTIME_DIR to target/runtime, verify the final harness, and rerun the declared gate with both cache/runtime environment overrides.
