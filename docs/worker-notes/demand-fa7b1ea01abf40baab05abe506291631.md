@@ -5,3 +5,4 @@ The branch differs from the base only in the mutant-7 Rust tests and report; the
 All four focused mutant-7 tests pass. The gate has reached its prerequisite regression suite; I am checking the gate result before changing code because the reported TAP fragment contains no failing assertion.
 The gate passed prerequisite, fixture, spec, report, and formatting checks. The excerpt comes from Excel add-in tests; I am checking their dependencies while the full gate continues through linting.
 Reproduced a concrete failure: the Excel add-in build test times out after 10 seconds (child status null); its other ten tests pass. I will inspect the build subprocess and fix the cause before rerunning this test.
+The standalone Excel build uses the default tsc executable; I am comparing the gate’s configured JavaScript-tool PATH to distinguish a tool-environment timeout from a source defect. Core lint checks passed and workspace Rust tests are building.
