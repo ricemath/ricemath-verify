@@ -3,3 +3,6 @@ I will preserve the authorized branch, fixtures, gate rules, and unrelated chang
 I will fix the demonstrated cause, run focused tests, and run the declared project gate before handoff.
 The four task-specific Rust tests pass; the supplied TAP lines are successful checks, and the reported failure is a gate timeout. I am reproducing the whole gate to locate the actual blocking step.
 The branch adds four passing Rust boundary tests and an Excel build timeout change. The unchanged full gate is running; I will check the add-in tests independently and keep any fix tied to a reproduced failure.
+All eleven add-in tests pass independently in 6.8 seconds, including the build in 5.6 seconds. No failing assertion has reproduced; the full gate has passed prerequisite, provenance, fixture, spec, format, Rust clippy, and lint-standard checks and is in C analysis.
+The full workspace Rust tests and doctests pass, including all mutation boundary tests. The gate has advanced to no_std tests; I have not changed mathematical code because no numerical failure has reproduced.
+The gate stopped in staticcheck because the home cache is read-only in this sandbox. All Rust, no_std, documentation, and microcontroller checks passed. I will rerun the unchanged gate with XDG_CACHE_HOME under target so tools can write their caches.
