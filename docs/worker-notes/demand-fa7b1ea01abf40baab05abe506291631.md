@@ -21,3 +21,5 @@ The complete gate rerun continues with writable cache and runtime directories; p
 The complete gate rerun continues with writable cache and runtime directories; prior mathematical and language checks passed, and I am waiting for final XLL verification.
 The complete gate rerun continues with writable cache and runtime directories; prior mathematical and language checks passed, and I am waiting for final XLL verification.
 The complete gate rerun continues with writable cache and runtime directories; prior mathematical and language checks passed, and I am waiting for final XLL verification.
+The full rerun again passed all checks before Wine, which still chose /run/user/1000 despite XDG_RUNTIME_DIR. I will inspect only generated Wine paths and test a writable TMPDIR for the XLL harness before rerunning the gate.
+The isolated harness still fails before loading any test code even with writable TMPDIR. The generated prefix has no server-link file; I am checking executable locations to determine whether the launcher supplies a fixed runtime path.
