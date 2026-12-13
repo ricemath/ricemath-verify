@@ -6,3 +6,4 @@ The task head adds tolerance/histogram regressions and changes an Excel add-in t
 All 4 task regressions pass in under 0.01 seconds, and all 11 Excel add-in tests pass in 9.4 seconds (build: 7.5 seconds). The full unmodified gate is running to determine whether the prior timeout reproduces.
 The full gate has passed fixtures/specs/reports, Rust formatting and clippy, lint standard v1, and C lint. No assertion failure is reproduced; I am also exercising Excel with the gate's WASM and fixture-result environment.
 All 31 Excel tests pass with the gate environment, including 4,854 replay rows. The full gate passed std/no_std Rust tests but stopped at staticcheck because its default cache is read-only; I will rerun with process-local caches under target/ without changing repository configuration.
+- 2026-12-13T22:02:56Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-fa7b1ea01abf40baab05abe506291631.md, excel/tests/addin.test.ts.
