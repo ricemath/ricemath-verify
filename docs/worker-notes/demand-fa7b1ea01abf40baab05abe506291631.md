@@ -9,3 +9,4 @@ The standalone Excel build uses the default tsc executable; I am comparing the g
 The build succeeds in 12.6 seconds but its test kills it at 10 seconds under both tool paths. Updated only the build test’s subprocess budget to 30 seconds (other checks stay at 10) and added direct subprocess-error reporting; all output assertions remain intact.
 - 2026-12-13T21:36:29Z launcher: no commit for 61 s; 246 s elapsed. Files changed so far: docs/worker-notes/demand-fa7b1ea01abf40baab05abe506291631.md, excel/tests/addin.test.ts.
 The build-specific timeout fix is under focused Node verification. The full gate remains in the workspace Rust test build; I am waiting for its result without changing numerical code or generated data.
+Focused Excel tests and formatting pass; the full gate is still running its declared checks. No additional source change has been made while waiting for validation.
