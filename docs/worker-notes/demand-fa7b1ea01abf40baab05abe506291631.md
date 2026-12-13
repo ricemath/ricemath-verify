@@ -10,3 +10,4 @@ The rerun uses only a writable cache environment override; the gate and its chec
 The writable-cache gate rerun continues with the same prerequisites and C analysis checks; no code or test assertion changes are justified by the results so far.
 Moving caches under target resolved staticcheck. Go lint, race tests and cross-builds, C header/smoke/examples, WebAssembly replay, and Python ctypes checks passed; the gate is building and testing PyO3 next.
 PyO3 lint/build/tests passed (14 Python checks), and the installed wheel passed all 20 replay/package checks. The gate continues into Perl and MATLAB; there has still been no assertion failure.
+All 385 Perl tests passed, as did Perl formatting/lint and MATLAB generated-file/lint checks. Octave is running after package-install path warnings; I am checking whether those warnings affect the test result.
