@@ -9,3 +9,4 @@ All 31 Excel tests pass with the gate environment, including 4,854 replay rows. 
 - 2026-12-13T22:02:56Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-fa7b1ea01abf40baab05abe506291631.md, excel/tests/addin.test.ts.
 Process-local XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/cache resolved the staticcheck write failure. The rerun passed Go lint and race tests and is continuing through the bindings; source and tests still show no reproduced failure.
 C smoke checks (1,085), WebAssembly replay (8,182 rows), and Python ctypes tests (4,661 passed; 4 skipped) have passed. The full gate is now testing/building the pyo3 extension; no code defect has reproduced.
+The pyo3 unit tests and 14 extension tests passed; the gate is building and validating the wheel. The supplied timeout still has not reproduced, so I am retaining all existing implementation and test behavior.
