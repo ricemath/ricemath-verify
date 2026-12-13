@@ -12,3 +12,4 @@ Moving caches under target resolved staticcheck. Go lint, race tests and cross-b
 PyO3 lint/build/tests passed (14 Python checks), and the installed wheel passed all 20 replay/package checks. The gate continues into Perl and MATLAB; there has still been no assertion failure.
 All 385 Perl tests passed, as did Perl formatting/lint and MATLAB generated-file/lint checks. Octave is running after package-install path warnings; I am checking whether those warnings affect the test result.
 Octave completed its supported fixture replay: 7067 rows and zero differences. The gate is now checking Excel types, lint, and formatting before the full Node test suite.
+All 31 Excel tests passed in 7.4 seconds, including the listed metadata/manifest tests; fixture replay matched 4854 rows. Excel build and XLL cross-build passed; final XLL analyzers and harness remain.
