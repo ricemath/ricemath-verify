@@ -16,3 +16,4 @@ All 31 Excel tests passed in 7.4 seconds, including the listed metadata/manifest
 Every check through XLL static analysis passed, but Wine could not create its server directory under read-only /run/user/1000. I will set XDG_RUNTIME_DIR to a private directory under target and rerun the unchanged complete gate with both writable XDG directories.
 The complete gate rerun continues with writable cache and runtime directories; prior mathematical and language checks passed, and I am waiting for final XLL verification.
 The complete gate rerun continues with writable cache and runtime directories; prior mathematical and language checks passed, and I am waiting for final XLL verification.
+The complete gate rerun continues with writable cache and runtime directories; prior mathematical and language checks passed, and I am waiting for final XLL verification.
