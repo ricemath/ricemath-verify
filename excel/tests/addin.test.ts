@@ -15,7 +15,8 @@ function copy(): string {
 function run(dir: string, ...args: string[]): SpawnSyncReturns<string> {
   return spawnSync(process.execPath, [join(dir, "tools/addin.mjs"), ...args], {
     encoding: "utf8",
-    timeout: 10000,
+    // Building also runs tsc; keep its budget below one minute on slower hosts.
+    timeout: args[0] === "build" ? 30_000 : 10_000,
   });
 }
 await test("Given JSDoc, when checked, then metadata contains exactly 36 functions", (): void => {
@@ -59,6 +60,7 @@ for (const [label, from, to] of [
 await test("Given sources, when built, then output retains imports and every runtime resource", (): void => {
   const dir = mkdtempSync(join(tmpdir(), "verify-dist-"));
   const result = run(new URL(excel).pathname, "build", dir);
+  assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   for (const file of [
     "excel/src/register.js",
