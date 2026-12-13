@@ -1,30 +1,28 @@
-# Changelog
+# Release notes
+
+This file lists what is new for a user of `ricemath-verify`, release by release. The newest release is first.
 
 ## Unreleased
 
-- `python/`: ctypes package, fixture and thread tests, and `docs/python.md` with an example checked by the gate.
-- `wasm/`: WebAssembly module, private JavaScript wrapper, types, fixture replay and `docs/wasm.md` with an example run by the gate.
-- `capi/`: C99 library with 55 functions, generated header, tests and `docs/c-api.md` with an example run by the gate.
+- A new page, `docs/pages/functions.md`, explains the library and each function in plain words: the question that the function answers, its inputs with limits, its result and when it fails.
+- A new page, `docs/pages/under-construction.md`, lists the languages that have no package yet.
+- The C library, Go, Perl, MATLAB and Octave, and Excel are in this repository. They are in no package registry. Build them from a checkout.
 
-## 0.1.0 (not yet published)
+## 0.1.1 (Rust 2026-12-08, Python 2026-12-10, JavaScript 2026-12-11)
 
-- Modules written by the rows of release 0.1: `tolerance` (`Tolerance`, `check`, `first_passing`),
-  `histogram` (`Axis`, `XBin`, `x_bin`, `error_bin`, `Histogram`), `table` (`Table`, `Records`, `Record`,
-  `parse_table`, `read_file`), `field` (`parse_f64`, `parse_f32`, `Expect`, `parse_expect`, `List`, `list`,
-  `write_repr_f64`), `vector` (`l2_norm`, `rel_l2_error`, `rel_max_error`, `max_abs_error`), `fractional`
-  (`ulp_error`), `score` (`Score`, `write_summary`) and `report` (`write_markdown`).
-- Items re-exported at the crate root.
-- Validation report: `examples/validation_report.rs` and its committed output
-  `docs/validation-report.json` (rows and largest error of each of the 24 functions and type), compared by
-  the gate. README function table and PLAN accuracy table are made from it.
-- Version 0.1.0; `publish = false` stays until the owner publishes.
+- Rust: crate `ricemath-verify` on crates.io. It has the same functions as 0.1.0.
+- Python: package `pyrmathverify` on PyPI, first release. It calls the C library through `ctypes` and has the same functions as the Rust crate.
+- JavaScript and TypeScript: package `@ricemath/verify` on npm, first release. It runs the library as a WebAssembly module and has type declarations.
+- The version number is 0.1.1 in all packages.
 
-- Repository seeded (gate, rules, licences, lint standard v1).
-- Shared API: the sealed `Float` trait (f32, f64, libm `sqrt`, `frexp`, `ldexp`), `Error` with the input
-  checks.
-- `ulp`: `ulp_distance`, `ulp_size`; `metric`: `Class`, `class`, `class_match`, `abs_error`, `rel_error`;
-  unit tests and the replay of every fixture row.
-- Stub modules and specs for the other 18 functions; fixtures for all 24 functions from exact Python models
-  with a second route and numpy; fixture and spec checks in the gate.
-- Report harness `tools/verify/` (V0: adapter interface, runner, scoring, report template) and the draft
-  report `docs/reports/v1-fft.md` (V1, not published), with its results file and MANIFEST.
+## 0.1.0 (2026-12-08)
+
+- First release of the Rust crate `ricemath-verify` on crates.io.
+- Tolerance checks: `Tolerance`, `check` and `first_passing` accept a result by absolute error, relative error or ULP distance (the distance in floats between two numbers).
+- Error measures for one number: `abs_error`, `rel_error`, `class`, `class_match`, `ulp_distance`, `ulp_size` and `ulp_error`.
+- Error measures for lists of numbers: `l2_norm`, `rel_l2_error`, `rel_max_error` and `max_abs_error`.
+- Histograms: `Axis`, `XBin`, `x_bin`, `error_bin` and `Histogram` count test cases by input value and error size.
+- Scores and reports: `Score`, `write_summary` and `write_markdown` collect the results of many cases and write them as text or as a Markdown table.
+- Test data: `Table`, `Records`, `Record`, `parse_table` and `read_file` read tab-separated tables. `parse_f64`, `parse_f32`, `parse_expect`, `list` and `write_repr_f64` read and write the fields.
+- The library works without the standard library (`no_std`), uses no allocation, and has `libm` as its only dependency.
+- A validation report, `docs/validation-report.json`, gives the number of test rows and the largest error for each function.
