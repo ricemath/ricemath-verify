@@ -12,3 +12,4 @@ The build-specific timeout fix is under focused Node verification. The full gate
 Focused Excel tests and formatting pass; the full gate is still running its declared checks. No additional source change has been made while waiting for validation.
 Focused Excel tests and formatting pass; the full gate is still running its declared checks. No additional source change has been made while waiting for validation.
 Focused Excel tests and formatting pass; the full gate is still running its declared checks. No additional source change has been made while waiting for validation.
+The full gate passed workspace tests, no_std, docs, microcontroller build, and Go build/vet/formatting, then failed because staticcheck tried to write a read-only cache outside the checkout. I will rerun with XDG_CACHE_HOME directed to target/cache; no gate or source configuration changes are needed.
