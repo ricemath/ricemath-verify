@@ -1,5 +1,5 @@
-#!/usr/bin/env python3
 """Check the user pages of ricemath-verify. Standard library only. Use --self-test to test it."""
+
 import glob
 import os
 import re
@@ -14,10 +14,26 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->"""
 MARKER = "<!-- user-page -->"
-BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture",
-          "route O", "route X", "not yet published", "names no overlap"]
-PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md",
-         "docs/*.md", "docs/pages/*.md"]
+BANNED = [
+    "factory-progress",
+    "dev-0",
+    "PLAN.md",
+    "mutants",
+    "lint standard",
+    "fixture",
+    "route O",
+    "route X",
+    "not yet published",
+    "names no overlap",
+]
+PAGES = [
+    "README.md",
+    "python/README.md",
+    "wasm/js/README.md",
+    "go/README.md",
+    "docs/*.md",
+    "docs/pages/*.md",
+]
 FUNCTIONS = "docs/pages/functions.md"
 SPECIAL = {FUNCTIONS, "docs/pages/under-construction.md"}
 PLAIN = "**In plain words:**"
@@ -34,15 +50,18 @@ def read(root, rel):
 
 def root_functions(root):
     names = []
-    for use in re.findall(r"^pub use [^;]*;", read(root, "src/lib.rs"), re.M):
-        names += [n for n in re.findall(r"\b[a-z][a-z0-9_]*\b", use.split("::", 1)[-1])
-                  if n not in ("pub", "use", "crate", "self")]
+    for use in re.findall(r"^pub use [^;]*;", read(root, "src/lib.rs"), re.MULTILINE):
+        names += [
+            n
+            for n in re.findall(r"\b[a-z][a-z0-9_]*\b", use.split("::", 1)[-1])
+            if n not in ("pub", "use", "crate", "self")
+        ]
     return sorted(set(names) - {"error", "float", "metric"})
 
 
 def sections(text):
     """Return (header name, body) for each ## to #### header."""
-    parts = re.split(r"^#{2,4} +(.*)$", text, flags=re.M)
+    parts = re.split(r"^#{2,4} +(.*)$", text, flags=re.MULTILINE)
     out = []
     for i in range(1, len(parts), 2):
         word = parts[i].replace("`", "").strip().split("(")[0].split(" ")[0]
@@ -73,7 +92,9 @@ def check_functions(root, names, errors):
         if fn not in found:
             errors.append(FUNCTIONS + ": no ### header for function " + fn)
         elif not found[fn]:
-            errors.append(FUNCTIONS + ": function " + fn + " has no In plain words paragraph")
+            errors.append(
+                FUNCTIONS + ": function " + fn + " has no In plain words paragraph"
+            )
     return found
 
 
@@ -98,13 +119,23 @@ def check_page(root, rel, names, reference, errors):
     mine = documented(text, names)
     for fn, para in mine.items():
         if para != reference.get(fn):
-            errors.append(rel + ": the In plain words paragraph of " + fn + " differs from functions.md")
+            errors.append(
+                rel
+                + ": the In plain words paragraph of "
+                + fn
+                + " differs from functions.md"
+            )
     skipped = set()
-    for line in re.findall(r"^Not in this language:(.*)$", text, re.M):
+    for line in re.findall(r"^Not in this language:(.*)$", text, re.MULTILINE):
         skipped |= {norm(n) for n in re.split(r"[\s,`]+", line) if n}
     for fn in names:
         if fn not in mine and norm(fn) not in skipped:
-            errors.append(rel + ": function " + fn + " has no section and is not in a Not in this language line")
+            errors.append(
+                rel
+                + ": function "
+                + fn
+                + " has no section and is not in a Not in this language line"
+            )
 
 
 def check(root):
@@ -126,21 +157,49 @@ def put(root, rel, text):
         handle.write(text)
 
 
-def make_tree(root, page_fn="### Foo\n\n" + PLAIN + " It foos.\n\n", footer=FOOTER, extra=""):
+def make_tree(
+    root, page_fn="### Foo\n\n" + PLAIN + " It foos.\n\n", footer=FOOTER, extra=""
+):
     put(root, "src/lib.rs", "pub use a::{Thing, foo};\n")
-    put(root, FUNCTIONS, "# x\n\n" + LANGUAGES + "\n\n## G\n\n### foo\n\n" + PLAIN
-        + " It foos.\n\n" + FOOTER + "\n")
-    put(root, "README.md", "# x\n\n" + LANGUAGES + "\n\n" + page_fn + "## Release notes\n\n"
-        + extra + "\n" + footer + "\n")
+    put(
+        root,
+        FUNCTIONS,
+        "# x\n\n"
+        + LANGUAGES
+        + "\n\n## G\n\n### foo\n\n"
+        + PLAIN
+        + " It foos.\n\n"
+        + FOOTER
+        + "\n",
+    )
+    put(
+        root,
+        "README.md",
+        "# x\n\n"
+        + LANGUAGES
+        + "\n\n"
+        + page_fn
+        + "## Release notes\n\n"
+        + extra
+        + "\n"
+        + footer
+        + "\n",
+    )
 
 
 def self_test():
-    cases = [("ok", {}, None),
-             ("missing section", {"page_fn": ""}, "no section"),
-             ("changed words", {"page_fn": "### Foo\n\n" + PLAIN + " It bars.\n\n"}, "differs"),
-             ("missing footer", {"footer": MARKER}, "footer"),
-             ("banned text", {"extra": "see PLAN.md"}, "banned"),
-             ("not in language", {"page_fn": "Not in this language: foo\n\n"}, None)]
+    cases = [
+        ("ok", {}, None),
+        ("missing section", {"page_fn": ""}, "no section"),
+        (
+            "changed words",
+            {"page_fn": "### Foo\n\n" + PLAIN + " It bars.\n\n"},
+            "differs",
+        ),
+        ("missing footer", {"footer": MARKER}, "footer"),
+        ("banned text", {"extra": "see PLAN.md"}, "banned"),
+        ("not in language", {"page_fn": "Not in this language: foo\n\n"}, None),
+    ]
     for name, kwargs, want in cases:
         with tempfile.TemporaryDirectory() as root:
             make_tree(root, **kwargs)
