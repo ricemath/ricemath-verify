@@ -9,3 +9,4 @@ The gate stopped in staticcheck because the home cache is read-only in this sand
 The rerun uses only a writable cache environment override; the gate and its checks remain unchanged. The isolated Excel build and mutation tests already pass, and I am waiting for the remaining language bindings and integration checks.
 The writable-cache gate rerun continues with the same prerequisites and C analysis checks; no code or test assertion changes are justified by the results so far.
 Moving caches under target resolved staticcheck. Go lint, race tests and cross-builds, C header/smoke/examples, WebAssembly replay, and Python ctypes checks passed; the gate is building and testing PyO3 next.
+PyO3 lint/build/tests passed (14 Python checks), and the installed wheel passed all 20 replay/package checks. The gate continues into Perl and MATLAB; there has still been no assertion failure.
