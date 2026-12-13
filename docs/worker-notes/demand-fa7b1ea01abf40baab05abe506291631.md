@@ -4,3 +4,5 @@ I will fix demonstrated causes without changing fixtures, gate checks, lint sett
 I will run focused tests and the project gate, and record the result and any environment limit here.
 The task head adds tolerance/histogram regressions and changes an Excel add-in test; the supplied gate fact ends in a timeout rather than an assertion failure. I am checking those changes and running the focused regressions before diagnosing the gate.
 All 4 task regressions pass in under 0.01 seconds, and all 11 Excel add-in tests pass in 9.4 seconds (build: 7.5 seconds). The full unmodified gate is running to determine whether the prior timeout reproduces.
+The full gate has passed fixtures/specs/reports, Rust formatting and clippy, lint standard v1, and C lint. No assertion failure is reproduced; I am also exercising Excel with the gate's WASM and fixture-result environment.
+All 31 Excel tests pass with the gate environment, including 4,854 replay rows. The full gate passed std/no_std Rust tests but stopped at staticcheck because its default cache is read-only; I will rerun with process-local caches under target/ without changing repository configuration.
