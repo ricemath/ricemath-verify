@@ -7,3 +7,5 @@ All eleven add-in tests pass independently in 6.8 seconds, including the build i
 The full workspace Rust tests and doctests pass, including all mutation boundary tests. The gate has advanced to no_std tests; I have not changed mathematical code because no numerical failure has reproduced.
 The gate stopped in staticcheck because the home cache is read-only in this sandbox. All Rust, no_std, documentation, and microcontroller checks passed. I will rerun the unchanged gate with XDG_CACHE_HOME under target so tools can write their caches.
 The rerun uses only a writable cache environment override; the gate and its checks remain unchanged. The isolated Excel build and mutation tests already pass, and I am waiting for the remaining language bindings and integration checks.
+The writable-cache gate rerun continues with the same prerequisites and C analysis checks; no code or test assertion changes are justified by the results so far.
+Moving caches under target resolved staticcheck. Go lint, race tests and cross-builds, C header/smoke/examples, WebAssembly replay, and Python ctypes checks passed; the gate is building and testing PyO3 next.
