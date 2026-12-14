@@ -12,8 +12,10 @@ fn starts_with_the_crate_name_and_a_description() {
     let mut lines = README.lines();
     assert_eq!(lines.next(), Some("# ricemath-verify"));
     assert_eq!(lines.next(), Some(""));
+    assert!(lines.next().unwrap_or_default().starts_with("**Languages:**"));
+    assert_eq!(lines.next(), Some(""));
     let paragraph = lines.next().unwrap_or_default();
-    assert!(paragraph.starts_with("`ricemath-verify` calculates "));
+    assert!(paragraph.starts_with("`ricemath-verify` is a small library"));
 }
 
 #[test]

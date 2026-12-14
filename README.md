@@ -87,6 +87,20 @@ fn main() {
 bad input: expected
 ```
 
+## How-to guides
+
+These pages show common tasks, step by step:
+
+- [Absolute and relative error of a computed value](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/absolute-and-relative-error-of-a-computed-value.md)
+- [Check result against tolerance tiers](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/check-result-against-tolerance-tiers.md)
+- [Error in ulps of an oracle](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/error-in-ulps-of-an-oracle.md)
+- [Norm errors of vectors](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/norm-errors-of-vectors.md)
+- [Read tsv data files](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/read-fixture-tsv-files.md)
+- [Ulp distance of two floats](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/ulp-distance-of-two-floats.md)
+- [Write a markdown accuracy report](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/write-markdown-accuracy-report.md)
+
+The [guide index](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/index.md) helps you choose a function.
+
 ## Functions
 
 `T` is `f32` or `f64`. Each section below covers both types.
