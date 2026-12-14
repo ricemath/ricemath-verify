@@ -560,10 +560,11 @@ Use the same input limits, return layout, and errors described there.
 
 Tells you the largest error of a list of results in steps, with a fraction, and where it is. Call: C<max_ulp_error(\@oracle, \@got)>.
 
-Inputs: C<oracle> (array ref): the exact answers; finite; same length as C<got>. C<got> (array
+Inputs: C<oracle> (array ref): the exact answers; finite, not empty; same length as C<got>. C<got> (array
 ref): the results to check; finite. Return: hash ref: C<value> (fractional ULPs) and C<index>
 (zero-based). Errors: C<InvalidInput>, C<field> = C<oracle or got>: The lengths differ, or a
-value is NaN, infinite or out of range. Give lists of the same length with finite values.
+value is NaN, infinite or out of range. Each oracle magnitude must fit the got type.
+C<NoValue>: An entry has a non-finite fractional ULP error. Ties keep the first index.
 
     use Math::RiceMath::Verify qw(max_ulp_error);
     my $r = max_ulp_error( [ 1, 2, 4 ], [ 1, 2.0000000000000004, 4 ] );
@@ -644,9 +645,9 @@ Use the same input limits, return layout, and errors described there.
 
 Tells you the smallest relative limit that accepts a result. Call: C<min_rel($expected, $got)>.
 
-Inputs: C<expected> (number): the right value; finite. C<got> (number): the value to check;
+Inputs: C<expected> (number): the right value; finite, not zero. C<got> (number): the value to check;
 finite. Return: number, no unit. Errors: C<InvalidInput>, C<field> = C<expected or got>: A value
-is NaN or infinite. Give a finite value. C<NoValue>: The result is too large for the type.
+is NaN or infinite, or C<expected> is zero. Give finite values and a nonzero expected value. C<NoValue>: The result is too large for the type.
 
     use Math::RiceMath::Verify qw(min_rel);
     printf "min_rel = %.10g\n", min_rel( 2.0, 2.5 );
@@ -779,15 +780,17 @@ Use the same input limits, return layout, and errors described there.
 
 =head2 max_ulp_distance
 
-Tells you the largest ULP distance in a list of results, and where it is. Call: C<max_ulp_distance(\@expected, \@got)>.
+Finds the largest ULP distance and its first index.
+Call: C<max_ulp_distance(\@expected, \@got)>.
 
-Inputs: C<expected> (array ref): the right values; same length as C<got>. C<got> (array ref):
-the values to check; same length as C<expected>. Return: hash ref: C<value> (ULP steps) and
-C<index> (zero-based). Errors: C<InvalidInput>, C<field> = C<expected or got>: The lists have
-different lengths, or a pair has no ULP distance (for example a NaN). Fix the lists.
+Inputs: two array refs. C<expected> must be finite and not empty.
+C<got> must be finite with the same length. Return: a hash ref with integer
+C<value> (ULP steps) and zero-based C<index>. Ties keep the first index.
+Errors: C<InvalidInput> for an empty list, unequal lengths, or a non-finite value.
+C<field> names C<expected> or C<got>.
 
     use Math::RiceMath::Verify qw(max_ulp_distance);
-    my $r = max_ulp_distance( [ 1, 2, 3 ], [ 1, 2.0000000000000004, 3 ] );
+    my $r = max_ulp_distance([1, 2, 3], [1, 2.0000000000000004, 3]);
     printf "max_ulp_distance = %d at %d\n", $r->{value}, $r->{index};
 
 =head2 max_ulp_distance_f32
@@ -928,8 +931,8 @@ Fits a line to the error of a function against the size of the problem, on a log
 slope tells you how fast the error grows. Call: C<growth_fit(\@sizes, \@errors)>.
 
 Inputs: C<sizes> (array ref): the sizes of the problems; finite, above 0; same length as
-C<errors>. C<errors> (array ref): the measured errors; finite, above 0. Return: hash ref:
-C<exponent> (the slope) and C<intercept>. Errors: C<InvalidInput>, C<field> = C<sizes or
+C<errors>; at least two sizes, not all equal. C<errors> (array ref): the measured errors; finite, above 0. Return: hash ref:
+C<exponent> (the slope) and C<intercept>, for log2(error) against log2(size). Errors: C<InvalidInput>, C<field> = C<sizes or
 errors>: A list is too short, has another length, or has a value that is not finite or not above
 0. Fix the lists. C<NoValue>: The fit is not finite.
 
