@@ -986,7 +986,8 @@ exactly three tiers also throws a plain C<croak> message.
 =head1 NUMBER TYPES AND ACCURACY
 
 Plain function names use binary64. C<_f32> names convert float inputs to binary32 first. Oracle
-values and input coordinates remain binary64. Results are Perl numbers. Integer distances and
+values and input coordinates remain binary64. Fractional ULP errors, including C<max_ulp_error_f32> values, return binary64.
+Maximum error results keep the first tied index. Results are Perl numbers. Integer distances and
 counts use the C integer types; do not convert them to floats if you need to keep their integer
 value. Vectors are array refs. Text is a Perl string sent as UTF-8. C<read_file> returns bytes.
 C<ulp_distance> and C<first_passing> return C<undef> when no result exists. Indices are zero-
