@@ -80,7 +80,8 @@ my $validator = CPAN::Meta::Validator->new($data);
 ok( $validator->is_valid, q{META.json validates} ) or diag( $validator->errors );
 is( $data->{'meta-spec'}{version}, 2,                                     q{meta-spec 2} );
 is( $data->{author},               ['Kevin J. Rice <info@ricemath.com>'], q{author} );
-is( $data->{license},              [qw(mit apache_2_0)],                  q{dual license} );
+my %licenses = map { $_ => 1 } @{ $data->{license} };
+is( [ sort keys %licenses ], [qw(apache_2_0 mit)], q{dual license} );
 is( $data->{resources},
     {   homepage   => 'https://github.com/ricemath/ricemath-verify/blob/HEAD/docs/perl.md',
         repository => {
