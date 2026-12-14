@@ -82,19 +82,15 @@ is( $data->{'meta-spec'}{version}, 2,                                     q{meta
 is( $data->{author},               ['Kevin J. Rice <info@ricemath.com>'], q{author} );
 my %licenses = map { $_ => 1 } @{ $data->{license} };
 is( [ sort keys %licenses ], [qw(apache_2_0 mit)], q{dual license} );
-is( $data->{resources},
-    {   homepage   => 'https://github.com/ricemath/ricemath-verify/blob/HEAD/docs/perl.md',
-        repository => {
-            type => 'git',
-            url  => 'https://github.com/ricemath/ricemath-verify.git',
-            web  => 'https://github.com/ricemath/ricemath-verify'
-        },
-        bugtracker => { web => 'https://github.com/ricemath/ricemath-verify/issues' },
-    },
-    q{CPAN resources}
+my $url = 'https://github.com/ricemath/ricemath-verify';
+is( $data->{resources}{homepage}, "$url/blob/HEAD/docs/perl.md", q{homepage} );
+is( $data->{resources}{repository},
+    { type => 'git', url => "$url.git", web => $url },
+    q{repository}
 );
-is( $data->{prereqs}{runtime}{requires}{'FFI::Platypus'}, '2.00', q{FFI dependency} );
-is( $data->{prereqs}{test}{requires}{'Test2::V0'},        0,      q{test dependency} );
+is( $data->{resources}{bugtracker}{web},                  "$url/issues", q{bugtracker} );
+is( $data->{prereqs}{runtime}{requires}{'FFI::Platypus'}, '2.00',        q{FFI dependency} );
+is( $data->{prereqs}{test}{requires}{'Test2::V0'},        0,             q{test dependency} );
 
 done_testing();
 

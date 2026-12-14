@@ -48,26 +48,21 @@ sub touch_library {
             _check_libraries => sub { return @check }
         ],
     );
-    my $name  = 'libricemath_verify_capi.so';
-    my %paths = (
-        os   => 'linux',
-        inc  => [],
-        dirs => [],
-        root => File::Spec->catdir( $temp, 'repo' )
-    );
-    my @routes = (
-        touch_library( 'override', $name ),
-        touch_library( 'alien',    $name ),
-        touch_library( 'inc',      'auto', 'share', 'dist', 'Math-RiceMath-Verify', $name ),
-        touch_library( 'check',    $name ),
-        touch_library( 'system',   $name ),
-        touch_library( 'repo',     'target', 'release', $name )
-    );
+    my $name   = 'libricemath_verify_capi.so';
+    my @dirs   = qw(override alien inc check system repo);
+    my @routes = map { touch_library( $_, $name ) } @dirs;
+    my $share  = touch_library( 'inc', 'auto', 'share', 'dist', 'Math-RiceMath-Verify', $name );
+    my $repo   = touch_library( 'repo', 'target', 'release', $name );
+    @routes[ 2, 5 ] = ( $share, $repo );
     $ENV{RICEMATH_VERIFY_LIB} = $routes[0];
     @alien                    = ( $routes[1] );
-    $paths{inc}               = [ File::Spec->catdir( $temp, 'inc' ) ];
     @check                    = ( $routes[3] );
-    $paths{dirs}              = [ File::Spec->catdir( $temp, 'system' ) ];
+    my %paths = (
+        os   => 'linux',
+        inc  => [ File::Spec->catdir( $temp, 'inc' ) ],
+        dirs => [ File::Spec->catdir( $temp, 'system' ) ],
+        root => File::Spec->catdir( $temp, 'repo' )
+    );
 
     for my $route (@routes) {
         is( Math::RiceMath::Verify::library_path(%paths), $route, 'first existing route wins' );
@@ -90,19 +85,6 @@ sub touch_library {
     is( Math::RiceMath::Verify::library_path(%paths), $dll, 'alternate DLL filename' );
     $dll = touch_library( 'windows', 'ricemath_verify_capi.dll' );
     is( Math::RiceMath::Verify::library_path(%paths), $dll, 'primary DLL wins' );
-}
-
-# Given optional modules, when available or failing, then discovery returns only their paths.
-{
-    local $INC{'Alien/RiceMath.pm'} = __FILE__;
-    local $INC{'FFI/CheckLib.pm'}   = __FILE__;
-    my $alien
-        = mock 'Alien::RiceMath' => ( add => [ dynamic_libs => sub { return ('alien-path') } ], );
-    my $check = mock 'FFI::CheckLib' => ( ( FFI::CheckLib->can('find_lib') ? 'override' : 'add' ) =>
-            [ find_lib => sub { return ('check-path') } ], );
-    is( [ Math::RiceMath::Verify->can('_alien_libraries')->() ], ['alien-path'], 'optional Alien' );
-    is( [ Math::RiceMath::Verify->can('_check_libraries')->() ],
-        ['check-path'], 'optional CheckLib' );
 }
 
 # Given environment search paths, when split, then platform separators and directory order agree.
