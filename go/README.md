@@ -4,27 +4,28 @@
 
 `ricemath-verify` is a small library that helps you check a number that a program gives you. A program that does maths on a computer often gives an answer that is a little wrong. The error is small, because a computer keeps only a limited number of digits. This library tells you how big the error is, and if the error is small enough for your purpose. Test writers use it to check maths code, for example a library that computes square roots or Fourier transforms. Here is an example. You write a function that must give 2.0, and it gives 2.0000000000000004. The library tells you that the two numbers are 2 steps apart, and that the answer passes a limit of 4 steps.
 
-This page is for the Go package `verify` (module `ricemath.com/verify`). It has every function of the library, 36 in all.
+[![Go Reference](https://pkg.go.dev/badge/ricemath.com/verify.svg)](https://pkg.go.dev/ricemath.com/verify)
+
+This page is for the Go package `verify` (module `ricemath.com/verify`). It is a port of the Rust crate `ricemath-verify` of this repository. It calculates the error of a computed number: absolute error, relative error and ULP distance. It also has tolerances, histograms, test tables and reports. It has every function of the library, 36 in all.
 
 ## Install
 
-The package is not released. `go get` does not work yet. Build it from a checkout of the repository.
+Run this command in your module:
 
-- Use Go 1.24 or newer. The package uses only the Go standard library, with no other module.
-- The package is pure Go. It runs on every platform that Go supports. The project builds it for `linux/arm64`, `darwin/arm64`, `windows/amd64`, `js/wasm` and `linux/s390x`.
-- In the `go.mod` of your application, add these two lines. Use the absolute path of your clone:
-
-```text
-require ricemath.com/verify v0.0.0
-
-replace ricemath.com/verify => /absolute/path/to/ricemath-verify-rust/go
+```sh
+go get ricemath.com/verify@latest
 ```
 
+- Use Go 1.24 or newer. This is the `go` line of `go.mod`.
+- The package is pure Go. It needs no cgo and no other module. It uses only the Go standard library.
+- It runs on every platform that Go supports. The project builds it for `linux/arm64`, `darwin/arm64`, `windows/amd64`, `js/wasm` and `linux/s390x`.
 - Import the package with this line:
 
 ```text
 import verify "ricemath.com/verify"
 ```
+
+See [INSTALL.md](INSTALL.md) for a fixed version, offline builds and work from a clone.
 
 ## Quick start
 
@@ -55,6 +56,29 @@ Output:
 
 ```text
 abs_error = 2.220446049e-16, ulp_distance = 1
+```
+
+A program that classifies a float:
+
+```go
+package main
+
+import (
+	"fmt"
+
+	verify "ricemath.com/verify"
+)
+
+func main() {
+	x := 0.0
+	fmt.Printf("class(%.10g) = %s\n", x, verify.NewClass(x))
+}
+```
+
+Output:
+
+```text
+class(0) = +zero
 ```
 
 A program that shows an error:
@@ -1644,13 +1668,18 @@ The Go tests replay the reference rows of the project through the Go functions. 
 
 ## Release notes
 
-Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-verify/blob/main/CHANGELOG.md).
+Newest first. The full list is in [CHANGELOG.md](CHANGELOG.md).
 
-- **Unreleased:** the Go package is in this repository. It is in no package registry, and `go get` does not work. Build it from a checkout. This page explains the library and each function in plain words.
-- **0.1.1:** the version number is 0.1.1 in all packages. The constant `Version` of the Go package has this number.
+- **0.1.1:** the first Go release. Install it with `go get ricemath.com/verify@latest`.
+- **Tags:** each Go release is the git tag `go/vX.Y.Z`, for example `go/v0.1.1`. The version is the version of the Rust crate. Version 0 makes no promise of a stable API.
+- **0.1.1 (number):** the version number is 0.1.1 in all packages. The constant `Version` of the Go package has this number.
 - **0.1.0:** first release of the library, as the Rust crate `ricemath-verify`. The Go package has the same functions.
 
 ## Help
+
+Read the documentation at [pkg.go.dev](https://pkg.go.dev/ricemath.com/verify) and in [docs/go.md](https://github.com/ricemath/ricemath-verify/blob/HEAD/docs/go.md).
+
+The licence is MIT OR Apache-2.0. The texts are in [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
 
 Report a problem or ask a question on the [issues page](https://github.com/ricemath/ricemath-verify/issues).
 
