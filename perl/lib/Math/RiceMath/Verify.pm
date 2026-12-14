@@ -354,19 +354,18 @@ This prints:
 
 =head1 DESCRIPTION
 
-This module measures the error of numerical results. It compares floats, checks tolerance limits,
-measures vector errors, reads tables, and writes scores. It calls the Rust core through the C shared
-library C<ricemath-verify-capi> with L<FFI::Platypus>. It adds no formulas of its own.
+This module measures the error of numerical results. It compares floats, checks tolerance limits, measures vector
+errors, reads tables, and writes scores. It calls the Rust core through the C shared library C<ricemath-verify-capi>
+with L<FFI::Platypus>. It adds no formulas of its own.
 
-Get a prebuilt library from L<https://github.com/ricemath/ricemath-verify/releases>. Set
-C<RICEMATH_VERIFY_LIB> to its path if needed.
+Get a prebuilt library from L<https://github.com/ricemath/ricemath-verify/releases>. Set C<RICEMATH_VERIFY_LIB> to its
+path if needed.
 
 =head1 INSTALLATION
 
-Use Perl 5.20 or newer and L<FFI::Platypus> 2.00 or newer. Install the prebuilt
-C<ricemath-verify-capi> shared library from L<https://github.com/ricemath/ricemath-verify/releases>.
-Set C<RICEMATH_VERIFY_LIB> to the library path, or put it in a system library folder. Then install
-the Perl module:
+Use Perl 5.20 or newer and L<FFI::Platypus> 2.00 or newer. Install the prebuilt C<ricemath-verify-capi> shared library
+from L<https://github.com/ricemath/ricemath-verify/releases>. Set C<RICEMATH_VERIFY_LIB> to the library path, or put it
+in a system library folder. Then install the Perl module:
 
     cpanm Math::RiceMath::Verify
 
@@ -376,8 +375,8 @@ Nothing is exported by default. Select names from C<@EXPORT_OK>:
 
     use Math::RiceMath::Verify qw(abs_error rel_error_f32);
 
-Each function below is in C<@EXPORT_OK>. The C<_f32> forms use binary32. C<parse_f64> and
-C<parse_f32> select their type by name.
+Each function below is in C<@EXPORT_OK>. The C<_f32> forms use binary32. C<parse_f64> and C<parse_f32> select their type
+by name.
 
 =over 4
 
@@ -395,18 +394,17 @@ See L</FUNCTIONS> for each call and its input limits.
 
 =head1 FUNCTIONS
 
-Calls use Perl numbers, strings, array refs, hash refs, and code refs. See L</NUMBER TYPES AND
-ACCURACY> for their layouts. Error names below are subclasses of C<Math::RiceMath::Verify::Error>.
-All native calls can throw the library errors in L</ERRORS>. A wrong argument count throws a plain
-C<croak> message.
+Calls use Perl numbers, strings, array refs, hash refs, and code refs. See L</NUMBER TYPES AND ACCURACY> for their
+layouts. Error names below are subclasses of C<Math::RiceMath::Verify::Error>. All native calls can throw the library
+errors in L</ERRORS>. A wrong argument count throws a plain C<croak> message.
 
 =head2 class
 
 Tells you what kind of number a float is. Call: C<class($x)>.
 
-Inputs: C<x> (number): the float to classify; any value. Return: integer code from 0 (NaN) to 8
-(positive infinity): NaN, negative infinity, negative normal, negative subnormal, negative zero,
-positive zero, positive subnormal, positive normal, positive infinity. Errors: none.
+Inputs: C<x> (number): the float to classify; any value. Return: integer code from 0 (NaN) to 8 (positive infinity):
+NaN, negative infinity, negative normal, negative subnormal, negative zero, positive zero, positive subnormal, positive
+normal, positive infinity. Errors: none.
 
     use Math::RiceMath::Verify qw(class);
     my $c = class(0.0);
@@ -422,9 +420,9 @@ C<class_f32($x)>: binary32. See L</class> for limits, results, and errors.
 
 Tells you if the got value is the right kind of number. Call: C<class_match($expected, $got)>.
 
-Inputs: C<expected> (number): the right value; any value. C<got> (number): the value to check; any
-value. Return: integer 1 for a match, else 0. Expected NaN needs NaN. Expected infinity or zero
-needs the same sign and value. Expected finite nonzero needs a finite result. Errors: none.
+Inputs: C<expected> (number): the right value; any value. C<got> (number): the value to check; any value. Return:
+integer 1 for a match, else 0. Expected NaN needs NaN. Expected infinity or zero needs the same sign and value. Expected
+finite nonzero needs a finite result. Errors: none.
 
     use Math::RiceMath::Verify qw(class_match);
     printf "match = %s\n", class_match( 1.0, 2.5 ) ? 'true' : 'false';
@@ -439,10 +437,9 @@ C<class_match_f32($expected, $got)>: binary32. See L</class_match> for limits, r
 
 Tells you how far the got value is from the expected value. Call: C<abs_error($expected, $got)>.
 
-Inputs: C<expected> (number): the right value; finite. C<got> (number): the value to check; finite.
-Return: number, in input units: C<|got - expected|>. Errors: C<InvalidInput>, C<field> = C<expected
-or got>: The value is NaN or infinite. Give a finite value. C<NoValue>: The error is larger than the
-largest finite float. Use smaller values.
+Inputs: C<expected> (number): the right value; finite. C<got> (number): the value to check; finite. Return: number, in
+input units: C<|got - expected|>. Errors: C<InvalidInput>, C<field> = C<expected or got>: The value is NaN or infinite.
+Give a finite value. C<NoValue>: The error is larger than the largest finite float. Use smaller values.
 
     use Math::RiceMath::Verify qw(abs_error);
     printf "abs_error = %.10g\n", abs_error( 1.0, 1.25 );
@@ -457,10 +454,10 @@ C<abs_error_f32($expected, $got)>: binary32. See L</abs_error> for limits, resul
 
 Tells you the error as a share of the expected value. Call: C<rel_error($expected, $got)>.
 
-Inputs: C<expected> (number): the right value; finite, not 0. C<got> (number): the value to check;
-finite. Return: number, no unit: C<|got - expected| / |expected|>. Errors: C<InvalidInput>, C<field>
-= C<expected or got>: The value is NaN or infinite, or C<expected> is 0. Give finite values, and a
-non-zero C<expected>. C<NoValue>: The result is too large for the type. Use smaller differences.
+Inputs: C<expected> (number): the right value; finite, not 0. C<got> (number): the value to check; finite. Return:
+number, no unit: C<|got - expected| / |expected|>. Errors: C<InvalidInput>, C<field> = C<expected or got>: The value is
+NaN or infinite, or C<expected> is 0. Give finite values, and a non-zero C<expected>. C<NoValue>: The result is too
+large for the type. Use smaller differences.
 
     use Math::RiceMath::Verify qw(rel_error);
     printf "rel_error = %.10g\n", rel_error( 2.0, 2.5 );
@@ -475,9 +472,9 @@ C<rel_error_f32($expected, $got)>: binary32. See L</rel_error> for limits, resul
 
 Tells you how many steps lie between two floats. Call: C<ulp_distance($a, $b)>.
 
-Inputs: C<a> (number): the first float; any value. C<b> (number): the second float; any value.
-Return: an integer ULP distance. Signed zeros count as one point. Equal infinities have distance 0.
-A NaN, one infinity, or opposite infinities give C<undef>. Errors: none.
+Inputs: C<a> (number): the first float; any value. C<b> (number): the second float; any value. Return: an integer ULP
+distance. Signed zeros count as one point. Equal infinities have distance 0. A NaN, one infinity, or opposite infinities
+give C<undef>. Errors: none.
 
     use Math::RiceMath::Verify qw(ulp_distance);
     my $distance = ulp_distance( 1.0, 1.0000000000000002 );
@@ -493,10 +490,9 @@ C<ulp_distance_f32($a, $b)>: binary32. See L</ulp_distance> for limits, results,
 
 Tells you the size of one step at a number. Call: C<ulp_size($x)>.
 
-Inputs: C<x> (number): the float to measure at; finite; the sign does not matter. Return: number:
-the ULP size at C<|x|>, in input units. At zero it is the smallest positive float. The ULP size
-remains finite at the largest finite input. Errors: C<InvalidInput>, C<field> = C<x>: C<x> is NaN or
-infinite. Give a finite value.
+Inputs: C<x> (number): the float to measure at; finite; the sign does not matter. Return: number: the ULP size at
+C<|x|>, in input units. At zero it is the smallest positive float. The ULP size remains finite at the largest finite
+input. Errors: C<InvalidInput>, C<field> = C<x>: C<x> is NaN or infinite. Give a finite value.
 
     use Math::RiceMath::Verify qw(ulp_size);
     printf "ulp_size = %.10g\n", ulp_size(1.0);
@@ -511,11 +507,10 @@ C<ulp_size_f32($x)>: binary32. See L</ulp_size> for limits, results, and errors.
 
 Tells you the error of a result in steps, with a fraction. Call: C<ulp_error($oracle, $got)>.
 
-Inputs: C<oracle> (number): the exact answer; finite, not larger than the largest value of the type
-of C<got>. C<got> (number): the result to check; finite. Return: number, in fractional ULPs. Errors:
-C<InvalidInput>, C<field> = C<oracle>: C<oracle> is NaN, infinite or too large for the type. Give a
-finite value in range. C<InvalidInput>, C<field> = C<got>: C<got> is NaN or infinite. Give a finite
-value. C<NoValue>: The result is too large for binary64.
+Inputs: C<oracle> (number): the exact answer; finite, not larger than the largest value of the type of C<got>. C<got>
+(number): the result to check; finite. Return: number, in fractional ULPs. Errors: C<InvalidInput>, C<field> =
+C<oracle>: C<oracle> is NaN, infinite or too large for the type. Give a finite value in range. C<InvalidInput>, C<field>
+= C<got>: C<got> is NaN or infinite. Give a finite value. C<NoValue>: The result is too large for binary64.
 
     use Math::RiceMath::Verify qw(ulp_error);
     printf "ulp_error = %.10g\n", ulp_error( 1.0, 1.0000000000000002 );
@@ -528,22 +523,19 @@ C<ulp_error_f32($oracle, $got)>: binary32. See L</ulp_error> for limits, results
 
 =head2 signed_ulp_error
 
-Tells you the error of a result in steps, with a fraction and a sign. Call:
-C<signed_ulp_error($oracle, $got)>.
+Tells you the error of a result in steps, with a fraction and a sign. Call: C<signed_ulp_error($oracle, $got)>.
 
-Inputs: C<oracle> (number): the exact answer; finite, not larger than the largest value of the type
-of C<got>. C<got> (number): the result to check; finite. Return: number, in fractional ULPs, with a
-sign. Errors: C<InvalidInput>, C<field> = C<oracle or got>: The value is NaN, infinite or (for
-C<oracle>) too large for the type. Give a finite value in range. C<NoValue>: The result is too large
-for binary64.
+Inputs: C<oracle> (number): the exact answer; finite, not larger than the largest value of the type of C<got>. C<got>
+(number): the result to check; finite. Return: number, in fractional ULPs, with a sign. Errors: C<InvalidInput>,
+C<field> = C<oracle or got>: The value is NaN, infinite or (for C<oracle>) too large for the type. Give a finite value
+in range. C<NoValue>: The result is too large for binary64.
 
     use Math::RiceMath::Verify qw(signed_ulp_error);
     printf "signed_ulp_error = %.10g\n", signed_ulp_error( 1.0, 0.9999999999999999 );
 
 =head2 signed_ulp_error_f32
 
-C<signed_ulp_error_f32($oracle, $got)>: binary32. See L</signed_ulp_error> for limits, results, and
-errors.
+C<signed_ulp_error_f32($oracle, $got)>: binary32. See L</signed_ulp_error> for limits, results, and errors.
 
     my $error = signed_ulp_error_f32(1, 1 - 2**-24);
 
@@ -552,11 +544,11 @@ errors.
 Tells you the largest error of a list of results in steps, with a fraction, and where it is. Call:
 C<max_ulp_error(\@oracle, \@got)>.
 
-Inputs: C<oracle> (array ref): the exact answers; finite, not empty; same length as C<got>. C<got>
-(array ref): the results to check; finite. Return: hash ref: C<value> (fractional ULPs) and C<index>
-(zero-based). Errors: C<InvalidInput>, C<field> = C<oracle or got>: The lengths differ, or a value
-is NaN, infinite or out of range. Each oracle magnitude must fit the got type. C<NoValue>: An entry
-has a non-finite fractional ULP error. Ties keep the first index.
+Inputs: C<oracle> (array ref): the exact answers; finite, not empty; same length as C<got>. C<got> (array ref): the
+results to check; finite. Return: hash ref: C<value> (fractional ULPs) and C<index> (zero-based). Errors:
+C<InvalidInput>, C<field> = C<oracle or got>: The lengths differ, or a value is NaN, infinite or out of range. Each
+oracle magnitude must fit the got type. C<NoValue>: An entry has a non-finite fractional ULP error. Ties keep the first
+index.
 
     use Math::RiceMath::Verify qw(max_ulp_error);
     my $r = max_ulp_error( [ 1, 2, 4 ], [ 1, 2.0000000000000004, 4 ] );
@@ -564,22 +556,19 @@ has a non-finite fractional ULP error. Ties keep the first index.
 
 =head2 max_ulp_error_f32
 
-C<max_ulp_error_f32(\@oracle, \@got)>: binary32. See L</max_ulp_error> for limits, results, and
-errors.
+C<max_ulp_error_f32(\@oracle, \@got)>: binary32. See L</max_ulp_error> for limits, results, and errors.
 
     my $max = max_ulp_error_f32([1, 2], [1, 2 + 2**-22]);
 
 =head2 check
 
-Tells you if a result is close enough to the expected value. Call: C<check($tolerance, $expected,
-$got)>.
+Tells you if a result is close enough to the expected value. Call: C<check($tolerance, $expected, $got)>.
 
-Inputs: C<tolerance> (hash ref): the accepted error; a hash ref with C<kind>, C<abs>, C<rel>,
-C<ulps>. C<expected> (number): the right value; NaN and infinity are allowed. C<got> (number): the
-value to check; NaN and infinity are allowed. Return: integer: 1 when the case passes, else 0.
-Errors: C<InvalidInput>, C<field> = C<abs or rel>: The tolerance has a limit that is NaN, infinite
-or below 0. Fix the tolerance. C<InvalidInput>, C<field> = C<expected>: The tolerance has only a
-relative limit and C<expected> is 0. Add an absolute limit. An unknown C<kind> throws
+Inputs: C<tolerance> (hash ref): the accepted error; a hash ref with C<kind>, C<abs>, C<rel>, C<ulps>. C<expected>
+(number): the right value; NaN and infinity are allowed. C<got> (number): the value to check; NaN and infinity are
+allowed. Return: integer: 1 when the case passes, else 0. Errors: C<InvalidInput>, C<field> = C<abs or rel>: The
+tolerance has a limit that is NaN, infinite or below 0. Fix the tolerance. C<InvalidInput>, C<field> = C<expected>: The
+tolerance has only a relative limit and C<expected> is 0. Add an absolute limit. An unknown C<kind> throws
 C<InvalidInput> for C<tolerance>.
 
     use Math::RiceMath::Verify qw(check);
@@ -594,14 +583,12 @@ C<check_f32($tolerance, $expected, $got)>: binary32. See L</check> for limits, r
 
 =head2 first_passing
 
-Tells you the first tolerance in a list that accepts a result. Call: C<first_passing(\@tiers,
-$expected, $got)>.
+Tells you the first tolerance in a list that accepts a result. Call: C<first_passing(\@tiers, $expected, $got)>.
 
-Inputs: C<tiers> (array ref): tolerances from strict to loose; not empty. C<expected> (number): the
-right value; any value. C<got> (number): the value to check; any value. Return: tier index (the
-first tier is 0), or C<undef> when no tier passes. Errors: C<InvalidInput>, C<field> = C<tiers>: The
-list is empty. Give at least one tier. C<InvalidInput>, C<field> = C<abs, rel or expected>: A tier
-fails in C<check>. The first such error is returned at once. Fix that tier.
+Inputs: C<tiers> (array ref): tolerances from strict to loose; not empty. C<expected> (number): the right value; any
+value. C<got> (number): the value to check; any value. Return: tier index (the first tier is 0), or C<undef> when no
+tier passes. Errors: C<InvalidInput>, C<field> = C<tiers>: The list is empty. Give at least one tier. C<InvalidInput>,
+C<field> = C<abs, rel or expected>: A tier fails in C<check>. The first such error is returned at once. Fix that tier.
 
     use Math::RiceMath::Verify qw(first_passing);
     my @tiers = ( { kind => 1, ulps => 0 }, { kind => 1, ulps => 4 } );
@@ -610,19 +597,18 @@ fails in C<check>. The first such error is returned at once. Fix that tier.
 
 =head2 first_passing_f32
 
-C<first_passing_f32(\@tiers, $expected, $got)>: binary32. See L</first_passing> for limits, results,
-and errors.
+C<first_passing_f32(\@tiers, $expected, $got)>: binary32. See L</first_passing> for limits, results, and errors.
 
     my $tier = first_passing_f32([{kind => 1, ulps => 0}], 1, 1);
 
 =head2 min_abs
 
-Tells you the smallest absolute limit that accepts a result. It is the same as the absolute error.
-Call: C<min_abs($expected, $got)>.
+Tells you the smallest absolute limit that accepts a result. It is the same as the absolute error. Call:
+C<min_abs($expected, $got)>.
 
-Inputs: C<expected> (number): the right value; finite. C<got> (number): the value to check; finite.
-Return: number, in input units. Errors: C<InvalidInput>, C<field> = C<expected or got>: The value is
-NaN or infinite. Give a finite value. C<NoValue>: The error is too large for the type.
+Inputs: C<expected> (number): the right value; finite. C<got> (number): the value to check; finite. Return: number, in
+input units. Errors: C<InvalidInput>, C<field> = C<expected or got>: The value is NaN or infinite. Give a finite value.
+C<NoValue>: The error is too large for the type.
 
     use Math::RiceMath::Verify qw(min_abs);
     printf "min_abs = %.10g\n", min_abs( 1.0, 1.25 );
@@ -637,10 +623,9 @@ C<min_abs_f32($expected, $got)>: binary32. See L</min_abs> for limits, results, 
 
 Tells you the smallest relative limit that accepts a result. Call: C<min_rel($expected, $got)>.
 
-Inputs: C<expected> (number): the right value; finite, not zero. C<got> (number): the value to
-check; finite. Return: number, no unit. Errors: C<InvalidInput>, C<field> = C<expected or got>: A
-value is NaN or infinite, or C<expected> is zero. Give finite values and a nonzero expected value.
-C<NoValue>: The result is too large for the type.
+Inputs: C<expected> (number): the right value; finite, not zero. C<got> (number): the value to check; finite. Return:
+number, no unit. Errors: C<InvalidInput>, C<field> = C<expected or got>: A value is NaN or infinite, or C<expected> is
+zero. Give finite values and a nonzero expected value. C<NoValue>: The result is too large for the type.
 
     use Math::RiceMath::Verify qw(min_rel);
     printf "min_rel = %.10g\n", min_rel( 2.0, 2.5 );
@@ -655,9 +640,9 @@ C<min_rel_f32($expected, $got)>: binary32. See L</min_rel> for limits, results, 
 
 Tells you the length of a list of numbers. Call: C<l2_norm(\@x)>.
 
-Inputs: C<x> (array ref): the list of values; finite, not empty. Return: number, in input units.
-Errors: C<InvalidInput>, C<field> = C<x>: The list is empty, or a value is NaN or infinite. Give a
-finite, non-empty list. C<NoValue>: The norm is too large for the type.
+Inputs: C<x> (array ref): the list of values; finite, not empty. Return: number, in input units. Errors:
+C<InvalidInput>, C<field> = C<x>: The list is empty, or a value is NaN or infinite. Give a finite, non-empty list.
+C<NoValue>: The norm is too large for the type.
 
     use Math::RiceMath::Verify qw(l2_norm);
     printf "l2_norm = %.10g\n", l2_norm( [ 3, 4 ] );
@@ -672,9 +657,9 @@ C<l2_norm_f32(\@x)>: binary32. See L</l2_norm> for limits, results, and errors.
 
 Tells you the size of a list of numbers as the sum of the absolute values. Call: C<l1_norm(\@x)>.
 
-Inputs: C<x> (array ref): the list of values; finite, not empty. Return: number, in input units.
-Errors: C<InvalidInput>, C<field> = C<x>: The list is empty, or a value is NaN or infinite. Give a
-finite, non-empty list. C<NoValue>: The norm is too large for the type.
+Inputs: C<x> (array ref): the list of values; finite, not empty. Return: number, in input units. Errors:
+C<InvalidInput>, C<field> = C<x>: The list is empty, or a value is NaN or infinite. Give a finite, non-empty list.
+C<NoValue>: The norm is too large for the type.
 
     use Math::RiceMath::Verify qw(l1_norm);
     printf "l1_norm = %.10g\n", l1_norm( [ 3, -4 ] );
@@ -687,77 +672,69 @@ C<l1_norm_f32(\@x)>: binary32. See L</l1_norm> for limits, results, and errors.
 
 =head2 rel_l2_error
 
-Tells you how far a list of results is from a list of right answers, as a share of the size of the
-right answers. Call: C<rel_l2_error(\@expected, \@got)>.
+Tells you how far a list of results is from a list of right answers, as a share of the size of the right answers. Call:
+C<rel_l2_error(\@expected, \@got)>.
 
-Inputs: C<expected> (array ref): the right values; finite, not empty, not all 0. C<got> (array ref):
-the values to check; finite; same length as C<expected>. Return: number, no unit. Errors:
-C<InvalidInput>, C<field> = C<expected or got>: C<expected> is empty, not finite or all 0, or C<got>
-has another length or is not finite. Fix the lists. C<NoValue>: A norm or the quotient is too large
-for the type.
+Inputs: C<expected> (array ref): the right values; finite, not empty, not all 0. C<got> (array ref): the values to
+check; finite; same length as C<expected>. Return: number, no unit. Errors: C<InvalidInput>, C<field> = C<expected or
+got>: C<expected> is empty, not finite or all 0, or C<got> has another length or is not finite. Fix the lists.
+C<NoValue>: A norm or the quotient is too large for the type.
 
     use Math::RiceMath::Verify qw(rel_l2_error);
     printf "rel_l2_error = %.10g\n", rel_l2_error( [ 3, 4 ], [ 3, 4.5 ] );
 
 =head2 rel_l2_error_f32
 
-C<rel_l2_error_f32(\@expected, \@got)>: binary32. See L</rel_l2_error> for limits, results, and
-errors.
+C<rel_l2_error_f32(\@expected, \@got)>: binary32. See L</rel_l2_error> for limits, results, and errors.
 
     my $error = rel_l2_error_f32([3, 4], [3, 4.5]);
 
 =head2 rel_l1_error
 
-Tells you the error of a list of results as a share of the size of the right list, using the sum of
-the absolute values. Call: C<rel_l1_error(\@expected, \@got)>.
+Tells you the error of a list of results as a share of the size of the right list, using the sum of the absolute values.
+Call: C<rel_l1_error(\@expected, \@got)>.
 
-Inputs: C<expected> (array ref): the right values; finite, not empty, not all 0. C<got> (array ref):
-the values to check; finite; same length as C<expected>. Return: number, no unit. Errors:
-C<InvalidInput>, C<field> = C<expected or got>: C<expected> is empty, not finite or all 0, or C<got>
-has another length or is not finite. Fix the lists. C<NoValue>: A norm or the quotient is too large
-for the type.
+Inputs: C<expected> (array ref): the right values; finite, not empty, not all 0. C<got> (array ref): the values to
+check; finite; same length as C<expected>. Return: number, no unit. Errors: C<InvalidInput>, C<field> = C<expected or
+got>: C<expected> is empty, not finite or all 0, or C<got> has another length or is not finite. Fix the lists.
+C<NoValue>: A norm or the quotient is too large for the type.
 
     use Math::RiceMath::Verify qw(rel_l1_error);
     printf "rel_l1_error = %.10g\n", rel_l1_error( [ 2, 2 ], [ 2, 2.5 ] );
 
 =head2 rel_l1_error_f32
 
-C<rel_l1_error_f32(\@expected, \@got)>: binary32. See L</rel_l1_error> for limits, results, and
-errors.
+C<rel_l1_error_f32(\@expected, \@got)>: binary32. See L</rel_l1_error> for limits, results, and errors.
 
     my $error = rel_l1_error_f32([2, 2], [2, 2.5]);
 
 =head2 rel_max_error
 
-Tells you the worst single error in a list, as a share of the largest right answer. Call:
-C<rel_max_error(\@expected, \@got)>.
+Tells you the worst single error in a list, as a share of the largest right answer. Call: C<rel_max_error(\@expected,
+\@got)>.
 
-Inputs: C<expected> (array ref): the right values; finite, not empty, not all 0. C<got> (array ref):
-the values to check; finite; same length as C<expected>. Return: number, no unit. Errors:
-C<InvalidInput>, C<field> = C<expected or got>: C<expected> is empty, not finite or all 0, or C<got>
-has another length or is not finite. Fix the lists. C<NoValue>: A norm or the quotient is too large
-for the type.
+Inputs: C<expected> (array ref): the right values; finite, not empty, not all 0. C<got> (array ref): the values to
+check; finite; same length as C<expected>. Return: number, no unit. Errors: C<InvalidInput>, C<field> = C<expected or
+got>: C<expected> is empty, not finite or all 0, or C<got> has another length or is not finite. Fix the lists.
+C<NoValue>: A norm or the quotient is too large for the type.
 
     use Math::RiceMath::Verify qw(rel_max_error);
     printf "rel_max_error = %.10g\n", rel_max_error( [ 1, 2 ], [ 1, 2.5 ] );
 
 =head2 rel_max_error_f32
 
-C<rel_max_error_f32(\@expected, \@got)>: binary32. See L</rel_max_error> for limits, results, and
-errors.
+C<rel_max_error_f32(\@expected, \@got)>: binary32. See L</rel_max_error> for limits, results, and errors.
 
     my $error = rel_max_error_f32([1, 2], [1, 2.5]);
 
 =head2 max_abs_error
 
-Tells you the largest plain error in a list and where it is. Call: C<max_abs_error(\@expected,
-\@got)>.
+Tells you the largest plain error in a list and where it is. Call: C<max_abs_error(\@expected, \@got)>.
 
-Inputs: C<expected> (array ref): the right values; finite, not empty; may all be 0. C<got> (array
-ref): the values to check; finite; same length as C<expected>. Return: hash ref: C<value> (input
-units) and C<index> (zero-based). Errors: C<InvalidInput>, C<field> = C<expected or got>:
-C<expected> is empty or not finite, or C<got> has another length or is not finite. Fix the lists.
-C<NoValue>: A difference is too large for the type.
+Inputs: C<expected> (array ref): the right values; finite, not empty; may all be 0. C<got> (array ref): the values to
+check; finite; same length as C<expected>. Return: hash ref: C<value> (input units) and C<index> (zero-based). Errors:
+C<InvalidInput>, C<field> = C<expected or got>: C<expected> is empty or not finite, or C<got> has another length or is
+not finite. Fix the lists. C<NoValue>: A difference is too large for the type.
 
     use Math::RiceMath::Verify qw(max_abs_error);
     my $r = max_abs_error( [ 1, 2, 3 ], [ 1, 2.5, 3 ] );
@@ -765,8 +742,7 @@ C<NoValue>: A difference is too large for the type.
 
 =head2 max_abs_error_f32
 
-C<max_abs_error_f32(\@expected, \@got)>: binary32. See L</max_abs_error> for limits, results, and
-errors.
+C<max_abs_error_f32(\@expected, \@got)>: binary32. See L</max_abs_error> for limits, results, and errors.
 
     my $max = max_abs_error_f32([1, 2], [1, 2.5]);
 
@@ -774,10 +750,9 @@ errors.
 
 Finds the largest ULP distance and its first index. Call: C<max_ulp_distance(\@expected, \@got)>.
 
-Inputs: two array refs. C<expected> must be finite and not empty. C<got> must be finite with the
-same length. Return: a hash ref with integer C<value> (ULP steps) and zero-based C<index>. Ties keep
-the first index. Errors: C<InvalidInput> for an empty list, unequal lengths, or a non- finite value.
-C<field> names C<expected> or C<got>.
+Inputs: two array refs. C<expected> must be finite and not empty. C<got> must be finite with the same length. Return: a
+hash ref with integer C<value> (ULP steps) and zero-based C<index>. Ties keep the first index. Errors: C<InvalidInput>
+for an empty list, unequal lengths, or a non- finite value. C<field> names C<expected> or C<got>.
 
     use Math::RiceMath::Verify qw(max_ulp_distance);
     my $r = max_ulp_distance([1, 2, 3], [1, 2.0000000000000004, 3]);
@@ -785,8 +760,7 @@ C<field> names C<expected> or C<got>.
 
 =head2 max_ulp_distance_f32
 
-C<max_ulp_distance_f32(\@expected, \@got)>: binary32. See L</max_ulp_distance> for limits, results,
-and errors.
+C<max_ulp_distance_f32(\@expected, \@got)>: binary32. See L</max_ulp_distance> for limits, results, and errors.
 
     my $max = max_ulp_distance_f32([1, 2], [1, 2 + 2**-22]);
 
@@ -794,10 +768,10 @@ and errors.
 
 Writes the score as one short line of text. Call: C<write_summary($writer, $score)>.
 
-Inputs: C<w> (code ref): where to write the text; a Perl writer receives byte chunks. C<score> (hash
-ref): the score to write; in Perl: C<tiers> (three tolerances), C<axis>, C<lo>, C<hi> and C<cases>.
-Return: integer: the number of bytes written. Errors: C<Io>: The writer gave an error.
-C<InvalidInput>, C<field> = C<score>: The score is not valid. Fix its fields.
+Inputs: C<w> (code ref): where to write the text; a Perl writer receives byte chunks. C<score> (hash ref): the score to
+write; in Perl: C<tiers> (three tolerances), C<axis>, C<lo>, C<hi> and C<cases>. Return: integer: the number of bytes
+written. Errors: C<Io>: The writer gave an error. C<InvalidInput>, C<field> = C<score>: The score is not valid. Fix its
+fields.
 
     use Math::RiceMath::Verify qw(write_summary);
     my $score = {
@@ -814,8 +788,7 @@ C<InvalidInput>, C<field> = C<score>: The score is not valid. Fix its fields.
 
 =head2 write_summary_f32
 
-C<write_summary_f32($writer, $score)>: binary32. See L</write_summary> for limits, results, and
-errors.
+C<write_summary_f32($writer, $score)>: binary32. See L</write_summary> for limits, results, and errors.
 
     my $bytes = write_summary_f32(sub { print $_[0] }, $score);
 
@@ -823,10 +796,10 @@ errors.
 
 Writes the score as a table for a person to read. Call: C<write_markdown($writer, $title, $score)>.
 
-Inputs: C<w> (code ref): where to write the text; a Perl writer receives byte chunks. C<title>
-(string): the name of the table; any text. C<score> (hash ref): the score to write; as for
-C<write_summary>. Return: integer: the number of bytes written. Errors: C<Io>: The writer gave an
-error. C<InvalidInput>, C<field> = C<score>: The score is not valid. Fix its fields.
+Inputs: C<w> (code ref): where to write the text; a Perl writer receives byte chunks. C<title> (string): the name of the
+table; any text. C<score> (hash ref): the score to write; as for C<write_summary>. Return: integer: the number of bytes
+written. Errors: C<Io>: The writer gave an error. C<InvalidInput>, C<field> = C<score>: The score is not valid. Fix its
+fields.
 
     use Math::RiceMath::Verify qw(write_markdown);
     my $score = {
@@ -843,8 +816,7 @@ error. C<InvalidInput>, C<field> = C<score>: The score is not valid. Fix its fie
 
 =head2 write_markdown_f32
 
-C<write_markdown_f32($writer, $title, $score)>: binary32. See L</write_markdown> for limits,
-results, and errors.
+C<write_markdown_f32($writer, $title, $score)>: binary32. See L</write_markdown> for limits, results, and errors.
 
     my $bytes = write_markdown_f32(sub { print $_[0] }, 'demo', $score);
 
@@ -852,12 +824,11 @@ results, and errors.
 
 Reads a table of test data from text. Call: C<parse_table($text)>.
 
-Inputs: C<text> (string): the text of the table; C<#> lines at the top are the header; then one line
-of column names (not empty, not repeated); then records with tab-separated fields. Return: hash ref
-with three counts (integers): C<columns> is the number of columns, C<header> is the number of C<#>
-header lines, and C<records> is the number of data lines. Errors: C<Format>: A line has a wrong
-form: no column line, an empty or repeated column name, or a record with the wrong number of fields.
-Fix the text at that line.
+Inputs: C<text> (string): the text of the table; C<#> lines at the top are the header; then one line of column names
+(not empty, not repeated); then records with tab-separated fields. Return: hash ref with three counts (integers):
+C<columns> is the number of columns, C<header> is the number of C<#> header lines, and C<records> is the number of data
+lines. Errors: C<Format>: A line has a wrong form: no column line, an empty or repeated column name, or a record with
+the wrong number of fields. Fix the text at that line.
 
     use Math::RiceMath::Verify qw(parse_table);
     my $table = parse_table("# demo\nx\ty\n1\t2\n3\t4\n");
@@ -873,8 +844,8 @@ C<parse_table_f32($text)>: binary32. See L</parse_table> for limits, results, an
 
 Reads a file into text. Call: C<read_file($path)>.
 
-Inputs: C<path> (string): the path of the file; UTF-8 text. Return: the file bytes, as a string.
-Errors: C<Io>: The file is missing, unreadable or not UTF-8. Check the path and the file.
+Inputs: C<path> (string): the path of the file; UTF-8 text. Return: the file bytes, as a string. Errors: C<Io>: The file
+is missing, unreadable or not UTF-8. Check the path and the file.
 
     use Math::RiceMath::Verify qw(read_file);
     use File::Temp qw(tempfile);
@@ -893,9 +864,9 @@ C<read_file_f32($path)>: binary32. See L</read_file> for limits, results, and er
 
 Reads a decimal number from text and gives a 64-bit float. Call: C<parse_f64($text)>.
 
-Inputs: C<text> (string): a number in the usual form; for example C<1.5>, C<-2e10>, C<inf> or
-C<nan>; upper and lower case are allowed. Return: number: the nearest float to the number. Errors:
-C<InvalidInput>, C<field> = C<text>: The text is not a number. Fix the text.
+Inputs: C<text> (string): a number in the usual form; for example C<1.5>, C<-2e10>, C<inf> or C<nan>; upper and lower
+case are allowed. Return: number: the nearest float to the number. Errors: C<InvalidInput>, C<field> = C<text>: The text
+is not a number. Fix the text.
 
     use Math::RiceMath::Verify qw(parse_f64);
     printf "parse_f64 = %.10g\n", parse_f64('2.5');
@@ -904,24 +875,23 @@ C<InvalidInput>, C<field> = C<text>: The text is not a number. Fix the text.
 
 Reads a decimal number from text and gives a 32-bit float. Call: C<parse_f32($text)>.
 
-Inputs: C<text> (string): a number in the usual form; for example C<1.5>, C<-2e10>, C<inf> or
-C<nan>; upper and lower case are allowed. Return: number: the nearest float to the number. Errors:
-C<InvalidInput>, C<field> = C<text>: The text is not a number. Fix the text.
+Inputs: C<text> (string): a number in the usual form; for example C<1.5>, C<-2e10>, C<inf> or C<nan>; upper and lower
+case are allowed. Return: number: the nearest float to the number. Errors: C<InvalidInput>, C<field> = C<text>: The text
+is not a number. Fix the text.
 
     use Math::RiceMath::Verify qw(parse_f32);
     printf "parse_f32 = %.10g\n", parse_f32('2.5');
 
 =head2 growth_fit
 
-Fits a line to the error of a function against the size of the problem, on a log scale. The slope
-tells you how fast the error grows. Call: C<growth_fit(\@sizes, \@errors)>.
+Fits a line to the error of a function against the size of the problem, on a log scale. The slope tells you how fast the
+error grows. Call: C<growth_fit(\@sizes, \@errors)>.
 
-Inputs: C<sizes> (array ref): the sizes of the problems; finite, above 0; same length as C<errors>;
-at least two sizes, not all equal. C<errors> (array ref): the measured errors; finite, above 0.
-Return: hash ref: C<exponent> (the slope) and C<intercept>, for log2(error) against log2(size).
-Errors: C<InvalidInput>, C<field> = C<sizes or errors>: A list is too short, has another length, or
-has a value that is not finite or not above 0, or all sizes are equal. Fix the lists. C<NoValue>:
-The fit is not finite.
+Inputs: C<sizes> (array ref): the sizes of the problems; finite, above 0; same length as C<errors>; at least two sizes,
+not all equal. C<errors> (array ref): the measured errors; finite, above 0. Return: hash ref: C<exponent> (the slope)
+and C<intercept>, for log2(error) against log2(size). Errors: C<InvalidInput>, C<field> = C<sizes or errors>: A list is
+too short, has another length, or has a value that is not finite or not above 0, or all sizes are equal. Fix the lists.
+C<NoValue>: The fit is not finite.
 
     use Math::RiceMath::Verify qw(growth_fit);
     my $fit = growth_fit( [ 1, 2, 4, 8 ], [ 2, 4, 8, 16 ] );
@@ -936,8 +906,7 @@ C<growth_fit_f32(\@sizes, \@errors)>: binary32. See L</growth_fit> for limits, r
 =head1 ERRORS
 
 A failed call throws an object. Catch it with C<eval>. Test the class with C<<
-$error->isa('Math::RiceMath::Verify::Error') >>. Every class below inherits from
-L<Math::RiceMath::Verify::Error>.
+$error->isa('Math::RiceMath::Verify::Error') >>. Every class below inherits from L<Math::RiceMath::Verify::Error>.
 
 =over 4
 
@@ -971,52 +940,48 @@ The C library reports an unknown error (kind 7).
 
 =item C<Math::RiceMath::Verify::Error::LibraryNotFound>
 
-The native library was not found. C<field> names C<RICEMATH_VERIFY_LIB>. C<reason> includes the
-override, platform filenames, and the release URL.
+The native library was not found. C<field> names C<RICEMATH_VERIFY_LIB>. C<reason> includes the override, platform
+filenames, and the release URL.
 
 =back
 
-All objects provide C<status>, C<kind>, C<kind_name>, C<position>, C<field>, and C<reason> readers.
-C<status> is the full C error code. C<kind> is its low byte. C<position> is the code shifted right
-by 8. It identifies the C argument position, including C length arguments. C<expected>, C<found>,
-C<index>, C<expected_value>, and C<found_value> return C<undef> unless the C library set that field.
-C<message> returns readable text. String conversion also calls C<message>. For C<LibraryNotFound>,
-C<status> and C<kind> are C<undef>, C<position> is 0, and C<kind_name> is C<library_not_found>.
+All objects provide C<status>, C<kind>, C<kind_name>, C<position>, C<field>, and C<reason> readers. C<status> is the
+full C error code. C<kind> is its low byte. C<position> is the code shifted right by 8. It identifies the C argument
+position, including C length arguments. C<expected>, C<found>, C<index>, C<expected_value>, and C<found_value> return
+C<undef> unless the C library set that field. C<message> returns readable text. String conversion also calls C<message>.
+For C<LibraryNotFound>, C<status> and C<kind> are C<undef>, C<position> is 0, and C<kind_name> is C<library_not_found>.
 
-A wrong argument count throws a plain C<croak> message, rather than an object. A score without
-exactly three tiers also throws a plain C<croak> message.
+A wrong argument count throws a plain C<croak> message, rather than an object. A score without exactly three tiers also
+throws a plain C<croak> message.
 
 =head1 NUMBER TYPES AND ACCURACY
 
-Plain function names use binary64. C<_f32> names convert float inputs to binary32 first. Oracle
-values and input coordinates remain binary64. Fractional ULP errors, including C<max_ulp_error_f32>
-values, return binary64. Maximum error results keep the first tied index. Results are Perl numbers.
-Integer distances and counts use the C integer types; do not convert them to floats if you need to
-keep their integer value. Vectors are array refs. Text is a Perl string sent as UTF-8. C<read_file>
-returns bytes. C<ulp_distance> and C<first_passing> return C<undef> when no result exists. Indices
-are zero- based.
+Plain function names use binary64. C<_f32> names convert float inputs to binary32 first. Oracle values and input
+coordinates remain binary64. Fractional ULP errors, including C<max_ulp_error_f32> values, return binary64. Maximum
+error results keep the first tied index. Results are Perl numbers. Integer distances and counts use the C integer types;
+do not convert them to floats if you need to keep their integer value. Vectors are array refs. Text is a Perl string
+sent as UTF-8. C<read_file> returns bytes. C<ulp_distance> and C<first_passing> return C<undef> when no result exists.
+Indices are zero- based.
 
-A tolerance is a hash ref with C<kind> (0 for absolute and relative limits, 1 for ULPs), C<abs>,
-C<rel>, and C<ulps>. Missing fields default to 0. A score is a hash ref with C<tiers> (exactly three
-tolerances), C<axis> (0 linear, 1 log10), C<lo>, C<hi>, and C<cases>. Each case is a hash ref with
-C<index>, C<input>, C<expected>, and C<got>. Axis bounds must be finite with C<lo E<lt> hi>. Log10
-bounds must be positive. A writer is a code ref that receives byte chunks. A thrown exception
-becomes an C<Io> error. Writers return the total byte count.
+A tolerance is a hash ref with C<kind> (0 for absolute and relative limits, 1 for ULPs), C<abs>, C<rel>, and C<ulps>.
+Missing fields default to 0. A score is a hash ref with C<tiers> (exactly three tolerances), C<axis> (0 linear, 1
+log10), C<lo>, C<hi>, and C<cases>. Each case is a hash ref with C<index>, C<input>, C<expected>, and C<got>. Axis
+bounds must be finite with C<lo E<lt> hi>. Log10 bounds must be positive. A writer is a code ref that receives byte
+chunks. A thrown exception becomes an C<Io> error. Writers return the total byte count.
 
-The module adds no formula of its own. Results come from the Rust core through the C library, in
-binary64 or binary32. The Perl tests replay reference rows and check each result against its row's
-bound. They do not record a largest error. No additional accuracy guarantee is made by this binding.
+The module adds no formula of its own. Results come from the Rust core through the C library, in binary64 or binary32.
+The Perl tests replay reference rows and check each result against its row's bound. They do not record a largest error.
+No additional accuracy guarantee is made by this binding.
 
 =head1 SEE ALSO
 
-L<Math::RiceMath::Verify::Error>, L<Math::RiceMath::Verify::FFI>, L<Math::RiceMath>,
-L<FFI::Platypus>, L<https://github.com/ricemath/ricemath-verify/blob/HEAD/docs/perl.md>,
-L<https://ricemath.com/>.
+L<Math::RiceMath::Verify::Error>, L<Math::RiceMath::Verify::FFI>, L<Math::RiceMath>, L<FFI::Platypus>,
+L<https://github.com/ricemath/ricemath-verify/blob/HEAD/docs/perl.md>, L<https://ricemath.com/>.
 
 =head1 SUPPORT
 
-Report problems or ask questions at L<https://github.com/ricemath/ricemath-verify/issues>. See the
-CPAN page at L<https://metacpan.org/pod/Math::RiceMath::Verify>.
+Report problems or ask questions at L<https://github.com/ricemath/ricemath-verify/issues>. See the CPAN page at
+L<https://metacpan.org/pod/Math::RiceMath::Verify>.
 
 =head1 AUTHOR
 
@@ -1026,7 +991,7 @@ Kevin J. Rice E<lt>info@ricemath.comE<gt>
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under MIT OR Apache-2.0, at your option. See
 L<https://github.com/ricemath/ricemath-verify/blob/HEAD/LICENSE-MIT> and
-L<https://github.com/ricemath/ricemath-verify/blob/HEAD/LICENSE-APACHE>. L<https://justanyone.com>
-is the author's home page.
+L<https://github.com/ricemath/ricemath-verify/blob/HEAD/LICENSE-APACHE>. L<https://justanyone.com> is the author's home
+page.
 
 =cut
