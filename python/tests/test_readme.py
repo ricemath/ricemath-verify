@@ -74,12 +74,12 @@ def test_pyproject_readme() -> None:
 
 
 def test_links_are_absolute() -> None:
-    """Given the README, when its links are read, then each one starts with https://."""
+    """Given the README, when its links are read, then each one is absolute or in-page."""
     targets = re.findall(r"\]\(([^)\s]*)\)", README)
     if not targets:
         pytest.fail("no links found")
     for target in targets:
-        if not target.startswith("https://"):
+        if not target.startswith(("https://", "#")):
             pytest.fail(f"link is not absolute: {target}")
 
 
