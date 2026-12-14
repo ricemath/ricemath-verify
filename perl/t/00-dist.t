@@ -76,7 +76,7 @@ like(
     q{workflow watches both release tag patterns}
 );
 like( $workflow_text, qr/^[ ]{2}workflow_dispatch:/msx, q{workflow supports manual test runs} );
-my ($publish_job) = $workflow_text =~ /^  publish:\n(.*)\z/msx;
+my ($publish_job) = $workflow_text =~ /^  publish:\n(.*)\z/ms;
 ok( defined $publish_job, q{workflow has a publish job} );
 like( $publish_job, qr/^[ ]{4}environment:[ ]cpan$/msx, q{publish uses the cpan environment} );
 like( $publish_job, qr/fastapi[.]metacpan[.]org/msx,    q{publish checks MetaCPAN for duplicates} );
