@@ -364,8 +364,7 @@ C<RICEMATH_VERIFY_LIB> to its path if needed.
 
 =head1 INSTALLATION
 
-Use Perl 5.20 or newer and L<FFI::Platypus> 2.00 or newer. Install the prebuilt C<ricemath-
-verify-capi> shared library from L<https://github.com/ricemath/ricemath-verify/releases>. Set
+Use Perl 5.20 or newer and L<FFI::Platypus> 2.00 or newer. Install the prebuilt C<ricemath-verify-capi> shared library from L<https://github.com/ricemath/ricemath-verify/releases>. Set
 C<RICEMATH_VERIFY_LIB> to the library path, or put it in a system library folder. Then install
 the Perl module:
 
@@ -1037,10 +1036,6 @@ this binding.
 L<Math::RiceMath::Verify::Error>, L<Math::RiceMath::Verify::FFI>, L<Math::RiceMath>,
 L<FFI::Platypus>, L<https://github.com/ricemath/ricemath-verify/blob/HEAD/docs/perl.md>,
 L<https://ricemath.com/>.
-
-The Rust operations C<parse_expect>, C<list>, C<write_repr_f64>, C<write_repr_f32>, C<x_bin>,
-C<error_bin>, C<merge_histograms>, C<histogram_total>, and C<error_quantile> are not bound by
-this module.
 
 =head1 SUPPORT
 
