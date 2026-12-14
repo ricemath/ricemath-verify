@@ -4,9 +4,10 @@ use 5.020;
 use strict;
 use warnings;
 
-use Carp       qw(croak);
-use English    qw(-no_match_vars $CHILD_ERROR);
-use File::Find qw(find);
+use Carp               qw(croak);
+use English            qw(-no_match_vars $CHILD_ERROR);
+use ExtUtils::Manifest qw(maniread);
+use File::Find         qw(find);
 use File::Spec;
 use File::Temp qw(tempfile);
 use FindBin    qw($Bin);
@@ -24,8 +25,8 @@ sub read_lines {
 }
 
 # Given the source dist, when its manifest is read, then both file sets agree.
-my @manifest = read_lines( File::Spec->catfile( $dist, q{MANIFEST} ) );
-chomp @manifest;
+my @manifest = grep { !/\A(?:MY)?META[.](?:json|yml)\z/msx }
+    keys %{ maniread( File::Spec->catfile( $dist, q{MANIFEST} ) ) };
 my @files;
 find(
     {   no_chdir => 1,
