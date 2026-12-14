@@ -261,6 +261,10 @@ fn readme_examples_run_and_print_the_block_after_them() {
     }
     deps.push(exe.parent().unwrap().to_path_buf());
     let rlib = library_rlib(&deps);
+    let rlib_has_read_file = std::fs::read(&rlib)
+        .unwrap()
+        .windows(b"read_file".len())
+        .any(|window| window == b"read_file");
     let work = std::env::temp_dir().join(format!("readme_examples_{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
     let mut run = 0;
@@ -269,8 +273,8 @@ fn readme_examples_run_and_print_the_block_after_them() {
         if !code.contains("fn main") {
             continue;
         }
-        // `read_file` exists with the feature `std` only, so the library built without it cannot run this example.
-        if !cfg!(feature = "std") && code.contains("read_file") {
+        // `read_file` exists with the feature `std` only, so a library file built without it cannot run this example.
+        if code.contains("read_file") && !rlib_has_read_file {
             continue;
         }
         let after = after.trim_start_matches('\n');
