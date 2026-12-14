@@ -83,6 +83,13 @@ sub touch_library {
     isa_ok( $error, ['Math::RiceMath::Verify::Error::LibraryNotFound'] );
     like( "$error", qr/\Q$name\E/msx, 'missing library names platform file' );
     like( "$error", qr{https://github[.]com/ricemath/ricemath-verify/releases}msx, 'release help' );
+    $paths{os}   = 'MSWin32';
+    $paths{inc}  = [ sub { croak 'INC hooks are not directories' } ];
+    $paths{dirs} = [ File::Spec->catdir( $temp, 'windows' ) ];
+    my $dll = touch_library( 'windows', 'libricemath_verify_capi.dll' );
+    is( Math::RiceMath::Verify::library_path(%paths), $dll, 'alternate DLL filename' );
+    $dll = touch_library( 'windows', 'ricemath_verify_capi.dll' );
+    is( Math::RiceMath::Verify::library_path(%paths), $dll, 'primary DLL wins' );
 }
 
 # Given optional modules, when available or failing, then discovery returns only their paths.
