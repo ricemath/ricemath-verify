@@ -261,20 +261,12 @@ fn readme_examples_run_and_print_the_block_after_them() {
     }
     deps.push(exe.parent().unwrap().to_path_buf());
     let rlib = library_rlib(&deps);
-    let rlib_has_read_file = std::fs::read(&rlib)
-        .unwrap()
-        .windows(b"read_file".len())
-        .any(|window| window == b"read_file");
     let work = std::env::temp_dir().join(format!("readme_examples_{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
     let mut run = 0;
     for (index, rest) in readme.split("```rust\n").skip(1).enumerate() {
         let (code, after) = rest.split_once("```").unwrap();
         if !code.contains("fn main") {
-            continue;
-        }
-        // `read_file` exists with the feature `std` only, so a library file built without it cannot run this example.
-        if code.contains("read_file") && !rlib_has_read_file {
             continue;
         }
         let after = after.trim_start_matches('\n');
@@ -298,6 +290,13 @@ fn readme_examples_run_and_print_the_block_after_them() {
             .arg(&source)
             .output()
             .unwrap();
+        // `read_file` exists with the feature `std` only, so a library file built without it cannot run this example.
+        if !build.status.success()
+            && code.contains("read_file")
+            && String::from_utf8_lossy(&build.stderr).contains("no `read_file` in the root")
+        {
+            continue;
+        }
         assert!(
             build.status.success(),
             "example {index} does not build: {}",
