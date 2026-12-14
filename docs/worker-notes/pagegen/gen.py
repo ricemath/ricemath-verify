@@ -107,11 +107,11 @@ def section(f, lang, out):
     name = f["go"] if lang == "go" else f["pl"]
     plain = plain_of(headers(f)) or f.get("plain")
     assert plain, f["key"]
-    call = f"`{f['gocall']}`" if lang == "go" else f"`{f['plcall']}` and `{f['pl']}_f32(...)`"
+    call = f"`{f['gocall']}`" if lang == "go" else f"`{f['plcall']}`"
     if lang == "go":
         call += ". The same function accepts `float32` and `float64`; single precision uses the same call with `float32` values."
     else:
-        call += ". The `_f32` form converts the inputs to single precision."
+        call += f". For single precision, call `{f['pl']}_f32` with the same arguments: it converts the inputs to binary32."
     res = f["res"][0 if lang == "go" else 1]
     ex = f["ge"] if lang == "go" else f["pe"]
     fence = "go" if lang == "go" else "perl"

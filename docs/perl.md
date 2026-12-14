@@ -139,7 +139,7 @@ These five functions have no export in the C library.
 
 **In plain words:** Tells you what kind of number a float is. Use it when zero, infinity and NaN need special care.
 
-- **Call:** `class($x)` and `class_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `class($x)`. For single precision, call `class_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -171,7 +171,7 @@ class = 5
 
 **In plain words:** Tells you if the got value is the right kind of number. Use it for answers like NaN, infinity or zero, where a distance has no meaning.
 
-- **Call:** `class_match($expected, $got)` and `class_match_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `class_match($expected, $got)`. For single precision, call `class_match_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -203,7 +203,7 @@ match = true
 
 **In plain words:** Tells you how far the got value is from the expected value. Use it when you want the plain distance.
 
-- **Call:** `abs_error($expected, $got)` and `abs_error_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `abs_error($expected, $got)`. For single precision, call `abs_error_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -236,7 +236,7 @@ abs_error = 0.25
 
 **In plain words:** Tells you the error as a share of the expected value. Use it when a small error is only important next to a small answer.
 
-- **Call:** `rel_error($expected, $got)` and `rel_error_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `rel_error($expected, $got)`. For single precision, call `rel_error_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -269,7 +269,7 @@ rel_error = 0.25
 
 **In plain words:** Tells you how many steps lie between two floats. Use it when you want to measure an error in the natural unit of a float. A result of 0 means that the two numbers are the same.
 
-- **Call:** `ulp_distance($a, $b)` and `ulp_distance_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `ulp_distance($a, $b)`. For single precision, call `ulp_distance_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -302,7 +302,7 @@ distance = 1, defined = true
 
 **In plain words:** Tells you the size of one step at a number. Use it when you want to know how fine the float scale is near a value.
 
-- **Call:** `ulp_size($x)` and `ulp_size_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `ulp_size($x)`. For single precision, call `ulp_size_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -333,7 +333,7 @@ ulp_size = 2.220446049e-16
 
 **In plain words:** Tells you the error of a result in steps, with a fraction. Use it when your exact answer lies between two floats. The answer is a number like 0.25 steps, not a whole number.
 
-- **Call:** `ulp_error($oracle, $got)` and `ulp_error_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `ulp_error($oracle, $got)`. For single precision, call `ulp_error_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -367,7 +367,7 @@ ulp_error = 1
 
 **In plain words:** Tells you the error of a result in steps, with a fraction and a sign. Use it when you want to know if the result is above or below the exact answer.
 
-- **Call:** `signed_ulp_error($oracle, $got)` and `signed_ulp_error_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `signed_ulp_error($oracle, $got)`. For single precision, call `signed_ulp_error_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -400,7 +400,7 @@ signed_ulp_error = -0.5
 
 **In plain words:** Tells you the largest error of a list of results in steps, with a fraction, and where it is.
 
-- **Call:** `max_ulp_error(\@oracle, \@got)` and `max_ulp_error_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `max_ulp_error(\@oracle, \@got)`. For single precision, call `max_ulp_error_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -433,7 +433,7 @@ max_ulp_error = 1 at 1
 
 **In plain words:** Tells you if a result is close enough to the expected value. Use it as the pass or fail test of one case.
 
-- **Call:** `check($tolerance, $expected, $got)` and `check_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `check($tolerance, $expected, $got)`. For single precision, call `check_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -468,7 +468,7 @@ pass = true
 
 **In plain words:** Tells you the first tolerance in a list that accepts a result. Use it to grade a result as strict, normal or loose.
 
-- **Call:** `first_passing(\@tiers, $expected, $got)` and `first_passing_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `first_passing(\@tiers, $expected, $got)`. For single precision, call `first_passing_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -504,7 +504,7 @@ first passing tier = 1, found = true
 
 **In plain words:** Tells you the smallest absolute limit that accepts a result. It is the same as the absolute error.
 
-- **Call:** `min_abs($expected, $got)` and `min_abs_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `min_abs($expected, $got)`. For single precision, call `min_abs_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -537,7 +537,7 @@ min_abs = 0.25
 
 **In plain words:** Tells you the smallest relative limit that accepts a result. It is the same as the relative error.
 
-- **Call:** `min_rel($expected, $got)` and `min_rel_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `min_rel($expected, $got)`. For single precision, call `min_rel_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -570,7 +570,7 @@ min_rel = 0.25
 
 **In plain words:** Tells you the length of a list of numbers. Use it to give the size of a result that has many values.
 
-- **Call:** `l2_norm(\@x)` and `l2_norm_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `l2_norm(\@x)`. For single precision, call `l2_norm_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -602,7 +602,7 @@ l2_norm = 5
 
 **In plain words:** Tells you the size of a list of numbers as the sum of the absolute values.
 
-- **Call:** `l1_norm(\@x)` and `l1_norm_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `l1_norm(\@x)`. For single precision, call `l1_norm_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -634,7 +634,7 @@ l1_norm = 7
 
 **In plain words:** Tells you how far a list of results is from a list of right answers, as a share of the size of the right answers. Use it for results like a Fourier transform, where all values count together.
 
-- **Call:** `rel_l2_error(\@expected, \@got)` and `rel_l2_error_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `rel_l2_error(\@expected, \@got)`. For single precision, call `rel_l2_error_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -667,7 +667,7 @@ rel_l2_error = 0.1
 
 **In plain words:** Tells you the error of a list of results as a share of the size of the right list, using the sum of the absolute values.
 
-- **Call:** `rel_l1_error(\@expected, \@got)` and `rel_l1_error_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `rel_l1_error(\@expected, \@got)`. For single precision, call `rel_l1_error_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -700,7 +700,7 @@ rel_l1_error = 0.125
 
 **In plain words:** Tells you the worst single error in a list, as a share of the largest right answer. Use it when you want to find the one value that is the most wrong.
 
-- **Call:** `rel_max_error(\@expected, \@got)` and `rel_max_error_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `rel_max_error(\@expected, \@got)`. For single precision, call `rel_max_error_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -733,7 +733,7 @@ rel_max_error = 0.25
 
 **In plain words:** Tells you the largest plain error in a list and where it is. Use it when you want to find the worst value.
 
-- **Call:** `max_abs_error(\@expected, \@got)` and `max_abs_error_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `max_abs_error(\@expected, \@got)`. For single precision, call `max_abs_error_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -767,7 +767,7 @@ max_abs_error = 0.5 at 1
 
 **In plain words:** Tells you the largest ULP distance in a list of results, and where it is.
 
-- **Call:** `max_ulp_distance(\@expected, \@got)` and `max_ulp_distance_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `max_ulp_distance(\@expected, \@got)`. For single precision, call `max_ulp_distance_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -800,7 +800,7 @@ max_ulp_distance = 1 at 1
 
 **In plain words:** Writes the score as one short line of text. Use it when a program, not a person, reads the result.
 
-- **Call:** `write_summary($writer, $score)` and `write_summary_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `write_summary($writer, $score)`. For single precision, call `write_summary_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -843,7 +843,7 @@ cases=2
 
 **In plain words:** Writes the score as a table for a person to read. Use it to put the result in a report.
 
-- **Call:** `write_markdown($writer, $title, $score)` and `write_markdown_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `write_markdown($writer, $title, $score)`. For single precision, call `write_markdown_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -887,7 +887,7 @@ Output:
 
 **In plain words:** Reads a table of test data from text. Use it to load the cases for a test. The columns are split by tab characters.
 
-- **Call:** `parse_table($text)` and `parse_table_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `parse_table($text)`. For single precision, call `parse_table_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -919,7 +919,7 @@ columns = 2, records = 2
 
 **In plain words:** Reads a file into text. Use it before `parse_table` when your data is in a file. It is only in the build that has the `std` feature.
 
-- **Call:** `read_file($path)` and `read_file_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `read_file($path)`. For single precision, call `read_file_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -954,7 +954,7 @@ Output:
 
 **In plain words:** Reads a decimal number from text and gives a 64-bit float. Use it to read numbers from data files.
 
-- **Call:** `parse_f64($text)` and `parse_f64_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `parse_f64($text)`. For single precision, call `parse_f64_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -985,7 +985,7 @@ parse_f64 = 2.5
 
 **In plain words:** Reads a decimal number from text and gives a 32-bit float. Use it to read numbers from data files for the smaller type.
 
-- **Call:** `parse_f32($text)` and `parse_f32_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `parse_f32($text)`. For single precision, call `parse_f32_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -1016,7 +1016,7 @@ parse_f32 = 2.5
 
 **In plain words:** Fits a line to the error of a function against the size of the problem, on a log scale. The slope tells you how fast the error grows.
 
-- **Call:** `growth_fit(\@sizes, \@errors)` and `growth_fit_f32(...)`. The `_f32` form converts the inputs to single precision.
+- **Call:** `growth_fit(\@sizes, \@errors)`. For single precision, call `growth_fit_f32` with the same arguments: it converts the inputs to binary32.
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
