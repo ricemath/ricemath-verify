@@ -54,9 +54,8 @@ sub touch_library {
     my $share  = touch_library( 'inc', 'auto', 'share', 'dist', 'Math-RiceMath-Verify', $name );
     my $repo   = touch_library( 'repo', 'target', 'release', $name );
     @routes[ 2, 5 ] = ( $share, $repo );
-    $ENV{RICEMATH_VERIFY_LIB} = $routes[0];
-    @alien                    = ( $routes[1] );
-    @check                    = ( $routes[3] );
+    @alien = ( $routes[1] );
+    @check = ( $routes[3] );
     my %paths = (
         os   => 'linux',
         inc  => [ File::Spec->catdir( $temp, 'inc' ) ],
@@ -65,9 +64,9 @@ sub touch_library {
     );
 
     for my $route (@routes) {
+        local $ENV{RICEMATH_VERIFY_LIB} = $route eq $routes[0] ? $route : q{};
         is( Math::RiceMath::Verify::library_path(%paths), $route, 'first existing route wins' );
         unlink $route or croak "Cannot remove temporary library: $!";
-        $ENV{RICEMATH_VERIFY_LIB} = q{};
     }
     for my $override ( q{}, "$routes[0].missing" ) {
         local $ENV{RICEMATH_VERIFY_LIB} = $override;
