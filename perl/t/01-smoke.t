@@ -92,7 +92,7 @@ sub touch_library {
     my $alien
         = mock 'Alien::RiceMath' => ( add => [ dynamic_libs => sub { return ('alien-path') } ], );
     my $check = mock 'FFI::CheckLib' => (
-        override => [
+        add => [
             find_lib => sub {
                 is( [@_], [ lib => 'ricemath_verify_capi' ], 'CheckLib library name' );
                 return ('check-path');

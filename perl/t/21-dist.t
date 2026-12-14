@@ -71,6 +71,8 @@ is( \@tarballs,
 );
 
 # Given generated metadata, when validated, then CPAN meta-spec 2 and release fields agree.
+my $distmeta = run_in_copy(q{make distmeta});
+ok( $distmeta->[0], q{make distmeta works} ) or diag( $distmeta->[1] );
 my $meta = CPAN::Meta->load_file(
     File::Spec->catfile( $copy, q{Math-RiceMath-Verify-v0.1.1}, q{META.json} ) );
 my $data      = $meta->as_struct;
