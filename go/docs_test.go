@@ -23,7 +23,7 @@ func docsRead(t *testing.T, path string) string {
 
 // Given marked examples, when the guide is checked, then its code and output match line by line.
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc := string(repoFile(t, "docs/go.md"))
+	doc := string(must(fs.ReadFile(repoDir(t, "docs"), "go.md")))
 	source := docsRead(t, "example_test.go")
 	codes := regexp.MustCompile("(?s)```go\n(.*?)\n```").FindAllStringSubmatch(doc, -1)
 	marked := regexp.MustCompile(`(?s)// docs:start\n(.*?)\n[\t ]*// docs:end(.*?)// Output:\n((?:[\t ]*//[^\n]*\n)+)`).FindAllStringSubmatch(source, -1)
