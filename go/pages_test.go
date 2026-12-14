@@ -63,7 +63,7 @@ func TestPageGoExamplesMatchTheirOutput(t *testing.T) {
 		snippets = append(snippets, example)
 	}
 	source := "package main\n\n" + pagesImports + pagesGuard
-	var calls []string
+	calls := make([]string, 0, len(snippets))
 	for i, example := range snippets {
 		body := "\t" + strings.ReplaceAll(example.code, "\n", "\n\t")
 		source += fmt.Sprintf("\nfunc example%d() {\n%s\n}\n", i, body)
