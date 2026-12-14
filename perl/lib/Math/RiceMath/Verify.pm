@@ -417,7 +417,6 @@ gives no error.
 
 C<class_f32($x)> is the binary32 form of L</class>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
     my $c = class_f32(0.0);
     print "class_f32 = $c\n";
@@ -439,9 +438,7 @@ no error.
 
 C<class_match_f32($expected, $got)> is the binary32 form of L</class_match>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    printf "match = %s\n", class_match_f32( 1.0, 2.5 ) ? 'true' : 'false';
 
 =head2 abs_error
 
@@ -461,9 +458,7 @@ larger than the largest finite float. Use smaller values.
 
 C<abs_error_f32($expected, $got)> is the binary32 form of L</abs_error>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    printf "abs_error_f32 = %.10g\n", abs_error_f32( 1.0, 1.25 );
 
 =head2 rel_error
 
@@ -484,9 +479,7 @@ type. Use smaller differences.
 
 C<rel_error_f32($expected, $got)> is the binary32 form of L</rel_error>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    printf "rel_error_f32 = %.10g\n", rel_error_f32( 2.0, 2.5 );
 
 =head2 ulp_distance
 
@@ -495,8 +488,9 @@ Tells you how many steps lie between two floats.
     ulp_distance($a, $b)
 
 Inputs: C<a> (number): the first float; any value. C<b> (number): the second float; any value.
-Return: integer in ULP steps, or C<undef> in the cases where Go gives C<false>. Errors: None.
-This function gives no error.
+Return: an integer ULP distance. Signed zeros count as one point.
+Equal infinities have distance 0. A NaN, one infinity, or opposite infinities
+give C<undef>. Errors: none.
 
     use Math::RiceMath::Verify qw(ulp_distance);
     my $distance = ulp_distance( 1.0, 1.0000000000000002 );
@@ -506,10 +500,8 @@ This function gives no error.
 
 C<ulp_distance_f32($a, $b)> is the binary32 form of L</ulp_distance>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    my $distance = ulp_distance_f32( 1.0, 1.0000000000000002 );
-    printf "distance = %d, defined = %s\n", $distance, defined $distance ? 'true' : 'false';
+    my $distance = ulp_distance_f32( 1.0, 1 + 2**-23 );
 
 =head2 ulp_size
 
@@ -518,7 +510,8 @@ Tells you the size of one step at a number.
     ulp_size($x)
 
 Inputs: C<x> (number): the float to measure at; finite; the sign does not matter. Return:
-number, in input units: the same distance. Errors: C<InvalidInput>, C<field> = C<x>: C<x> is NaN
+number: the ULP size at C<|x|>, in input units. At zero it is the smallest
+positive float. The ULP size remains finite at the largest finite input. Errors: C<InvalidInput>, C<field> = C<x>: C<x> is NaN
 or infinite. Give a finite value.
 
     use Math::RiceMath::Verify qw(ulp_size);
@@ -528,9 +521,7 @@ or infinite. Give a finite value.
 
 C<ulp_size_f32($x)> is the binary32 form of L</ulp_size>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    printf "ulp_size_f32 = %.10g\n", ulp_size_f32(1.0);
 
 =head2 ulp_error
 
@@ -542,7 +533,7 @@ Inputs: C<oracle> (number): the exact answer; finite, not larger than the larges
 type of C<got>. C<got> (number): the result to check; finite. Return: number, in fractional
 ULPs. Errors: C<InvalidInput>, C<field> = C<oracle>: C<oracle> is NaN, infinite or too large for
 the type. Give a finite value in range. C<InvalidInput>, C<field> = C<got>: C<got> is NaN or
-infinite. Give a finite value. C<NoValue>: The result is too large for C<float64>.
+infinite. Give a finite value. C<NoValue>: The result is too large for binary64.
 
     use Math::RiceMath::Verify qw(ulp_error);
     printf "ulp_error = %.10g\n", ulp_error( 1.0, 1.0000000000000002 );
@@ -551,9 +542,7 @@ infinite. Give a finite value. C<NoValue>: The result is too large for C<float64
 
 C<ulp_error_f32($oracle, $got)> is the binary32 form of L</ulp_error>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    printf "ulp_error_f32 = %.10g\n", ulp_error_f32( 1.0, 1.0000000000000002 );
 
 =head2 signed_ulp_error
 
@@ -565,7 +554,7 @@ Inputs: C<oracle> (number): the exact answer; finite, not larger than the larges
 type of C<got>. C<got> (number): the result to check; finite. Return: number, in fractional
 ULPs, with a sign. Errors: C<InvalidInput>, C<field> = C<oracle or got>: The value is NaN,
 infinite or (for C<oracle>) too large for the type. Give a finite value in range. C<NoValue>:
-The result is too large for C<float64>.
+The result is too large for binary64.
 
     use Math::RiceMath::Verify qw(signed_ulp_error);
     printf "signed_ulp_error = %.10g\n", signed_ulp_error( 1.0, 0.9999999999999999 );
@@ -574,9 +563,7 @@ The result is too large for C<float64>.
 
 C<signed_ulp_error_f32($oracle, $got)> is the binary32 form of L</signed_ulp_error>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    printf "signed_ulp_error_f32 = %.10g\n", signed_ulp_error_f32( 1.0, 0.9999999999999999 );
 
 =head2 max_ulp_error
 
@@ -597,10 +584,8 @@ value is NaN, infinite or out of range. Give lists of the same length with finit
 
 C<max_ulp_error_f32(\@oracle, \@got)> is the binary32 form of L</max_ulp_error>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    my $r = max_ulp_error_f32( [ 1, 2, 4 ], [ 1, 2.0000000000000004, 4 ] );
-    printf "max_ulp_error_f32 = %.10g at %d\n", $r->{value}, $r->{index};
+    my $r = max_ulp_error_f32( [ 1, 2 ], [ 1, 2 + 2**-22 ] );
 
 =head2 check
 
@@ -608,8 +593,7 @@ Tells you if a result is close enough to the expected value.
 
     check($tolerance, $expected, $got)
 
-Inputs: C<tolerance> (hash ref): the accepted error; from C<NewAbsRel> or C<NewUlps>; in Perl a
-hash ref with C<kind>, C<abs>, C<rel>, C<ulps>. C<expected> (number): the right value; NaN and
+Inputs: C<tolerance> (hash ref): the accepted error; a hash ref with C<kind>, C<abs>, C<rel>, C<ulps>. C<expected> (number): the right value; NaN and
 infinity are allowed. C<got> (number): the value to check; NaN and infinity are allowed. Return:
 integer: 1 when the case passes, else 0. Errors: C<InvalidInput>, C<field> = C<abs or rel>: The
 tolerance has a limit that is NaN, infinite or below 0. Fix the tolerance. C<InvalidInput>,
@@ -624,10 +608,8 @@ absolute limit.
 
 C<check_f32($tolerance, $expected, $got)> is the binary32 form of L</check>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
     my $tolerance = { kind => 0, abs => 1e-9, rel => 1e-9 };
-    printf "pass = %s\n", check_f32( $tolerance, 1.0, 1.0000000001 ) ? 'true' : 'false';
 
 =head2 first_passing
 
@@ -639,7 +621,7 @@ Inputs: C<tiers> (array ref): tolerances from strict to loose; not empty. C<expe
 the right value; any value. C<got> (number): the value to check; any value. Return: tier index
 (the first tier is 0), or C<undef> when no tier passes. Errors: C<InvalidInput>, C<field> =
 C<tiers>: The list is empty. Give at least one tier. C<InvalidInput>, C<field> = C<abs, rel or
-expected>: A tier fails in C<Check>. The first such error is returned at once. Fix that tier.
+expected>: A tier fails in C<check>. The first such error is returned at once. Fix that tier.
 
     use Math::RiceMath::Verify qw(first_passing);
     my @tiers = ( { kind => 1, ulps => 0 }, { kind => 1, ulps => 4 } );
@@ -650,11 +632,9 @@ expected>: A tier fails in C<Check>. The first such error is returned at once. F
 
 C<first_passing_f32(\@tiers, $expected, $got)> is the binary32 form of L</first_passing>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
     my @tiers = ( { kind => 1, ulps => 0 }, { kind => 1, ulps => 4 } );
     my $index = first_passing_f32( \@tiers, 1.0, 1.0000000000000007 );
-    printf "first passing tier = %d, found = %s\n", $index, defined $index ? 'true' : 'false';
 
 =head2 min_abs
 
@@ -675,9 +655,7 @@ type.
 
 C<min_abs_f32($expected, $got)> is the binary32 form of L</min_abs>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    printf "min_abs_f32 = %.10g\n", min_abs_f32( 1.0, 1.25 );
 
 =head2 min_rel
 
@@ -697,9 +675,7 @@ is NaN or infinite. Give a finite value. C<NoValue>: The result is too large for
 
 C<min_rel_f32($expected, $got)> is the binary32 form of L</min_rel>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    printf "min_rel_f32 = %.10g\n", min_rel_f32( 2.0, 2.5 );
 
 =head2 l2_norm
 
@@ -718,9 +694,7 @@ a finite, non-empty list. C<NoValue>: The norm is too large for the type.
 
 C<l2_norm_f32(\@x)> is the binary32 form of L</l2_norm>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    printf "l2_norm_f32 = %.10g\n", l2_norm_f32( [ 3, 4 ] );
 
 =head2 l1_norm
 
@@ -739,9 +713,7 @@ a finite, non-empty list. C<NoValue>: The norm is too large for the type.
 
 C<l1_norm_f32(\@x)> is the binary32 form of L</l1_norm>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    printf "l1_norm_f32 = %.10g\n", l1_norm_f32( [ 3, -4 ] );
 
 =head2 rel_l2_error
 
@@ -763,9 +735,7 @@ too large for the type.
 
 C<rel_l2_error_f32(\@expected, \@got)> is the binary32 form of L</rel_l2_error>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    printf "rel_l2_error_f32 = %.10g\n", rel_l2_error_f32( [ 3, 4 ], [ 3, 4.5 ] );
 
 =head2 rel_l1_error
 
@@ -787,9 +757,7 @@ too large for the type.
 
 C<rel_l1_error_f32(\@expected, \@got)> is the binary32 form of L</rel_l1_error>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    printf "rel_l1_error_f32 = %.10g\n", rel_l1_error_f32( [ 2, 2 ], [ 2, 2.5 ] );
 
 =head2 rel_max_error
 
@@ -810,9 +778,7 @@ too large for the type.
 
 C<rel_max_error_f32(\@expected, \@got)> is the binary32 form of L</rel_max_error>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    printf "rel_max_error_f32 = %.10g\n", rel_max_error_f32( [ 1, 2 ], [ 1, 2.5 ] );
 
 =head2 max_abs_error
 
@@ -834,10 +800,8 @@ lists. C<NoValue>: A difference is too large for the type.
 
 C<max_abs_error_f32(\@expected, \@got)> is the binary32 form of L</max_abs_error>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
     my $r = max_abs_error_f32( [ 1, 2, 3 ], [ 1, 2.5, 3 ] );
-    printf "max_abs_error_f32 = %.10g at %d\n", $r->{value}, $r->{index};
 
 =head2 max_ulp_distance
 
@@ -858,10 +822,8 @@ different lengths, or a pair has no ULP distance (for example a NaN). Fix the li
 
 C<max_ulp_distance_f32(\@expected, \@got)> is the binary32 form of L</max_ulp_distance>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
-    my $r = max_ulp_distance_f32( [ 1, 2, 3 ], [ 1, 2.0000000000000004, 3 ] );
-    printf "max_ulp_distance_f32 = %d at %d\n", $r->{value}, $r->{index};
+    my $r = max_ulp_distance_f32( [ 1, 2 ], [ 1, 2 + 2**-22 ] );
 
 =head2 write_summary
 
@@ -891,7 +853,6 @@ C<InvalidInput>, C<field> = C<score>: The score is not valid. Fix its fields.
 
 C<write_summary_f32($writer, $score)> is the binary32 form of L</write_summary>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
     write_summary_f32($writer, $score); # $score has the layout shown above.
 
@@ -923,7 +884,6 @@ an error. C<InvalidInput>, C<field> = C<score>: The score is not valid. Fix its 
 
 C<write_markdown_f32($writer, $title, $score)> is the binary32 form of L</write_markdown>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
     write_markdown_f32($writer, $title, $score); # $score has the layout shown above.
 
@@ -951,7 +911,6 @@ Use the same input limits, return layout, and errors described there.
 This alias processes text and has the same result as the plain form.
 
     my $table = parse_table_f32("# demo\nx\ty\n1\t2\n3\t4\n");
-    printf "columns = %d, records = %d\n", $table->{columns}, $table->{records};
 
 =head2 read_file
 
@@ -1028,10 +987,8 @@ errors>: A list is too short, has another length, or has a value that is not fin
 
 C<growth_fit_f32(\@sizes, \@errors)> is the binary32 form of L</growth_fit>.
 Use the same input limits, return layout, and errors described there.
-Float values use binary32; coordinates and oracle values stay binary64.
 
     my $fit = growth_fit_f32( [ 1, 2, 4, 8 ], [ 2, 4, 8, 16 ] );
-    printf "slope = %.6g, intercept = %.6g\n", $fit->{exponent}, $fit->{intercept};
 
 =head1 ERRORS
 

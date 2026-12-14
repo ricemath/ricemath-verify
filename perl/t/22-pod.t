@@ -59,12 +59,9 @@ is( \@headings,
 like( $pod, qr{https://justanyone[.]com}msx, q{copyright site included} );
 
 # Given each export, when its section is read, then it contains documentation.
+my %sections = $pod =~ /^=head2[ ]([^\n]+)\n(.*?)(?=^=head[12]|^=cut)/gmsx;
 for my $name (@Math::RiceMath::Verify::EXPORT_OK) {
-    like(
-        $pod,
-        qr/^=head2[ ]\Q$name\E\n\n\S.+?(?=^=head[12]|^=cut)/msx,
-        "$name has a non-empty function section"
-    );
+    ok( ( $sections{$name} // q{} ) =~ /\S/msx, "$name has a non-empty function section" );
 }
 
 # Given the release history, when checked, then it names the current version.
@@ -79,9 +76,10 @@ like(
 );
 
 # Given the SYNOPSIS, when extracted, then it is a complete program with real calls.
-my ($synopsis) = $pod =~ /^=head1[ ]SYNOPSIS\n(.*?)(?=^=head1)/msx;
-my @code       = ( $synopsis // q{} ) =~ /^[ ]{4}([^\n]*)$/gmsx;
-my $code       = join "\n", @code;
+my ($synopsis) = $pod                 =~ /^=head1[ ]SYNOPSIS\n(.*?)(?=^=head1)/msx;
+my ($code)     = ( $synopsis // q{} ) =~ /^((?:[ ]{4}[^\n]*\n)+)/msx;
+$code //= q{};
+$code =~ s/^[ ]{4}//gmsx;
 like( $code, qr/use[ ]strict;/msx,                       q{SYNOPSIS uses strict} );
 like( $code, qr/use[ ]warnings;/msx,                     q{SYNOPSIS uses warnings} );
 like( $code, qr/use[ ]Math::RiceMath::Verify[ ]qw\(/msx, q{SYNOPSIS imports functions} );
