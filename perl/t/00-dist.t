@@ -65,24 +65,37 @@ if ( !-e File::Spec->catfile( $dist, q{..}, q{.git} ) ) {
 }
 
 # Given the CPAN workflow, when its release rules are inspected, then only version tags can upload.
-my @workflow = read_lines( File::Spec->catfile( $dist, q{..}, q{.github}, q{workflows}, q{cpan.yml} ) );
+my @workflow
+    = read_lines( File::Spec->catfile( $dist, q{..}, q{.github}, q{workflows}, q{cpan.yml} ) );
 my $workflow_text = join q{}, @workflow;
 ok( -f File::Spec->catfile( $dist, q{..}, q{.github}, q{workflows}, q{cpan.yml} ),
     q{CPAN workflow exists} );
-like( $workflow_text, qr/tags:[ ]\['v\*',[ ]'perl-v\*'\]/msx, q{workflow watches both release tag patterns} );
-like( $workflow_text, qr/^  workflow_dispatch$/msx, q{workflow supports manual test runs} );
+like(
+    $workflow_text,
+    qr/tags:[ ]\['v\*',[ ]'perl-v\*'\]/msx,
+    q{workflow watches both release tag patterns}
+);
+like( $workflow_text, qr/^[ ]{2}workflow_dispatch:/msx, q{workflow supports manual test runs} );
 my ($publish_job) = $workflow_text =~ /^  publish:\n(.*)\z/msx;
 ok( defined $publish_job, q{workflow has a publish job} );
-like( $publish_job, qr/^    environment:[ ]cpan$/msx, q{publish uses the cpan environment} );
-like( $publish_job, qr/fastapi[.]metacpan[.]org/msx, q{publish checks MetaCPAN for duplicates} );
-like( $publish_job, qr/^    if:[ ]github[.]event_name[ ]==[ ]'push'/msx,
-    q{publish job requires a tag push} );
-like( $publish_job, qr/startsWith\(github[.]ref,[ ]'refs\/tags\/v'/msx,
-    q{publish accepts v tags} );
-like( $publish_job, qr/startsWith\(github[.]ref,[ ]'refs\/tags\/perl-v'/msx,
-    q{publish accepts perl-v tags} );
-like( $publish_job, qr/^        run:[ ]cpan-upload[ ]-u[ ]/msx,
-    q{CPAN uploader runs inside the tag-only publish job} );
+like( $publish_job, qr/^[ ]{4}environment:[ ]cpan$/msx, q{publish uses the cpan environment} );
+like( $publish_job, qr/fastapi[.]metacpan[.]org/msx,    q{publish checks MetaCPAN for duplicates} );
+like(
+    $publish_job,
+    qr/^[ ]{4}if:[ ]github[.]event_name[ ]==[ ]'push'/msx,
+    q{publish job requires a tag push}
+);
+like( $publish_job, qr/startsWith\(github[.]ref,[ ]'refs\/tags\/v'/msx, q{publish accepts v tags} );
+like(
+    $publish_job,
+    qr/startsWith\(github[.]ref,[ ]'refs\/tags\/perl-v'/msx,
+    q{publish accepts perl-v tags}
+);
+like(
+    $publish_job,
+    qr/^[ ]{8}run:[ ]cpan-upload[ ]-u[ ]/msx,
+    q{CPAN uploader runs inside the tag-only publish job}
+);
 
 my $gate = join q{}, read_lines( File::Spec->catfile( $dist, q{..}, q{tools}, q{gate.sh} ) );
 
