@@ -362,6 +362,20 @@ Use Perl 5.20 or newer and L<FFI::Platypus> 2.00 or newer. Install the prebuilt 
 
 Nothing is exported by default. Select names from C<@EXPORT_OK>, as in the SYNOPSIS. Each function below is in C<@EXPORT_OK>.
 
+=over 4
+
+=item class(), class_f32(), class_match(), class_match_f32(), abs_error(), abs_error_f32(), rel_error(), rel_error_f32(), ulp_distance(), ulp_distance_f32(), ulp_size(), ulp_size_f32(), parse_f64()
+
+=item parse_f32(), ulp_error(), ulp_error_f32(), signed_ulp_error(), signed_ulp_error_f32(), max_ulp_error(), max_ulp_error_f32(), parse_table(), parse_table_f32(), read_file(), read_file_f32(), check(), check_f32()
+
+=item first_passing(), first_passing_f32(), min_abs(), min_abs_f32(), min_rel(), min_rel_f32(), growth_fit(), growth_fit_f32(), write_summary(), write_summary_f32(), write_markdown(), write_markdown_f32(), l2_norm()
+
+=item l2_norm_f32(), rel_l2_error(), rel_l2_error_f32(), rel_max_error(), rel_max_error_f32(), max_abs_error(), max_abs_error_f32(), l1_norm(), l1_norm_f32(), rel_l1_error(), rel_l1_error_f32(), max_ulp_distance(), max_ulp_distance_f32()
+
+See L</FUNCTIONS> for each call and its input limits.
+
+=back
+
 =head1 FUNCTIONS
 
 Inputs are Perl numbers unless stated otherwise. Error names below are subclasses of C<Math::RiceMath::Verify::Error>. All native calls can throw the library errors in L</ERRORS>. Import each name before use. The examples share C<$score> from L</write_summary>.
