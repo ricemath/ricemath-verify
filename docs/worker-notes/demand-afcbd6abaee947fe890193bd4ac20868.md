@@ -1,1 +1,2 @@
 Plan: check go/README.md and docs/perl.md against check_pages.py and the task shape; fix gaps; add example replay tests.
+- 2026-12-14T10:12:38Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-afcbd6abaee947fe890193bd4ac20868.md.
