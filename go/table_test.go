@@ -28,7 +28,7 @@ func TestParseTableAndReadFileReplaysEveryRow(t *testing.T) {
 	t.Logf("parse_table: %+v", r)
 	assertTest(t, r.Rows == 20 && r.ErrorRows == 11, r)
 	r = replayExact(t, "read_file", "-", func(s string) (string, error) {
-		text, err := ReadFile(repoPath(s))
+		text, err := ReadFile(repoPath(t, s))
 		return fmt.Sprintf("bytes=%d;lines=%d", len(text), strings.Count(text, "\n")), err
 	})
 	t.Logf("read_file: %+v", r)

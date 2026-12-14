@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ricemath/ricemath-verify-rust/go/internal/fixture"
+	"ricemath.com/verify/internal/fixture"
 )
 
 type replayReport struct {
@@ -16,7 +16,6 @@ type replayReport struct {
 }
 type replayTester interface{ Errorf(string, ...any) }
 
-func repoPath(relative string) string { return "../" + relative }
 func must[V any](v V, err error) V {
 	if err != nil {
 		panic(err)
@@ -38,7 +37,7 @@ func unescape(s string) string {
 }
 
 func readRows(name, columns string) [][]string {
-	table := must(fixture.Read(repoPath("tests/fixtures/" + name)))
+	table := must(fixture.Read("testdata/fixtures/" + name))
 	demand(strings.Join(table.Columns, "\t") == columns, "bad column line")
 	return table.Rows
 }

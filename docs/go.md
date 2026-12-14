@@ -17,18 +17,18 @@ The pure Go port covers every public Rust function in this checkout. It is not p
 
 ## Use
 
-Module: `github.com/ricemath/ricemath-verify-rust/go`. Package: `verify`. Use Go 1.24 or newer. The package uses only
+Module: `ricemath.com/verify`. Package: `verify`. Use Go 1.24 or newer. The package uses only
 the standard library, with no third-party modules.
 
 Use a local clone until publication. In your application's `go.mod`, add:
 
 ```go
-require github.com/ricemath/ricemath-verify-rust/go v0.0.0
+require ricemath.com/verify v0.0.0
 
-replace github.com/ricemath/ricemath-verify-rust/go => /absolute/path/to/ricemath-verify-rust/go
+replace ricemath.com/verify => /absolute/path/to/ricemath-verify-rust/go
 ```
 
-Import `verify "github.com/ricemath/ricemath-verify-rust/go"`.
+Import `verify "ricemath.com/verify"`.
 
 ## API
 

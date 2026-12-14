@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-verify-rust/go
+module ricemath.com/verify
 
 go 1.24

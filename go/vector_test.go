@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-verify-rust/go/internal/fixture"
+	"ricemath.com/verify/internal/fixture"
 )
 
 func replayVectors[T Float](t *testing.T) {
-	l1 := must(fixture.Read(repoPath("tests/data/vector_l1.tsv"))).Rows
+	l1 := must(fixture.Read(repoPath(t, "tests/data/vector_l1.tsv"))).Rows
 	for _, tc := range []struct {
 		name          string
 		rows          [][]string
@@ -89,7 +89,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	found := map[string]bool{}
 	pattern := regexp.MustCompile(`(?m)^pub fn ([a-z0-9_]+)`)
 	for _, module := range []string{"field", "fractional", "histogram", "metric", "report", "score", "table", "tolerance", "ulp", "vector"} {
-		data := must(os.ReadFile(repoPath("src/" + module + ".rs")))
+		data := must(os.ReadFile(repoPath(t, "src/" + module + ".rs")))
 		source, _, _ := strings.Cut(string(data), "#[cfg(test)]")
 		for _, match := range pattern.FindAllStringSubmatch(source, -1) {
 			found[match[1]] = true

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math"
 
-	verify "github.com/ricemath/ricemath-verify-rust/go"
+	verify "ricemath.com/verify"
 )
 
 // The examples use the first successful exact.tsv row for each function.

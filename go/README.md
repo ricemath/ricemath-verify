@@ -4,7 +4,7 @@
 
 `ricemath-verify` is a small library that helps you check a number that a program gives you. A program that does maths on a computer often gives an answer that is a little wrong. The error is small, because a computer keeps only a limited number of digits. This library tells you how big the error is, and if the error is small enough for your purpose. Test writers use it to check maths code, for example a library that computes square roots or Fourier transforms. Here is an example. You write a function that must give 2.0, and it gives 2.0000000000000004. The library tells you that the two numbers are 2 steps apart, and that the answer passes a limit of 4 steps.
 
-This page is for the Go package `verify` (module `github.com/ricemath/ricemath-verify-rust/go`). It has every function of the library, 36 in all.
+This page is for the Go package `verify` (module `ricemath.com/verify`). It has every function of the library, 36 in all.
 
 ## Install
 
@@ -15,15 +15,15 @@ The package is not released. `go get` does not work yet. Build it from a checkou
 - In the `go.mod` of your application, add these two lines. Use the absolute path of your clone:
 
 ```text
-require github.com/ricemath/ricemath-verify-rust/go v0.0.0
+require ricemath.com/verify v0.0.0
 
-replace github.com/ricemath/ricemath-verify-rust/go => /absolute/path/to/ricemath-verify-rust/go
+replace ricemath.com/verify => /absolute/path/to/ricemath-verify-rust/go
 ```
 
 - Import the package with this line:
 
 ```text
-import verify "github.com/ricemath/ricemath-verify-rust/go"
+import verify "ricemath.com/verify"
 ```
 
 ## Quick start
@@ -37,7 +37,7 @@ import (
 	"fmt"
 	"log"
 
-	verify "github.com/ricemath/ricemath-verify-rust/go"
+	verify "ricemath.com/verify"
 )
 
 func main() {
@@ -67,7 +67,7 @@ import (
 	"fmt"
 	"math"
 
-	verify "github.com/ricemath/ricemath-verify-rust/go"
+	verify "ricemath.com/verify"
 )
 
 func main() {

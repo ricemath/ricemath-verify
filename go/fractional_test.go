@@ -9,7 +9,7 @@ import (
 
 func TestSignedUlpErrorAndMaxUlpErrorData(t *testing.T) {
 	rows := 0
-	for _, line := range strings.Split(string(must(os.ReadFile(repoPath("tests/data/fractional_signed.tsv")))), "\n") {
+	for _, line := range strings.Split(string(must(os.ReadFile(repoPath(t, "tests/data/fractional_signed.tsv")))), "\n") {
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
