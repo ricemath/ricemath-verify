@@ -401,13 +401,12 @@ A wrong argument count throws a plain C<croak> message.
 
 =head2 class
 
-Tells you what kind of number a float is.
-
-    class($x)
+Tells you what kind of number a float is. Call: C<class($x)>.
 
 Inputs: C<x> (number): the float to classify; any value. Return: integer code from 0 (NaN) to 8
-(positive infinity), in the same order as the Go C<Class> values. Errors: None. This function
-gives no error.
+(positive infinity): NaN, negative infinity, negative normal, negative subnormal,
+negative zero, positive zero, positive subnormal, positive normal, positive infinity.
+Errors: none.
 
     use Math::RiceMath::Verify qw(class);
     my $c = class(0.0);
@@ -418,18 +417,16 @@ gives no error.
 C<class_f32($x)> is the binary32 form of L</class>.
 Use the same input limits, return layout, and errors described there.
 
-    my $c = class_f32(0.0);
-    print "class_f32 = $c\n";
+    my $kind = class_f32(0);
 
 =head2 class_match
 
-Tells you if the got value is the right kind of number.
-
-    class_match($expected, $got)
+Tells you if the got value is the right kind of number. Call: C<class_match($expected, $got)>.
 
 Inputs: C<expected> (number): the right value; any value. C<got> (number): the value to check;
-any value. Return: integer: 1 when the classes match, else 0. Errors: None. This function gives
-no error.
+any value. Return: integer 1 for a match, else 0. Expected NaN needs NaN.
+Expected infinity or zero needs the same sign and value. Expected finite nonzero
+needs a finite result. Errors: none.
 
     use Math::RiceMath::Verify qw(class_match);
     printf "match = %s\n", class_match( 1.0, 2.5 ) ? 'true' : 'false';
@@ -439,12 +436,11 @@ no error.
 C<class_match_f32($expected, $got)> is the binary32 form of L</class_match>.
 Use the same input limits, return layout, and errors described there.
 
+    my $match = class_match_f32(1, 2.5);
 
 =head2 abs_error
 
-Tells you how far the got value is from the expected value.
-
-    abs_error($expected, $got)
+Tells you how far the got value is from the expected value. Call: C<abs_error($expected, $got)>.
 
 Inputs: C<expected> (number): the right value; finite. C<got> (number): the value to check;
 finite. Return: number, in input units: C<|got - expected|>. Errors: C<InvalidInput>, C<field> =
@@ -459,12 +455,11 @@ larger than the largest finite float. Use smaller values.
 C<abs_error_f32($expected, $got)> is the binary32 form of L</abs_error>.
 Use the same input limits, return layout, and errors described there.
 
+    my $error = abs_error_f32(1, 1.25);
 
 =head2 rel_error
 
-Tells you the error as a share of the expected value.
-
-    rel_error($expected, $got)
+Tells you the error as a share of the expected value. Call: C<rel_error($expected, $got)>.
 
 Inputs: C<expected> (number): the right value; finite, not 0. C<got> (number): the value to
 check; finite. Return: number, no unit: C<|got - expected| / |expected|>. Errors:
@@ -480,12 +475,11 @@ type. Use smaller differences.
 C<rel_error_f32($expected, $got)> is the binary32 form of L</rel_error>.
 Use the same input limits, return layout, and errors described there.
 
+    my $error = rel_error_f32(1, 1.25);
 
 =head2 ulp_distance
 
-Tells you how many steps lie between two floats.
-
-    ulp_distance($a, $b)
+Tells you how many steps lie between two floats. Call: C<ulp_distance($a, $b)>.
 
 Inputs: C<a> (number): the first float; any value. C<b> (number): the second float; any value.
 Return: an integer ULP distance. Signed zeros count as one point.
@@ -501,13 +495,11 @@ give C<undef>. Errors: none.
 C<ulp_distance_f32($a, $b)> is the binary32 form of L</ulp_distance>.
 Use the same input limits, return layout, and errors described there.
 
-    my $distance = ulp_distance_f32( 1.0, 1 + 2**-23 );
+    my $steps = ulp_distance_f32(1, 1 + 2**-23);
 
 =head2 ulp_size
 
-Tells you the size of one step at a number.
-
-    ulp_size($x)
+Tells you the size of one step at a number. Call: C<ulp_size($x)>.
 
 Inputs: C<x> (number): the float to measure at; finite; the sign does not matter. Return:
 number: the ULP size at C<|x|>, in input units. At zero it is the smallest
@@ -522,12 +514,11 @@ or infinite. Give a finite value.
 C<ulp_size_f32($x)> is the binary32 form of L</ulp_size>.
 Use the same input limits, return layout, and errors described there.
 
+    my $step = ulp_size_f32(1);
 
 =head2 ulp_error
 
-Tells you the error of a result in steps, with a fraction.
-
-    ulp_error($oracle, $got)
+Tells you the error of a result in steps, with a fraction. Call: C<ulp_error($oracle, $got)>.
 
 Inputs: C<oracle> (number): the exact answer; finite, not larger than the largest value of the
 type of C<got>. C<got> (number): the result to check; finite. Return: number, in fractional
@@ -543,12 +534,11 @@ infinite. Give a finite value. C<NoValue>: The result is too large for binary64.
 C<ulp_error_f32($oracle, $got)> is the binary32 form of L</ulp_error>.
 Use the same input limits, return layout, and errors described there.
 
+    my $error = ulp_error_f32(1, 1 + 2**-23);
 
 =head2 signed_ulp_error
 
-Tells you the error of a result in steps, with a fraction and a sign.
-
-    signed_ulp_error($oracle, $got)
+Tells you the error of a result in steps, with a fraction and a sign. Call: C<signed_ulp_error($oracle, $got)>.
 
 Inputs: C<oracle> (number): the exact answer; finite, not larger than the largest value of the
 type of C<got>. C<got> (number): the result to check; finite. Return: number, in fractional
@@ -564,12 +554,11 @@ The result is too large for binary64.
 C<signed_ulp_error_f32($oracle, $got)> is the binary32 form of L</signed_ulp_error>.
 Use the same input limits, return layout, and errors described there.
 
+    my $error = signed_ulp_error_f32(1, 1 - 2**-24);
 
 =head2 max_ulp_error
 
-Tells you the largest error of a list of results in steps, with a fraction, and where it is.
-
-    max_ulp_error(\@oracle, \@got)
+Tells you the largest error of a list of results in steps, with a fraction, and where it is. Call: C<max_ulp_error(\@oracle, \@got)>.
 
 Inputs: C<oracle> (array ref): the exact answers; finite; same length as C<got>. C<got> (array
 ref): the results to check; finite. Return: hash ref: C<value> (fractional ULPs) and C<index>
@@ -585,13 +574,11 @@ value is NaN, infinite or out of range. Give lists of the same length with finit
 C<max_ulp_error_f32(\@oracle, \@got)> is the binary32 form of L</max_ulp_error>.
 Use the same input limits, return layout, and errors described there.
 
-    my $r = max_ulp_error_f32( [ 1, 2 ], [ 1, 2 + 2**-22 ] );
+    my $max = max_ulp_error_f32([1, 2], [1, 2 + 2**-22]);
 
 =head2 check
 
-Tells you if a result is close enough to the expected value.
-
-    check($tolerance, $expected, $got)
+Tells you if a result is close enough to the expected value. Call: C<check($tolerance, $expected, $got)>.
 
 Inputs: C<tolerance> (hash ref): the accepted error; a hash ref with C<kind>, C<abs>, C<rel>, C<ulps>. C<expected> (number): the right value; NaN and
 infinity are allowed. C<got> (number): the value to check; NaN and infinity are allowed. Return:
@@ -609,13 +596,11 @@ absolute limit.
 C<check_f32($tolerance, $expected, $got)> is the binary32 form of L</check>.
 Use the same input limits, return layout, and errors described there.
 
-    my $tolerance = { kind => 0, abs => 1e-9, rel => 1e-9 };
+    my $pass = check_f32({kind => 1, ulps => 0}, 1, 1);
 
 =head2 first_passing
 
-Tells you the first tolerance in a list that accepts a result.
-
-    first_passing(\@tiers, $expected, $got)
+Tells you the first tolerance in a list that accepts a result. Call: C<first_passing(\@tiers, $expected, $got)>.
 
 Inputs: C<tiers> (array ref): tolerances from strict to loose; not empty. C<expected> (number):
 the right value; any value. C<got> (number): the value to check; any value. Return: tier index
@@ -633,15 +618,12 @@ expected>: A tier fails in C<check>. The first such error is returned at once. F
 C<first_passing_f32(\@tiers, $expected, $got)> is the binary32 form of L</first_passing>.
 Use the same input limits, return layout, and errors described there.
 
-    my @tiers = ( { kind => 1, ulps => 0 }, { kind => 1, ulps => 4 } );
-    my $index = first_passing_f32( \@tiers, 1.0, 1.0000000000000007 );
+    my $tier = first_passing_f32([{kind => 1, ulps => 0}], 1, 1);
 
 =head2 min_abs
 
 Tells you the smallest absolute limit that accepts a result. It is the same as the absolute
-error.
-
-    min_abs($expected, $got)
+error. Call: C<min_abs($expected, $got)>.
 
 Inputs: C<expected> (number): the right value; finite. C<got> (number): the value to check;
 finite. Return: number, in input units. Errors: C<InvalidInput>, C<field> = C<expected or got>:
@@ -656,13 +638,11 @@ type.
 C<min_abs_f32($expected, $got)> is the binary32 form of L</min_abs>.
 Use the same input limits, return layout, and errors described there.
 
+    my $limit = min_abs_f32(1, 1.25);
 
 =head2 min_rel
 
-Tells you the smallest relative limit that accepts a result. It is the same as the relative
-error.
-
-    min_rel($expected, $got)
+Tells you the smallest relative limit that accepts a result. Call: C<min_rel($expected, $got)>.
 
 Inputs: C<expected> (number): the right value; finite. C<got> (number): the value to check;
 finite. Return: number, no unit. Errors: C<InvalidInput>, C<field> = C<expected or got>: A value
@@ -676,12 +656,11 @@ is NaN or infinite. Give a finite value. C<NoValue>: The result is too large for
 C<min_rel_f32($expected, $got)> is the binary32 form of L</min_rel>.
 Use the same input limits, return layout, and errors described there.
 
+    my $limit = min_rel_f32(2, 2.5);
 
 =head2 l2_norm
 
-Tells you the length of a list of numbers.
-
-    l2_norm(\@x)
+Tells you the length of a list of numbers. Call: C<l2_norm(\@x)>.
 
 Inputs: C<x> (array ref): the list of values; finite, not empty. Return: number, in input units.
 Errors: C<InvalidInput>, C<field> = C<x>: The list is empty, or a value is NaN or infinite. Give
@@ -695,12 +674,11 @@ a finite, non-empty list. C<NoValue>: The norm is too large for the type.
 C<l2_norm_f32(\@x)> is the binary32 form of L</l2_norm>.
 Use the same input limits, return layout, and errors described there.
 
+    my $norm = l2_norm_f32([3, 4]);
 
 =head2 l1_norm
 
-Tells you the size of a list of numbers as the sum of the absolute values.
-
-    l1_norm(\@x)
+Tells you the size of a list of numbers as the sum of the absolute values. Call: C<l1_norm(\@x)>.
 
 Inputs: C<x> (array ref): the list of values; finite, not empty. Return: number, in input units.
 Errors: C<InvalidInput>, C<field> = C<x>: The list is empty, or a value is NaN or infinite. Give
@@ -714,13 +692,12 @@ a finite, non-empty list. C<NoValue>: The norm is too large for the type.
 C<l1_norm_f32(\@x)> is the binary32 form of L</l1_norm>.
 Use the same input limits, return layout, and errors described there.
 
+    my $norm = l1_norm_f32([3, -4]);
 
 =head2 rel_l2_error
 
 Tells you how far a list of results is from a list of right answers, as a share of the size of
-the right answers.
-
-    rel_l2_error(\@expected, \@got)
+the right answers. Call: C<rel_l2_error(\@expected, \@got)>.
 
 Inputs: C<expected> (array ref): the right values; finite, not empty, not all 0. C<got> (array
 ref): the values to check; finite; same length as C<expected>. Return: number, no unit. Errors:
@@ -736,13 +713,12 @@ too large for the type.
 C<rel_l2_error_f32(\@expected, \@got)> is the binary32 form of L</rel_l2_error>.
 Use the same input limits, return layout, and errors described there.
 
+    my $error = rel_l2_error_f32([3, 4], [3, 4.5]);
 
 =head2 rel_l1_error
 
 Tells you the error of a list of results as a share of the size of the right list, using the sum
-of the absolute values.
-
-    rel_l1_error(\@expected, \@got)
+of the absolute values. Call: C<rel_l1_error(\@expected, \@got)>.
 
 Inputs: C<expected> (array ref): the right values; finite, not empty, not all 0. C<got> (array
 ref): the values to check; finite; same length as C<expected>. Return: number, no unit. Errors:
@@ -758,12 +734,11 @@ too large for the type.
 C<rel_l1_error_f32(\@expected, \@got)> is the binary32 form of L</rel_l1_error>.
 Use the same input limits, return layout, and errors described there.
 
+    my $error = rel_l1_error_f32([2, 2], [2, 2.5]);
 
 =head2 rel_max_error
 
-Tells you the worst single error in a list, as a share of the largest right answer.
-
-    rel_max_error(\@expected, \@got)
+Tells you the worst single error in a list, as a share of the largest right answer. Call: C<rel_max_error(\@expected, \@got)>.
 
 Inputs: C<expected> (array ref): the right values; finite, not empty, not all 0. C<got> (array
 ref): the values to check; finite; same length as C<expected>. Return: number, no unit. Errors:
@@ -779,12 +754,11 @@ too large for the type.
 C<rel_max_error_f32(\@expected, \@got)> is the binary32 form of L</rel_max_error>.
 Use the same input limits, return layout, and errors described there.
 
+    my $error = rel_max_error_f32([1, 2], [1, 2.5]);
 
 =head2 max_abs_error
 
-Tells you the largest plain error in a list and where it is.
-
-    max_abs_error(\@expected, \@got)
+Tells you the largest plain error in a list and where it is. Call: C<max_abs_error(\@expected, \@got)>.
 
 Inputs: C<expected> (array ref): the right values; finite, not empty; may all be 0. C<got>
 (array ref): the values to check; finite; same length as C<expected>. Return: hash ref: C<value>
@@ -801,13 +775,11 @@ lists. C<NoValue>: A difference is too large for the type.
 C<max_abs_error_f32(\@expected, \@got)> is the binary32 form of L</max_abs_error>.
 Use the same input limits, return layout, and errors described there.
 
-    my $r = max_abs_error_f32( [ 1, 2, 3 ], [ 1, 2.5, 3 ] );
+    my $max = max_abs_error_f32([1, 2], [1, 2.5]);
 
 =head2 max_ulp_distance
 
-Tells you the largest ULP distance in a list of results, and where it is.
-
-    max_ulp_distance(\@expected, \@got)
+Tells you the largest ULP distance in a list of results, and where it is. Call: C<max_ulp_distance(\@expected, \@got)>.
 
 Inputs: C<expected> (array ref): the right values; same length as C<got>. C<got> (array ref):
 the values to check; same length as C<expected>. Return: hash ref: C<value> (ULP steps) and
@@ -823,13 +795,11 @@ different lengths, or a pair has no ULP distance (for example a NaN). Fix the li
 C<max_ulp_distance_f32(\@expected, \@got)> is the binary32 form of L</max_ulp_distance>.
 Use the same input limits, return layout, and errors described there.
 
-    my $r = max_ulp_distance_f32( [ 1, 2 ], [ 1, 2 + 2**-22 ] );
+    my $max = max_ulp_distance_f32([1, 2], [1, 2 + 2**-22]);
 
 =head2 write_summary
 
-Writes the score as one short line of text.
-
-    write_summary($writer, $score)
+Writes the score as one short line of text. Call: C<write_summary($writer, $score)>.
 
 Inputs: C<w> (code ref): where to write the text; a Perl writer receives byte chunks. C<score>
 (hash ref): the score to write; in Perl: C<tiers> (three tolerances), C<axis>, C<lo>, C<hi> and
@@ -854,13 +824,11 @@ C<InvalidInput>, C<field> = C<score>: The score is not valid. Fix its fields.
 C<write_summary_f32($writer, $score)> is the binary32 form of L</write_summary>.
 Use the same input limits, return layout, and errors described there.
 
-    write_summary_f32($writer, $score); # $score has the layout shown above.
+    my $bytes = write_summary_f32(sub { print $_[0] }, $score);
 
 =head2 write_markdown
 
-Writes the score as a table for a person to read.
-
-    write_markdown($writer, $title, $score)
+Writes the score as a table for a person to read. Call: C<write_markdown($writer, $title, $score)>.
 
 Inputs: C<w> (code ref): where to write the text; a Perl writer receives byte chunks. C<title>
 (string): the name of the table; any text. C<score> (hash ref): the score to write; as for
@@ -885,13 +853,11 @@ an error. C<InvalidInput>, C<field> = C<score>: The score is not valid. Fix its 
 C<write_markdown_f32($writer, $title, $score)> is the binary32 form of L</write_markdown>.
 Use the same input limits, return layout, and errors described there.
 
-    write_markdown_f32($writer, $title, $score); # $score has the layout shown above.
+    my $bytes = write_markdown_f32(sub { print $_[0] }, 'demo', $score);
 
 =head2 parse_table
 
-Reads a table of test data from text.
-
-    parse_table($text)
+Reads a table of test data from text. Call: C<parse_table($text)>.
 
 Inputs: C<text> (string): the text of the table; C<#> lines at the top are the header; then one
 line of column names (not empty, not repeated); then records with tab-separated fields. Return:
@@ -910,13 +876,11 @@ C<parse_table_f32($text)> is the binary32 form of L</parse_table>.
 Use the same input limits, return layout, and errors described there.
 This alias processes text and has the same result as the plain form.
 
-    my $table = parse_table_f32("# demo\nx\ty\n1\t2\n3\t4\n");
+    my $table = parse_table_f32("x\n1\n");
 
 =head2 read_file
 
-Reads a file into text.
-
-    read_file($path)
+Reads a file into text. Call: C<read_file($path)>.
 
 Inputs: C<path> (string): the path of the file; UTF-8 text. Return: the file bytes, as a string.
 Errors: C<Io>: The file is missing, unreadable or not UTF-8. Check the path and the file.
@@ -934,17 +898,11 @@ C<read_file_f32($path)> is the binary32 form of L</read_file>.
 Use the same input limits, return layout, and errors described there.
 This alias processes text and has the same result as the plain form.
 
-    use File::Temp qw(tempfile);
-    my ( $fh, $path ) = tempfile( UNLINK => 1 );
-    print {$fh} "x\n1\n";
-    close $fh;
-    printf "%d bytes\n", length read_file_f32($path);
+    my $bytes = read_file_f32('table.tsv'); # Use an existing UTF-8 file.
 
 =head2 parse_f64
 
-Reads a decimal number from text and gives a 64-bit float.
-
-    parse_f64($text)
+Reads a decimal number from text and gives a 64-bit float. Call: C<parse_f64($text)>.
 
 Inputs: C<text> (string): a number in the usual form; for example C<1.5>, C<-2e10>, C<inf> or
 C<nan>; upper and lower case are allowed. Return: number: the nearest float to the number.
@@ -955,9 +913,7 @@ Errors: C<InvalidInput>, C<field> = C<text>: The text is not a number. Fix the t
 
 =head2 parse_f32
 
-Reads a decimal number from text and gives a 32-bit float.
-
-    parse_f32($text)
+Reads a decimal number from text and gives a 32-bit float. Call: C<parse_f32($text)>.
 
 Inputs: C<text> (string): a number in the usual form; for example C<1.5>, C<-2e10>, C<inf> or
 C<nan>; upper and lower case are allowed. Return: number: the nearest float to the number.
@@ -969,9 +925,7 @@ Errors: C<InvalidInput>, C<field> = C<text>: The text is not a number. Fix the t
 =head2 growth_fit
 
 Fits a line to the error of a function against the size of the problem, on a log scale. The
-slope tells you how fast the error grows.
-
-    growth_fit(\@sizes, \@errors)
+slope tells you how fast the error grows. Call: C<growth_fit(\@sizes, \@errors)>.
 
 Inputs: C<sizes> (array ref): the sizes of the problems; finite, above 0; same length as
 C<errors>. C<errors> (array ref): the measured errors; finite, above 0. Return: hash ref:
@@ -988,7 +942,7 @@ errors>: A list is too short, has another length, or has a value that is not fin
 C<growth_fit_f32(\@sizes, \@errors)> is the binary32 form of L</growth_fit>.
 Use the same input limits, return layout, and errors described there.
 
-    my $fit = growth_fit_f32( [ 1, 2, 4, 8 ], [ 2, 4, 8, 16 ] );
+    my $fit = growth_fit_f32([1, 2, 4], [1, 4, 16]);
 
 =head1 ERRORS
 
