@@ -44,7 +44,8 @@ for ( my $i = 0 ; $i < @pairs ; $i += 2 ) {
     open my $run, q{-|}, $EXECUTABLE_NAME, "-I$lib", $path or croak "Cannot run example: $!";
     my $got = do { local $INPUT_RECORD_SEPARATOR = undef; <$run> };
     close $run or croak "Example failed with status $CHILD_ERROR";
-    is( trim( $got // q{} ), trim($want), 'example ' . ( $i / 2 + 1 ) . ' prints the block after it' );
+    is( trim( $got // q{} ),
+        trim($want), 'example ' . ( $i / 2 + 1 ) . ' prints the block after it' );
 }
 
 # Given the module, when the page is read, then each exported name has its own section.
