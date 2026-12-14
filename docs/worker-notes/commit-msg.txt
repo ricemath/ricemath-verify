@@ -1,0 +1,3 @@
+VERIFY-PAGES-2-RUST: README example test skips read_file when the library has no feature std
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
