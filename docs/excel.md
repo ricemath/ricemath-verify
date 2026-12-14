@@ -1947,7 +1947,7 @@ cases=1;passed=1,0,0;failed=0;class=0;unscored=0;max_ulps=0@0;max_abs=0x00000000
 ```
 
 ```text
-## Sample
+    ## Sample
 
 | measure | value |
 |---|---|
