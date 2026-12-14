@@ -430,13 +430,35 @@ test('Given another repository lockfile, when setup runs, then its manifest is f
   const locks = [...lockfiles, 'extra package/Cargo.lock'];
   checkSetup(runSetup(setup, locks), ci, locks);
 });
-for (const missing of ['maturin', 'ruff', 'miss_hit', 'pytest', 'eslint', 'prettier', 'typescript', 'typescript-eslint', '@types/node',
-  'gofumpt', 'goimports', 'staticcheck', 'golangci-lint', 'clang-tidy', 'cppcheck', 'octave-dev', 'binutils',
-  'libffi-platypus-perl', 'libtest2-suite-perl', 'python3-venv', 'wine', 'gcc-mingw-w64-x86-64']) {
-  test(`Given ${missing} removed from setup, when coverage runs, then it fails and names the requirement`, () => {
+for (const [missing, named] of [
+  ['maturin', 'maturin'], ['ruff', 'ruff'], ['miss_hit', 'mh_lint'], ['pytest', 'pytest'],
+  ['eslint', 'eslint'], ['prettier', 'prettier'], ['typescript', 'tsc'],
+  ['typescript-eslint', 'typescript-eslint'], ['@types/node', '@types/node'],
+  ['gofumpt', 'gofumpt'], ['goimports', 'goimports'], ['staticcheck', 'staticcheck'], ['golangci-lint', 'golangci-lint'],
+  ['clang-tidy', 'clang-tidy'], ['cppcheck', 'cppcheck'], ['octave-dev', 'mkoctfile'], ['binutils', 'nm'],
+  ['libffi-platypus-perl', 'FFI::Platypus'], ['libtest2-suite-perl', 'Test2::V0'],
+  ['libperl-critic-perl', 'perlcritic'], ['perltidy', 'perltidy'], ['octave', 'octave'],
+  ['build-essential', 'c++'], ['perl', 'perl'], ['python3', 'python3'],
+  ['python3-pip', 'python3-pip'], ['python3-venv', 'python3-venv'],
+  ['wine', 'wine'], ['wine64', 'wine64'], ['gcc-mingw-w64-x86-64', 'x86_64-w64-mingw32-gcc'],
+]) {
+  test(`Given ${missing} removed from setup, when coverage runs, then it fails and names ${named}`, () => {
     const calls = runSetup().map(call => call.filter(arg => arg !== missing && !arg.startsWith(`${missing}==`) &&
       !arg.startsWith(`${missing}@`) && !arg.includes(`/${missing}@`)));
-    assert.throws(() => checkSetup(calls), /setup must provide/);
+    assert.throws(() => checkSetup(calls), { message: `setup must provide ${named}` });
+  });
+}
+for (const target of [...targets, 'x86_64-pc-windows-gnu']) {
+  test(`Given ${target} removed from setup, when coverage runs, then it names the target`, () => {
+    const calls = runSetup().map(call => call.filter(arg => arg !== target));
+    assert.throws(() => checkSetup(calls), { message: `setup must provide ${target}` });
+  });
+}
+for (const [pinned, loose] of [['maturin==1.16.0', 'maturin==1'], ['eslint@9.39.5', 'eslint@9'],
+  ['mvdan.cc/gofumpt@v0.8.0', 'mvdan.cc/gofumpt@v0.8']]) {
+  test(`Given ${loose}, when setup coverage runs, then it rejects the partial version`, () => {
+    const calls = runSetup().map(call => call.map(arg => arg === pinned ? loose : arg));
+    assert.throws(() => checkSetup(calls), { message: `setup must provide exact pin for ${loose}` });
   });
 }
 test('Given no pyo3 fetch, when coverage runs, then it names its manifest', () => {
