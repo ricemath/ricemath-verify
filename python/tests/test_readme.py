@@ -19,10 +19,10 @@ def equal(got: object, expected: object) -> None:
 
 
 FENCE = "`" * 3
-BLOCK = re.compile(
-    FENCE + r"python\n(.*?)" + FENCE + r"(?:\s*\nOutput:\s*\n\s*" + FENCE + r"text\n(.*?)" + FENCE + ")?",
-    re.S,
-)
+CODE = FENCE + r"python\n(.*?)" + FENCE
+OUTPUT = r"(?:\s*\nOutput:\s*\n\s*" + FENCE + r"text\n(.*?)" + FENCE + ")?"
+BLOCK = re.compile(CODE + OUTPUT, re.DOTALL)
+MIN_EXAMPLES = 25
 EXAMPLES = [(m.group(1), m.group(2)) for m in BLOCK.finditer(README)]
 SECTIONS = [
     "## Install",
@@ -44,7 +44,7 @@ def test_section_order() -> None:
 
 def test_examples_exist() -> None:
     """Given the README, when its blocks are read, then there are many examples with output."""
-    if sum(1 for _, out in EXAMPLES if out is not None) < 25:
+    if sum(1 for _, out in EXAMPLES if out is not None) < MIN_EXAMPLES:
         pytest.fail("too few examples with an output block")
 
 
