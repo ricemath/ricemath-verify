@@ -226,7 +226,11 @@ fn library_rlib(deps: &[std::path::PathBuf]) -> std::path::PathBuf {
     for entry in deps.iter().flat_map(|dir| std::fs::read_dir(dir).unwrap()) {
         let path = entry.unwrap().path();
         let name = path.file_name().unwrap().to_string_lossy().into_owned();
-        if name.starts_with("libricemath_verify-") && name.ends_with(".rlib") {
+        if name.starts_with("libricemath_verify-")
+            && path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("rlib"))
+        {
             let time = std::fs::metadata(&path).unwrap().modified().unwrap();
             if best.as_ref().is_none_or(|(t, _)| time > *t) {
                 best = Some((time, path));
