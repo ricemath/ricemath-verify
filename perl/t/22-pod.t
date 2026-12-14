@@ -4,17 +4,17 @@ use 5.020;
 use strict;
 use warnings;
 
-use Carp    qw(croak);
-use English qw(-no_match_vars $EXECUTABLE_NAME $CHILD_ERROR $INPUT_RECORD_SEPARATOR);
+use Carp       qw(croak);
+use English    qw(-no_match_vars $EXECUTABLE_NAME $CHILD_ERROR $INPUT_RECORD_SEPARATOR);
 use File::Find qw(find);
 use File::Spec;
-use File::Temp qw(tempfile);
-use FindBin    qw($Bin);
-use Pod::Checker ();
+use File::Temp             qw(tempfile);
+use FindBin                qw($Bin);
+use Pod::Checker           ();
 use Math::RiceMath::Verify ();
 use Test2::V0;
 
-my $dist = File::Spec->catdir( $Bin, q{..} );
+my $dist = File::Spec->catdir( $Bin,  q{..} );
 my $lib  = File::Spec->catdir( $dist, q{lib} );
 
 sub slurp {
@@ -30,7 +30,7 @@ sub slurp {
 my @modules;
 find(
     {   no_chdir => 1,
-        wanted => sub { push @modules, $File::Find::name if -f && /[.]pm\z/msx },
+        wanted   => sub { push @modules, $File::Find::name if -f && /[.]pm\z/msx },
     },
     $lib,
 );
@@ -48,10 +48,10 @@ my ($pod) = $module =~ /^__END__\n(.*)\z/msx;
 ok( defined $pod, q{main module has POD after code} );
 $pod //= q{};
 my @headings = $pod =~ /^=head1[ ]([^\n]+)$/gmsx;
-is(
-    \@headings,
-    [   'NAME', 'VERSION', 'SYNOPSIS', 'DESCRIPTION', 'INSTALLATION', 'EXPORTS', 'FUNCTIONS',
-        'ERRORS', 'NUMBER TYPES AND ACCURACY', 'SEE ALSO', 'SUPPORT', 'AUTHOR',
+is( \@headings,
+    [   'NAME',                      'VERSION',  'SYNOPSIS',  'DESCRIPTION',
+        'INSTALLATION',              'EXPORTS',  'FUNCTIONS', 'ERRORS',
+        'NUMBER TYPES AND ACCURACY', 'SEE ALSO', 'SUPPORT',   'AUTHOR',
         'COPYRIGHT AND LICENSE'
     ],
     q{all 13 CPAN sections occur in order}
@@ -60,8 +60,11 @@ like( $pod, qr{https://justanyone[.]com}msx, q{copyright site included} );
 
 # Given each export, when its section is read, then it contains documentation.
 for my $name (@Math::RiceMath::Verify::EXPORT_OK) {
-    like( $pod, qr/^=head2[ ]\Q$name\E\n\n\S.+?(?=^=head[12]|^=cut)/msx,
-        "$name has a non-empty function section" );
+    like(
+        $pod,
+        qr/^=head2[ ]\Q$name\E\n\n\S.+?(?=^=head[12]|^=cut)/msx,
+        "$name has a non-empty function section"
+    );
 }
 
 # Given the release history, when checked, then it names the current version.
@@ -69,15 +72,18 @@ my $changes = File::Spec->catfile( $dist, q{Changes} );
 ok( -f $changes, q{Changes exists} );
 my $version = $Math::RiceMath::Verify::VERSION;
 $version =~ s/\Av//msx;
-like( slurp($changes), qr/(?<![\d.])v?\Q$version\E(?![\d.])/msx,
-    q{Changes names the current version} );
+like(
+    slurp($changes),
+    qr/(?<![\d.])v?\Q$version\E(?![\d.])/msx,
+    q{Changes names the current version}
+);
 
 # Given the SYNOPSIS, when extracted, then it is a complete program with real calls.
 my ($synopsis) = $pod =~ /^=head1[ ]SYNOPSIS\n(.*?)(?=^=head1)/msx;
-my @code = ( $synopsis // q{} ) =~ /^[ ]{4}([^\n]*)$/gmsx;
-my $code = join "\n", @code;
-like( $code, qr/use[ ]strict;/msx, q{SYNOPSIS uses strict} );
-like( $code, qr/use[ ]warnings;/msx, q{SYNOPSIS uses warnings} );
+my @code       = ( $synopsis // q{} ) =~ /^[ ]{4}([^\n]*)$/gmsx;
+my $code       = join "\n", @code;
+like( $code, qr/use[ ]strict;/msx,                       q{SYNOPSIS uses strict} );
+like( $code, qr/use[ ]warnings;/msx,                     q{SYNOPSIS uses warnings} );
 like( $code, qr/use[ ]Math::RiceMath::Verify[ ]qw\(/msx, q{SYNOPSIS imports functions} );
 unlike( $code, qr/\$VERSION/msx, q{SYNOPSIS does more than print the version} );
 my $library = eval { Math::RiceMath::Verify::library_path() };
@@ -91,7 +97,7 @@ SKIP: {
     }
     my ( $script, $path ) = tempfile( SUFFIX => '.pl', UNLINK => 1 );
     print {$script} "$code\n" or croak "Cannot write SYNOPSIS: $!";
-    close $script or croak "Cannot close SYNOPSIS: $!";
+    close $script             or croak "Cannot close SYNOPSIS: $!";
     open my $run, q{-|}, $EXECUTABLE_NAME, "-I$lib", $path
         or croak "Cannot run SYNOPSIS: $!";
     my $output = do { local $INPUT_RECORD_SEPARATOR = undef; <$run> };
