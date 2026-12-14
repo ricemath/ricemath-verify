@@ -8,22 +8,14 @@ from pathlib import Path
 BASE = "https://github.com/ricemath/ricemath-verify/blob/main/"
 UC = "docs/pages/under-construction.md#"
 LINKS = [
-    ("Rust", "README.md"),
-    ("Go", "go/README.md"),
-    ("Python", "python/README.md"),
-    ("JavaScript and TypeScript", "wasm/js/README.md"),
-    ("C", "docs/c-api.md"),
-    ("R (under construction)", UC + "r"),
-    ("Perl", "docs/perl.md"),
-    ("Java (under construction)", UC + "java"),
-    ("Ada (under construction)", UC + "ada"),
-    ("Kotlin (under construction)", UC + "kotlin"),
-    ("Fortran (under construction)", UC + "fortran"),
-    ("MATLAB and Octave", "docs/matlab.md"),
-    ("C# and .NET (under construction)", UC + "csharp"),
-    ("Excel", "docs/excel.md"),
-    ("PHP (under construction)", UC + "php"),
-    ("Swift (under construction)", UC + "swift"),
+    ("Rust", "README.md"), ("Go", "go/README.md"),
+    ("Python", "python/README.md"), ("JavaScript and TypeScript", "wasm/js/README.md"),
+    ("C", "docs/c-api.md"), ("R (under construction)", UC + "r"),
+    ("Perl", "docs/perl.md"), ("Java (under construction)", UC + "java"),
+    ("Ada (under construction)", UC + "ada"), ("Kotlin (under construction)", UC + "kotlin"),
+    ("Fortran (under construction)", UC + "fortran"), ("MATLAB and Octave", "docs/matlab.md"),
+    ("C# and .NET (under construction)", UC + "csharp"), ("Excel", "docs/excel.md"),
+    ("PHP (under construction)", UC + "php"), ("Swift (under construction)", UC + "swift"),
     ("Visual Basic (under construction)", UC + "vb"),
 ]
 LANGUAGES = "**Languages:** " + " | ".join(f"[{n}]({BASE}{p})" for n, p in LINKS)
@@ -38,19 +30,10 @@ FOOTER = (
 )
 MARKER = "<!-- user-page -->"
 BANNED = [
-    "factory-progress",
-    "dev-0",
-    "PLAN.md",
-    "mutants",
-    "lint standard",
-    "fixture",
-    "route O",
-    "route X",
-    "not yet published",
-    "names no overlap",
+    "factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture",
+    "route O", "route X", "not yet published", "names no overlap",
 ]
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md"]
-PAGE_DIRS = ["docs", "docs/pages"]
 FUNCTIONS = "docs/pages/functions.md"
 SPECIAL = {FUNCTIONS, "docs/pages/under-construction.md"}
 PLAIN = "**In plain words:**"
@@ -78,19 +61,15 @@ def root_functions(root: Path) -> list[str]:
 def sections(text: str) -> list[tuple[str, str]]:
     """Return (header name, body) for each ## to #### header."""
     parts = re.split(r"^#{2,4} +(.*)$", text, flags=re.MULTILINE)
-    out = []
-    for i in range(1, len(parts), 2):
-        word = parts[i].replace("`", "").strip().split("(")[0].split(" ")[0]
-        out.append((re.split(r"::|\.", word)[-1], parts[i + 1]))
-    return out
+    words = [p.replace("`", "").strip().split("(")[0].split(" ")[0] for p in parts[1::2]]
+    return [(re.split(r"::|\.", w)[-1], b) for w, b in zip(words, parts[2::2], strict=True)]
 
 
 def plain(body: str) -> str | None:
     """Return the In plain words paragraph of a section, or None."""
     if PLAIN not in body:
         return None
-    after = body.split(PLAIN, 1)[1].lstrip(" \n")
-    return " ".join(after.split("\n\n")[0].split())
+    return " ".join(body.split(PLAIN, 1)[1].lstrip(" \n").split("\n\n")[0].split())
 
 
 def documented(text: str, names: list[str]) -> dict[str, str | None]:
@@ -106,21 +85,16 @@ def documented(text: str, names: list[str]) -> dict[str, str | None]:
 def check_functions(root: Path, names: list[str], errors: list[str]) -> dict[str, str | None]:
     """Check that functions.md documents every function."""
     found = documented(read(root, FUNCTIONS), names)
-    for fn in names:
-        if fn not in found:
-            errors.append(f"{FUNCTIONS}: no ### header for function {fn}")
-        elif not found[fn]:
-            errors.append(f"{FUNCTIONS}: function {fn} has no In plain words paragraph")
+    errors += [f"{FUNCTIONS}: no ### header for function {fn}" for fn in names if fn not in found]
+    errors += [f"{FUNCTIONS}: function {fn} has no In plain words paragraph"
+               for fn in names if fn in found and not found[fn]]
     return found
 
 
 def banned_text(text: str) -> list[str]:
     """Return the banned words found outside a last Technical notes section."""
-    head = text
-    if "\n## Technical notes" in text:
-        before, tail = text.rsplit("\n## Technical notes", 1)
-        if "\n## " not in tail:
-            head = before
+    before, _, tail = text.rpartition("\n## Technical notes")
+    head = before if before and "\n## " not in tail else text
     return [w for w in BANNED if w in head]
 
 
@@ -159,9 +133,8 @@ def check(root: Path) -> list[str]:
     errors: list[str] = []
     names = root_functions(root)
     reference = check_functions(root, names, errors)
-    paths = {root / p for p in PAGES}
-    for folder in PAGE_DIRS:
-        paths |= set((root / folder).glob("*.md"))
+    paths = {root / p for p in PAGES} | set(root.glob("docs/*.md"))
+    paths |= set(root.glob("docs/pages/*.md"))
     for path in sorted(paths):
         if path.is_file() and MARKER in path.read_text(encoding="utf-8"):
             check_page(root, path.relative_to(root).as_posix(), names, reference, errors)
@@ -205,10 +178,9 @@ def self_test() -> int:
                 print(f"self-test failed: {name}: {errors}")
                 return 1
     with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        make_tree(root, good, FOOTER, "")
-        put(root, FUNCTIONS, f"# x\n\n{LANGUAGES}\n\n{FOOTER}\n")
-        if not any("no ### header" in e for e in check(root)):
+        make_tree(Path(tmp), good, FOOTER, "")
+        put(Path(tmp), FUNCTIONS, f"# x\n\n{LANGUAGES}\n\n{FOOTER}\n")
+        if not any("no ### header" in e for e in check(Path(tmp))):
             print("self-test failed: functions.md without a header")
             return 1
     print("check_pages self-test ok")
@@ -220,10 +192,7 @@ def main() -> int:
     if "--self-test" in sys.argv:
         return self_test()
     errors = check(Path(__file__).resolve().parent.parent)
-    for error in errors:
-        print(f"check_pages: {error}")
-    if not errors:
-        print("check_pages ok")
+    print("\n".join(f"check_pages: {e}" for e in errors) or "check_pages ok")
     return 1 if errors else 0
 
 
