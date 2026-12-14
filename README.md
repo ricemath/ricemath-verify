@@ -95,7 +95,7 @@ These pages show common tasks, step by step:
 - [Check result against tolerance tiers](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/check-result-against-tolerance-tiers.md)
 - [Error in ulps of an oracle](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/error-in-ulps-of-an-oracle.md)
 - [Norm errors of vectors](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/norm-errors-of-vectors.md)
-- [Read tsv data files](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/read-fixture-tsv-files.md)
+- [Read tsv data files](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/read-tsv-data-files.md)
 - [Ulp distance of two floats](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/ulp-distance-of-two-floats.md)
 - [Write a markdown accuracy report](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/write-markdown-accuracy-report.md)
 

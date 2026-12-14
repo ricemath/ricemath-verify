@@ -184,7 +184,7 @@ fn index_lists_every_guide_page() {
 fn guide_pages_have_sections_and_tested_rust_blocks() {
     // Given the README tasks, when read, then each guide has a tested block.
     let pages = [
-        include_str!("../docs/guide/read-fixture-tsv-files.md"),
+        include_str!("../docs/guide/read-tsv-data-files.md"),
         include_str!("../docs/guide/write-markdown-accuracy-report.md"),
         include_str!("../docs/guide/absolute-and-relative-error-of-a-computed-value.md"),
         include_str!("../docs/guide/ulp-distance-of-two-floats.md"),
