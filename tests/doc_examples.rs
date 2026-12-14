@@ -220,38 +220,86 @@ fn guide_pages_have_sections_and_tested_rust_blocks() {
     }
 }
 
-// The runnable copy of the README example.
-#[test]
-fn readme_example_block_1() -> Result<(), ricemath_verify::Error> {
-    use ricemath_verify::{Error, rel_error, ulp_distance};
-
-    let expected = 0.1_f64;
-    let got = f64::from_bits(expected.to_bits() + 2);
-    assert_eq!(ulp_distance(expected, got), Some(2));
-    assert!(rel_error(expected, got)? < 4.0 * f64::EPSILON);
-    // The relative error has no meaning for an expected value of 0.
-    let result = rel_error(0.0_f64, 1.0);
-    assert!(matches!(result, Err(Error::InvalidInput { .. })));
-    Ok(())
+/// Finds the compiled library next to the running test binary.
+fn library_rlib(deps: &[std::path::PathBuf]) -> std::path::PathBuf {
+    let mut best: Option<(std::time::SystemTime, std::path::PathBuf)> = None;
+    for entry in deps.iter().flat_map(|dir| std::fs::read_dir(dir).unwrap()) {
+        let path = entry.unwrap().path();
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        if name.starts_with("libricemath_verify-") && name.ends_with(".rlib") {
+            let time = std::fs::metadata(&path).unwrap().modified().unwrap();
+            if best.as_ref().is_none_or(|(t, _)| time > *t) {
+                best = Some((time, path));
+            }
+        }
+    }
+    best.expect("no compiled library found").1
 }
 
 #[test]
-fn readme_example_has_a_runnable_copy() {
-    // Given the README example, when its lines are read, then this file holds each of them.
-    let normalize = |s: &str| s.lines().map(str::trim).collect::<Vec<_>>().join("\n");
-    let tests = normalize(include_str!("doc_examples.rs"));
-    let blocks: Vec<&str> = include_str!("../README.md")
-        .split("```rust\n")
-        .skip(1)
-        .collect();
-    assert_eq!(blocks.len(), 1);
-    let (block, _) = blocks[0].split_once("```").unwrap_or_default();
-    // The README wraps the code in `main`; the test function takes its place.
-    let (imports, body) = block
-        .split_once("\nfn main() -> Result<(), Error> {\n")
-        .unwrap_or_default();
-    let body = body.strip_suffix("}\n").unwrap_or_default();
-    assert_ne!(body, "");
-    let copy = format!("{}\n\n{}", normalize(imports), normalize(body));
-    assert!(tests.contains(&copy), "README example differs from test");
+fn readme_examples_run_and_print_the_block_after_them() {
+    // Given each README example block, when it is compiled and run, then its output is the text block after it.
+    let readme = include_str!("../README.md");
+    let exe = std::env::current_exe().unwrap();
+    // The test binary is in `<build>/<crate>/<hash>/out`; the libraries are in sibling folders.
+    let build = exe.ancestors().nth(3).unwrap();
+    let mut deps = Vec::new();
+    for krate in std::fs::read_dir(build).unwrap() {
+        for hash in std::fs::read_dir(krate.unwrap().path())
+            .into_iter()
+            .flatten()
+        {
+            let out = hash.unwrap().path().join("out");
+            if out.is_dir() {
+                deps.push(out);
+            }
+        }
+    }
+    deps.push(exe.parent().unwrap().to_path_buf());
+    let rlib = library_rlib(&deps);
+    let work = std::env::temp_dir().join(format!("readme_examples_{}", std::process::id()));
+    std::fs::create_dir_all(&work).unwrap();
+    let mut run = 0;
+    for (index, rest) in readme.split("```rust\n").skip(1).enumerate() {
+        let (code, after) = rest.split_once("```").unwrap();
+        if !code.contains("fn main") {
+            continue;
+        }
+        let after = after.trim_start_matches('\n');
+        let expected = after
+            .strip_prefix("```text\n")
+            .and_then(|text| text.split_once("```"))
+            .unwrap_or_else(|| panic!("example {index} has no output block"))
+            .0;
+        let source = work.join(format!("example_{index}.rs"));
+        let binary = work.join(format!("example_{index}"));
+        std::fs::write(&source, code).unwrap();
+        let build = std::process::Command::new("rustc")
+            .args(["--edition", "2024", "-o"])
+            .arg(&binary)
+            .args(
+                deps.iter()
+                    .flat_map(|dir| ["-L".to_string(), format!("dependency={}", dir.display())]),
+            )
+            .arg("--extern")
+            .arg(format!("ricemath_verify={}", rlib.display()))
+            .arg(&source)
+            .output()
+            .unwrap();
+        assert!(
+            build.status.success(),
+            "example {index} does not build: {}",
+            String::from_utf8_lossy(&build.stderr)
+        );
+        let output = std::process::Command::new(&binary).output().unwrap();
+        assert!(output.status.success(), "example {index} fails");
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            expected,
+            "example {index} prints other text"
+        );
+        run += 1;
+    }
+    let _ = std::fs::remove_dir_all(&work);
+    assert!(run >= 20, "only {run} examples ran");
 }
