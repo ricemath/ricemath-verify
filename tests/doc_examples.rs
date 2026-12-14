@@ -242,7 +242,7 @@ fn readme_examples_run_and_print_the_block_after_them() {
     let readme = include_str!("../README.md");
     let exe = std::env::current_exe().unwrap();
     // The test binary is in `<build>/<crate>/<hash>/out`; the libraries are in sibling folders.
-    let build = exe.ancestors().nth(3).unwrap();
+    let build = exe.ancestors().nth(4).unwrap();
     let mut deps = Vec::new();
     for krate in std::fs::read_dir(build).unwrap() {
         for hash in std::fs::read_dir(krate.unwrap().path())
