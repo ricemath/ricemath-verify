@@ -23,6 +23,43 @@ cc -std=c99 -I capi/include prog.c -L target/release -lricemath_verify_capi -lm
 For the shared library, set `LD_LIBRARY_PATH` to `target/release` when you run the program.
 Include line: `#include "ricemath_verify.h"`. The header is `capi/include/ricemath_verify.h`.
 
+## Prebuilt archives
+
+Download archives from [GitHub Releases](https://github.com/ricemath/ricemath-verify/releases).
+The archive name is `ricemath-verify-capi-<version>-<target>.tar.gz`.
+Windows uses `ricemath-verify-capi-<version>-<target>.zip`.
+
+| Target | System |
+| --- | --- |
+| `x86_64-unknown-linux-gnu` | Linux, x86-64, GNU libc |
+| `aarch64-unknown-linux-gnu` | Linux, ARM64, GNU libc |
+| `x86_64-apple-darwin` | macOS, Intel |
+| `aarch64-apple-darwin` | macOS, Apple silicon |
+| `x86_64-pc-windows-msvc` | Windows, x86-64, MSVC |
+
+Each archive has a C99 header in `include/` and libraries in `lib/`.
+It also has `LICENSE-MIT`, `LICENSE-APACHE`, and `NOTICE`.
+Linux and macOS archives have shared and static libraries.
+The Windows archive has a DLL and its `.dll.lib` import library.
+It also has the static `.lib` library when the build produces it.
+
+Download all five archives and `SHA256SUMS.txt` to the same directory.
+Check the files before extraction:
+
+```text
+sha256sum -c SHA256SUMS.txt
+```
+
+Each file must show `OK`.
+Then extract the archive for your target.
+Use its `include/` and `lib/` paths when you compile and link.
+The Linux archives need GNU libc from Ubuntu 24.04 or a compatible system.
+The macOS archives target macOS 11.0 or later.
+
+Tag pushes with `v<version>` or `c-v<version>` attach the archives to a release.
+The tag version must match both Cargo manifests.
+A manual workflow run builds workflow artifacts only.
+
 ## Quick start
 
 A program that gets a result:
