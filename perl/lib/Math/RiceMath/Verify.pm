@@ -13,7 +13,7 @@ use Math::RiceMath::Verify::FFI   ();
 our $VERSION   = 'v0.1.1';
 our @EXPORT_OK = ();
 
-sub _platform_libraries {
+sub platform_libraries {
     my ($os) = @_;
     return qw(ricemath_verify_capi.dll libricemath_verify_capi.dll) if $os eq 'MSWin32';
     return ('libricemath_verify_capi.dylib')                        if $os eq 'darwin';
@@ -22,7 +22,7 @@ sub _platform_libraries {
 
 sub _alien_libraries {
     my @paths;
-    eval { require Alien::RiceMath; @paths = Alien::RiceMath->dynamic_libs; 1 };
+    eval { require Alien::RiceMath; @paths = Alien::RiceMath->dynamic_libs; 1 } or return ();
     return @paths;
 }
 
@@ -32,7 +32,7 @@ sub _check_libraries {
         require FFI::CheckLib;
         @paths = FFI::CheckLib::find_lib( lib => 'ricemath_verify_capi' );
         1;
-    };
+    } or return ();
     return @paths;
 }
 
@@ -51,7 +51,7 @@ sub _system_dirs {
 
 sub _missing_library {
     my ( $os, $env ) = @_;
-    my $names = join ', ', _platform_libraries($os);
+    my $names = join ', ', platform_libraries($os);
     my $named = defined $env && length $env ? $env : '(unset)';
     return Math::RiceMath::Verify::Error::LibraryNotFound->throw(
         reason => "library not found: RICEMATH_VERIFY_LIB=$named; expected $names; "
@@ -61,7 +61,7 @@ sub _missing_library {
 }
 
 # Optional arguments isolate filesystem roots for discovery tests.
-sub _library_path {
+sub library_path {
     my (%paths) = @_;
     my $os      = $paths{os} // $^O;
     my $env     = $ENV{RICEMATH_VERIFY_LIB};
@@ -72,7 +72,7 @@ sub _library_path {
     for my $file ( _alien_libraries() ) {
         return $file if defined $file && -f $file;
     }
-    my @names = _platform_libraries($os);
+    my @names = platform_libraries($os);
     my $inc   = $paths{inc} // \@INC;
     for my $dir ( @{$inc} ) {
         next if ref $dir;

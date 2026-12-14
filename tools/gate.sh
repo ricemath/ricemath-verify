@@ -427,6 +427,26 @@ mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-verify-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_VERIFY_LIB="$PWD/target/release/libricemath_verify_capi.so" RICEMATH_VERIFY_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
+step "Perl: standalone CPAN tarball smoke test"
+perl_dist_tmp=$(mktemp -d)
+perl_unpack_tmp=$(mktemp -d)
+cp -R perl/. "$perl_dist_tmp/"
+perl_native_lib=$(perl -Iperl/lib -MMath::RiceMath::Verify -MFile::Spec -e 'print File::Spec->rel2abs(Math::RiceMath::Verify::library_path())')
+(
+  cd "$perl_dist_tmp"
+  perl Makefile.PL
+  make -j 2 distcheck
+  make -j 2 dist
+)
+tar -xzf "$perl_dist_tmp/Math-RiceMath-Verify-v0.1.1.tar.gz" -C "$perl_unpack_tmp"
+(
+  cd "$perl_unpack_tmp/Math-RiceMath-Verify-v0.1.1"
+  unset RICEMATH_VERIFY_RESULTS
+  export RICEMATH_VERIFY_LIB="$perl_native_lib"
+  perl Makefile.PL
+  make -j 2 test
+)
+
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"

@@ -105,7 +105,7 @@ my $ffi;
 
 sub library_path {
     require Math::RiceMath::Verify;
-    return Math::RiceMath::Verify::_library_path();
+    return Math::RiceMath::Verify::library_path();
 }
 
 sub platypus {

@@ -32,9 +32,9 @@ find(
         wanted   => sub {
             return if !-f $File::Find::name;
             my $relative = File::Spec->abs2rel( $File::Find::name, $dist );
-            return
-                if $relative
-                =~ m{\A(?:blib/|Makefile\z|pm_to_blib\z|(?:MY)?META[.](?:json|yml)\z)}msx;
+            return if $relative =~ m{\Ablib/}msx;
+            return if $relative =~ /\A(?:Makefile|pm_to_blib)\z/msx;
+            return if $relative =~ /\A(?:MY)?META[.](?:json|yml)\z/msx;
             push @files, File::Spec->abs2rel( $File::Find::name, $dist );
         },
     },
