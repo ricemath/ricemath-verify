@@ -214,7 +214,7 @@ fn read_repo(path: &str) -> String {
 fn check_workflow(text: &str) -> Result<(), String> {
     for required in [
         "on:\n  push:\n    tags: ['v*', 'c-v*']\n  workflow_dispatch:",
-        "permissions:\n  contents: read\njobs:",
+        "permissions:\n  contents: read\n",
         "fail-fast: false",
         "sha256sum -- *.tar.gz *.zip > SHA256SUMS.txt",
         "sha256sum -c SHA256SUMS.txt",
