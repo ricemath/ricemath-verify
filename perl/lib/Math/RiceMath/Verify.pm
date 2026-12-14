@@ -368,191 +368,191 @@ Inputs are Perl numbers unless stated otherwise. Error names below are subclasse
 
 =head2 class
 
-Returns what kind of number a float is. Call: C<class($x)>. Inputs: C<x> (number): the float to classify; any value. Return: integer code from 0 (NaN) to 8 (positive infinity): NaN, negative infinity, negative normal, negative subnormal, negative zero, positive zero, positive subnormal, positive normal, positive infinity. Errors: none. Example: C<< my $c = class(0.0); print "class = $c\n"; >>.
+Classifies any float. C<class($x)> returns an integer from 0 to 8: NaN, negative infinity, negative normal, negative subnormal, negative zero, positive zero, positive subnormal, positive normal, positive infinity. No domain errors. Example: C<class(0)> returns 5.
 
 =head2 class_f32
 
-C<class_f32($x)>: binary32. See L</class> for limits, results, and errors. Example: C<< my $kind = class_f32(0); >>.
+C<class_f32($x)>: binary32. See L</class> for limits, results, and errors. Example: C<< class_f32(0) >>.
 
 =head2 class_match
 
-Returns if the got value is the right kind of number. Call: C<class_match($expected, $got)>. Inputs: C<expected> (number): the right value; any value. C<got> (number): the value to check; any value. Return: integer 1 for a match, else 0. Expected NaN needs NaN. Expected infinity or zero needs the same sign and value. Expected finite nonzero needs a finite result. Errors: none. Example: C<< printf "match = %s\n", class_match( 1.0, 2.5 ) ? 'true' : 'false'; >>.
+Checks the number class. C<class_match($expected, $got)> accepts any floats. It returns integer 1 for a match, else 0. NaN needs NaN. Infinity and zero need the same sign and value. Finite nonzero expected values need finite results. No domain errors. Example: C<class_match(1, 2.5)> returns 1.
 
 =head2 class_match_f32
 
-C<class_match_f32($expected, $got)>: binary32. See L</class_match> for limits, results, and errors. Example: C<< my $match = class_match_f32(1, 2.5); >>.
+C<class_match_f32($expected, $got)>: binary32. See L</class_match> for limits, results, and errors. Example: C<< class_match_f32(1, 2.5) >>.
 
 =head2 abs_error
 
-Returns how far the got value is from the expected value. Call: C<abs_error($expected, $got)>. Inputs: C<expected> (number): the right value; finite. C<got> (number): the value to check; finite. Return: number, in input units: C<|got - expected|>. Errors: C<InvalidInput>, C<field> = C<expected or got>: The value is NaN or infinite. Give a finite value. C<NoValue>: The error is larger than the largest finite float. Use smaller values. Example: C<< printf "abs_error = %.10g\n", abs_error( 1.0, 1.25 ); >>.
+Measures absolute error. C<abs_error($expected, $got)> takes finite numbers. It returns the number C<|got - expected|> in input units. Throws C<InvalidInput> for non-finite inputs, or C<NoValue> for overflow. Example: C<abs_error(1, 1.25)> returns 0.25.
 
 =head2 abs_error_f32
 
-C<abs_error_f32($expected, $got)>: binary32. See L</abs_error> for limits, results, and errors. Example: C<< my $error = abs_error_f32(1, 1.25); >>.
+C<abs_error_f32($expected, $got)>: binary32. See L</abs_error> for limits, results, and errors. Example: C<< abs_error_f32(1, 1.25) >>.
 
 =head2 rel_error
 
-Returns the error as a share of the expected value. Call: C<rel_error($expected, $got)>. Inputs: C<expected> (number): the right value; finite, not 0. C<got> (number): the value to check; finite. Return: number, no unit: C<|got - expected| / |expected|>. Errors: C<InvalidInput>, C<field> = C<expected or got>: The value is NaN or infinite, or C<expected> is 0. Give finite values, and a non-zero C<expected>. C<NoValue>: The result is too large for the type. Use smaller differences. Example: C<< printf "rel_error = %.10g\n", rel_error( 2.0, 2.5 ); >>.
+Measures relative error. C<rel_error($expected, $got)> takes finite numbers with nonzero C<expected>. It returns the unitless number C<|got - expected| / |expected|>. Throws C<InvalidInput> for inputs outside this domain, or C<NoValue> for overflow. Example: C<rel_error(2, 2.5)> returns 0.25.
 
 =head2 rel_error_f32
 
-C<rel_error_f32($expected, $got)>: binary32. See L</rel_error> for limits, results, and errors. Example: C<< my $error = rel_error_f32(1, 1.25); >>.
+C<rel_error_f32($expected, $got)>: binary32. See L</rel_error> for limits, results, and errors. Example: C<< rel_error_f32(1, 1.25) >>.
 
 =head2 ulp_distance
 
-Returns how many steps lie between two floats. Call: C<ulp_distance($a, $b)>. Inputs: C<a> (number): the first float; any value. C<b> (number): the second float; any value. Return: an integer ULP distance. Signed zeros count as one point. Equal infinities have distance 0. A NaN, one infinity, or opposite infinities give C<undef>. Errors: none. Example: C<< my $distance = ulp_distance( 1.0, 1.0000000000000002 ); printf "distance = %d, defined = %s\n", $distance, defined $distance ? 'true' : 'false'; >>.
+Counts float steps. C<ulp_distance($a, $b)> accepts any floats. It returns an integer distance. Signed zeros share one point. Equal infinities have distance 0. NaN, one infinity, or opposite infinities give C<undef>. No domain errors. Example: C<ulp_distance(1, 1)> returns 0.
 
 =head2 ulp_distance_f32
 
-C<ulp_distance_f32($a, $b)>: binary32. See L</ulp_distance> for limits, results, and errors. Example: C<< my $steps = ulp_distance_f32(1, 1 + 2**-23); >>.
+C<ulp_distance_f32($a, $b)>: binary32. See L</ulp_distance> for limits, results, and errors. Example: C<< ulp_distance_f32(1, 1 + 2**-23) >>.
 
 =head2 ulp_size
 
-Returns the size of one step at a number. Call: C<ulp_size($x)>. Inputs: C<x> (number): the float to measure at; finite; the sign does not matter. Return: number: the ULP size at C<|x|>, in input units. At zero it is the smallest positive float. The ULP size remains finite at the largest finite input. Errors: C<InvalidInput>, C<field> = C<x>: C<x> is NaN or infinite. Give a finite value. Example: C<< printf "ulp_size = %.10g\n", ulp_size(1.0); >>.
+Measures one float step. C<ulp_size($x)> takes a finite number and returns the step size at C<|x|> in input units. At zero it returns the smallest positive float. The result stays finite at the largest finite input. Throws C<InvalidInput> for NaN or infinity. Example: C<ulp_size(1)> returns C<2**-52>.
 
 =head2 ulp_size_f32
 
-C<ulp_size_f32($x)>: binary32. See L</ulp_size> for limits, results, and errors. Example: C<< my $step = ulp_size_f32(1); >>.
+C<ulp_size_f32($x)>: binary32. See L</ulp_size> for limits, results, and errors. Example: C<< ulp_size_f32(1) >>.
 
 =head2 ulp_error
 
-Returns the error of a result in steps, with a fraction. Call: C<ulp_error($oracle, $got)>. Inputs: C<oracle> (number): the exact answer; finite, not larger than the largest value of the type of C<got>. C<got> (number): the result to check; finite. Return: number, in fractional ULPs. Errors: C<InvalidInput>, C<field> = C<oracle>: C<oracle> is NaN, infinite or too large for the type. Give a finite value in range. C<InvalidInput>, C<field> = C<got>: C<got> is NaN or infinite. Give a finite value. C<NoValue>: The result is too large for binary64. Example: C<< printf "ulp_error = %.10g\n", ulp_error( 1.0, 1.0000000000000002 ); >>.
+Measures fractional ULP error. C<ulp_error($oracle, $got)> takes finite numbers. The oracle magnitude must fit the got type. It returns a nonnegative binary64 number in ULPs. Throws C<InvalidInput> for inputs outside this domain, or C<NoValue> for a non-finite result. Example: C<ulp_error(1, 1)> returns 0.
 
 =head2 ulp_error_f32
 
-C<ulp_error_f32($oracle, $got)>: binary32. See L</ulp_error> for limits, results, and errors. Example: C<< my $error = ulp_error_f32(1, 1 + 2**-23); >>.
+C<ulp_error_f32($oracle, $got)>: binary32. See L</ulp_error> for limits, results, and errors. Example: C<< ulp_error_f32(1, 1 + 2**-23) >>.
 
 =head2 signed_ulp_error
 
-Returns the error of a result in steps, with a fraction and a sign. Call: C<signed_ulp_error($oracle, $got)>. Inputs: C<oracle> (number): the exact answer; finite, not larger than the largest value of the type of C<got>. C<got> (number): the result to check; finite. Return: number, in fractional ULPs, with a sign. Errors: C<InvalidInput>, C<field> = C<oracle or got>: The value is NaN, infinite or (for C<oracle>) too large for the type. Give a finite value in range. C<NoValue>: The result is too large for binary64. Example: C<< printf "signed_ulp_error = %.10g\n", signed_ulp_error( 1.0, 0.9999999999999999 ); >>.
+Measures fractional ULP error with a sign. C<signed_ulp_error($oracle, $got)> has the domain, return type, and errors of L</ulp_error>. The sign follows C<got - oracle>. Example: C<signed_ulp_error(1, 1)> returns 0.
 
 =head2 signed_ulp_error_f32
 
-C<signed_ulp_error_f32($oracle, $got)>: binary32. See L</signed_ulp_error> for limits, results, and errors. Example: C<< my $error = signed_ulp_error_f32(1, 1 - 2**-24); >>.
+C<signed_ulp_error_f32($oracle, $got)>: binary32. See L</signed_ulp_error> for limits, results, and errors. Example: C<< signed_ulp_error_f32(1, 1 - 2**-24) >>.
 
 =head2 max_ulp_error
 
-Returns the largest error of a list of results in steps, with a fraction, and where it is. Call: C<max_ulp_error(\@oracle, \@got)>. Inputs: C<oracle> (array ref): the exact answers; finite, not empty; same length as C<got>. C<got> (array ref): the results to check; finite. Return: hash ref: C<value> (fractional ULPs) and C<index> (zero-based). Errors: C<InvalidInput>, C<field> = C<oracle or got>: The lengths differ, or a value is NaN, infinite or out of range. Each oracle magnitude must fit the got type. C<NoValue>: An entry has a non-finite fractional ULP error. Ties keep the first index. Example: C<< my $r = max_ulp_error( [ 1, 2, 4 ], [ 1, 2.0000000000000004, 4 ] ); printf "max_ulp_error = %.10g at %d\n", $r->{value}, $r->{index}; >>.
+Finds the largest fractional ULP error. C<max_ulp_error(\@oracle, \@got)> takes finite, nonempty array refs of equal length. Each oracle magnitude must fit the got type. It returns a hash ref with binary64 C<value> and zero-based C<index>. Ties keep the first index. Throws C<InvalidInput> for inputs outside this domain, or C<NoValue> for a non-finite entry error. Example: C<max_ulp_error([1], [1])> returns C<{value =E<gt> 0, index =E<gt> 0}>.
 
 =head2 max_ulp_error_f32
 
-C<max_ulp_error_f32(\@oracle, \@got)>: binary32. See L</max_ulp_error> for limits, results, and errors. Example: C<< my $max = max_ulp_error_f32([1, 2], [1, 2 + 2**-22]); >>.
+C<max_ulp_error_f32(\@oracle, \@got)>: binary32. See L</max_ulp_error> for limits, results, and errors. Example: C<< max_ulp_error_f32([1, 2], [1, 2 + 2**-22]) >>.
 
 =head2 check
 
-Returns if a result is close enough to the expected value. Call: C<check($tolerance, $expected, $got)>. Inputs: C<tolerance> (hash ref): the accepted error; a hash ref with C<kind>, C<abs>, C<rel>, C<ulps>. C<expected> (number): the right value; NaN and infinity are allowed. C<got> (number): the value to check; NaN and infinity are allowed. Return: integer: 1 when the case passes, else 0. Errors: C<InvalidInput>, C<field> = C<abs or rel>: The tolerance has a limit that is NaN, infinite or below 0. Fix the tolerance. C<InvalidInput>, C<field> = C<expected>: The tolerance has only a relative limit and C<expected> is 0. Add an absolute limit. An unknown C<kind> throws C<InvalidInput> for C<tolerance>. Example: C<< my $tolerance = { kind => 0, abs => 1e-9, rel => 1e-9 }; printf "pass = %s\n", check( $tolerance, 1.0, 1.0000000001 ) ? 'true' : 'false'; >>.
+Checks a tolerance. C<check($tolerance, $expected, $got)> accepts any floats and a tolerance hash ref from L</NUMBER TYPES AND ACCURACY>. It returns integer 1 for a pass, else 0. Throws C<InvalidInput> for an unknown kind, negative or non-finite absolute or relative limits, or a relative-only limit with zero expected value. Example: C<check({kind =E<gt> 1, ulps =E<gt> 0}, 1, 1)> returns 1.
 
 =head2 check_f32
 
-C<check_f32($tolerance, $expected, $got)>: binary32. See L</check> for limits, results, and errors. Example: C<< my $pass = check_f32({kind => 1, ulps => 0}, 1, 1); >>.
+C<check_f32($tolerance, $expected, $got)>: binary32. See L</check> for limits, results, and errors. Example: C<< check_f32({kind => 1, ulps => 0}, 1, 1) >>.
 
 =head2 first_passing
 
-Returns the first tolerance in a list that accepts a result. Call: C<first_passing(\@tiers, $expected, $got)>. Inputs: C<tiers> (array ref): tolerances from strict to loose; not empty. C<expected> (number): the right value; any value. C<got> (number): the value to check; any value. Return: tier index (the first tier is 0), or C<undef> when no tier passes. Errors: C<InvalidInput>, C<field> = C<tiers>: The list is empty. Give at least one tier. C<InvalidInput>, C<field> = C<abs, rel or expected>: A tier fails in C<check>. The first such error is returned at once. Fix that tier. Example: C<< my @tiers = ( { kind => 1, ulps => 0 }, { kind => 1, ulps => 4 } ); my $index = first_passing( \@tiers, 1.0, 1.0000000000000007 ); printf "first passing tier = %d, found = %s\n", $index, defined $index ? 'true' : 'false'; >>.
+Finds the first passing tier. C<first_passing(\@tiers, $expected, $got)> takes a nonempty array ref of tolerances, from strict to loose, and any floats. It returns a zero-based integer tier index, or C<undef> if none passes. Throws C<InvalidInput> for empty tiers. Errors from L</check> stop the search at once. Example: C<first_passing([{kind =E<gt> 1, ulps =E<gt> 0}], 1, 1)> returns 0.
 
 =head2 first_passing_f32
 
-C<first_passing_f32(\@tiers, $expected, $got)>: binary32. See L</first_passing> for limits, results, and errors. Example: C<< my $tier = first_passing_f32([{kind => 1, ulps => 0}], 1, 1); >>.
+C<first_passing_f32(\@tiers, $expected, $got)>: binary32. See L</first_passing> for limits, results, and errors. Example: C<< first_passing_f32([{kind => 1, ulps => 0}], 1, 1) >>.
 
 =head2 min_abs
 
-Returns the smallest absolute limit that accepts a result. It is the same as the absolute error. Call: C<min_abs($expected, $got)>. Inputs: C<expected> (number): the right value; finite. C<got> (number): the value to check; finite. Return: number, in input units. Errors: C<InvalidInput>, C<field> = C<expected or got>: The value is NaN or infinite. Give a finite value. C<NoValue>: The error is too large for the type. Example: C<< printf "min_abs = %.10g\n", min_abs( 1.0, 1.25 ); >>.
+Finds the smallest absolute limit that passes. C<min_abs($expected, $got)> has the finite input domain, numeric return type, and errors of L</abs_error>. Example: C<min_abs(1, 1.25)> returns 0.25.
 
 =head2 min_abs_f32
 
-C<min_abs_f32($expected, $got)>: binary32. See L</min_abs> for limits, results, and errors. Example: C<< my $limit = min_abs_f32(1, 1.25); >>.
+C<min_abs_f32($expected, $got)>: binary32. See L</min_abs> for limits, results, and errors. Example: C<< min_abs_f32(1, 1.25) >>.
 
 =head2 min_rel
 
-Returns the smallest relative limit that accepts a result. Call: C<min_rel($expected, $got)>. Inputs: C<expected> (number): the right value; finite, not zero. C<got> (number): the value to check; finite. Return: number, no unit. Errors: C<InvalidInput>, C<field> = C<expected or got>: A value is NaN or infinite, or C<expected> is zero. Give finite values and a nonzero expected value. C<NoValue>: The result is too large for the type. Example: C<< printf "min_rel = %.10g\n", min_rel( 2.0, 2.5 ); >>.
+Finds the smallest relative limit that passes. C<min_rel($expected, $got)> has the input domain, unitless numeric return type, and errors of L</rel_error>. Example: C<min_rel(2, 2.5)> returns 0.25.
 
 =head2 min_rel_f32
 
-C<min_rel_f32($expected, $got)>: binary32. See L</min_rel> for limits, results, and errors. Example: C<< my $limit = min_rel_f32(2, 2.5); >>.
+C<min_rel_f32($expected, $got)>: binary32. See L</min_rel> for limits, results, and errors. Example: C<< min_rel_f32(2, 2.5) >>.
 
 =head2 l2_norm
 
-Returns the length of a list of numbers. Call: C<l2_norm(\@x)>. Inputs: C<x> (array ref): the list of values; finite, not empty. Return: number, in input units. Errors: C<InvalidInput>, C<field> = C<x>: The list is empty, or a value is NaN or infinite. Give a finite, non-empty list. C<NoValue>: The norm is too large for the type. Example: C<< printf "l2_norm = %.10g\n", l2_norm( [ 3, 4 ] ); >>.
+Measures vector length. C<l2_norm(\@x)> takes a nonempty array ref of finite numbers. It returns the Euclidean norm in input units. Throws C<InvalidInput> for empty or non-finite input, or C<NoValue> for overflow. Example: C<l2_norm([3, 4])> returns 5.
 
 =head2 l2_norm_f32
 
-C<l2_norm_f32(\@x)>: binary32. See L</l2_norm> for limits, results, and errors. Example: C<< my $norm = l2_norm_f32([3, 4]); >>.
+C<l2_norm_f32(\@x)>: binary32. See L</l2_norm> for limits, results, and errors. Example: C<< l2_norm_f32([3, 4]) >>.
 
 =head2 l1_norm
 
-Returns the size of a list of numbers as the sum of the absolute values. Call: C<l1_norm(\@x)>. Inputs: C<x> (array ref): the list of values; finite, not empty. Return: number, in input units. Errors: C<InvalidInput>, C<field> = C<x>: The list is empty, or a value is NaN or infinite. Give a finite, non-empty list. C<NoValue>: The norm is too large for the type. Example: C<< printf "l1_norm = %.10g\n", l1_norm( [ 3, -4 ] ); >>.
+Sums absolute values. C<l1_norm(\@x)> has the domain, numeric return type, and errors of L</l2_norm>. Example: C<l1_norm([3, -4])> returns 7.
 
 =head2 l1_norm_f32
 
-C<l1_norm_f32(\@x)>: binary32. See L</l1_norm> for limits, results, and errors. Example: C<< my $norm = l1_norm_f32([3, -4]); >>.
+C<l1_norm_f32(\@x)>: binary32. See L</l1_norm> for limits, results, and errors. Example: C<< l1_norm_f32([3, -4]) >>.
 
 =head2 rel_l2_error
 
-Returns how far a list of results is from a list of right answers, as a share of the size of the right answers. Call: C<rel_l2_error(\@expected, \@got)>. Inputs: C<expected> (array ref): the right values; finite, not empty, not all 0. C<got> (array ref): the values to check; finite; same length as C<expected>. Return: number, no unit. Errors: C<InvalidInput>, C<field> = C<expected or got>: C<expected> is empty, not finite or all 0, or C<got> has another length or is not finite. Fix the lists. C<NoValue>: A norm or the quotient is too large for the type. Example: C<< printf "rel_l2_error = %.10g\n", rel_l2_error( [ 3, 4 ], [ 3, 4.5 ] ); >>.
+Measures relative vector error with Euclidean norms. C<rel_l2_error(\@expected, \@got)> takes finite, nonempty array refs of equal length. The expected vector must not be all zero. It returns the norm of the difference divided by the expected norm, as a unitless number. Throws C<InvalidInput> for inputs outside this domain, or C<NoValue> if a norm or quotient overflows. Example: C<rel_l2_error([3, 4], [3, 4.5])> returns 0.1.
 
 =head2 rel_l2_error_f32
 
-C<rel_l2_error_f32(\@expected, \@got)>: binary32. See L</rel_l2_error> for limits, results, and errors. Example: C<< my $error = rel_l2_error_f32([3, 4], [3, 4.5]); >>.
+C<rel_l2_error_f32(\@expected, \@got)>: binary32. See L</rel_l2_error> for limits, results, and errors. Example: C<< rel_l2_error_f32([3, 4], [3, 4.5]) >>.
 
 =head2 rel_l1_error
 
-Returns the error of a list of results as a share of the size of the right list, using the sum of the absolute values. Call: C<rel_l1_error(\@expected, \@got)>. Inputs: C<expected> (array ref): the right values; finite, not empty, not all 0. C<got> (array ref): the values to check; finite; same length as C<expected>. Return: number, no unit. Errors: C<InvalidInput>, C<field> = C<expected or got>: C<expected> is empty, not finite or all 0, or C<got> has another length or is not finite. Fix the lists. C<NoValue>: A norm or the quotient is too large for the type. Example: C<< printf "rel_l1_error = %.10g\n", rel_l1_error( [ 2, 2 ], [ 2, 2.5 ] ); >>.
+Measures relative vector error with sums of absolute values. C<rel_l1_error(\@expected, \@got)> has the domain, unitless numeric return type, and errors of L</rel_l2_error>. Example: C<rel_l1_error([2, 2], [2, 2.5])> returns 0.125.
 
 =head2 rel_l1_error_f32
 
-C<rel_l1_error_f32(\@expected, \@got)>: binary32. See L</rel_l1_error> for limits, results, and errors. Example: C<< my $error = rel_l1_error_f32([2, 2], [2, 2.5]); >>.
+C<rel_l1_error_f32(\@expected, \@got)>: binary32. See L</rel_l1_error> for limits, results, and errors. Example: C<< rel_l1_error_f32([2, 2], [2, 2.5]) >>.
 
 =head2 rel_max_error
 
-Returns the worst single error in a list, as a share of the largest right answer. Call: C<rel_max_error(\@expected, \@got)>. Inputs: C<expected> (array ref): the right values; finite, not empty, not all 0. C<got> (array ref): the values to check; finite; same length as C<expected>. Return: number, no unit. Errors: C<InvalidInput>, C<field> = C<expected or got>: C<expected> is empty, not finite or all 0, or C<got> has another length or is not finite. Fix the lists. C<NoValue>: A norm or the quotient is too large for the type. Example: C<< printf "rel_max_error = %.10g\n", rel_max_error( [ 1, 2 ], [ 1, 2.5 ] ); >>.
+Measures the largest absolute difference divided by the largest absolute expected value. C<rel_max_error(\@expected, \@got)> has the domain, unitless numeric return type, and errors of L</rel_l2_error>. Example: C<rel_max_error([1, 2], [1, 2.5])> returns 0.25.
 
 =head2 rel_max_error_f32
 
-C<rel_max_error_f32(\@expected, \@got)>: binary32. See L</rel_max_error> for limits, results, and errors. Example: C<< my $error = rel_max_error_f32([1, 2], [1, 2.5]); >>.
+C<rel_max_error_f32(\@expected, \@got)>: binary32. See L</rel_max_error> for limits, results, and errors. Example: C<< rel_max_error_f32([1, 2], [1, 2.5]) >>.
 
 =head2 max_abs_error
 
-Returns the largest plain error in a list and where it is. Call: C<max_abs_error(\@expected, \@got)>. Inputs: C<expected> (array ref): the right values; finite, not empty; may all be 0. C<got> (array ref): the values to check; finite; same length as C<expected>. Return: hash ref: C<value> (input units) and C<index> (zero-based). Errors: C<InvalidInput>, C<field> = C<expected or got>: C<expected> is empty or not finite, or C<got> has another length or is not finite. Fix the lists. C<NoValue>: A difference is too large for the type. Example: C<< my $r = max_abs_error( [ 1, 2, 3 ], [ 1, 2.5, 3 ] ); printf "max_abs_error = %.10g at %d\n", $r->{value}, $r->{index}; >>.
+Finds the largest absolute error and its first index. C<max_abs_error(\@expected, \@got)> takes finite, nonempty array refs of equal length. Zero expected values are allowed. It returns a hash ref with numeric C<value> in input units and zero-based C<index>. Throws C<InvalidInput> for inputs outside this domain, or C<NoValue> if a difference overflows. Example: C<max_abs_error([1, 2], [1, 2.5])> returns C<{value =E<gt> 0.5, index =E<gt> 1}>.
 
 =head2 max_abs_error_f32
 
-C<max_abs_error_f32(\@expected, \@got)>: binary32. See L</max_abs_error> for limits, results, and errors. Example: C<< my $max = max_abs_error_f32([1, 2], [1, 2.5]); >>.
+C<max_abs_error_f32(\@expected, \@got)>: binary32. See L</max_abs_error> for limits, results, and errors. Example: C<< max_abs_error_f32([1, 2], [1, 2.5]) >>.
 
 =head2 max_ulp_distance
 
-Finds the largest ULP distance and its first index. Call: C<max_ulp_distance(\@expected, \@got)>. Inputs: two array refs. C<expected> must be finite and not empty. C<got> must be finite with the same length. Return: a hash ref with integer C<value> (ULP steps) and zero-based C<index>. Ties keep the first index. Errors: C<InvalidInput> for an empty list, unequal lengths, or a non-finite value. C<field> names C<expected> or C<got>. Example: C<< my $r = max_ulp_distance([1, 2, 3], [1, 2.0000000000000004, 3]); printf "max_ulp_distance = %d at %d\n", $r->{value}, $r->{index}; >>.
+Finds the largest integer ULP distance and its first index. C<max_ulp_distance(\@expected, \@got)> takes finite, nonempty array refs of equal length. It returns a hash ref with integer C<value> and zero-based C<index>. Throws C<InvalidInput> for inputs outside this domain. Example: C<max_ulp_distance([1], [1])> returns C<{value =E<gt> 0, index =E<gt> 0}>.
 
 =head2 max_ulp_distance_f32
 
-C<max_ulp_distance_f32(\@expected, \@got)>: binary32. See L</max_ulp_distance> for limits, results, and errors. Example: C<< my $max = max_ulp_distance_f32([1, 2], [1, 2 + 2**-22]); >>.
+C<max_ulp_distance_f32(\@expected, \@got)>: binary32. See L</max_ulp_distance> for limits, results, and errors. Example: C<< max_ulp_distance_f32([1, 2], [1, 2 + 2**-22]) >>.
 
 =head2 write_summary
 
-Writes the score as one short line of text. Call: C<write_summary($writer, $score)>. Inputs: C<w> (code ref): where to write the text; a Perl writer receives byte chunks. C<score> (hash ref): the score to write; in Perl: C<tiers> (three tolerances), C<axis>, C<lo>, C<hi> and C<cases>. Return: integer: the number of bytes written. Errors: C<Io>: The writer gave an error. C<InvalidInput>, C<field> = C<score>: The score is not valid. Fix its fields. Example: C<< my $score = { tiers => [ map { { kind => 1, ulps => 0 } } 1..3 ], axis => 0, lo => 0, hi => 10, cases => [] }; write_summary(sub { print $_[0] }, $score); >>.
+Writes a score as one short line. C<write_summary($writer, $score)> takes a code ref and a score hash ref from L</NUMBER TYPES AND ACCURACY>. It returns an integer byte count. Throws C<Io> if the writer throws, or C<InvalidInput> for invalid score fields. Example: C<my $score = {tiers =E<gt> [map { {kind =E<gt> 1, ulps =E<gt> 0} } 1..3], axis =E<gt> 0, lo =E<gt> 0, hi =E<gt> 10, cases =E<gt> []}; write_summary(sub { print $_[0] }, $score);>.
 
 =head2 write_summary_f32
 
-C<write_summary_f32($writer, $score)>: binary32. See L</write_summary> for limits, results, and errors. Example: C<< my $bytes = write_summary_f32(sub { print $_[0] }, $score); >>.
+C<write_summary_f32($writer, $score)>: binary32. See L</write_summary> for limits, results, and errors. Example: C<< write_summary_f32(sub { print $_[0] }, $score) >>.
 
 =head2 write_markdown
 
-Writes the score as a table for a person to read. Call: C<write_markdown($writer, $title, $score)>. Inputs: C<w> (code ref): where to write the text; a Perl writer receives byte chunks. C<title> (string): the name of the table; any text. C<score> (hash ref): the score to write; as for C<write_summary>. Return: integer: the number of bytes written. Errors: C<Io>: The writer gave an error. C<InvalidInput>, C<field> = C<score>: The score is not valid. Fix its fields. Example: C<< write_markdown(sub { print $_[0] }, 'demo', $score); >>.
+Writes a score as a Markdown table. C<write_markdown($writer, $title, $score)> takes a code ref, any title string, and a score hash ref. It returns an integer byte count. It has the score limits and errors of L</write_summary>. Example: C<write_markdown(sub { print $_[0] }, 'demo', $score);>.
 
 =head2 write_markdown_f32
 
-C<write_markdown_f32($writer, $title, $score)>: binary32. See L</write_markdown> for limits, results, and errors. Example: C<< my $bytes = write_markdown_f32(sub { print $_[0] }, 'demo', $score); >>.
+C<write_markdown_f32($writer, $title, $score)>: binary32. See L</write_markdown> for limits, results, and errors. Example: C<< write_markdown_f32(sub { print $_[0] }, 'demo', $score) >>.
 
 =head2 parse_table
 
-Reads a table of test data from text. Call: C<parse_table($text)>. Inputs: C<text> (string): the text of the table; C<#> lines at the top are the header; then one line of column names (not empty, not repeated); then records with tab-separated fields. Return: hash ref with three counts (integers): C<columns> is the number of columns, C<header> is the number of C<#> header lines, and C<records> is the number of data lines. Errors: C<Format>: A line has a wrong form: no column line, an empty or repeated column name, or a record with the wrong number of fields. Fix the text at that line. Example: C<< my $table = parse_table("# demo\nx\ty\n1\t2\n3\t4\n"); printf "columns = %d, records = %d\n", $table->{columns}, $table->{records}; >>.
+Reads table text. C<parse_table($text)> takes a string with optional initial C<#> header lines, a line of unique nonempty column names, and data lines with tab-separated fields. It returns a hash ref with integer counts C<columns>, C<header>, and C<records>. Throws C<Format> for a missing column line, empty or duplicate names, or a wrong field count. Example: C<parse_table("x\n1\n")> returns one column, no header lines, and one record.
 
 =head2 parse_table_f32
 
-C<parse_table_f32($text)>: binary32. See L</parse_table> for limits, results, and errors. Example: C<< my $table = parse_table_f32("x\n1\n"); >>.
+C<parse_table_f32($text)>: binary32. See L</parse_table> for limits, results, and errors. Example: C<< parse_table_f32("x\n1\n") >>.
 
 =head2 read_file
 
-Reads a file into text. Call: C<read_file($path)>. Inputs: C<path> (string): the path of the file; UTF-8 text. Return: the file bytes, as a string. Errors: C<Io>: The file is missing, unreadable or not UTF-8. Check the path and the file. Example: C<< my $text = read_file('table.tsv'); # Use an existing UTF-8 file. >>.
+Reads UTF-8 file contents. C<read_file($path)> takes a path string and returns a byte string. Throws C<Io> for a missing, unreadable, or non-UTF-8 file. Example: C<my $text = read_file('table.tsv');> reads an existing file.
 
 =head2 read_file_f32
 
@@ -560,59 +560,39 @@ C<read_file_f32($path)>: binary32. See L</read_file> for limits, results, and er
 
 =head2 parse_f64
 
-Reads a decimal number from text and gives a 64-bit float. Call: C<parse_f64($text)>. Inputs: C<text> (string): a number in the usual form; for example C<1.5>, C<-2e10>, C<inf> or C<nan>; upper and lower case are allowed. Return: number: the nearest float to the number. Errors: C<InvalidInput>, C<field> = C<text>: The text is not a number. Fix the text. Example: C<< printf "parse_f64 = %.10g\n", parse_f64('2.5'); >>.
+Parses a binary64 float. C<parse_f64($text)> takes a decimal string, such as C<1.5> or C<-2e10>, or C<inf> or C<nan>. Upper and lower case are allowed. It returns the nearest float as a Perl number. Throws C<InvalidInput> for invalid text. Example: C<parse_f64('2.5')> returns 2.5.
 
 =head2 parse_f32
 
-Reads a decimal number from text and gives a 32-bit float. Call: C<parse_f32($text)>. Inputs: C<text> (string): a number in the usual form; for example C<1.5>, C<-2e10>, C<inf> or C<nan>; upper and lower case are allowed. Return: number: the nearest float to the number. Errors: C<InvalidInput>, C<field> = C<text>: The text is not a number. Fix the text. Example: C<< printf "parse_f32 = %.10g\n", parse_f32('2.5'); >>.
+Parses a binary32 float. C<parse_f32($text)> has the string domain and errors of L</parse_f64>. It returns the nearest binary32 float as a Perl number. Example: C<parse_f32('2.5')> returns 2.5.
 
 =head2 growth_fit
 
-Fits a line to the error of a function against the size of the problem, on a log scale. The slope tells you how fast the error grows. Call: C<growth_fit(\@sizes, \@errors)>. Inputs: C<sizes> (array ref): the sizes of the problems; finite, above 0; same length as C<errors>; at least two sizes, not all equal. C<errors> (array ref): the measured errors; finite, above 0. Return: hash ref: C<exponent> (the slope) and C<intercept>, for log2(error) against log2(size). Errors: C<InvalidInput>, C<field> = C<sizes or errors>: A list is too short, has another length, or has a value that is not finite or not above 0, or all sizes are equal. Fix the lists. C<NoValue>: The fit is not finite. Example: C<< my $fit = growth_fit( [ 1, 2, 4, 8 ], [ 2, 4, 8, 16 ] ); printf "slope = %.6g, intercept = %.6g\n", $fit->{exponent}, $fit->{intercept}; >>.
+Fits log2(error) against log2(size). C<growth_fit(\@sizes, \@errors)> takes equal-length array refs with at least two finite positive entries each. Sizes must not all be equal. It returns a hash ref with numeric C<exponent> (slope) and C<intercept>. Throws C<InvalidInput> for inputs outside this domain, or C<NoValue> for a non-finite fit. Example: C<growth_fit([1, 2, 4], [1, 4, 16])> returns exponent 2 and intercept 0.
 
 =head2 growth_fit_f32
 
-C<growth_fit_f32(\@sizes, \@errors)>: binary32. See L</growth_fit> for limits, results, and errors. Example: C<< my $fit = growth_fit_f32([1, 2, 4], [1, 4, 16]); >>.
+C<growth_fit_f32(\@sizes, \@errors)>: binary32. See L</growth_fit> for limits, results, and errors. Example: C<< growth_fit_f32([1, 2, 4], [1, 4, 16]) >>.
 
 =head1 ERRORS
 
 A failed call throws an object. Catch it with C<eval>. Test its class with C<< $error->isa('Math::RiceMath::Verify::Error') >>. Every class below inherits from L<Math::RiceMath::Verify::Error>.
 
-=over 4
+C<Math::RiceMath::Verify::Error::InvalidInput>: An argument is outside its domain. C<field> names the argument.
 
-=item C<Math::RiceMath::Verify::Error::InvalidInput>
+C<Math::RiceMath::Verify::Error::NoValue>: The inputs are valid, but the result is not finite in its type.
 
-An argument is outside its domain. C<field> names the argument.
+C<Math::RiceMath::Verify::Error::Format>: Table text has a wrong form. C<index> gives the line when present.
 
-=item C<Math::RiceMath::Verify::Error::NoValue>
+C<Math::RiceMath::Verify::Error::Io>: A file cannot be read, a file is not UTF-8, or a writer threw an exception.
 
-The inputs are valid, but the result is not finite in its type.
+C<Math::RiceMath::Verify::Error::NullPointer>: The C library reports a null pointer (kind 5).
 
-=item C<Math::RiceMath::Verify::Error::Format>
+C<Math::RiceMath::Verify::Error::Panic>: The C library reports an internal panic (kind 6).
 
-Table text has a wrong form. C<index> gives the line when present.
+C<Math::RiceMath::Verify::Error::UnknownError>: The C library reports an unknown error (kind 7).
 
-=item C<Math::RiceMath::Verify::Error::Io>
-
-A file cannot be read, a file is not UTF-8, or a writer threw an exception.
-
-=item C<Math::RiceMath::Verify::Error::NullPointer>
-
-The C library reports a null pointer (kind 5).
-
-=item C<Math::RiceMath::Verify::Error::Panic>
-
-The C library reports an internal panic (kind 6).
-
-=item C<Math::RiceMath::Verify::Error::UnknownError>
-
-The C library reports an unknown error (kind 7).
-
-=item C<Math::RiceMath::Verify::Error::LibraryNotFound>
-
-The native library was not found. C<field> names C<RICEMATH_VERIFY_LIB>. C<reason> includes the override, platform filenames, and the release URL.
-
-=back
+C<Math::RiceMath::Verify::Error::LibraryNotFound>: The native library was not found. C<field> names C<RICEMATH_VERIFY_LIB>. C<reason> includes the override, platform filenames, and the release URL.
 
 All objects provide C<status>, C<kind>, C<kind_name>, C<position>, C<field>, and C<reason> readers. C<status> is the full C error code. C<kind> is its low byte. C<position> is the code shifted right by 8. It identifies the C argument position, including C length arguments. C<expected>, C<found>, C<index>, C<expected_value>, and C<found_value> return C<undef> unless the C library set that field. C<message> returns readable text. String conversion also calls C<message>. For C<LibraryNotFound>, C<status> and C<kind> are C<undef>, C<position> is 0, and C<kind_name> is C<library_not_found>.
 
