@@ -138,7 +138,7 @@ var docsHeadings = []string{"Install", "Quick start", "Functions", "demo", "Erro
 // Given the long page, when its headings are read, then they are the present ones in the present order, and the install section is current.
 func TestDocsReadmeHeadingsAndInstall(t *testing.T) {
 	page := docsRead(t, "README.md")
-	var got []string
+	got := make([]string, 0, len(docsHeadings))
 	for _, m := range regexp.MustCompile(`(?m)^## (.+)$`).FindAllStringSubmatch(page, -1) {
 		got = append(got, m[1])
 	}
@@ -163,7 +163,7 @@ func docsFirstMarked(t *testing.T) (code, output string) {
 	if m == nil {
 		t.Fatal("example_test.go has no marked example")
 	}
-	var lines, outs []string
+	lines, outs := make([]string, 0, 8), make([]string, 0, 8)
 	for _, line := range strings.Split(m[1], "\n") {
 		lines = append(lines, strings.TrimPrefix(line, "\t"))
 	}
