@@ -4,3 +4,4 @@ Plan: check go/README.md and docs/perl.md against check_pages.py and the task sh
 - 2026-12-14T10:14:41Z launcher: no commit for 60 s; 213 s elapsed. Files changed so far: docs/worker-notes/demand-afcbd6abaee947fe890193bd4ac20868.md.
 - 2026-12-14T10:16:13Z launcher: no commit for 60 s; 305 s elapsed. Files changed so far: docs/worker-notes/demand-afcbd6abaee947fe890193bd4ac20868.md, go/pages_test.go.
 - 2026-12-14T10:17:14Z launcher: no commit for 60 s; 366 s elapsed. Files changed so far: docs/worker-notes/demand-afcbd6abaee947fe890193bd4ac20868.md, go/pages_test.go.
+- 2026-12-14T10:18:15Z launcher: no commit for 60 s; 427 s elapsed. Files changed so far: docs/worker-notes/demand-afcbd6abaee947fe890193bd4ac20868.md, go/pages_test.go.
