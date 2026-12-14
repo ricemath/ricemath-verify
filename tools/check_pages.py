@@ -91,13 +91,6 @@ def check_functions(root: Path, names: list[str], errors: list[str]) -> dict[str
     return found
 
 
-def banned_text(text: str) -> list[str]:
-    """Return the banned words found outside a last Technical notes section."""
-    before, _, tail = text.rpartition("\n## Technical notes")
-    head = before if before and "\n## " not in tail else text
-    return [w for w in BANNED if w in head]
-
-
 def check_page(
     root: Path, rel: str, names: list[str], reference: dict[str, str | None], errors: list[str]
 ) -> None:
@@ -111,7 +104,9 @@ def check_page(
         return
     if "\n## Release notes" not in text:
         errors.append(f"{rel}: the ## Release notes section is missing")
-    errors += [f"{rel}: banned text {w!r}" for w in banned_text(text)]
+    before, _, tail = text.rpartition("\n## Technical notes")
+    head = before if before and "\n## " not in tail else text
+    errors += [f"{rel}: banned text {w!r}" for w in BANNED if w in head]
     mine = documented(text, names)
     errors += [
         f"{rel}: the In plain words paragraph of {fn} differs from functions.md"
@@ -141,20 +136,19 @@ def check(root: Path) -> list[str]:
     return errors
 
 
-def put(root: Path, rel: str, text: str) -> None:
-    """Write a file below root."""
-    path = root / rel
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
-
-
-def make_tree(root: Path, page_fn: str, footer: str, extra: str) -> None:
+def make_tree(
+    root: Path, page_fn: str, footer: str, extra: str, functions: str = ""
+) -> None:
     """Build a small page tree for the self-test."""
-    put(root, "src/lib.rs", "pub use a::Thing;\npub use a::foo;\n")
-    body = f"# x\n\n{LANGUAGES}\n\n## G\n\n### foo\n\n{PLAIN} It foos.\n\n{FOOTER}\n"
-    put(root, FUNCTIONS, body)
-    page = f"# x\n\n{LANGUAGES}\n\n{page_fn}## Release notes\n\n{extra}\n{footer}\n"
-    put(root, "README.md", page)
+    files = {
+        "src/lib.rs": "pub use a::Thing;\npub use a::foo;\n",
+        FUNCTIONS: functions
+        or f"# x\n\n{LANGUAGES}\n\n## G\n\n### foo\n\n{PLAIN} It foos.\n\n{FOOTER}\n",
+        "README.md": f"# x\n\n{LANGUAGES}\n\n{page_fn}## Release notes\n\n{extra}\n{footer}\n",
+    }
+    for rel, text in files.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text, encoding="utf-8")
 
 
 def self_test() -> int:
@@ -178,8 +172,7 @@ def self_test() -> int:
                 print(f"self-test failed: {name}: {errors}")
                 return 1
     with tempfile.TemporaryDirectory() as tmp:
-        make_tree(Path(tmp), good, FOOTER, "")
-        put(Path(tmp), FUNCTIONS, f"# x\n\n{LANGUAGES}\n\n{FOOTER}\n")
+        make_tree(Path(tmp), good, FOOTER, "", f"# x\n\n{LANGUAGES}\n\n{FOOTER}\n")
         if not any("no ### header" in e for e in check(Path(tmp))):
             print("self-test failed: functions.md without a header")
             return 1
