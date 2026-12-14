@@ -894,7 +894,7 @@ Output:
 |---|---|---|---|---|
 | `text` | string | - | the text of the table | `#` lines at the top are the header; then one line of column names (not empty, not repeated); then records with tab-separated fields |
 
-- **Result:** hash ref: `columns`, `header` and `records`.
+- **Result:** hash ref with three counts (integers): `columns` is the number of columns, `header` is the number of `#` header lines, and `records` is the number of data lines.
 - **Errors:**
 
 - `Math::RiceMath::Verify::Error::Format`: A line has a wrong form: no column line, an empty or repeated column name, or a record with the wrong number of fields. Fix the text at that line.
@@ -904,7 +904,7 @@ Output:
 ```perl
 use Math::RiceMath::Verify qw(parse_table);
 my $table = parse_table("# demo\nx\ty\n1\t2\n3\t4\n");
-printf "columns = %d, records = %d\n", scalar @{ $table->{columns} }, scalar @{ $table->{records} };
+printf "columns = %d, records = %d\n", $table->{columns}, $table->{records};
 ```
 
 Output:
