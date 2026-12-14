@@ -64,6 +64,24 @@ if ( !-e File::Spec->catfile( $dist, q{..}, q{.git} ) ) {
     exit 0;
 }
 
+# Given the CPAN workflow, when its release rules are inspected, then only version tags can upload.
+my $workflow = read_lines( File::Spec->catfile( $dist, q{..}, q{.github}, q{workflows}, q{cpan.yml} ) );
+my $workflow_text = join q{}, $workflow;
+ok( -f File::Spec->catfile( $dist, q{..}, q{.github}, q{workflows}, q{cpan.yml} ),
+    q{CPAN workflow exists} );
+like( $workflow_text, qr/tags:[ ]\['v\*',[ ]'perl-v\*'\]/msx, q{workflow watches both release tag patterns} );
+like( $workflow_text, qr/^  workflow_dispatch$/msx, q{workflow supports manual test runs} );
+like( $workflow_text, qr/^    environment:[ ]cpan$/msx, q{publish uses the cpan environment} );
+like( $workflow_text, qr/fastapi[.]metacpan[.]org\/v1\/release\/Math-RiceMath-Verify-/msx,
+    q{publish checks MetaCPAN for an existing release} );
+like(
+    $workflow_text,
+    qr/^    if:[ ]github[.]event_name[ ]==[ ]'push'[ ]&&[ ]\(startsWith\(github[.]ref,[ ]'refs\/tags\/v'\)[ ]\|\|[ ]startsWith\(github[.]ref,[ ]'refs\/tags\/perl-v'\)\)$/msx,
+    q{publish job only starts for version tag pushes}
+);
+like( $workflow_text, qr/^        run:[ ]cpan-upload[ ]-u[ ]/msx,
+    q{CPAN uploader runs in the publish job only} );
+
 my $gate = join q{}, read_lines( File::Spec->catfile( $dist, q{..}, q{tools}, q{gate.sh} ) );
 
 sub gate_step {

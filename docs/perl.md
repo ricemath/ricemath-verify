@@ -8,11 +8,16 @@ This page is for the Perl module `Math::RiceMath::Verify`. It calls the C librar
 
 ## Install
 
-The module is in this repository. It is not on CPAN. Build it from a checkout.
+Install the shared C library before you install the Perl module. Download a release from
+[ricemath-verify releases](https://github.com/ricemath/ricemath-verify/releases). Set
+`RICEMATH_VERIFY_LIB` to the library path. You can also install the library in a system library folder.
+
+Install the Perl module from CPAN with `cpanm Math::RiceMath::Verify`. See the
+[Math::RiceMath::Verify page on MetaCPAN](https://metacpan.org/pod/Math::RiceMath::Verify).
 
 - Use Perl 5.20 or newer, with the module `FFI::Platypus` 2.00 or newer. The tests use `Test2::V0`.
-- The module calls the shared C library of this project. It works on the platforms that have Perl, `FFI::Platypus` and a Rust toolchain: Linux and macOS.
-- From the repository root, build the C library:
+- The module calls the shared C library of this project. It works on Linux and macOS.
+- To build the C library from source, run this command from the repository root:
 
 ```sh
 cargo build --offline --locked -j 2 --release -p ricemath-verify-capi
