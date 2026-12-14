@@ -1,0 +1,23 @@
+ricemath-verify
+Copyright (c) 2026 Kevin J. Rice
+Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
+
+Third-party material used to design and check this crate. No third-party code is in this
+repository: the Rust code and the Python tools are written new.
+
+1. IEEE 754 binary floating-point arithmetic (formats, rounding to nearest even, subnormal
+   values, NaN and infinities), as the seed author recalls it. No standard text, book or paper
+   was read for the seed (those citations are read: none). No code of a testing or accuracy
+   library was read.
+
+2. mpmath (Python package), version 1.4.1, BSD-3-Clause
+   Used only to compute oracle values (fixtures and the FFT oracle). No code of it is in this
+   repository; the generator imports it.
+
+3. numpy (Python package), version 2.5.5, BSD-3-Clause, and scipy (Python package), version
+   1.18.1, BSD-3-Clause
+   Called by the generator for route X values, and run as targets of report V1 (numpy.fft,
+   scipy.fft). Their source code was not read.
+
+4. libm (Rust crate), the only dependency, MIT OR Apache-2.0 (its own licence files ship with
+   the crate).
