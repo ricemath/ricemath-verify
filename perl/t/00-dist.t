@@ -65,8 +65,8 @@ if ( !-e File::Spec->catfile( $dist, q{..}, q{.git} ) ) {
 }
 
 # Given the CPAN workflow, when its release rules are inspected, then only version tags can upload.
-my $workflow = read_lines( File::Spec->catfile( $dist, q{..}, q{.github}, q{workflows}, q{cpan.yml} ) );
-my $workflow_text = join q{}, $workflow;
+my @workflow = read_lines( File::Spec->catfile( $dist, q{..}, q{.github}, q{workflows}, q{cpan.yml} ) );
+my $workflow_text = join q{}, @workflow;
 ok( -f File::Spec->catfile( $dist, q{..}, q{.github}, q{workflows}, q{cpan.yml} ),
     q{CPAN workflow exists} );
 like( $workflow_text, qr/tags:[ ]\['v\*',[ ]'perl-v\*'\]/msx, q{workflow watches both release tag patterns} );
