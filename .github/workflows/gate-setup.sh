@@ -21,6 +21,6 @@ go install golang.org/x/tools/cmd/goimports@v0.31.0
 go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
 go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 # Fetch each locked package, including packages outside the workspace.
-while IFS= read -r -d '' lock; do
+git ls-files -z -- 'Cargo.lock' '**/Cargo.lock' | while IFS= read -r -d '' lock; do
   cargo fetch --locked --manifest-path "${lock%Cargo.lock}Cargo.toml"
-done < <(git ls-files -z -- 'Cargo.lock' '**/Cargo.lock')
+done
