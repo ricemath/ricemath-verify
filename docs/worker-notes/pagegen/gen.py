@@ -45,7 +45,7 @@ def go_outputs():
     src = "package main\n\n" + imports + guard
     calls = []
     for i, f in enumerate(F):
-        body = "\n".join("\t" + ln for ln in f["go"].split("\n"))
+        body = "\n".join("\t" + ln for ln in f["ge"].split("\n"))
         src += f"\nfunc example{i}() {{\n{body}\n}}\n"
         calls.append(f'\tfmt.Println("=== {i}")\n\texample{i}()')
     src += "\nfunc main() {\n" + "\n".join(calls) + "\n}\n"
@@ -113,7 +113,7 @@ def section(f, lang, out):
     else:
         call += ". The `_f32` form converts the inputs to single precision."
     res = f["res"][0 if lang == "go" else 1]
-    ex = f["go"] if lang == "go" else f["pe"]
+    ex = f["ge"] if lang == "go" else f["pe"]
     fence = "go" if lang == "go" else "perl"
     if lang == "perl":
         ex = f"use Math::RiceMath::Verify qw({f['pl']});\n" + ex
