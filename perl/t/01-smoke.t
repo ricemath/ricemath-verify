@@ -49,11 +49,8 @@ sub touch_library {
         ],
     );
     my $name   = 'libricemath_verify_capi.so';
-    my @dirs   = qw(override alien inc check system repo);
-    my @routes = map { touch_library( $_, $name ) } @dirs;
-    my $share  = touch_library( 'inc', 'auto', 'share', 'dist', 'Math-RiceMath-Verify', $name );
-    my $repo   = touch_library( 'repo', 'target', 'release', $name );
-    @routes[ 2, 5 ] = ( $share, $repo );
+    my @routes = map { touch_library( split( m{/}msx, $_ ), $name ) }
+        qw(override alien inc/auto/share/dist/Math-RiceMath-Verify check system repo/target/release);
     @alien = ( $routes[1] );
     @check = ( $routes[3] );
     my %paths = (
@@ -63,6 +60,13 @@ sub touch_library {
         root => File::Spec->catdir( $temp, 'repo' )
     );
 
+    {
+        local $ENV{RICEMATH_VERIFY_LIB} = "$routes[0].missing";
+        isa_ok(
+            dies { Math::RiceMath::Verify::library_path(%paths) },
+            ['Math::RiceMath::Verify::Error::LibraryNotFound']
+        );
+    }
     for my $route (@routes) {
         local $ENV{RICEMATH_VERIFY_LIB} = $route eq $routes[0] ? $route : q{};
         is( Math::RiceMath::Verify::library_path(%paths), $route, 'first existing route wins' );
