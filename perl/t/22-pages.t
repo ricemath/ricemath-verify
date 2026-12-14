@@ -14,7 +14,9 @@ Test2::V0->import;
 
 my $dist = File::Spec->catdir( $Bin,  q{..} );
 my $root = File::Spec->catdir( $dist, q{..} );
-my $lib  = File::Spec->catdir( $dist, q{lib} );
+skip_all(q{repository checkout required})
+    if !-e File::Spec->catfile( $Bin, q{..}, q{..}, q{.git} );
+my $lib = File::Spec->catdir( $dist, q{lib} );
 
 sub slurp {
     my ($path) = @_;

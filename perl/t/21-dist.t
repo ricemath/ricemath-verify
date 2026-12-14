@@ -4,13 +4,15 @@ use 5.020;
 use strict;
 use warnings;
 
-use Carp           qw(croak);
-use Cwd            qw(getcwd);
-use English        qw(-no_match_vars $EXECUTABLE_NAME $CHILD_ERROR $INPUT_RECORD_SEPARATOR);
-use File::Basename qw(dirname);
-use File::Find     qw(find);
-use File::Path     qw(make_path);
-use File::Copy     qw(copy);
+use Carp                  qw(croak);
+use CPAN::Meta            ();
+use CPAN::Meta::Validator ();
+use Cwd                   qw(getcwd);
+use English               qw(-no_match_vars $EXECUTABLE_NAME $CHILD_ERROR $INPUT_RECORD_SEPARATOR);
+use File::Basename        qw(dirname);
+use File::Find            qw(find);
+use File::Path            qw(make_path);
+use File::Copy            qw(copy);
 use File::Spec;
 use File::Temp qw(tempdir);
 use FindBin    qw($Bin);
@@ -18,6 +20,8 @@ require Test2::V0;
 Test2::V0->import;
 
 my $dist = File::Spec->catdir( $Bin, q{..} );
+skip_all(q{repository checkout required})
+    if !-e File::Spec->catfile( $Bin, q{..}, q{..}, q{.git} );
 
 my $have_make = grep { -x File::Spec->catfile( $_, q{make} ) } File::Spec->path;
 skip_all(q{make is not installed}) if !$have_make;
@@ -61,7 +65,32 @@ unlike(
 my $make_dist = run_in_copy(q{make dist});
 ok( $make_dist->[0], q{make dist works} ) or diag( $make_dist->[1] );
 my @tarballs = glob File::Spec->catfile( $copy, q{Math-RiceMath-Verify-*.tar.gz} );
-is( scalar @tarballs, 1, q{make dist made one tarball} );
+is( \@tarballs,
+    [ File::Spec->catfile( $copy, q{Math-RiceMath-Verify-v0.1.1.tar.gz} ) ],
+    q{make dist made the versioned tarball}
+);
+
+# Given generated metadata, when validated, then CPAN meta-spec 2 and release fields agree.
+my $distmeta = run_in_copy(q{make distmeta});
+ok( $distmeta->[0], q{make distmeta works} ) or diag( $distmeta->[1] );
+my $meta = CPAN::Meta->load_file(
+    File::Spec->catfile( $copy, q{Math-RiceMath-Verify-v0.1.1}, q{META.json} ) );
+my $data      = $meta->as_struct;
+my $validator = CPAN::Meta::Validator->new($data);
+ok( $validator->is_valid, q{META.json validates} ) or diag( $validator->errors );
+is( $data->{'meta-spec'}{version}, 2,                                     q{meta-spec 2} );
+is( $data->{author},               ['Kevin J. Rice <info@ricemath.com>'], q{author} );
+my %licenses = map { $_ => 1 } @{ $data->{license} };
+is( [ sort keys %licenses ], [qw(apache_2_0 mit)], q{dual license} );
+my $url = 'https://github.com/ricemath/ricemath-verify';
+is( $data->{resources}{homepage}, "$url/blob/HEAD/docs/perl.md", q{homepage} );
+is( $data->{resources}{repository},
+    { type => 'git', url => "$url.git", web => $url },
+    q{repository}
+);
+is( $data->{resources}{bugtracker}{web},                  "$url/issues", q{bugtracker} );
+is( $data->{prereqs}{runtime}{requires}{'FFI::Platypus'}, '2.00',        q{FFI dependency} );
+is( $data->{prereqs}{test}{requires}{'Test2::V0'},        0,             q{test dependency} );
 
 done_testing();
 

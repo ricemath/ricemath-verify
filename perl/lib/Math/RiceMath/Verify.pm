@@ -2,14 +2,100 @@ package Math::RiceMath::Verify;
 use 5.020;
 use strict;
 use warnings;
-use Carp                          qw(croak);
+use Carp           qw(croak);
+use File::Basename qw(dirname);
+use File::Spec;
 use Encode                        qw(encode);
 use FFI::Platypus::Buffer         qw(scalar_to_buffer buffer_to_scalar);
 use Exporter                      qw(import);
 use Math::RiceMath::Verify::Error ();
 use Math::RiceMath::Verify::FFI   ();
-our $VERSION   = '0.1.1';
+our $VERSION   = 'v0.1.1';
 our @EXPORT_OK = ();
+
+sub platform_libraries {
+    my ($os) = @_;
+    return qw(ricemath_verify_capi.dll libricemath_verify_capi.dll) if $os eq 'MSWin32';
+    return ('libricemath_verify_capi.dylib')                        if $os eq 'darwin';
+    return ('libricemath_verify_capi.so');
+}
+
+sub _alien_libraries {
+    my @paths;
+    eval { require Alien::RiceMath; @paths = Alien::RiceMath->dynamic_libs; 1 } or return ();
+    return @paths;
+}
+
+sub _check_libraries {
+    my @paths;
+    eval {
+        require FFI::CheckLib;
+        @paths = FFI::CheckLib::find_lib( lib => 'ricemath_verify_capi' );
+        1;
+    } or return ();
+    return @paths;
+}
+
+sub _system_dirs {
+    my ($os)      = @_;
+    my @vars      = $os eq 'MSWin32' ? ('PATH') : qw(LD_LIBRARY_PATH DYLD_LIBRARY_PATH);
+    my $separator = $os eq 'MSWin32' ? qr/;/msx : qr/:/msx;
+    return (
+        (   map {
+                grep {length} split $separator, $ENV{$_} // q{}
+            } @vars
+        ),
+        qw(/usr/local/lib /usr/lib /opt/homebrew/lib)
+    );
+}
+
+sub _missing_library {
+    my ( $os, $env ) = @_;
+    my $names = join ', ', platform_libraries($os);
+    my $named = defined $env && length $env ? $env : '(unset)';
+    return Math::RiceMath::Verify::Error::LibraryNotFound->throw(
+        reason => "library not found: RICEMATH_VERIFY_LIB=$named; expected $names; "
+            . 'https://github.com/ricemath/ricemath-verify/releases',
+        field => 'RICEMATH_VERIFY_LIB',
+    );
+}
+
+# Optional arguments isolate filesystem roots for discovery tests.
+sub library_path {
+    my (%paths) = @_;
+    my $os      = $paths{os} // $^O;
+    my $env     = $ENV{RICEMATH_VERIFY_LIB};
+    if ( defined $env && length $env ) {
+        return $env if -f $env;
+        return _missing_library( $os, $env );
+    }
+    for my $file ( _alien_libraries() ) {
+        return $file if defined $file && -f $file;
+    }
+    my @names = platform_libraries($os);
+    my $inc   = $paths{inc} // \@INC;
+    for my $dir ( @{$inc} ) {
+        next if ref $dir;
+        for my $name (@names) {
+            my $file = File::Spec->catfile( $dir, 'auto', 'share', 'dist',
+                'Math-RiceMath-Verify', $name );
+            return $file if -f $file;
+        }
+    }
+    for my $file ( _check_libraries() ) {
+        return $file if defined $file && -f $file;
+    }
+    my $dirs = $paths{dirs} // [ _system_dirs($os) ];
+    my $root = $paths{root}
+        // File::Spec->catdir( dirname( File::Spec->rel2abs(__FILE__) ), (q{..}) x 4 );
+    for my $dir ( @{$dirs}, File::Spec->catdir( $root, 'target', 'release' ) ) {
+        for my $name (@names) {
+            my $file = File::Spec->catfile( $dir, $name );
+            return $file if -f $file;
+        }
+    }
+    return _missing_library( $os, $env );
+}
 
 my @BOTH  = ( [ q{}, 'double' ], [ '_f32', 'float' ] );
 my @F64   = ( [ q{}, 'double' ] );

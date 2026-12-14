@@ -4,9 +4,10 @@ use 5.020;
 use strict;
 use warnings;
 
-use Carp       qw(croak);
-use English    qw(-no_match_vars $CHILD_ERROR);
-use File::Find qw(find);
+use Carp               qw(croak);
+use English            qw(-no_match_vars $CHILD_ERROR);
+use ExtUtils::Manifest qw(maniread);
+use File::Find         qw(find);
 use File::Spec;
 use File::Temp qw(tempfile);
 use FindBin    qw($Bin);
@@ -24,14 +25,19 @@ sub read_lines {
 }
 
 # Given the source dist, when its manifest is read, then both file sets agree.
-my @manifest = read_lines( File::Spec->catfile( $dist, q{MANIFEST} ) );
-chomp @manifest;
+my @manifest = grep { !/\A(?:MY)?META[.](?:json|yml)\z/msx }
+    keys %{ maniread( File::Spec->catfile( $dist, q{MANIFEST} ) ) };
 my @files;
 find(
     {   no_chdir => 1,
         wanted   => sub {
             return if !-f $File::Find::name;
-            push @files, File::Spec->abs2rel( $File::Find::name, $dist );
+            my $relative = join q{/},
+                File::Spec->splitdir( File::Spec->abs2rel( $File::Find::name, $dist ) );
+            return if $relative =~ m{\Ablib/}msx;
+            return if $relative =~ /\A(?:Makefile|pm_to_blib)\z/msx;
+            return if $relative =~ /\A(?:MY)?META[.](?:json|yml)\z/msx;
+            push @files, $relative;
         },
     },
     $dist,
@@ -44,10 +50,19 @@ for my $file (@manifest) {
 # Given the module, when loaded, then its version equals the Cargo package version.
 require Math::RiceMath::Verify;
 pass(q{Module loads});
-my @cargo = read_lines( File::Spec->catfile( $dist, q{..}, q{Cargo.toml} ) );
-my ($version) = map { /^version\s*=\s*"([^"]+)"/msx ? $1 : () } @cargo;
-ok( defined $version, q{Cargo package version is present} );
-is( $Math::RiceMath::Verify::VERSION, $version, q{Perl and Cargo versions agree} );
+my $cargo = File::Spec->catfile( $dist, q{..}, q{Cargo.toml} );
+if ( -f $cargo ) {
+    my @cargo = read_lines($cargo);
+    my ($version) = map { /^version\s*=\s*"([^"]+)"/msx ? $1 : () } @cargo;
+    ok( defined $version, q{Cargo package version is present} );
+    my $perl_version = $Math::RiceMath::Verify::VERSION;
+    $perl_version =~ s/\Av//msx;
+    is( $perl_version, $version, q{Perl and Cargo versions agree} );
+}
+if ( !-e File::Spec->catfile( $dist, q{..}, q{.git} ) ) {
+    done_testing();
+    exit 0;
+}
 
 my $gate = join q{}, read_lines( File::Spec->catfile( $dist, q{..}, q{tools}, q{gate.sh} ) );
 
@@ -120,6 +135,22 @@ print {$exception} q{## no} . " critic (Policy::Name) -- explained\n"
     or croak "Cannot write exception: $!";
 close $exception or croak "Cannot close exception: $!";
 is( run_shell( $exception_setup . $critic )->[0], 0, q{A named and explained exception passes} );
+
+# Given an explicit installed library, when the standalone gate runs, then it tests the built library.
+{
+    local $ENV{RICEMATH_VERIFY_LIB} = $exception_path;
+    my $standalone = gate_step(q{standalone CPAN tarball smoke test});
+    my $setup
+        = "mktemp() { printf '.'; }\ncp() { :; }\ncd() { :; }\ntar() { :; }\n"
+        . "perl() { if [[ \"\$1\" != Makefile.PL ]]; then command perl \"\$@\"; fi; }\n"
+        . "make() { if [[ \"\${*: -1}\" == test ]]; then printf '%s' \"\$RICEMATH_VERIFY_LIB\"; fi; }\n";
+    my ($name) = Math::RiceMath::Verify::platform_libraries($^O);
+    my $built = File::Spec->rel2abs( File::Spec->catfile( q{target}, q{release}, $name ) );
+    is( run_shell( $setup . $standalone ),
+        [ 0, $built ],
+        q{Standalone tests use this build even with an installed override}
+    );
+}
 
 done_testing();
 

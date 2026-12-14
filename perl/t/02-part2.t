@@ -6,6 +6,13 @@ use Carp                   qw(croak);
 use English                qw(-no_match_vars $INPUT_RECORD_SEPARATOR);
 use Math::RiceMath::Verify ();
 use Test2::V0;
+my $library = eval { Math::RiceMath::Verify::FFI::library_path() };
+
+if ( !defined $library ) {
+    my $error = $@;
+    croak $error if !ref $error || !$error->isa('Math::RiceMath::Verify::Error::LibraryNotFound');
+    skip_all("native library is not installed: $error");
+}
 
 # Expected values were checked by one native Rust core run for these inputs (2026-12-06).
 my $eps64 = 2**-52;
