@@ -1151,7 +1151,7 @@ Read more in the [Python guide](https://github.com/ricemath/ricemath-verify/blob
 
 ## Accuracy
 
-The tests replay every function against test data from an independent exact model. The result bits of the Python package are equal to the bits of the Rust core. The validation report lists the test rows and the largest measured error of each function. It does not tell you how a function behaves on other inputs. Read the [validation report](https://github.com/ricemath/ricemath-verify/blob/main/docs/validation-report.json) and the [Python guide](https://github.com/ricemath/ricemath-verify/blob/main/docs/python.md).
+The tests replay every function against test data from an independent exact model. The validation report has 39 entries (a function in 64-bit or 32-bit form) and 7439 test rows in all. In 32 of the 39 entries the `worst` value is 0. The `worst` value is not 0 in 7 entries: `rel_error` (0.5 in both forms), `l2_norm` (0.8657 and 0.8153), `rel_max_error` in 32-bit form (0.4072) and `rel_l2_error` (475500000000000.0 in 64-bit form, 528500.0 in 32-bit form). The largest `worst` value is the one of `rel_l2_error` in 64-bit form. The result bits of the Python package are equal to the bits of the Rust core. The validation report lists the test rows and the largest measured error of each function. It does not tell you how a function behaves on other inputs. Read the [validation report](https://github.com/ricemath/ricemath-verify/blob/main/docs/validation-report.json) and the [Python guide](https://github.com/ricemath/ricemath-verify/blob/main/docs/python.md).
 
 ## Release notes
 
