@@ -32,7 +32,8 @@ sub trim {
 }
 
 my $document = slurp( File::Spec->catfile( $root, q{docs}, q{perl.md} ) );
-my @pairs    = $document =~ /^```perl\n((?:(?!^```).)*)^```\n\nOutput:\n\n```text\n((?:(?!^```).)*)^```$/gmsx;
+my $body     = qr{(?:(?!^```).)*}msx;
+my @pairs    = $document =~ m{^```perl\n($body)^```\n\nOutput:\n\n```text\n($body)^```$}gmsx;
 
 # Given the function examples of docs/perl.md, when each one runs, then its output equals the block after it.
 ok( @pairs >= 40, 'the page has at least 20 examples with an output block' );
