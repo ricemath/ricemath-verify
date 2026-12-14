@@ -979,13 +979,6 @@ the C library set that field. C<message> returns readable text. String conversio
 C<message>. For C<LibraryNotFound>, C<status> and C<kind> are C<undef>, C<position> is 0, and
 C<kind_name> is C<library_not_found>.
 
-    use Math::RiceMath::Verify qw(parse_f64);
-    if (!eval { parse_f64('2.5x'); 1 }) {
-        my $error = $@;
-        print $error->kind_name, "\n"
-            if ref $error && $error->isa('Math::RiceMath::Verify::Error');
-    }
-
 A wrong argument count throws a plain C<croak> message, rather than an object. A score without
 exactly three tiers also throws a plain C<croak> message.
 
