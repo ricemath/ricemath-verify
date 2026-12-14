@@ -5,6 +5,7 @@ This module calculates float errors, ULP distances, vector norms, and tolerance 
 ```sh
 cpanm Math::RiceMath::Verify
 ```
+
 ```perl
 use strict;
 use warnings;
