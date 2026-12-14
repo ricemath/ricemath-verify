@@ -396,7 +396,7 @@ function checkSetup(calls, workflow = ci, requiredLocks = lockfiles) {
     else if (npmTools[tool]) require(npm.some(arg => arg.startsWith(`${npmTools[tool]}@`)), tool);
     else if (goTools[tool]) require(go.some(arg => arg.startsWith(`${goTools[tool]}@v`)), tool);
     else if (tool === 'cargo' || tool === 'rustup') require(/rustup toolchain install \d+\.\d+\.\d+/.test(workflow), tool);
-    else if (tool === 'node') require(/uses: actions\/setup-node@[a-f0-9]{40}/.test(workflow), tool);
+    else if (tool === 'node') require(/uses: actions\/setup-node@[a-f0-9]{40}/.test(workflow) && /node-version: '\d+\.\d+\.\d+'/.test(workflow), tool);
     else if (tool === 'go') require(/go-version: '\d+\.\d+\.\d+'/.test(workflow), tool);
     else if (tool === 'python3') require(apt.includes('python3'), tool);
     else assert.fail(`setup coverage needs a provider for ${tool}`);
@@ -464,4 +464,9 @@ for (const [pinned, loose] of [['maturin==1.16.0', 'maturin==1'], ['eslint@9.39.
 test('Given no pyo3 fetch, when coverage runs, then it names its manifest', () => {
   const calls = runSetup().filter(call => !call.includes('python/pyo3/Cargo.toml'));
   assert.throws(() => checkSetup(calls), /python\/pyo3\/Cargo.toml/);
+});
+
+test('Given the release check job, when setup coverage runs, then it provides the gate prerequisites', () => {
+  const release = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
+  checkSetup(runSetup(), release.slice(release.indexOf('\n  check:'), release.indexOf('\n  publish-crate:')));
 });
