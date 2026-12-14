@@ -52,4 +52,4 @@ Floating values are written in Python `repr` form, and an absent maximum is writ
 
 ## Related tasks and functions
 
-[Check a result against tolerance tiers](check-result-against-tolerance-tiers.md), or [read fixture files](read-fixture-tsv-files.md).
+[Check a result against tolerance tiers](check-result-against-tolerance-tiers.md), or [read fixture files](read-tsv-data-files.md).

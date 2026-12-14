@@ -9,7 +9,7 @@ Guides for computing ULP distance, absolute error, relative error, tolerance-tie
 - [Check a result against tolerance tiers](check-result-against-tolerance-tiers.md): `check` and `first_passing` with absolute, relative or ULP bounds.
 - [Compute norm errors of vectors](norm-errors-of-vectors.md): `l2_norm`, `rel_l2_error`, `rel_max_error` and `max_abs_error`.
 - [Compute error in fractions of an ULP of an oracle](error-in-ulps-of-an-oracle.md): `ulp_error` against a high-precision value.
-- [Read ricemath fixture TSV files](read-fixture-tsv-files.md): `parse_table`, `read_file`, `parse_f64` and `parse_f32`.
+- [Read ricemath fixture TSV files](read-tsv-data-files.md): `parse_table`, `read_file`, `parse_f64` and `parse_f32`.
 - [Write a markdown accuracy report](write-markdown-accuracy-report.md): `write_markdown` and `write_summary` of a `Score`.
 
 ## Which function do I need?
@@ -23,7 +23,7 @@ Guides for computing ULP distance, absolute error, relative error, tolerance-tie
 | Which accuracy tier does a result meet? | [Tolerance tiers](check-result-against-tolerance-tiers.md) |
 | Error of a vector or array, L2 norm, max norm, relative norm error | [Norm errors](norm-errors-of-vectors.md) |
 | Error in ULP against an `f64` oracle or reference | [Error in ULPs of an oracle](error-in-ulps-of-an-oracle.md) |
-| Read a `.tsv` fixture, tab-separated table, test vectors file | [Fixture TSV files](read-fixture-tsv-files.md) |
+| Read a `.tsv` fixture, tab-separated table, test vectors file | [Fixture TSV files](read-tsv-data-files.md) |
 | Accuracy report, markdown table, error heat map, summary line | [Markdown accuracy report](write-markdown-accuracy-report.md) |
 
 ## Pages still to write
