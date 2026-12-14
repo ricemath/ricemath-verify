@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-const pagesModule = "github.com/ricemath/ricemath-verify-rust/go"
+const pagesModule = "ricemath.com/verify"
 
 // pagesImports and pagesGuard let each snippet use any of these packages without an unused-import fault.
 const pagesImports = "import (\n\t\"bytes\"\n\t\"errors\"\n\t\"fmt\"\n\t\"io\"\n\t\"log\"\n\t\"math\"\n\t\"os\"\n\n\tverify \"" + pagesModule + "\"\n)\n"
@@ -84,7 +84,7 @@ func TestPageGoExamplesMatchTheirOutput(t *testing.T) {
 // Given go/README.md, when it is read, then each function of the Go map has its own section.
 func TestPageGoHasASectionForEveryFunction(t *testing.T) {
 	page := docsRead(t, "README.md")
-	doc := docsRead(t, "../docs/go.md")
+	doc := string(repoFile(t, "docs/go.md"))
 	for _, row := range regexp.MustCompile("(?m)^\\| `[a-z0-9_]+` \\| `([A-Za-z0-9]+)` \\|").FindAllStringSubmatch(doc, -1) {
 		if !strings.Contains(page, "\n### `"+row[1]+"`\n") {
 			t.Errorf("go/README.md: no section for %s", row[1])

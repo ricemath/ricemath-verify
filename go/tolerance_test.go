@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-verify-rust/go/internal/fixture"
+	"ricemath.com/verify/internal/fixture"
 )
 
 func decodeTolerance[T Float](s string) (bounds []Tolerance[T], expected, got T, err error) {
@@ -28,7 +28,7 @@ func replayTolerance[T Float](t *testing.T) {
 	for _, name := range []string{"check", "first_passing", "min_abs", "min_rel"} {
 		rows := exactRows()
 		if strings.HasPrefix(name, "min_") {
-			rows = must(fixture.Read(repoPath("tests/data/tolerance_min.tsv"))).Rows
+			rows = must(fixture.Read(repoPath(t, "tests/data/tolerance_min.tsv"))).Rows
 		}
 		r := runReplay(t, name, typeName[T](), rows, func(s string) (string, error) {
 			if strings.HasPrefix(name, "min_") {

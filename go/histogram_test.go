@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-verify-rust/go/internal/fixture"
+	"ricemath.com/verify/internal/fixture"
 )
 
 func histogramDistance(s string) *uint64 {
@@ -101,7 +101,7 @@ func histogramMergeReplay(function, s string, mismatch bool) (string, error) {
 
 // Given generated histogram_merge.tsv, when the other three functions replay it, then all 38 rows match O and X.
 func TestHistogramGeneratedRowsRoutesOAndX(t *testing.T) {
-	rows := must(fixture.Read(repoPath("tests/data/histogram_merge.tsv"))).Rows
+	rows := must(fixture.Read(repoPath(t, "tests/data/histogram_merge.tsv"))).Rows
 	mismatch := make(map[string]bool)
 	for _, row := range rows {
 		mismatch[row[0]+"|"+row[2]] = row[3] != "-"
