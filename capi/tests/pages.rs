@@ -253,7 +253,7 @@ fn check_workflow(text: &str) -> Result<(), String> {
     }
     let mut actions = 0;
     for line in text.lines() {
-        if let Some(action) = line.trim().strip_prefix("- uses:") {
+        if let Some(action) = line.trim().trim_start_matches("- ").strip_prefix("uses:") {
             actions += 1;
             let Some((_, pin)) = action.trim().split_once('@') else {
                 return Err("action has no pin".into());

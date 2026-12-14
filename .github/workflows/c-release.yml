@@ -105,7 +105,8 @@ jobs:
       - name: Pack with fixed order, times and permissions
         run: |
           export SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
-          python - <<'PY'
+          if command -v python3 >/dev/null 2>&1; then python=python3; else python=python; fi
+          "$python" - <<'PY'
           import gzip
           import os
           from pathlib import Path
