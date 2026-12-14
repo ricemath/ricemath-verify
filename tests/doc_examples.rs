@@ -269,6 +269,10 @@ fn readme_examples_run_and_print_the_block_after_them() {
         if !code.contains("fn main") {
             continue;
         }
+        // `read_file` exists with the feature `std` only, so the library built without it cannot run this example.
+        if !cfg!(feature = "std") && code.contains("read_file") {
+            continue;
+        }
         let after = after.trim_start_matches('\n');
         let expected = after
             .strip_prefix("```text\n")
