@@ -443,8 +443,8 @@ for (const [missing, named] of [
   ['wine', 'wine'], ['wine64', 'wine64'], ['gcc-mingw-w64-x86-64', 'x86_64-w64-mingw32-gcc'],
 ]) {
   test(`Given ${missing} removed from setup, when coverage runs, then it fails and names ${named}`, () => {
-    const calls = runSetup().map(call => call.filter(arg => arg !== missing && !arg.startsWith(`${missing}==`) &&
-      !arg.startsWith(`${missing}@`) && !arg.includes(`/${missing}@`)));
+    const calls = runSetup().map(([command, ...args]) => [command, ...args.filter(arg => arg !== missing && !arg.startsWith(`${missing}==`) &&
+      !arg.startsWith(`${missing}@`) && !arg.includes(`/${missing}@`))]);
     assert.throws(() => checkSetup(calls), { message: `setup must provide ${named}` });
   });
 }
