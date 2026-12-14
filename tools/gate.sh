@@ -431,7 +431,13 @@ step "Perl: standalone CPAN tarball smoke test"
 perl_dist_tmp=$(mktemp -d)
 perl_unpack_tmp=$(mktemp -d)
 cp -R perl/. "$perl_dist_tmp/"
-perl_native_lib=$(perl -Iperl/lib -MMath::RiceMath::Verify -MFile::Spec -e 'print File::Spec->rel2abs(Math::RiceMath::Verify::library_path())')
+perl_native_lib=$(perl -Iperl/lib -MMath::RiceMath::Verify -MFile::Spec -e '
+  for my $name (Math::RiceMath::Verify::platform_libraries($^O)) {
+    my $file = File::Spec->rel2abs(File::Spec->catfile(qw(target release), $name));
+    if (-f $file) { print $file; exit 0; }
+  }
+  die "built C shared library is missing from target/release\n";
+')
 (
   cd "$perl_dist_tmp"
   perl Makefile.PL

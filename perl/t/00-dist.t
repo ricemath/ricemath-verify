@@ -136,6 +136,22 @@ print {$exception} q{## no} . " critic (Policy::Name) -- explained\n"
 close $exception or croak "Cannot close exception: $!";
 is( run_shell( $exception_setup . $critic )->[0], 0, q{A named and explained exception passes} );
 
+# Given an explicit installed library, when the standalone gate runs, then it tests the built library.
+{
+    local $ENV{RICEMATH_VERIFY_LIB} = $exception_path;
+    my $standalone = gate_step(q{standalone CPAN tarball smoke test});
+    my $setup
+        = "mktemp() { printf '.'; }\ncp() { :; }\ncd() { :; }\ntar() { :; }\n"
+        . "perl() { if [[ \"\$1\" != Makefile.PL ]]; then command perl \"\$@\"; fi; }\n"
+        . "make() { if [[ \"\${*: -1}\" == test ]]; then printf '%s' \"\$RICEMATH_VERIFY_LIB\"; fi; }\n";
+    my ($name) = Math::RiceMath::Verify::platform_libraries($^O);
+    my $built = File::Spec->rel2abs( File::Spec->catfile( q{target}, q{release}, $name ) );
+    is( run_shell( $setup . $standalone ),
+        [ 0, $built ],
+        q{Standalone tests use this build even with an installed override}
+    );
+}
+
 done_testing();
 
 1;
