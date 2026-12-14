@@ -36,11 +36,11 @@ my @pairs    = $document =~ /^```perl\n(.*?)^```\n\nOutput:\n\n```text\n(.*?)^``
 
 # Given the function examples of docs/perl.md, when each one runs, then its output equals the block after it.
 ok( @pairs >= 40, 'the page has at least 20 examples with an output block' );
-for ( my $i = 0 ; $i < @pairs ; $i += 2 ) {
+for ( my $i = 0; $i < @pairs; $i += 2 ) {
     my ( $code, $want ) = @pairs[ $i, $i + 1 ];
-    my ( $fh, $path ) = tempfile( UNLINK => 1, SUFFIX => q{.pl} );
+    my ( $fh,   $path ) = tempfile( UNLINK => 1, SUFFIX => q{.pl} );
     print {$fh} $code or croak "Cannot write $path: $!";
-    close $fh or croak "Cannot close $path: $!";
+    close $fh         or croak "Cannot close $path: $!";
     open my $run, q{-|}, $EXECUTABLE_NAME, "-I$lib", $path or croak "Cannot run example: $!";
     my $got = do { local $INPUT_RECORD_SEPARATOR = undef; <$run> };
     close $run or croak "Example failed with status $CHILD_ERROR";
