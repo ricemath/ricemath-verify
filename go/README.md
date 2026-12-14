@@ -1217,35 +1217,13 @@ var buf bytes.Buffer
 if err := verify.WriteSummary(&buf, score); err != nil {
 	log.Fatal(err)
 }
-fmt.Print(buf.String())
+fmt.Println(buf.String())
 ```
 
 Output:
 
 ```text
-cases=2;passed=1,1;failed=0;class=0;unscored=0;max_ulps=1@1;max_abs=0x3cc0000000000000@1;cells=0:0:1,1:1:1;under=0;over=0;nan=0=== 30
-## demo
-
-| measure | value |
-|---|---|
-| cases | 2 |
-| tier 1: 0 ULP | 1 |
-| tier 2: 2 ULP | 1 |
-| failed | 0 |
-| class mismatch | 0 |
-| no verdict | 0 |
-| largest ULP distance | 1 (case 1) |
-| largest absolute error | 4.440892098500626e-16 (case 1) |
-
-| input bin | e0 | e1 | e2 | e3 |
-|---|---|---|---|---|
-| 0 | 1 | 0 | 0 | 0 |
-| 1 | 0 | 1 | 0 | 0 |
-| 2 | 0 | 0 | 0 | 0 |
-| 3 | 0 | 0 | 0 | 0 |
-| 4 | 0 | 0 | 0 | 0 |
-
-outside the input range: under 0, over 0, NaN 0
+cases=2;passed=1,1;failed=0;class=0;unscored=0;max_ulps=1@1;max_abs=0x3cc0000000000000@1;cells=0:0:1,1:1:1;under=0;over=0;nan=0
 ```
 
 - **Method:** It writes each count in a fixed order.
@@ -1281,13 +1259,35 @@ var buf bytes.Buffer
 if err := verify.WriteMarkdown(&buf, "demo", score); err != nil {
 	log.Fatal(err)
 }
-fmt.Print(buf.String())
+fmt.Println(buf.String())
 ```
 
 Output:
 
 ```text
-columns = 2, records = 2
+## demo
+
+| measure | value |
+|---|---|
+| cases | 2 |
+| tier 1: 0 ULP | 1 |
+| tier 2: 2 ULP | 1 |
+| failed | 0 |
+| class mismatch | 0 |
+| no verdict | 0 |
+| largest ULP distance | 1 (case 1) |
+| largest absolute error | 4.440892098500626e-16 (case 1) |
+
+| input bin | e0 | e1 | e2 | e3 |
+|---|---|---|---|---|
+| 0 | 1 | 0 | 0 | 0 |
+| 1 | 0 | 1 | 0 | 0 |
+| 2 | 0 | 0 | 0 | 0 |
+| 3 | 0 | 0 | 0 | 0 |
+| 4 | 0 | 0 | 0 | 0 |
+
+outside the input range: under 0, over 0, NaN 0
+
 ```
 
 - **Method:** It writes one table row for each measure.
@@ -1321,7 +1321,7 @@ fmt.Printf("columns = %d, records = %d\n", table.ColumnCount(), table.RecordCoun
 Output:
 
 ```text
-4 bytes
+columns = 2, records = 2
 ```
 
 - **Method:** It reads the text line by line and checks each line.
@@ -1362,7 +1362,7 @@ fmt.Printf("%d bytes\n", len(text))
 Output:
 
 ```text
-parse_f64 = 2.5
+4 bytes
 ```
 
 - **Method:** It reads the whole file and checks that it is UTF-8.
@@ -1396,7 +1396,7 @@ fmt.Printf("parse_f64 = %.10g\n", v)
 Output:
 
 ```text
-parse_f32 = 2.5
+parse_f64 = 2.5
 ```
 
 - **Method:** It uses the number reader of the Go standard library for float64.
@@ -1430,7 +1430,7 @@ fmt.Printf("parse_f32 = %.10g\n", v)
 Output:
 
 ```text
-format = true, line = 12
+parse_f32 = 2.5
 ```
 
 - **Method:** It uses the number reader of the Go standard library for float32.
@@ -1464,9 +1464,7 @@ fmt.Printf("format = %t, line = %d\n", e.Kind == verify.ExpectFormat, e.Line)
 Output:
 
 ```text
-a
-b
-c
+format = true, line = 12
 ```
 
 - **Method:** It compares the text with each form.
@@ -1503,7 +1501,9 @@ for item, ok := list.Next(); ok; item, ok = list.Next() {
 Output:
 
 ```text
-1e-05
+a
+b
+c
 ```
 
 - **Method:** It splits the text at the separator.
@@ -1538,7 +1538,7 @@ fmt.Println(buf.String())
 Output:
 
 ```text
-0.1
+1e-05
 ```
 
 - **Method:** It takes the shortest digits that give `x` back and sets the decimal point.
@@ -1573,7 +1573,7 @@ fmt.Println(buf.String())
 Output:
 
 ```text
-slope = 1, intercept = 1
+0.1
 ```
 
 - **Method:** It takes the shortest digits that give `x` back as a `float32`.
@@ -1609,6 +1609,7 @@ fmt.Printf("slope = %.6g, intercept = %.6g\n", slope, intercept)
 Output:
 
 ```text
+slope = 1, intercept = 1
 ```
 
 - **Method:** It makes a least-squares line through the points (log2 size, log2 error).

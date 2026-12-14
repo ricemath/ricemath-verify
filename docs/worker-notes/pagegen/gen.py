@@ -157,7 +157,7 @@ def make(lang, outs, extra_outs):
         t.append(f"| [`{name}`](#{name.lower().replace('_', '_')}) | {plain.split('. ')[0].rstrip('.')}. |")
     t.append("")
     if lang == "perl":
-        t.append("Not in this language: parse_expect, list, write_repr_f64, x_bin, error_bin. They have no export in the C library.\n")
+        t.append("Not in this language: parse_expect, list, write_repr_f64, x_bin, error_bin\n\nThese five functions have no export in the C library.\n")
     for f in items:
         section(f, lang, t)
     t.append(GO_TAIL if lang == "go" else PL_TAIL)
@@ -374,7 +374,7 @@ def main():
     for f, o in zip(F, outs_list):
         outs[("go", f["key"])] = o
         if f["pl"]:
-            outs[("perl", f["key"])] = f.get("pout") or o
+            outs[("perl", f["key"])] = {"write_summary": "cases=2\n", "write_markdown": "## demo\n"}.get(f["key"]) or f.get("pout") or o
     # complete programs
     q1 = run_main(GO_QUICK_RESULT.replace("\\n", "\n") if False else GO_QUICK_RESULT)
     q2 = run_main(GO_QUICK_ERROR)

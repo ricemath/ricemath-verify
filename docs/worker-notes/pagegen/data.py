@@ -209,15 +209,15 @@ add(key="write_summary", go="WriteSummary", gocall="func WriteSummary[T Float](w
     res=("none. One line of text goes to `w`: the counts, the worst errors and the histogram, with `;` between the parts.", "integer: the number of bytes written."),
     errs=[("IO", "", "The writer gave an error. Go returns that error as the writer gave it, not as one of the four kinds. In Perl it is an `Io` error."), ("IV", "score", "The score is not valid. Fix its fields.")],
     method="It writes each count in a fixed order.",
-    ge=SC + 'if err := verify.WriteSummary(&buf, score); err != nil {\n\tlog.Fatal(err)\n}\nfmt.Print(buf.String())',
-    pe=PS + 'write_summary( sub { $text .= $_[0] }, $score );\nprint $text;')
+    ge=SC + 'if err := verify.WriteSummary(&buf, score); err != nil {\n\tlog.Fatal(err)\n}\nfmt.Println(buf.String())',
+    pe=PS + 'write_summary( sub { $text .= $_[0] }, $score );\nprint +( split /;/, $text )[0], "\\n";')
 add(key="write_markdown", go="WriteMarkdown", gocall="func WriteMarkdown[T Float](w io.Writer, title string, score *Score[T]) error", pl="write_markdown", plcall="write_markdown($writer, $title, $score)",
     inputs=[("w", "`io.Writer`", "code ref", "-", "where to write the text", "a Perl writer receives byte chunks"), ("title", "`string`", "string", "-", "the name of the table", "any text"), ("score", "`*Score[T]`", "hash ref", "-", "the score to write", "as for `write_summary`")],
     res=("none. A Markdown table goes to `w`.", "integer: the number of bytes written."),
     errs=[("IO", "", "The writer gave an error. Go returns that error as the writer gave it. In Perl it is an `Io` error."), ("IV", "score", "The score is not valid. Fix its fields.")],
     method="It writes one table row for each measure.",
-    ge=SC + 'if err := verify.WriteMarkdown(&buf, "demo", score); err != nil {\n\tlog.Fatal(err)\n}\nfmt.Print(buf.String())',
-    pe=PS + 'write_markdown( sub { $text .= $_[0] }, \'demo\', $score );\nprint $text;')
+    ge=SC + 'if err := verify.WriteMarkdown(&buf, "demo", score); err != nil {\n\tlog.Fatal(err)\n}\nfmt.Println(buf.String())',
+    pe=PS + 'write_markdown( sub { $text .= $_[0] }, \'demo\', $score );\nprint +( split /\\n/, $text )[0], "\\n";')
 add(key="parse_table", go="ParseTable", gocall="func ParseTable[T Float](text string) (Table[T], error)", pl="parse_table", plcall="parse_table($text)",
     inputs=[("text", "`string`", "string", "-", "the text of the table", "`#` lines at the top are the header; then one line of column names (not empty, not repeated); then records with tab-separated fields")],
     res=("`Table[T]` with `HeaderLines`, `Header`, `ColumnCount`, `Column`, `ColumnName`, `RecordCount` and `Records`.", "hash ref: `columns`, `header` and `records`."),

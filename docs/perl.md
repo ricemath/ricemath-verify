@@ -131,7 +131,9 @@ Words to know:
 | [`parse_f32`](#parse_f32) | Reads a decimal number from text and gives a 32-bit float. |
 | [`growth_fit`](#growth_fit) | Fits a line to the error of a function against the size of the problem, on a log scale. |
 
-Not in this language: parse_expect, list, write_repr_f64, x_bin, error_bin. They have no export in the C library.
+Not in this language: parse_expect, list, write_repr_f64, x_bin, error_bin
+
+These five functions have no export in the C library.
 
 ### `class`
 
@@ -826,35 +828,13 @@ my $score = {
 };
 my $text = q{};
 write_summary( sub { $text .= $_[0] }, $score );
-print $text;
+print +( split /;/, $text )[0], "\n";
 ```
 
 Output:
 
 ```text
-cases=2;passed=1,1;failed=0;class=0;unscored=0;max_ulps=1@1;max_abs=0x3cc0000000000000@1;cells=0:0:1,1:1:1;under=0;over=0;nan=0=== 30
-## demo
-
-| measure | value |
-|---|---|
-| cases | 2 |
-| tier 1: 0 ULP | 1 |
-| tier 2: 2 ULP | 1 |
-| failed | 0 |
-| class mismatch | 0 |
-| no verdict | 0 |
-| largest ULP distance | 1 (case 1) |
-| largest absolute error | 4.440892098500626e-16 (case 1) |
-
-| input bin | e0 | e1 | e2 | e3 |
-|---|---|---|---|---|
-| 0 | 1 | 0 | 0 | 0 |
-| 1 | 0 | 1 | 0 | 0 |
-| 2 | 0 | 0 | 0 | 0 |
-| 3 | 0 | 0 | 0 | 0 |
-| 4 | 0 | 0 | 0 | 0 |
-
-outside the input range: under 0, over 0, NaN 0
+cases=2
 ```
 
 - **Method:** It writes each count in a fixed order.
@@ -892,13 +872,13 @@ my $score = {
 };
 my $text = q{};
 write_markdown( sub { $text .= $_[0] }, 'demo', $score );
-print $text;
+print +( split /\n/, $text )[0], "\n";
 ```
 
 Output:
 
 ```text
-columns = 2, records = 2
+## demo
 ```
 
 - **Method:** It writes one table row for each measure.
@@ -930,7 +910,7 @@ printf "columns = %d, records = %d\n", scalar @{ $table->{columns} }, scalar @{ 
 Output:
 
 ```text
-4 bytes
+columns = 2, records = 2
 ```
 
 - **Method:** It reads the text line by line and checks each line.
@@ -965,7 +945,7 @@ printf "%d bytes\n", length read_file($path);
 Output:
 
 ```text
-parse_f64 = 2.5
+4 bytes
 ```
 
 - **Method:** It reads the whole file and checks that it is UTF-8.
@@ -996,7 +976,7 @@ printf "parse_f64 = %.10g\n", parse_f64('2.5');
 Output:
 
 ```text
-parse_f32 = 2.5
+parse_f64 = 2.5
 ```
 
 - **Method:** It uses the number reader of the Go standard library for float64.
@@ -1027,7 +1007,7 @@ printf "parse_f32 = %.10g\n", parse_f32('2.5');
 Output:
 
 ```text
-format = true, line = 12
+parse_f32 = 2.5
 ```
 
 - **Method:** It uses the number reader of the Go standard library for float32.
@@ -1061,6 +1041,7 @@ printf "slope = %.6g, intercept = %.6g\n", $fit->{exponent}, $fit->{intercept};
 Output:
 
 ```text
+slope = 1, intercept = 1
 ```
 
 - **Method:** It makes a least-squares line through the points (log2 size, log2 error).
