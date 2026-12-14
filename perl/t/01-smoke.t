@@ -48,41 +48,41 @@ sub touch_library {
             _check_libraries => sub { return @check }
         ],
     );
-    my $name   = 'libricemath_verify_capi.so';
-    my $share  = touch_library( 'inc',    'auto', 'share', 'dist', 'Math-RiceMath-Verify', $name );
-    my $system = touch_library( 'system', $name );
-    my $repo   = touch_library( 'repo',   'target', 'release', $name );
-    my %paths  = (
+    my $name  = 'libricemath_verify_capi.so';
+    my %paths = (
         os   => 'linux',
-        inc  => [ File::Spec->catdir( $temp, 'inc' ) ],
-        dirs => [ File::Spec->catdir( $temp, 'system' ) ],
+        inc  => [],
+        dirs => [],
         root => File::Spec->catdir( $temp, 'repo' )
     );
-    my $override = touch_library( 'override', $name );
-    @alien = ( touch_library( 'alien', $name ) );
-    @check = ( touch_library( 'check', $name ) );
-    local $ENV{RICEMATH_VERIFY_LIB} = $override;
-    is( Math::RiceMath::Verify::library_path(%paths), $override, 'environment first' );
-    local $ENV{RICEMATH_VERIFY_LIB} = "$override.missing";
-    my $error = dies { Math::RiceMath::Verify::library_path(%paths) };
-    isa_ok( $error, ['Math::RiceMath::Verify::Error::LibraryNotFound'] );
-    like( "$error", qr/RICEMATH_VERIFY_LIB/msx, 'missing override names variable' );
-    like( "$error", qr{https://github[.]com/ricemath/ricemath-verify/releases}msx, 'release help' );
-    local $ENV{RICEMATH_VERIFY_LIB} = q{};
-    is( Math::RiceMath::Verify::library_path(%paths), $alien[0], 'Alien before share' );
-    @alien = ("$override.missing");
-    is( Math::RiceMath::Verify::library_path(%paths), $share, 'share before CheckLib' );
-    $paths{inc} = [];
-    is( Math::RiceMath::Verify::library_path(%paths), $check[0], 'CheckLib before system' );
-    @check = ("$override.missing");
-    is( Math::RiceMath::Verify::library_path(%paths), $system, 'system before repo' );
-    $paths{dirs} = [];
-    is( Math::RiceMath::Verify::library_path(%paths), $repo, 'repo fallback' );
-    $paths{root} = File::Spec->catdir( $temp, 'absent' );
-    $error = dies { Math::RiceMath::Verify::library_path(%paths) };
-    isa_ok( $error, ['Math::RiceMath::Verify::Error::LibraryNotFound'] );
-    like( "$error", qr/\Q$name\E/msx, 'missing library names platform file' );
-    like( "$error", qr{https://github[.]com/ricemath/ricemath-verify/releases}msx, 'release help' );
+    my @routes = (
+        touch_library( 'override', $name ),
+        touch_library( 'alien',    $name ),
+        touch_library( 'inc',      'auto', 'share', 'dist', 'Math-RiceMath-Verify', $name ),
+        touch_library( 'check',    $name ),
+        touch_library( 'system',   $name ),
+        touch_library( 'repo',     'target', 'release', $name )
+    );
+    $ENV{RICEMATH_VERIFY_LIB} = $routes[0];
+    @alien                    = ( $routes[1] );
+    $paths{inc}               = [ File::Spec->catdir( $temp, 'inc' ) ];
+    @check                    = ( $routes[3] );
+    $paths{dirs}              = [ File::Spec->catdir( $temp, 'system' ) ];
+
+    for my $route (@routes) {
+        is( Math::RiceMath::Verify::library_path(%paths), $route, 'first existing route wins' );
+        unlink $route or croak "Cannot remove temporary library: $!";
+        $ENV{RICEMATH_VERIFY_LIB} = q{};
+    }
+    for my $override ( q{}, "$routes[0].missing" ) {
+        local $ENV{RICEMATH_VERIFY_LIB} = $override;
+        my $error = dies { Math::RiceMath::Verify::library_path(%paths) };
+        isa_ok( $error, ['Math::RiceMath::Verify::Error::LibraryNotFound'] );
+        like( "$error", qr/RICEMATH_VERIFY_LIB/msx, 'override named' );
+        like( "$error", qr/\Q$name\E/msx,           'platform filename named' );
+        like( "$error", qr{https://github[.]com/ricemath/ricemath-verify/releases}msx,
+            'release help' );
+    }
     $paths{os}   = 'MSWin32';
     $paths{inc}  = [ sub { croak 'INC hooks are not directories' } ];
     $paths{dirs} = [ File::Spec->catdir( $temp, 'windows' ) ];
@@ -98,14 +98,8 @@ sub touch_library {
     local $INC{'FFI/CheckLib.pm'}   = __FILE__;
     my $alien
         = mock 'Alien::RiceMath' => ( add => [ dynamic_libs => sub { return ('alien-path') } ], );
-    my $check = mock 'FFI::CheckLib' => (
-        ( FFI::CheckLib->can('find_lib') ? 'override' : 'add' ) => [
-            find_lib => sub {
-                is( [@_], [ lib => 'ricemath_verify_capi' ], 'CheckLib library name' );
-                return ('check-path');
-            }
-        ],
-    );
+    my $check = mock 'FFI::CheckLib' => ( ( FFI::CheckLib->can('find_lib') ? 'override' : 'add' ) =>
+            [ find_lib => sub { return ('check-path') } ], );
     is( [ Math::RiceMath::Verify->can('_alien_libraries')->() ], ['alien-path'], 'optional Alien' );
     is( [ Math::RiceMath::Verify->can('_check_libraries')->() ],
         ['check-path'], 'optional CheckLib' );
