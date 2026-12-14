@@ -1,0 +1,2 @@
+- Plan: resolve README.md conflict, add cpan.yml, docs/perl.md install section, README line, 00-dist.t check. Gate last.
+- Resolved README conflict (kept HEAD Go line; Perl=cpanm). cpan.yml and docs/perl.md Install already meet spec. Next: gate.

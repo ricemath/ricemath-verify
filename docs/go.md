@@ -2,8 +2,7 @@
 
 ## Status
 
-The pure Go port covers every public Rust function in this checkout. It is not published.
-
+The pure Go port covers every public Rust function in this checkout.
 | Part | Content | Status |
 |---|---|---|
 | 1 | Module, Float, errors, fixture support | done |
@@ -20,13 +19,13 @@ The pure Go port covers every public Rust function in this checkout. It is not p
 Module: `ricemath.com/verify`. Package: `verify`. Use Go 1.24 or newer. The package uses only
 the standard library, with no third-party modules.
 
-Use a local clone until publication. In your application's `go.mod`, add:
+Install from the module proxy:
 
-```go
-require ricemath.com/verify v0.0.0
-
-replace ricemath.com/verify => /absolute/path/to/ricemath-verify-rust/go
+```sh
+go get ricemath.com/verify@latest
 ```
+
+See [go/README.md](../go/README.md) for the user page.
 
 Import `verify "ricemath.com/verify"`.
 
