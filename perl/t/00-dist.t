@@ -31,6 +31,10 @@ find(
     {   no_chdir => 1,
         wanted   => sub {
             return if !-f $File::Find::name;
+            my $relative = File::Spec->abs2rel( $File::Find::name, $dist );
+            return
+                if $relative
+                =~ m{\A(?:blib/|Makefile\z|pm_to_blib\z|(?:MY)?META[.](?:json|yml)\z)}msx;
             push @files, File::Spec->abs2rel( $File::Find::name, $dist );
         },
     },
@@ -44,10 +48,19 @@ for my $file (@manifest) {
 # Given the module, when loaded, then its version equals the Cargo package version.
 require Math::RiceMath::Verify;
 pass(q{Module loads});
-my @cargo = read_lines( File::Spec->catfile( $dist, q{..}, q{Cargo.toml} ) );
-my ($version) = map { /^version\s*=\s*"([^"]+)"/msx ? $1 : () } @cargo;
-ok( defined $version, q{Cargo package version is present} );
-is( $Math::RiceMath::Verify::VERSION, $version, q{Perl and Cargo versions agree} );
+my $cargo = File::Spec->catfile( $dist, q{..}, q{Cargo.toml} );
+if ( -f $cargo ) {
+    my @cargo = read_lines($cargo);
+    my ($version) = map { /^version\s*=\s*"([^"]+)"/msx ? $1 : () } @cargo;
+    ok( defined $version, q{Cargo package version is present} );
+    my $perl_version = $Math::RiceMath::Verify::VERSION;
+    $perl_version =~ s/\Av//msx;
+    is( $perl_version, $version, q{Perl and Cargo versions agree} );
+}
+if ( !-e File::Spec->catfile( $dist, q{..}, q{.git} ) ) {
+    done_testing();
+    exit 0;
+}
 
 my $gate = join q{}, read_lines( File::Spec->catfile( $dist, q{..}, q{tools}, q{gate.sh} ) );
 

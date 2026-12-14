@@ -18,6 +18,8 @@ require Test2::V0;
 Test2::V0->import;
 
 my $dist = File::Spec->catdir( $Bin, q{..} );
+skip_all(q{repository checkout required})
+    if !-e File::Spec->catfile( $Bin, q{..}, q{..}, q{.git} );
 
 my $have_make = grep { -x File::Spec->catfile( $_, q{make} ) } File::Spec->path;
 skip_all(q{make is not installed}) if !$have_make;
@@ -61,7 +63,10 @@ unlike(
 my $make_dist = run_in_copy(q{make dist});
 ok( $make_dist->[0], q{make dist works} ) or diag( $make_dist->[1] );
 my @tarballs = glob File::Spec->catfile( $copy, q{Math-RiceMath-Verify-*.tar.gz} );
-is( scalar @tarballs, 1, q{make dist made one tarball} );
+is( \@tarballs,
+    [ File::Spec->catfile( $copy, q{Math-RiceMath-Verify-v0.1.1.tar.gz} ) ],
+    q{make dist made the versioned tarball}
+);
 
 done_testing();
 

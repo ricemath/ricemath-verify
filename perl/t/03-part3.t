@@ -7,6 +7,13 @@ use English                qw(-no_match_vars $INPUT_RECORD_SEPARATOR);
 use File::Temp             qw(tempfile);
 use Math::RiceMath::Verify ();
 use Test2::V0;
+my $library = eval { Math::RiceMath::Verify::FFI::library_path() };
+
+if ( !defined $library ) {
+    my $error = $@;
+    die $error if !ref $error || !$error->isa('Math::RiceMath::Verify::Error::LibraryNotFound');
+    skip_all("native library is not installed: $error");
+}
 
 sub invoke {
     my ( $name, @args ) = @_;
