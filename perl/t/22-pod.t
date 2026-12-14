@@ -84,6 +84,8 @@ like( $code, qr/use[ ]strict;/msx,                       q{SYNOPSIS uses strict}
 like( $code, qr/use[ ]warnings;/msx,                     q{SYNOPSIS uses warnings} );
 like( $code, qr/use[ ]Math::RiceMath::Verify[ ]qw\(/msx, q{SYNOPSIS imports functions} );
 unlike( $code, qr/\$VERSION/msx, q{SYNOPSIS does more than print the version} );
+my @calls = grep { $code =~ /\b\Q$_\E[ ]*\(/msx } @Math::RiceMath::Verify::EXPORT_OK;
+ok( @calls >= 2 && @calls <= 3, q{SYNOPSIS calls two or three public functions} );
 my $library = eval { Math::RiceMath::Verify::library_path() };
 SKIP: {
     if ( !defined $library ) {
