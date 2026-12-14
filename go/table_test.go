@@ -3,6 +3,7 @@ package verify
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -27,8 +28,9 @@ func TestParseTableAndReadFileReplaysEveryRow(t *testing.T) {
 	})
 	t.Logf("parse_table: %+v", r)
 	assertTest(t, r.Rows == 20 && r.ErrorRows == 11, r)
+	root := filepath.Dir(repoPath(t, "Cargo.toml"))
 	r = replayExact(t, "read_file", "-", func(s string) (string, error) {
-		text, err := ReadFile(repoPath(t, s))
+		text, err := ReadFile(filepath.Join(root, filepath.FromSlash(s)))
 		return fmt.Sprintf("bytes=%d;lines=%d", len(text), strings.Count(text, "\n")), err
 	})
 	t.Logf("read_file: %+v", r)

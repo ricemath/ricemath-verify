@@ -89,7 +89,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	found := map[string]bool{}
 	pattern := regexp.MustCompile(`(?m)^pub fn ([a-z0-9_]+)`)
 	for _, module := range []string{"field", "fractional", "histogram", "metric", "report", "score", "table", "tolerance", "ulp", "vector"} {
-		data := must(os.ReadFile(repoPath(t, "src/" + module + ".rs")))
+		data := must(os.ReadFile(repoPath(t, "src/"+module+".rs")))
 		source, _, _ := strings.Cut(string(data), "#[cfg(test)]")
 		for _, match := range pattern.FindAllStringSubmatch(source, -1) {
 			found[match[1]] = true
