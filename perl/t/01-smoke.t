@@ -85,6 +85,40 @@ sub touch_library {
     like( "$error", qr{https://github[.]com/ricemath/ricemath-verify/releases}msx, 'release help' );
 }
 
+# Given optional modules, when available or failing, then discovery returns only their paths.
+{
+    local $INC{'Alien/RiceMath.pm'} = __FILE__;
+    local $INC{'FFI/CheckLib.pm'}   = __FILE__;
+    my $alien
+        = mock 'Alien::RiceMath' => ( add => [ dynamic_libs => sub { return ('alien-path') } ], );
+    my $check = mock 'FFI::CheckLib' => (
+        override => [
+            find_lib => sub {
+                is( [@_], [ lib => 'ricemath_verify_capi' ], 'CheckLib library name' );
+                return ('check-path');
+            }
+        ],
+    );
+    is( [ Math::RiceMath::Verify->can('_alien_libraries')->() ], ['alien-path'], 'optional Alien' );
+    is( [ Math::RiceMath::Verify->can('_check_libraries')->() ],
+        ['check-path'], 'optional CheckLib' );
+}
+
+# Given environment search paths, when split, then platform separators and directory order agree.
+{
+    local $ENV{LD_LIBRARY_PATH}   = '/first:/second';
+    local $ENV{DYLD_LIBRARY_PATH} = '/third';
+    local $ENV{PATH}              = 'C:\first;D:\second';
+    is( [ Math::RiceMath::Verify->can('_system_dirs')->('linux') ],
+        [qw(/first /second /third /usr/local/lib /usr/lib /opt/homebrew/lib)],
+        'Unix search paths'
+    );
+    is( [ Math::RiceMath::Verify->can('_system_dirs')->('MSWin32') ],
+        [ 'C:\first', 'D:\second', qw(/usr/local/lib /usr/lib /opt/homebrew/lib) ],
+        'Windows search paths'
+    );
+}
+
 # Given an installed native library, when public functions run, then core results agree.
 my $library = eval { Math::RiceMath::Verify::FFI::library_path() };
 if ( defined $library ) {
