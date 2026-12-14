@@ -408,8 +408,7 @@ positive zero, positive subnormal, positive normal, positive infinity. Errors: n
 
 =head2 class_f32
 
-C<class_f32($x)> is the binary32 form of L</class>. Use the same input limits, return layout,
-and errors described there.
+C<class_f32($x)>: binary32. See L</class> for limits, results, and errors.
 
     my $kind = class_f32(0);
 
@@ -426,8 +425,7 @@ zero needs the same sign and value. Expected finite nonzero needs a finite resul
 
 =head2 class_match_f32
 
-C<class_match_f32($expected, $got)> is the binary32 form of L</class_match>. Use the same input
-limits, return layout, and errors described there.
+C<class_match_f32($expected, $got)>: binary32. See L</class_match> for limits, results, and errors.
 
     my $match = class_match_f32(1, 2.5);
 
@@ -445,8 +443,7 @@ larger than the largest finite float. Use smaller values.
 
 =head2 abs_error_f32
 
-C<abs_error_f32($expected, $got)> is the binary32 form of L</abs_error>. Use the same input
-limits, return layout, and errors described there.
+C<abs_error_f32($expected, $got)>: binary32. See L</abs_error> for limits, results, and errors.
 
     my $error = abs_error_f32(1, 1.25);
 
@@ -465,8 +462,7 @@ type. Use smaller differences.
 
 =head2 rel_error_f32
 
-C<rel_error_f32($expected, $got)> is the binary32 form of L</rel_error>. Use the same input
-limits, return layout, and errors described there.
+C<rel_error_f32($expected, $got)>: binary32. See L</rel_error> for limits, results, and errors.
 
     my $error = rel_error_f32(1, 1.25);
 
@@ -484,8 +480,7 @@ Return: an integer ULP distance. Signed zeros count as one point. Equal infiniti
 
 =head2 ulp_distance_f32
 
-C<ulp_distance_f32($a, $b)> is the binary32 form of L</ulp_distance>. Use the same input limits,
-return layout, and errors described there.
+C<ulp_distance_f32($a, $b)>: binary32. See L</ulp_distance> for limits, results, and errors.
 
     my $steps = ulp_distance_f32(1, 1 + 2**-23);
 
@@ -503,8 +498,7 @@ C<x> is NaN or infinite. Give a finite value.
 
 =head2 ulp_size_f32
 
-C<ulp_size_f32($x)> is the binary32 form of L</ulp_size>. Use the same input limits, return
-layout, and errors described there.
+C<ulp_size_f32($x)>: binary32. See L</ulp_size> for limits, results, and errors.
 
     my $step = ulp_size_f32(1);
 
@@ -523,8 +517,7 @@ infinite. Give a finite value. C<NoValue>: The result is too large for binary64.
 
 =head2 ulp_error_f32
 
-C<ulp_error_f32($oracle, $got)> is the binary32 form of L</ulp_error>. Use the same input
-limits, return layout, and errors described there.
+C<ulp_error_f32($oracle, $got)>: binary32. See L</ulp_error> for limits, results, and errors.
 
     my $error = ulp_error_f32(1, 1 + 2**-23);
 
@@ -544,8 +537,7 @@ The result is too large for binary64.
 
 =head2 signed_ulp_error_f32
 
-C<signed_ulp_error_f32($oracle, $got)> is the binary32 form of L</signed_ulp_error>. Use the
-same input limits, return layout, and errors described there.
+C<signed_ulp_error_f32($oracle, $got)>: binary32. See L</signed_ulp_error> for limits, results, and errors.
 
     my $error = signed_ulp_error_f32(1, 1 - 2**-24);
 
@@ -566,8 +558,7 @@ type. C<NoValue>: An entry has a non-finite fractional ULP error. Ties keep the 
 
 =head2 max_ulp_error_f32
 
-C<max_ulp_error_f32(\@oracle, \@got)> is the binary32 form of L</max_ulp_error>. Use the same
-input limits, return layout, and errors described there.
+C<max_ulp_error_f32(\@oracle, \@got)>: binary32. See L</max_ulp_error> for limits, results, and errors.
 
     my $max = max_ulp_error_f32([1, 2], [1, 2 + 2**-22]);
 
@@ -590,8 +581,7 @@ C<InvalidInput> for C<tolerance>.
 
 =head2 check_f32
 
-C<check_f32($tolerance, $expected, $got)> is the binary32 form of L</check>. Use the same input
-limits, return layout, and errors described there.
+C<check_f32($tolerance, $expected, $got)>: binary32. See L</check> for limits, results, and errors.
 
     my $pass = check_f32({kind => 1, ulps => 0}, 1, 1);
 
@@ -613,8 +603,7 @@ expected>: A tier fails in C<check>. The first such error is returned at once. F
 
 =head2 first_passing_f32
 
-C<first_passing_f32(\@tiers, $expected, $got)> is the binary32 form of L</first_passing>. Use
-the same input limits, return layout, and errors described there.
+C<first_passing_f32(\@tiers, $expected, $got)>: binary32. See L</first_passing> for limits, results, and errors.
 
     my $tier = first_passing_f32([{kind => 1, ulps => 0}], 1, 1);
 
@@ -633,8 +622,7 @@ type.
 
 =head2 min_abs_f32
 
-C<min_abs_f32($expected, $got)> is the binary32 form of L</min_abs>. Use the same input limits,
-return layout, and errors described there.
+C<min_abs_f32($expected, $got)>: binary32. See L</min_abs> for limits, results, and errors.
 
     my $limit = min_abs_f32(1, 1.25);
 
@@ -652,8 +640,7 @@ value. C<NoValue>: The result is too large for the type.
 
 =head2 min_rel_f32
 
-C<min_rel_f32($expected, $got)> is the binary32 form of L</min_rel>. Use the same input limits,
-return layout, and errors described there.
+C<min_rel_f32($expected, $got)>: binary32. See L</min_rel> for limits, results, and errors.
 
     my $limit = min_rel_f32(2, 2.5);
 
@@ -670,8 +657,7 @@ a finite, non-empty list. C<NoValue>: The norm is too large for the type.
 
 =head2 l2_norm_f32
 
-C<l2_norm_f32(\@x)> is the binary32 form of L</l2_norm>. Use the same input limits, return
-layout, and errors described there.
+C<l2_norm_f32(\@x)>: binary32. See L</l2_norm> for limits, results, and errors.
 
     my $norm = l2_norm_f32([3, 4]);
 
@@ -689,8 +675,7 @@ a finite, non-empty list. C<NoValue>: The norm is too large for the type.
 
 =head2 l1_norm_f32
 
-C<l1_norm_f32(\@x)> is the binary32 form of L</l1_norm>. Use the same input limits, return
-layout, and errors described there.
+C<l1_norm_f32(\@x)>: binary32. See L</l1_norm> for limits, results, and errors.
 
     my $norm = l1_norm_f32([3, -4]);
 
@@ -710,8 +695,7 @@ too large for the type.
 
 =head2 rel_l2_error_f32
 
-C<rel_l2_error_f32(\@expected, \@got)> is the binary32 form of L</rel_l2_error>. Use the same
-input limits, return layout, and errors described there.
+C<rel_l2_error_f32(\@expected, \@got)>: binary32. See L</rel_l2_error> for limits, results, and errors.
 
     my $error = rel_l2_error_f32([3, 4], [3, 4.5]);
 
@@ -731,8 +715,7 @@ too large for the type.
 
 =head2 rel_l1_error_f32
 
-C<rel_l1_error_f32(\@expected, \@got)> is the binary32 form of L</rel_l1_error>. Use the same
-input limits, return layout, and errors described there.
+C<rel_l1_error_f32(\@expected, \@got)>: binary32. See L</rel_l1_error> for limits, results, and errors.
 
     my $error = rel_l1_error_f32([2, 2], [2, 2.5]);
 
@@ -752,8 +735,7 @@ too large for the type.
 
 =head2 rel_max_error_f32
 
-C<rel_max_error_f32(\@expected, \@got)> is the binary32 form of L</rel_max_error>. Use the same
-input limits, return layout, and errors described there.
+C<rel_max_error_f32(\@expected, \@got)>: binary32. See L</rel_max_error> for limits, results, and errors.
 
     my $error = rel_max_error_f32([1, 2], [1, 2.5]);
 
@@ -774,8 +756,7 @@ lists. C<NoValue>: A difference is too large for the type.
 
 =head2 max_abs_error_f32
 
-C<max_abs_error_f32(\@expected, \@got)> is the binary32 form of L</max_abs_error>. Use the same
-input limits, return layout, and errors described there.
+C<max_abs_error_f32(\@expected, \@got)>: binary32. See L</max_abs_error> for limits, results, and errors.
 
     my $max = max_abs_error_f32([1, 2], [1, 2.5]);
 
@@ -795,8 +776,7 @@ finite value. C<field> names C<expected> or C<got>.
 
 =head2 max_ulp_distance_f32
 
-C<max_ulp_distance_f32(\@expected, \@got)> is the binary32 form of L</max_ulp_distance>. Use the
-same input limits, return layout, and errors described there.
+C<max_ulp_distance_f32(\@expected, \@got)>: binary32. See L</max_ulp_distance> for limits, results, and errors.
 
     my $max = max_ulp_distance_f32([1, 2], [1, 2 + 2**-22]);
 
@@ -824,8 +804,7 @@ C<InvalidInput>, C<field> = C<score>: The score is not valid. Fix its fields.
 
 =head2 write_summary_f32
 
-C<write_summary_f32($writer, $score)> is the binary32 form of L</write_summary>. Use the same
-input limits, return layout, and errors described there.
+C<write_summary_f32($writer, $score)>: binary32. See L</write_summary> for limits, results, and errors.
 
     my $bytes = write_summary_f32(sub { print $_[0] }, $score);
 
@@ -854,8 +833,7 @@ an error. C<InvalidInput>, C<field> = C<score>: The score is not valid. Fix its 
 
 =head2 write_markdown_f32
 
-C<write_markdown_f32($writer, $title, $score)> is the binary32 form of L</write_markdown>. Use
-the same input limits, return layout, and errors described there.
+C<write_markdown_f32($writer, $title, $score)>: binary32. See L</write_markdown> for limits, results, and errors.
 
     my $bytes = write_markdown_f32(sub { print $_[0] }, 'demo', $score);
 
@@ -876,9 +854,7 @@ wrong number of fields. Fix the text at that line.
 
 =head2 parse_table_f32
 
-C<parse_table_f32($text)> is the binary32 form of L</parse_table>. Use the same input limits,
-return layout, and errors described there. This alias processes text and has the same result as
-the plain form.
+C<parse_table_f32($text)>: binary32. See L</parse_table> for limits, results, and errors.
 
     my $table = parse_table_f32("x\n1\n");
 
@@ -898,9 +874,7 @@ Errors: C<Io>: The file is missing, unreadable or not UTF-8. Check the path and 
 
 =head2 read_file_f32
 
-C<read_file_f32($path)> is the binary32 form of L</read_file>. Use the same input limits, return
-layout, and errors described there. This alias processes text and has the same result as the
-plain form.
+C<read_file_f32($path)>: binary32. See L</read_file> for limits, results, and errors.
 
     my $bytes = read_file_f32('table.tsv'); # Use an existing UTF-8 file.
 
@@ -944,8 +918,7 @@ Fix the lists. C<NoValue>: The fit is not finite.
 
 =head2 growth_fit_f32
 
-C<growth_fit_f32(\@sizes, \@errors)> is the binary32 form of L</growth_fit>. Use the same input
-limits, return layout, and errors described there.
+C<growth_fit_f32(\@sizes, \@errors)>: binary32. See L</growth_fit> for limits, results, and errors.
 
     my $fit = growth_fit_f32([1, 2, 4], [1, 4, 16]);
 
