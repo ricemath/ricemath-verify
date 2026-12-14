@@ -14,7 +14,7 @@ The package is not released. `go get` does not work yet. Build it from a checkou
 - The package is pure Go. It runs on every platform that Go supports. The project builds it for `linux/arm64`, `darwin/arm64`, `windows/amd64`, `js/wasm` and `linux/s390x`.
 - In the `go.mod` of your application, add these two lines. Use the absolute path of your clone:
 
-```go
+```text
 require github.com/ricemath/ricemath-verify-rust/go v0.0.0
 
 replace github.com/ricemath/ricemath-verify-rust/go => /absolute/path/to/ricemath-verify-rust/go
@@ -22,7 +22,7 @@ replace github.com/ricemath/ricemath-verify-rust/go => /absolute/path/to/ricemat
 
 - Import the package with this line:
 
-```go
+```text
 import verify "github.com/ricemath/ricemath-verify-rust/go"
 ```
 
