@@ -1679,6 +1679,8 @@ Newest first. The full list is in [CHANGELOG.md](CHANGELOG.md).
 
 Read the documentation at [pkg.go.dev](https://pkg.go.dev/ricemath.com/verify) and in [docs/go.md](https://github.com/ricemath/ricemath-verify/blob/HEAD/docs/go.md).
 
+The licence is MIT OR Apache-2.0. The texts are in [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
+
 Report a problem or ask a question on the [issues page](https://github.com/ricemath/ricemath-verify/issues).
 
 ## Technical notes
@@ -1693,6 +1695,6 @@ This part is for people who work on the package.
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](LICENSE-MIT) or the [Apache Licence 2.0](LICENSE-APACHE), at your option.
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-verify/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-verify/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
