@@ -60,7 +60,10 @@ fn main() -> Result<(), Error> {
     let expected = 0.1_f64;
     let got = f64::from_bits(expected.to_bits() + 2);
     println!("ULP distance: {:?}", ulp_distance(expected, got));
-    println!("relative error below 4 epsilon: {}", rel_error(expected, got)? < 4.0 * f64::EPSILON);
+    println!(
+        "relative error below 4 epsilon: {}",
+        rel_error(expected, got)? < 4.0 * f64::EPSILON
+    );
     Ok(())
 }
 ```
@@ -78,7 +81,9 @@ use ricemath_verify::{Error, rel_error};
 fn main() {
     // The relative error has no meaning for an expected value of 0.
     match rel_error(0.0_f64, 1.0) {
-        Err(Error::InvalidInput { name, .. }) => println!("bad input: {name}"),
+        Err(Error::InvalidInput { name, .. }) => {
+            println!("bad input: {name}")
+        }
         other => println!("{other:?}"),
     }
 }
@@ -146,10 +151,8 @@ pub fn ulp_distance<T: Float>(a: T, b: T) -> Option<u64>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a` | `T` | none | first float | any value |
-| `b` | `T` | none | second float | any value |
+  - `a`: type `T`; unit none; meaning: first float; limits: any value.
+  - `b`: type `T`; unit none; meaning: second float; limits: any value.
 
 - **Result:** the number of floats between `a` and `b`, as a whole number from 0 up. No result (`None`) when a value is NaN, or when exactly one value is infinite, or when the two infinities have opposite signs. The values +0 and -0 count as the same number.
 
@@ -187,9 +190,7 @@ pub fn ulp_size<T: Float>(x: T) -> Result<T, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `x` | `T` | any | the value where the step is measured | finite |
+  - `x`: type `T`; unit any; meaning: the value where the step is measured; limits: finite.
 
 - **Result:** the distance from `|x|` to the next larger float, in the type of `x`. At 0 it is the smallest positive float.
 
@@ -225,10 +226,8 @@ pub fn ulp_error<T: Float>(oracle: f64, got: T) -> Result<f64, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `oracle` | `f64` | same as `got` | the exact answer | finite; not larger than the largest finite value of `T` |
-| `got` | `T` | any, same as `oracle` | the result to check | finite |
+  - `oracle`: type `f64`; unit same as `got`; meaning: the exact answer; limits: finite; not larger than the largest finite value of `T`.
+  - `got`: type `T`; unit any, same as `oracle`; meaning: the result to check; limits: finite.
 
 - **Result:** `|got - oracle|` divided by the size of one step of the type at `|oracle|`, as `f64`.
 
@@ -263,9 +262,7 @@ pub fn class<T: Float>(x: T) -> Class
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `x` | `T` | none | the value to sort | any value |
+  - `x`: type `T`; unit none; meaning: the value to sort; limits: any value.
 
 - **Result:** one of `Nan`, `NegInfinite`, `NegNormal`, `NegSubnormal`, `NegZero`, `PosZero`, `PosSubnormal`, `PosNormal`, `PosInfinite`.
 
@@ -307,10 +304,8 @@ pub fn class_match<T: Float>(expected: T, got: T) -> bool
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `expected` | `T` | none | the right value | any value |
-| `got` | `T` | same as `expected` | the value to check | any value |
+  - `expected`: type `T`; unit none; meaning: the right value; limits: any value.
+  - `got`: type `T`; unit same as `expected`; meaning: the value to check; limits: any value.
 
 - **Result:** `true` or `false`. A NaN needs a NaN. An infinity needs the same infinity. A zero needs a zero with the same sign. Any other finite value needs a finite value.
 
@@ -348,10 +343,8 @@ pub fn abs_error<T: Float>(expected: T, got: T) -> Result<T, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `expected` | `T` | any (for example metres) | the right value | finite |
-| `got` | `T` | same as `expected` | the value to check | finite |
+  - `expected`: type `T`; unit any (for example metres); meaning: the right value; limits: finite.
+  - `got`: type `T`; unit same as `expected`; meaning: the value to check; limits: finite.
 
 - **Result:** `|got - expected|`, in the same type, rounded once.
 
@@ -387,10 +380,8 @@ pub fn rel_error<T: Float>(expected: T, got: T) -> Result<T, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `expected` | `T` | any (for example metres) | the right value | finite; not 0 |
-| `got` | `T` | same as `expected` | the value to check | finite |
+  - `expected`: type `T`; unit any (for example metres); meaning: the right value; limits: finite; not 0.
+  - `got`: type `T`; unit same as `expected`; meaning: the value to check; limits: finite.
 
 - **Result:** `|got - expected| / |expected|`, in the same type.
 
@@ -421,16 +412,18 @@ Err(InvalidInput { name: "expected", reason: "must not be 0 for a relative error
 - **Call:**
 
 ```rust
-pub fn check<T: Float>(tolerance: &Tolerance<T>, expected: T, got: T) -> Result<bool, Error>
+pub fn check<T: Float>(
+    tolerance: &Tolerance<T>,
+    expected: T,
+    got: T,
+) -> Result<bool, Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `tolerance` | `&Tolerance<T>` | none | the limit that a result must meet | `abs` and `rel` finite and 0 or more |
-| `expected` | `T` | any | the right value | any value; not 0 when the tolerance has only a relative limit |
-| `got` | `T` | same as `expected` | the value to check | any value |
+  - `tolerance`: type `&Tolerance<T>`; unit none; meaning: the limit that a result must meet; limits: `abs` and `rel` finite and 0 or more.
+  - `expected`: type `T`; unit any; meaning: the right value; limits: any value; not 0 when the tolerance has only a relative limit.
+  - `got`: type `T`; unit same as `expected`; meaning: the value to check; limits: any value.
 
 - **Result:** `true` when the case passes, else `false`. When a value is NaN or infinite, the answer is the result of `class_match`.
 
@@ -470,16 +463,18 @@ Ok(false)
 - **Call:**
 
 ```rust
-pub fn first_passing<T: Float>(tiers: &[Tolerance<T>], expected: T, got: T) -> Result<Option<usize>, Error>
+pub fn first_passing<T: Float>(
+    tiers: &[Tolerance<T>],
+    expected: T,
+    got: T,
+) -> Result<Option<usize>, Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `tiers` | `&[Tolerance<T>]` | none | tolerances from strict to loose | not empty |
-| `expected` | `T` | any | the right value | any value |
-| `got` | `T` | same as `expected` | the value to check | any value |
+  - `tiers`: type `&[Tolerance<T>]`; unit none; meaning: tolerances from strict to loose; limits: not empty.
+  - `expected`: type `T`; unit any; meaning: the right value; limits: any value.
+  - `got`: type `T`; unit same as `expected`; meaning: the value to check; limits: any value.
 
 - **Result:** the position of the first tier that passes (the first tier is 0), or `None` when no tier passes.
 
@@ -518,9 +513,7 @@ pub fn l2_norm<T: Float>(x: &[T]) -> Result<T, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `x` | `&[T]` | any (for example metres) | the list of values | not empty; each value finite |
+  - `x`: type `&[T]`; unit any (for example metres); meaning: the list of values; limits: not empty; each value finite.
 
 - **Result:** the square root of the sum of the squares of the values, in the type of the list.
 
@@ -551,15 +544,16 @@ Err(NoValue { reason: "the result is not a finite value of the type" })
 - **Call:**
 
 ```rust
-pub fn rel_l2_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error>
+pub fn rel_l2_error<T: Float>(
+    expected: &[T],
+    got: &[T],
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `expected` | `&[T]` | any | the right values | not empty; finite; not all 0 |
-| `got` | `&[T]` | same as `expected` | the values to check | same length as `expected`; finite |
+  - `expected`: type `&[T]`; unit any; meaning: the right values; limits: not empty; finite; not all 0.
+  - `got`: type `&[T]`; unit same as `expected`; meaning: the values to check; limits: same length as `expected`; finite.
 
 - **Result:** the l2 norm of `got - expected` divided by the l2 norm of `expected`.
 
@@ -590,15 +584,16 @@ Err(InvalidInput { name: "expected", reason: "must not be all 0 for a relative e
 - **Call:**
 
 ```rust
-pub fn rel_max_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error>
+pub fn rel_max_error<T: Float>(
+    expected: &[T],
+    got: &[T],
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `expected` | `&[T]` | any | the right values | not empty; finite; not all 0 |
-| `got` | `&[T]` | same as `expected` | the values to check | same length as `expected`; finite |
+  - `expected`: type `&[T]`; unit any; meaning: the right values; limits: not empty; finite; not all 0.
+  - `got`: type `&[T]`; unit same as `expected`; meaning: the values to check; limits: same length as `expected`; finite.
 
 - **Result:** the largest `|got_i - expected_i|` divided by the largest `|expected_i|`.
 
@@ -629,15 +624,16 @@ Err(InvalidInput { name: "got", reason: "must have the length of expected" })
 - **Call:**
 
 ```rust
-pub fn max_abs_error<T: Float>(expected: &[T], got: &[T]) -> Result<(T, usize), Error>
+pub fn max_abs_error<T: Float>(
+    expected: &[T],
+    got: &[T],
+) -> Result<(T, usize), Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `expected` | `&[T]` | any | the right values | not empty; finite; may be all 0 |
-| `got` | `&[T]` | same as `expected` | the values to check | same length as `expected`; finite |
+  - `expected`: type `&[T]`; unit any; meaning: the right values; limits: not empty; finite; may be all 0.
+  - `got`: type `&[T]`; unit same as `expected`; meaning: the values to check; limits: same length as `expected`; finite.
 
 - **Result:** a pair: the largest `|got_i - expected_i|` and the first position (from 0) where it occurs.
 
@@ -673,11 +669,9 @@ pub fn x_bin(axis: &Axis, bins: usize, x: f64) -> Result<XBin, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `axis` | `&Axis` | same as `x` | the scale of the input values | `lo` and `hi` finite; `hi` larger than `lo`; `lo` larger than 0 for `Log10` |
-| `bins` | `usize` | none | the number of groups | 1 to 65536 |
-| `x` | `f64` | same as the axis | the input value | any value |
+  - `axis`: type `&Axis`; unit same as `x`; meaning: the scale of the input values; limits: `lo` and `hi` finite; `hi` larger than `lo`; `lo` larger than 0 for `Log10`.
+  - `bins`: type `usize`; unit none; meaning: the number of groups; limits: 1 to 65536.
+  - `x`: type `f64`; unit same as the axis; meaning: the input value; limits: any value.
 
 - **Result:** `Bin(i)` with `i` from 0 to `bins - 1`, or `Under` (below `lo`), `Over` (above `hi`) or `Nan`. The value `hi` goes in the last bin.
 
@@ -722,10 +716,8 @@ pub fn error_bin(bins: usize, ulps: Option<u64>) -> Result<usize, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `bins` | `usize` | none | the number of groups | 3 to 66 |
-| `ulps` | `Option<u64>` | ULP steps | the ULP distance, or `None` when there is none | any value |
+  - `bins`: type `usize`; unit none; meaning: the number of groups; limits: 3 to 66.
+  - `ulps`: type `Option<u64>`; unit ULP steps; meaning: the ULP distance, or `None` when there is none; limits: any value.
 
 - **Result:** the group number from 0 to `bins - 1`. A distance of 0 goes in group 0. A distance of 1 goes in group 1, a distance of 2 or 3 in group 2, and so on. Large distances go in group `bins - 2`. `None` goes in group `bins - 1`.
 
@@ -770,9 +762,7 @@ pub fn parse_table(text: &str) -> Result<Table<'_>, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `text` | `&str` | none | the text of the table, with tab characters between the fields | one column line; no empty or repeated column name; each record has as many fields as the column line |
+  - `text`: type `&str`; unit none; meaning: the text of the table, with tab characters between the fields; limits: one column line; no empty or repeated column name; each record has as many fields as the column line.
 
 - **Result:** a `Table` that points into `text`. It gives the header lines, the columns and the records.
 
@@ -784,8 +774,15 @@ pub fn parse_table(text: &str) -> Result<Table<'_>, Error>
 use ricemath_verify::parse_table;
 
 fn main() -> Result<(), ricemath_verify::Error> {
-    let table = parse_table("# test data\nname\tvalue\ncase_a\t0.5\ncase_b\t2\n")?;
-    println!("{} {} {:?}", table.column_count(), table.record_count(), table.column("value"));
+    let table = parse_table(
+        "# test data\nname\tvalue\ncase_a\t0.5\ncase_b\t2\n",
+    )?;
+    println!(
+        "{} {} {:?}",
+        table.column_count(),
+        table.record_count(),
+        table.column("value")
+    );
     for record in table.records() {
         println!("{} {:?}", record.line(), record.get(&table, "value"));
     }
@@ -820,9 +817,7 @@ pub fn read_file(path: &std::path::Path) -> Result<String, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `path` | `&Path` | none | the path of a UTF-8 text file | the file must exist and be readable |
+  - `path`: type `&Path`; unit none; meaning: the path of a UTF-8 text file; limits: the file must exist and be readable.
 
 - **Result:** the text of the file.
 
@@ -835,12 +830,17 @@ use ricemath_verify::{Error, parse_table, read_file};
 
 fn main() -> Result<(), Error> {
     let path = std::env::temp_dir().join("ricemath_verify_readme.tsv");
-    std::fs::write(&path, "name\tvalue\ncase_a\t1\n").map_err(|_| Error::Io {
-        reason: "cannot write the example file",
-    })?;
+    std::fs::write(&path, "name\tvalue\ncase_a\t1\n").map_err(
+        |_| Error::Io {
+            reason: "cannot write the example file",
+        },
+    )?;
     let text = read_file(&path)?;
     println!("{}", parse_table(&text)?.record_count());
-    println!("{:?}", read_file(&path.with_extension("missing")).is_err());
+    println!(
+        "{:?}",
+        read_file(&path.with_extension("missing")).is_err()
+    );
     Ok(())
 }
 ```
@@ -866,9 +866,7 @@ pub fn parse_f64(text: &str) -> Result<f64, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `text` | `&str` | none | a decimal number such as `1.5`, `-2e10`, `inf` or `nan` | upper and lower case allowed |
+  - `text`: type `&str`; unit none; meaning: a decimal number such as `1.5`, `-2e10`, `inf` or `nan`; limits: upper and lower case allowed.
 
 - **Result:** the nearest `f64` to the number. A number that is too large gives infinity.
 
@@ -904,9 +902,7 @@ pub fn parse_f32(text: &str) -> Result<f32, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `text` | `&str` | none | a decimal number in the same forms as for `parse_f64` | upper and lower case allowed |
+  - `text`: type `&str`; unit none; meaning: a decimal number in the same forms as for `parse_f64`; limits: upper and lower case allowed.
 
 - **Result:** the nearest `f32` to the number. A number that is too large gives infinity.
 
@@ -942,9 +938,7 @@ pub fn parse_expect(text: &str) -> Result<Expect<'_>, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `text` | `&str` | none | an expectation word | `-`, `NoValue`, `Io`, `InvalidInput:<name>` or `Format:<line>` |
+  - `text`: type `&str`; unit none; meaning: an expectation word; limits: `-`, `NoValue`, `Io`, `InvalidInput:<name>` or `Format:<line>`.
 
 - **Result:** the matching `Expect` value.
 
@@ -986,10 +980,8 @@ pub fn list(text: &str, separator: char) -> Result<List<'_>, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `text` | `&str` | none | the items with a separator between them; `-` is the empty list | no empty item |
-| `separator` | `char` | none | the character between the items | `,` or `;` |
+  - `text`: type `&str`; unit none; meaning: the items with a separator between them; `-` is the empty list; limits: no empty item.
+  - `separator`: type `char`; unit none; meaning: the character between the items; limits: `,` or `;`.
 
 - **Result:** the items, one by one, as text.
 
@@ -1024,15 +1016,16 @@ true
 - **Call:**
 
 ```rust
-pub fn write_repr_f64<W: core::fmt::Write>(w: &mut W, x: f64) -> core::fmt::Result
+pub fn write_repr_f64<W: core::fmt::Write>(
+    w: &mut W,
+    x: f64,
+) -> core::fmt::Result
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `w` | `&mut W` | none | where to write the text | any type with `core::fmt::Write` |
-| `x` | `f64` | none | the value to write | any value |
+  - `w`: type `&mut W`; unit none; meaning: where to write the text; limits: any type with `core::fmt::Write`.
+  - `x`: type `f64`; unit none; meaning: the value to write; limits: any value.
 
 - **Result:** text in the form of Python `repr`, for example `0.1`, `100.0`, `1e-05`, `nan` or `-inf`.
 
@@ -1066,15 +1059,22 @@ fn main() -> core::fmt::Result {
 - **Call:**
 
 ```rust
-pub fn write_summary<W: core::fmt::Write, T: Float, const N: usize, const X: usize, const Y: usize>(w: &mut W, score: &Score<T, N, X, Y>) -> core::fmt::Result
+pub fn write_summary<
+    W: core::fmt::Write,
+    T: Float,
+    const N: usize,
+    const X: usize,
+    const Y: usize,
+>(
+    w: &mut W,
+    score: &Score<T, N, X, Y>,
+) -> core::fmt::Result
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `w` | `&mut W` | none | where to write the text | any type with `core::fmt::Write` |
-| `score` | `&Score<T, N, X, Y>` | none | the score to write | any score |
+  - `w`: type `&mut W`; unit none; meaning: where to write the text; limits: any type with `core::fmt::Write`.
+  - `score`: type `&Score<T, N, X, Y>`; unit none; meaning: the score to write; limits: any score.
 
 - **Result:** the line has the counts, the worst errors and the histogram, with `;` between the parts.
 
@@ -1083,11 +1083,17 @@ pub fn write_summary<W: core::fmt::Write, T: Float, const N: usize, const X: usi
 - **Example:**
 
 ```rust
-use ricemath_verify::{Axis, Histogram, Score, Tolerance, write_summary};
+use ricemath_verify::{
+    Axis, Histogram, Score, Tolerance, write_summary,
+};
 
 fn main() -> Result<(), ricemath_verify::Error> {
-    let histogram = Histogram::<4, 6>::new(Axis::Linear { lo: 0.0, hi: 4.0 })?;
-    let mut score = Score::new([Tolerance::ulps(0), Tolerance::ulps(4)], histogram)?;
+    let histogram =
+        Histogram::<4, 6>::new(Axis::Linear { lo: 0.0, hi: 4.0 })?;
+    let mut score = Score::new(
+        [Tolerance::ulps(0), Tolerance::ulps(4)],
+        histogram,
+    )?;
     score.add(0, 1.0, 1.0_f64, 1.0);
     score.add(1, 2.5, 2.0_f64, f64::from_bits(2.0_f64.to_bits() + 3));
     score.add(2, 3.5, 3.0_f64, 4.0);
@@ -1115,16 +1121,24 @@ Add a case with `add(index, input, expected, got)`. Read the result with `cases`
 - **Call:**
 
 ```rust
-pub fn write_markdown<W: core::fmt::Write, T: Float, const N: usize, const X: usize, const Y: usize>(w: &mut W, title: &str, score: &Score<T, N, X, Y>) -> core::fmt::Result
+pub fn write_markdown<
+    W: core::fmt::Write,
+    T: Float,
+    const N: usize,
+    const X: usize,
+    const Y: usize,
+>(
+    w: &mut W,
+    title: &str,
+    score: &Score<T, N, X, Y>,
+) -> core::fmt::Result
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `w` | `&mut W` | none | where to write the text | any type with `core::fmt::Write` |
-| `title` | `&str` | none | the name of the table | any text |
-| `score` | `&Score<T, N, X, Y>` | none | the score to write | any score |
+  - `w`: type `&mut W`; unit none; meaning: where to write the text; limits: any type with `core::fmt::Write`.
+  - `title`: type `&str`; unit none; meaning: the name of the table; limits: any text.
+  - `score`: type `&Score<T, N, X, Y>`; unit none; meaning: the score to write; limits: any score.
 
 - **Result:** a Markdown table with the cases, the passes of each tier, the fails, the worst errors and the histogram.
 
@@ -1133,11 +1147,17 @@ pub fn write_markdown<W: core::fmt::Write, T: Float, const N: usize, const X: us
 - **Example:**
 
 ```rust
-use ricemath_verify::{Axis, Histogram, Score, Tolerance, write_markdown};
+use ricemath_verify::{
+    Axis, Histogram, Score, Tolerance, write_markdown,
+};
 
 fn main() -> Result<(), ricemath_verify::Error> {
-    let histogram = Histogram::<4, 6>::new(Axis::Linear { lo: 0.0, hi: 4.0 })?;
-    let mut score = Score::new([Tolerance::ulps(0), Tolerance::ulps(4)], histogram)?;
+    let histogram =
+        Histogram::<4, 6>::new(Axis::Linear { lo: 0.0, hi: 4.0 })?;
+    let mut score = Score::new(
+        [Tolerance::ulps(0), Tolerance::ulps(4)],
+        histogram,
+    )?;
     score.add(0, 1.0, 1.0_f64, 1.0);
     score.add(1, 2.5, 2.0_f64, f64::from_bits(2.0_f64.to_bits() + 3));
     score.add(2, 3.5, 3.0_f64, 4.0);
@@ -1211,32 +1231,30 @@ The numbers come from `docs/validation-report.json`.
 A number is the largest error of a the file `values.tsv` function, in the unit of the function.
 A function with no float type has one count, in the `f64` column.
 
-| Function | Gives | Rule or method | f64 rows, worst | f32 rows, worst |
-|---|---|---|---|---|
-| `ulp_distance` | ULP distance of two values | steps on the ordered line, `+0` and `-0` one point | 864, exact | 864, exact |
-| `ulp_size` | size of one ULP of a value | `2^(max(e, emin) - p + 1)` | 68, exact | 68, exact |
-| `class` | class of a value | nine classes from the bit pattern | 68, exact | 68, exact |
-| `class_match` | class match of expected and computed value | NaN needs NaN, zero and infinity need the same bits | 794, exact | 794, exact |
-| `abs_error` | absolute error | one rounding of `abs(got - expected)` | 173, exact | 173, exact |
-| `rel_error` | relative error | `abs(got - expected) / abs(expected)` with an overflow path | 133, 5.000e-1 | 133, 5.000e-1 |
-| `check` | verdict of one tolerance on one case | `abs + rel * abs(expected)`, or a bound in ULP | 653, exact | 653, exact |
-| `first_passing` | first tier of an ordered list that passes | tiers checked in order | 120, exact | 120, exact |
-| `x_bin` | input bin of a value | linear or log10 axis, `floor(t * bins)`, clamped | 848, exact (no float type) | - |
-| `error_bin` | error bin of a ULP distance | bit length of the distance | 98, exact (no float type) | - |
-| `parse_table` | records of a test data text | header lines, column line, tab-separated records | 20, exact (no float type) | - |
-| `read_file` | a test data file as a table (feature `std`) | reads the file into a `String` | 4, exact (no float type) | - |
-| `parse_f64` | `f64` of a test data field | grammar and rounding of core `str::parse` | 82, exact | - |
-| `parse_f32` | `f32` of a test data field | grammar and rounding of core `str::parse` | - | 82, exact |
-| `parse_expect` | expected value or error token of a field | tokens `-`, `NoValue`, `InvalidInput:<name>`, `Format:<line>`, `Io` | 17, exact (no float type) | - |
-| `list` | items of a separated list | `,` or `;` separator, `-` for the empty list | 11, exact (no float type) | - |
-| `write_repr_f64` | Python `repr` text of an `f64` | shortest round-trip digits | 63, exact | - |
-| `l2_norm` | l2 norm of a vector | scaled sum of squares, no overflow or underflow | 26, 8.657e-1 | 26, 8.153e-1 |
-| `rel_l2_error` | relative l2 error of a vector | l2 norm of the difference over the l2 norm of the expected vector | 47, 4.755e14 | 47, 5.285e5 |
-| `rel_max_error` | relative max error of a vector | largest element error over the largest expected element | 47, 0 | 47, 4.072e-1 |
-| `max_abs_error` | largest absolute error and its first index | element-wise absolute error | 47, exact | 47, exact |
-| `ulp_error` | error in fractions of an ULP of an oracle | `abs(got - oracle) / u`, `u` the ULP of the type at `abs(oracle)` | 51, 0 | 51, 0 |
-| `write_summary` | one-line summary of a score | counts per tier, failures, largest errors | 8, exact | 8, exact |
-| `write_markdown` | markdown report of a score | counts table and heat map of the histogram | 8, exact | 8, exact |
+- `ulp_distance`: gives ULP distance of two values; rule or method: steps on the ordered line, `+0` and `-0` one point; f64 rows, worst: 864, exact; f32 rows, worst: 864, exact.
+- `ulp_size`: gives size of one ULP of a value; rule or method: `2^(max(e, emin) - p + 1)`; f64 rows, worst: 68, exact; f32 rows, worst: 68, exact.
+- `class`: gives class of a value; rule or method: nine classes from the bit pattern; f64 rows, worst: 68, exact; f32 rows, worst: 68, exact.
+- `class_match`: gives class match of expected and computed value; rule or method: NaN needs NaN, zero and infinity need the same bits; f64 rows, worst: 794, exact; f32 rows, worst: 794, exact.
+- `abs_error`: gives absolute error; rule or method: one rounding of `abs(got - expected)`; f64 rows, worst: 173, exact; f32 rows, worst: 173, exact.
+- `rel_error`: gives relative error; rule or method: `abs(got - expected) / abs(expected)` with an overflow path; f64 rows, worst: 133, 5.000e-1; f32 rows, worst: 133, 5.000e-1.
+- `check`: gives verdict of one tolerance on one case; rule or method: `abs + rel * abs(expected)`, or a bound in ULP; f64 rows, worst: 653, exact; f32 rows, worst: 653, exact.
+- `first_passing`: gives first tier of an ordered list that passes; rule or method: tiers checked in order; f64 rows, worst: 120, exact; f32 rows, worst: 120, exact.
+- `x_bin`: gives input bin of a value; rule or method: linear or log10 axis, `floor(t * bins)`, clamped; f64 rows, worst: 848, exact (no float type); f32 rows, worst: -.
+- `error_bin`: gives error bin of a ULP distance; rule or method: bit length of the distance; f64 rows, worst: 98, exact (no float type); f32 rows, worst: -.
+- `parse_table`: gives records of a test data text; rule or method: header lines, column line, tab-separated records; f64 rows, worst: 20, exact (no float type); f32 rows, worst: -.
+- `read_file`: gives a test data file as a table (feature `std`); rule or method: reads the file into a `String`; f64 rows, worst: 4, exact (no float type); f32 rows, worst: -.
+- `parse_f64`: gives `f64` of a test data field; rule or method: grammar and rounding of core `str::parse`; f64 rows, worst: 82, exact; f32 rows, worst: -.
+- `parse_f32`: gives `f32` of a test data field; rule or method: grammar and rounding of core `str::parse`; f64 rows, worst: -; f32 rows, worst: 82, exact.
+- `parse_expect`: gives expected value or error token of a field; rule or method: tokens `-`, `NoValue`, `InvalidInput:<name>`, `Format:<line>`, `Io`; f64 rows, worst: 17, exact (no float type); f32 rows, worst: -.
+- `list`: gives items of a separated list; rule or method: `,` or `;` separator, `-` for the empty list; f64 rows, worst: 11, exact (no float type); f32 rows, worst: -.
+- `write_repr_f64`: gives Python `repr` text of an `f64`; rule or method: shortest round-trip digits; f64 rows, worst: 63, exact; f32 rows, worst: -.
+- `l2_norm`: gives l2 norm of a vector; rule or method: scaled sum of squares, no overflow or underflow; f64 rows, worst: 26, 8.657e-1; f32 rows, worst: 26, 8.153e-1.
+- `rel_l2_error`: gives relative l2 error of a vector; rule or method: l2 norm of the difference over the l2 norm of the expected vector; f64 rows, worst: 47, 4.755e14; f32 rows, worst: 47, 5.285e5.
+- `rel_max_error`: gives relative max error of a vector; rule or method: largest element error over the largest expected element; f64 rows, worst: 47, 0; f32 rows, worst: 47, 4.072e-1.
+- `max_abs_error`: gives largest absolute error and its first index; rule or method: element-wise absolute error; f64 rows, worst: 47, exact; f32 rows, worst: 47, exact.
+- `ulp_error`: gives error in fractions of an ULP of an oracle; rule or method: `abs(got - oracle) / u`, `u` the ULP of the type at `abs(oracle)`; f64 rows, worst: 51, 0; f32 rows, worst: 51, 0.
+- `write_summary`: gives one-line summary of a score; rule or method: counts per tier, failures, largest errors; f64 rows, worst: 8, exact; f32 rows, worst: 8, exact.
+- `write_markdown`: gives markdown report of a score; rule or method: counts table and heat map of the histogram; f64 rows, worst: 8, exact; f32 rows, worst: 8, exact.
 
 The large `worst` values of `rel_l2_error` and `rel_error` are the largest values over all test rows.
 These rows include the hard cases.
