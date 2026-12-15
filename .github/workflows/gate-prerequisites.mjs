@@ -297,21 +297,19 @@ test('Given a cargo that exits 1, when the package step runs, then it fails', ()
   assert.match(result.stderr, /cargo package --list failed/);
 });
 
-test('Given the release workflow, when read, then it publishes from a tag with trusted publishing only', () => {
-  const workflow = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
+function checkReleaseWorkflow(workflow, ci) {
   assert.match(workflow, /^name: release$/m);
   assert.match(workflow, /^on:\n {2}push:\n {4}tags: \["v\*"\]\npermissions:/m);
   assert.doesNotMatch(workflow, /pull_request|workflow_dispatch|schedule|branches:/);
   assert.match(workflow, /^permissions:\n {2}contents: read$/m);
-  assert.doesNotMatch(workflow, /secrets\./);
-  assert.match(workflow, /never run/);
+  assert.doesNotMatch(workflow, /id-token/);
+  assert.doesNotMatch(workflow, /crates-io-auth-action/);
+  assert.equal(workflow.match(/secrets\./g)?.length, 1);
   const checkStart = workflow.indexOf('\n  check:');
   const publishStart = workflow.indexOf('\n  publish-crate:');
   assert.ok(checkStart !== -1 && publishStart > checkStart, 'jobs check and publish-crate must exist');
   const check = workflow.slice(checkStart, publishStart);
   const publish = workflow.slice(publishStart);
-  assert.equal(workflow.match(/id-token: write/g)?.length, 1);
-  assert.match(publish, /id-token: write/);
   assert.match(publish, /needs: check/);
   assert.match(publish, /environment: crates-io/);
   const commands = ['bash .github/workflows/gate-setup.sh', 'nice -n 10 tools/gate.sh',
@@ -324,17 +322,31 @@ test('Given the release workflow, when read, then it publishes from a tag with t
   }
   assert.match(publish, /id: exists/);
   assert.match(publish, /index\.crates\.io\/ri\/ce\/ricemath-verify/);
-  assert.match(publish, /uses: rust-lang\/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1\.0\.6/);
-  assert.match(publish, /run: cargo publish --locked/);
-  assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/);
-  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 2);
-  const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+  const step = publish.match(/      - run: cargo publish --locked\n(?:        .*\n?)*/);
+  assert.ok(step, 'cargo publish step must exist in publish-crate');
+  assert.match(step[0], /if: steps\.exists\.outputs\.found == 'false'/);
+  assert.match(step[0], /env:\n {10}CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}\n?$/);
+  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 1);
   for (const line of workflow.split('\n').filter(text => /^\s*(- )?uses:/.test(text))) {
     assert.match(line, /@[0-9a-f]{40} # v\S+$/, line);
-    if (!line.includes('crates-io-auth-action')) {
-      assert.ok(ci.includes(line.trim()), `${line} must match ci.yml`);
-    }
+    assert.ok(ci.includes(line.trim()), `${line} must match ci.yml`);
   }
+}
+
+const releaseWorkflow = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
+const releaseCi = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+test('Given the release workflow, when read, then it publishes from a tag with the organisation token only', () => {
+  checkReleaseWorkflow(releaseWorkflow, releaseCi);
+});
+test('Given the token at job level, when the release workflow is checked, then it fails', () => {
+  const copy = releaseWorkflow.replace('    environment: crates-io\n',
+    '    environment: crates-io\n    env:\n      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n');
+  assert.notEqual(copy, releaseWorkflow);
+  assert.throws(() => checkReleaseWorkflow(copy, releaseCi));
+});
+test('Given the token in a second step, when the release workflow is checked, then it fails', () => {
+  const copy = releaseWorkflow.trimEnd() + '\n      - run: echo\n        env:\n          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n';
+  assert.throws(() => checkReleaseWorkflow(copy, releaseCi));
 });
 
 const setup = readFileSync(join(root, '.github/workflows/gate-setup.sh'), 'utf8');
