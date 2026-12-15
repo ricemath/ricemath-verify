@@ -4,8 +4,9 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathverify"
-version = "0.1.1"
-description = "Measure the error of computed floats: ULP distance, absolute and relative error, tolerance tiers."
+version = "0.1.2"
+description = "Check how close a computed number is to the right answer, with the error in plain Python."
+keywords = ["floating point", "ulp", "numerical accuracy", "error measurement", "testing", "tolerance", "relative error", "absolute error"]
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
@@ -20,6 +21,9 @@ classifiers = [
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: Rust",
     "Topic :: Scientific/Engineering :: Mathematics",
     "Topic :: Software Development :: Testing",

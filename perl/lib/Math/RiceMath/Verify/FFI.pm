@@ -2,10 +2,8 @@ package Math::RiceMath::Verify::FFI;
 use 5.020;
 use strict;
 use warnings;
-use File::Basename qw(dirname);
-use File::Spec;
 use Math::RiceMath::Verify::Error ();
-our $VERSION = '0.1.1';
+our $VERSION = 'v0.1.2';
 
 sub score_layout {
     my ($precision) = @_;
@@ -106,18 +104,8 @@ sub declare_records {
 my $ffi;
 
 sub library_path {
-    my $suffix = $^O eq 'darwin' ? 'dylib' : 'so';
-    my $root   = File::Spec->catdir( dirname( File::Spec->rel2abs(__FILE__) ), (q{..}) x 5 );
-    my $built
-        = File::Spec->catfile( $root, 'target', 'release', "libricemath_verify_capi.$suffix" );
-    my $env = $ENV{RICEMATH_VERIFY_LIB};
-    return $env   if defined $env && length $env && -f $env;
-    return $built if -f $built;
-    my $named = $env // '(unset)';
-    return Math::RiceMath::Verify::Error::LibraryNotFound->throw(
-        reason => "library not found: RICEMATH_VERIFY_LIB=$named; built library $built",
-        field  => 'RICEMATH_VERIFY_LIB',
-    );
+    require Math::RiceMath::Verify;
+    return Math::RiceMath::Verify::library_path();
 }
 
 sub platypus {

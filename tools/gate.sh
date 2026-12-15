@@ -175,6 +175,10 @@ python3 -I tools/check_fixtures.py
 step "each public function is in a spec, each spec names a function module (standard-library check)"
 python3 -I tools/check_specs.py
 
+step "user pages: function sections, plain words, footer, banned text (standard-library check)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
+
 step "report harness: self-test with a standard-library target (standard-library check)"
 python3 -I tools/verify/harness.py self-test
 
@@ -228,12 +232,21 @@ RUSTDOCFLAGS="-D warnings" cargo doc --offline --locked $J --workspace --no-deps
 step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
 cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
 
-export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
+export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
+export RICEMATH_REPO_TESTS=1
 
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
 ! grep -q '^require' go/go.mod || exit 1
 (cd go && go build ./... && go vet ./...)
+for copy in go/testdata/fixtures/*; do
+  original="tests/fixtures/$(basename "$copy")"
+  cmp -s "$copy" "$original" || { echo "fixture differs: $copy and $original" >&2; exit 1; }
+done
+for original in tests/fixtures/*; do
+  copy="go/testdata/fixtures/$(basename "$original")"
+  cmp -s "$copy" "$original" || { echo "fixture differs: $copy and $original" >&2; exit 1; }
+done
 step "Go: gofumpt -l and goimports -l print nothing"
 for tool in gofumpt goimports; do
   out=$("$tool" -l go)
@@ -250,6 +263,21 @@ for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
   (cd go && CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}" go build ./...)
 done
 (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
+
+step "Go: the module alone (a copy of go/ outside the repository)"
+tmp=$(mktemp -d)
+git archive --format=tar HEAD go | tar -xf - -C "$tmp"
+(
+  cd "$tmp/go"
+  unset RICEMATH_REPO_TESTS
+  export CGO_ENABLED=0
+  test "$(go list -m)" = ricemath.com/verify
+  go build ./...
+  go vet ./...
+  go test -count=1 ./...
+  go mod tidy -diff
+)
+rm -rf "$tmp"
 
 step "C library: header is generated"
 python3 -I tools/gen_capi.py --check
@@ -342,9 +370,9 @@ find target/wheels -maxdepth 1 -name 'pyrmathverify-*.whl' -delete 2>/dev/null |
 (cd python && CARGO_TARGET_DIR=../target/pyo3 maturin build --quiet --release --locked --offline $J --out ../target/wheels) \
   || fail "maturin build of the pyrmathverify wheel failed"
 shopt -s nullglob
-wheels=(target/wheels/pyrmathverify-0.1.1-cp311-abi3-*.whl)
+wheels=(target/wheels/pyrmathverify-0.1.2-cp311-abi3-*.whl)
 shopt -u nullglob
-[ "${#wheels[@]}" -eq 1 ] || fail "expected one pyrmathverify-0.1.1-cp311-abi3-*.whl in target/wheels, found ${#wheels[@]}"
+[ "${#wheels[@]}" -eq 1 ] || fail "expected one pyrmathverify-0.1.2-cp311-abi3-*.whl in target/wheels, found ${#wheels[@]}"
 wheel_file="$PWD/${wheels[0]}"
 python3 -m venv --clear --system-site-packages target/wheel-venv
 target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "$wheel_file"
@@ -398,6 +426,32 @@ cargo build --offline --locked $J --release -p ricemath-verify-capi
 mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-verify-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_VERIFY_LIB="$PWD/target/release/libricemath_verify_capi.so" RICEMATH_VERIFY_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+
+step "Perl: standalone CPAN tarball smoke test"
+perl_dist_tmp=$(mktemp -d)
+perl_unpack_tmp=$(mktemp -d)
+cp -R perl/. "$perl_dist_tmp/"
+perl_native_lib=$(perl -Iperl/lib -MMath::RiceMath::Verify -MFile::Spec -e '
+  for my $name (Math::RiceMath::Verify::platform_libraries($^O)) {
+    my $file = File::Spec->rel2abs(File::Spec->catfile(qw(target release), $name));
+    if (-f $file) { print $file; exit 0; }
+  }
+  die "built C shared library is missing from target/release\n";
+')
+(
+  cd "$perl_dist_tmp"
+  perl Makefile.PL
+  make -j 2 distcheck
+  make -j 2 dist
+)
+tar -xzf "$perl_dist_tmp/Math-RiceMath-Verify-v0.1.2.tar.gz" -C "$perl_unpack_tmp"
+(
+  cd "$perl_unpack_tmp/Math-RiceMath-Verify-v0.1.2"
+  unset RICEMATH_VERIFY_RESULTS
+  export RICEMATH_VERIFY_LIB="$perl_native_lib"
+  perl Makefile.PL
+  make -j 2 test
+)
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-verify-rust/go/internal/fixture"
+	"ricemath.com/verify/internal/fixture"
 )
 
 func TestParseF64ParseF32ExpectListRepresentations(t *testing.T) {
@@ -38,7 +38,7 @@ func TestParseF64ParseF32ExpectListRepresentations(t *testing.T) {
 		t.Logf("%s: %+v", tc.name, r)
 		assertTest(t, r.Rows == tc.rows && r.ErrorRows == tc.errors, r)
 	}
-	rows := must(fixture.Read(repoPath("tests/data/repr_f32.tsv"))).Rows
+	rows := must(fixture.Read(repoPath(t, "tests/data/repr_f32.tsv"))).Rows
 	r := runReplay(t, "write_repr_f32", "f32", rows, reprText(WriteReprF32), func(row []string, v string) (bool, float64) { return v == row[4] && row[4] == row[5], 0 })
 	t.Logf("repr f32: %+v", r)
 	assertTest(t, r.Rows == 40 && r.XRows == 40, r)

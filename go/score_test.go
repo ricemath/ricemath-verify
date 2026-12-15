@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-verify-rust/go/internal/fixture"
+	"ricemath.com/verify/internal/fixture"
 )
 
 func decodeScore[T Float](text string, fill bool) (*Score[T], []replayCase[T]) {
@@ -133,7 +133,7 @@ func TestScoreNewRejectsEmptyAndInvalidTiers(t *testing.T) {
 
 func replayGrowth[T Float](t *testing.T) {
 	t.Helper()
-	table := must(fixture.Read(repoPath("tests/data/growth.tsv")))
+	table := must(fixture.Read(repoPath(t, "tests/data/growth.tsv")))
 	assertTest(t, strings.Join(table.Columns, "\t") == "function\ttype\targs\terror\to\tk\tx\ti", table.Columns)
 	r := runReplay(t, "growth_fit", typeName[T](), table.Rows, func(text string) ([2]T, error) {
 		ns, es, _ := strings.Cut(text, "|")

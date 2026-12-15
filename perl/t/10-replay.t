@@ -3,9 +3,13 @@ use 5.020;
 use strict;
 use warnings;
 use FindBin;
+use File::Spec;
 use lib "$FindBin::Bin/lib";
 use Test2::V0;
 use Replay ();
+skip_all(q{repository checkout or RICEMATH_VERIFY_RESULTS required})
+    if !-e File::Spec->catfile( $FindBin::Bin, q{..}, q{..}, q{.git} )
+    && !length( $ENV{RICEMATH_VERIFY_RESULTS} // q{} );
 
 # Given RICEMATH_VERIFY_RESULTS unset or empty, when the path is read, then it dies naming the variable.
 like( dies { Replay::results_path( {} ) }, qr/RICEMATH_VERIFY_RESULTS/msx, 'unset' );

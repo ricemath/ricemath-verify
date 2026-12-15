@@ -297,21 +297,20 @@ test('Given a cargo that exits 1, when the package step runs, then it fails', ()
   assert.match(result.stderr, /cargo package --list failed/);
 });
 
-test('Given the release workflow, when read, then it publishes from a tag with trusted publishing only', () => {
+test('Given the release workflow, when read, then it publishes from a tag with the organization token only', () => {
   const workflow = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
   assert.match(workflow, /^name: release$/m);
   assert.match(workflow, /^on:\n {2}push:\n {4}tags: \["v\*"\]\npermissions:/m);
   assert.doesNotMatch(workflow, /pull_request|workflow_dispatch|schedule|branches:/);
   assert.match(workflow, /^permissions:\n {2}contents: read$/m);
-  assert.doesNotMatch(workflow, /secrets\./);
-  assert.match(workflow, /never run/);
+  assert.deepEqual(workflow.match(/secrets\.\w+/g), ['secrets.CARGO_REGISTRY_TOKEN']);
+  assert.doesNotMatch(workflow, /id-token|crates-io-auth-action/);
   const checkStart = workflow.indexOf('\n  check:');
   const publishStart = workflow.indexOf('\n  publish-crate:');
   assert.ok(checkStart !== -1 && publishStart > checkStart, 'jobs check and publish-crate must exist');
   const check = workflow.slice(checkStart, publishStart);
   const publish = workflow.slice(publishStart);
-  assert.equal(workflow.match(/id-token: write/g)?.length, 1);
-  assert.match(publish, /id-token: write/);
+  assert.doesNotMatch(workflow.slice(0, publishStart), /secrets\./);
   assert.match(publish, /needs: check/);
   assert.match(publish, /environment: crates-io/);
   const commands = ['bash .github/workflows/gate-setup.sh', 'nice -n 10 tools/gate.sh',
@@ -324,15 +323,146 @@ test('Given the release workflow, when read, then it publishes from a tag with t
   }
   assert.match(publish, /id: exists/);
   assert.match(publish, /index\.crates\.io\/ri\/ce\/ricemath-verify/);
-  assert.match(publish, /uses: rust-lang\/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1\.0\.6/);
   assert.match(publish, /run: cargo publish --locked/);
-  assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/);
-  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 2);
+  assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}/);
+  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 1);
   const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
   for (const line of workflow.split('\n').filter(text => /^\s*(- )?uses:/.test(text))) {
     assert.match(line, /@[0-9a-f]{40} # v\S+$/, line);
-    if (!line.includes('crates-io-auth-action')) {
-      assert.ok(ci.includes(line.trim()), `${line} must match ci.yml`);
-    }
+    assert.ok(ci.includes(line.trim()), `${line} must match ci.yml`);
   }
+});
+
+const setup = readFileSync(join(root, '.github/workflows/gate-setup.sh'), 'utf8');
+const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+const repositoryLocks = spawnSync('git', ['ls-files', '-z', '--', 'Cargo.lock', '**/Cargo.lock'], {
+  cwd: root, encoding: 'utf8', timeout: 5000,
+});
+assert.equal(repositoryLocks.status, 0, repositoryLocks.stderr);
+const lockfiles = repositoryLocks.stdout.split('\0').filter(Boolean);
+
+function runSetup(source = setup, locks = lockfiles) {
+  const dir = mkdtempSync(join(tmpdir(), 'gate-setup-'));
+  try {
+    mkdirSync(join(dir, '.github/workflows'), { recursive: true });
+    mkdirSync(join(dir, 'bin'));
+    writeFileSync(join(dir, '.github/workflows/gate-setup.sh'), source);
+    for (const tool of ['sudo', 'apt-get', 'rustup', 'npm', 'python3', 'go', 'cargo', 'git']) {
+      const body = tool === 'sudo' ? 'exec "$@"' : tool === 'git'
+        ? `printf '%s\\0' ${locks.map(lock => `'${lock}'`).join(' ')}`
+        : `printf '%s\\t' '${tool}' "$@"; printf '\\n'`;
+      const path = join(dir, 'bin', tool);
+      writeFileSync(path, `#!/bin/bash\n${body}\n`);
+      chmodSync(path, 0o755);
+    }
+    const result = spawnSync('/bin/bash', ['.github/workflows/gate-setup.sh'], {
+      cwd: dir, encoding: 'utf8', timeout: 5000,
+      env: { HOME: dir, PATH: `${join(dir, 'bin')}:/usr/bin:/bin` },
+    });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    return result.stdout.trim().split('\n').map(line => line.split('\t').filter(Boolean));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function checkSetup(calls, workflow = ci, requiredLocks = lockfiles) {
+  const installs = calls.filter(call => call.includes('install'));
+  const apt = installs.filter(call => call[0] === 'apt-get').flat();
+  const pip = installs.filter(call => call[0] === 'python3').flat();
+  const npm = installs.filter(call => call[0] === 'npm').flat();
+  const go = installs.filter(call => call[0] === 'go').flat();
+  const require = (ok, name) => assert.ok(ok, `setup must provide ${name}`);
+  const aptTools = {
+    'c++': 'build-essential', cc: 'build-essential', 'g++': 'build-essential', gcc: 'build-essential',
+    'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', nm: 'binutils', mkoctfile: 'octave-dev',
+    octave: 'octave', perl: 'perl', podchecker: 'perl', prove: 'perl',
+    perlcritic: 'libperl-critic-perl', perltidy: 'perltidy',
+    'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', wine: 'wine',
+  };
+  const pipTools = { ruff: 'ruff', maturin: 'maturin', mh_lint: 'miss_hit', mh_style: 'miss_hit', mh_metric: 'miss_hit' };
+  const npmTools = { eslint: 'eslint', prettier: 'prettier', tsc: 'typescript' };
+  const goTools = { gofumpt: 'mvdan.cc/gofumpt', goimports: 'golang.org/x/tools/cmd/goimports',
+    staticcheck: 'honnef.co/go/tools/cmd/staticcheck', 'golangci-lint': 'github.com/golangci/golangci-lint/v2/cmd/golangci-lint' };
+  const requiredTools = gate.match(/for tool in (.+); do/)[1].split(' ');
+  requiredTools.push('maturin', 'podchecker', gate.match(/^XLL_CC=(.+)$/m)[1], 'wine');
+  for (const tool of requiredTools) {
+    if (aptTools[tool]) require(apt.includes(aptTools[tool]), tool);
+    else if (pipTools[tool]) require(pip.some(arg => arg.startsWith(`${pipTools[tool]}==`)), tool);
+    else if (npmTools[tool]) require(npm.some(arg => arg.startsWith(`${npmTools[tool]}@`)), tool);
+    else if (goTools[tool]) require(go.some(arg => arg.startsWith(`${goTools[tool]}@v`)), tool);
+    else if (tool === 'cargo' || tool === 'rustup') require(/rustup toolchain install \d+\.\d+\.\d+/.test(workflow), tool);
+    else if (tool === 'node') require(/uses: actions\/setup-node@[a-f0-9]{40}/.test(workflow) && /node-version: '\d+\.\d+\.\d+'/.test(workflow), tool);
+    else if (tool === 'go') require(/go-version: '\d+\.\d+\.\d+'/.test(workflow), tool);
+    else if (tool === 'python3') require(apt.includes('python3'), tool);
+    else assert.fail(`setup coverage needs a provider for ${tool}`);
+  }
+  for (const [module, pkg] of [['FFI::Platypus', 'libffi-platypus-perl'], ['Test2::V0', 'libtest2-suite-perl']]) {
+    require(apt.includes(pkg), module);
+  }
+  require(pip.some(arg => arg.startsWith('pytest==')), 'pytest');
+  for (const pkg of ['@types/node', 'typescript-eslint']) require(npm.some(arg => arg.startsWith(`${pkg}@`)), pkg);
+  for (const pkg of ['python3-pip', 'python3-venv', 'wine64']) require(apt.includes(pkg), pkg);
+  for (const call of installs.filter(call => call[0] === 'apt-get')) require(call.includes('--no-install-recommends'), '--no-install-recommends');
+  require(calls.some(call => call[0] === 'apt-get' && call[1] === 'update'), 'apt-get update');
+  for (const arg of pip.filter(arg => arg.includes('=='))) require(/^[\w-]+==\d+\.\d+\.\d+$/.test(arg), `exact pin for ${arg}`);
+  for (const arg of npm.filter(arg => arg.includes('@') && !arg.startsWith('/'))) require(/^(@[\w-]+\/)?[\w-]+@\d+\.\d+\.\d+$/.test(arg), `exact pin for ${arg}`);
+  for (const arg of go.filter(arg => arg.includes('@'))) require(/@v\d+\.\d+\.\d+$/.test(arg), `exact pin for ${arg}`);
+  for (const target of [...gate.matchAll(/^require_target (.+)$/gm)].map(match => match[1]).concat(gate.match(/^XLL_TARGET=(.+)$/m)[1])) {
+    require(calls.some(call => call[0] === 'rustup' && call[1] === 'target' && call[2] === 'add' && call.includes(target)), target);
+  }
+  for (const component of ['clippy', 'rustfmt']) require(workflow.includes(`--component clippy,rustfmt`), component);
+  for (const lock of requiredLocks) {
+    const manifest = lock.replace(/Cargo.lock$/, 'Cargo.toml');
+    require(calls.some(call => call[0] === 'cargo' && call[1] === 'fetch' && call.includes('--locked') &&
+      call[call.indexOf('--manifest-path') + 1] === manifest), manifest);
+  }
+}
+
+test('Given all gate prerequisites, when setup runs, then every provider and lockfile is covered', () => {
+  checkSetup(runSetup());
+});
+test('Given another repository lockfile, when setup runs, then its manifest is fetched too', () => {
+  const locks = [...lockfiles, 'extra package/Cargo.lock'];
+  checkSetup(runSetup(setup, locks), ci, locks);
+});
+for (const [missing, named] of [
+  ['maturin', 'maturin'], ['ruff', 'ruff'], ['miss_hit', 'mh_lint'], ['pytest', 'pytest'],
+  ['eslint', 'eslint'], ['prettier', 'prettier'], ['typescript', 'tsc'],
+  ['typescript-eslint', 'typescript-eslint'], ['@types/node', '@types/node'],
+  ['gofumpt', 'gofumpt'], ['goimports', 'goimports'], ['staticcheck', 'staticcheck'], ['golangci-lint', 'golangci-lint'],
+  ['clang-tidy', 'clang-tidy'], ['cppcheck', 'cppcheck'], ['octave-dev', 'mkoctfile'], ['binutils', 'nm'],
+  ['libffi-platypus-perl', 'FFI::Platypus'], ['libtest2-suite-perl', 'Test2::V0'],
+  ['libperl-critic-perl', 'perlcritic'], ['perltidy', 'perltidy'], ['octave', 'octave'],
+  ['build-essential', 'c++'], ['perl', 'perl'], ['python3', 'python3'],
+  ['python3-pip', 'python3-pip'], ['python3-venv', 'python3-venv'],
+  ['wine', 'wine'], ['wine64', 'wine64'], ['gcc-mingw-w64-x86-64', 'x86_64-w64-mingw32-gcc'],
+]) {
+  test(`Given ${missing} removed from setup, when coverage runs, then it fails and names ${named}`, () => {
+    const calls = runSetup().map(([command, ...args]) => [command, ...args.filter(arg => arg !== missing && !arg.startsWith(`${missing}==`) &&
+      !arg.startsWith(`${missing}@`) && !arg.includes(`/${missing}@`))]);
+    assert.throws(() => checkSetup(calls), { message: `setup must provide ${named}` });
+  });
+}
+for (const target of [...targets, 'x86_64-pc-windows-gnu']) {
+  test(`Given ${target} removed from setup, when coverage runs, then it names the target`, () => {
+    const calls = runSetup().map(call => call.filter(arg => arg !== target));
+    assert.throws(() => checkSetup(calls), { message: `setup must provide ${target}` });
+  });
+}
+for (const [pinned, loose] of [['maturin==1.16.0', 'maturin==1'], ['eslint@9.39.5', 'eslint@9'],
+  ['mvdan.cc/gofumpt@v0.8.0', 'mvdan.cc/gofumpt@v0.8']]) {
+  test(`Given ${loose}, when setup coverage runs, then it rejects the partial version`, () => {
+    const calls = runSetup().map(call => call.map(arg => arg === pinned ? loose : arg));
+    assert.throws(() => checkSetup(calls), { message: `setup must provide exact pin for ${loose}` });
+  });
+}
+test('Given no pyo3 fetch, when coverage runs, then it names its manifest', () => {
+  const calls = runSetup().filter(call => !call.includes('python/pyo3/Cargo.toml'));
+  assert.throws(() => checkSetup(calls), /python\/pyo3\/Cargo.toml/);
+});
+
+test('Given the release check job, when setup coverage runs, then it provides the gate prerequisites', () => {
+  const release = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
+  checkSetup(runSetup(), release.slice(release.indexOf('\n  check:'), release.indexOf('\n  publish-crate:')));
 });

@@ -1,0 +1,100 @@
+name: cpan
+on:
+  push:
+    tags: ['v*', 'perl-v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the C library
+        run: cargo build --locked --release -p ricemath-verify-capi
+      - name: Install Perl test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes cpanminus
+          cpanm --notest FFI::Platypus Test2::V0
+      - name: Build and test the CPAN distribution
+        shell: bash
+        run: |
+          cd perl
+          perl Makefile.PL
+          make distcheck
+          make dist
+          archive=$(printf '%s\n' Math-RiceMath-Verify-*.tar.gz)
+          temp_dir=$(mktemp -d)
+          tar -xzf "$archive" -C "$temp_dir"
+          cd "$temp_dir"/Math-RiceMath-Verify-*
+          RICEMATH_VERIFY_LIB="$GITHUB_WORKSPACE/target/release/libricemath_verify_capi.so" perl Makefile.PL
+          RICEMATH_VERIFY_LIB="$GITHUB_WORKSPACE/target/release/libricemath_verify_capi.so" make test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cpan-dist
+          path: perl/Math-RiceMath-Verify-*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: test
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v'))
+    runs-on: ubuntu-24.04
+    environment: cpan
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cpan-dist
+          path: dist
+      - name: Check tag and distribution versions
+        id: version
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          tag_version=${TAG#perl-v}
+          tag_version=${tag_version#v}
+          archive=$(printf '%s\n' dist/Math-RiceMath-Verify-*.tar.gz)
+          archive_version=${archive##*Verify-}
+          archive_version=${archive_version%.tar.gz}
+          archive_version=${archive_version#v}
+          if [ "$tag_version" != "$archive_version" ]; then
+            echo "tag version '$tag_version' differs from tarball version '$archive_version'" >&2
+            exit 1
+          fi
+          echo "version=$tag_version" >> "$GITHUB_OUTPUT"
+      - name: Check MetaCPAN for an existing release
+        id: metacpan
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import urllib.error
+          import urllib.request
+
+          url = "https://fastapi.metacpan.org/v1/release/Math-RiceMath-Verify-" + os.environ["VERSION"]
+          try:
+              with urllib.request.urlopen(url, timeout=20) as response:
+                  exists = response.status == 200
+          except urllib.error.HTTPError as error:
+              if error.code != 404:
+                  raise
+              exists = False
+          print("release already exists; skipping upload" if exists else "release is new")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("exists=" + ("true" if exists else "false") + "\n")
+          PY
+      - name: Install CPAN uploader
+        if: steps.metacpan.outputs.exists != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes cpanminus
+          cpanm --notest CPAN::Uploader
+      - name: Upload to CPAN
+        if: steps.metacpan.outputs.exists != 'true'
+        working-directory: dist
+        env:
+          PAUSE_USER: ${{ secrets.PAUSE_USER }}
+          PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
+        run: cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" Math-RiceMath-Verify-*.tar.gz
