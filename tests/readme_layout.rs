@@ -31,7 +31,7 @@ fn no_table_has_four_or_more_columns() {
 fn rust_lines_are_at_most_72_characters() {
     // Given the Rust blocks of README.md, when measured, then no line is longer than 72.
     let rust = split().1;
-    assert!(!rust.is_empty());
+    assert_ne!(rust, [] as [&str; 0]);
     for line in rust {
         assert!(line.chars().count() <= 72, "long line: {line}");
     }
