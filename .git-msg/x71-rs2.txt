@@ -1,0 +1,6 @@
+VERIFY-X71-V2-REPORTS-SPECIAL-FUNCTIONS-RS-2: ask for owner decision and IF97 source
+
+No code built. The sources are missing and the rules forbid the files the
+build needs.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
