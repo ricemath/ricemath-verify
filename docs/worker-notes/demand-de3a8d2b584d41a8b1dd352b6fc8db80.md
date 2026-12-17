@@ -2,3 +2,4 @@ demand-de3a8d2b: fix retained review finding: tools/gate.sh exits 1.
 Plan: run gate, find first failures, fix within scope (fortran/, gate.sh, docs pages).
 gate failed: check_pages.py line too long; wrapped; removed committed .mod; rerun gate
 - 2026-12-17T16:33:43Z launcher: no commit for 60 s; 125 s elapsed. Files changed so far: .gitignore, docs/worker-notes/demand-de3a8d2b584d41a8b1dd352b6fc8db80.md, fortran/ricemath_verify.mod, tools/check_pages.py.
+- 2026-12-17T16:34:46Z launcher: no commit for 60 s; 188 s elapsed. Files changed so far: .gitignore, docs/worker-notes/demand-de3a8d2b584d41a8b1dd352b6fc8db80.md, fortran/ricemath_verify.mod, tools/check_pages.py.
