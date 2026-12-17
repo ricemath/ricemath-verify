@@ -6,3 +6,4 @@ Note: scope lists docs/pages; fixtures/tools untouched except gate.sh and check_
 - replay.cob + dispatch.cpy written; compiling and fixing.
 - replay 8144/8144 ok; README generated; gate step added; running gate.
 - gate prerequisite test (.github, out of scope) rejects cobc in the early list; check moved to the COBOL step. CI setup lacks GnuCOBOL.
+- 2026-12-17T14:47:05Z launcher: no commit for 61 s; 462 s elapsed. Files changed so far: README.md, cobol/README.md, cobol/copy/ricemath-float.cpy, cobol/copy/ricemath-status.cpy, cobol/copy/ricemath-types.cpy, cobol/examples/example.cob, cobol/tests/checks.cob, cobol/tests/dispatch.cpy, cobol/tests/replay.cob, cobol/tests/run.sh, cobol/tests/support.c, docs/c-api.md.
