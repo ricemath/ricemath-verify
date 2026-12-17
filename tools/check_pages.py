@@ -13,7 +13,7 @@ LINKS = [
     ("C", "docs/c-api.md"), ("R", "r/README.md"),
     ("Perl", "docs/perl.md"), ("Java (under construction)", UC + "java"),
     ("Ada (under construction)", UC + "ada"), ("Kotlin (under construction)", UC + "kotlin"),
-    ("Fortran (under construction)", UC + "fortran"), ("MATLAB and Octave", "docs/matlab.md"),
+    ("Fortran", "fortran/README.md"), ("MATLAB and Octave", "docs/matlab.md"),
     ("C# and .NET (under construction)", UC + "csharp"), ("Excel", "docs/excel.md"),
     ("PHP (under construction)", UC + "php"), ("Swift (under construction)", UC + "swift"),
     ("Visual Basic (under construction)", UC + "vb"),
@@ -36,7 +36,7 @@ BANNED = [
 ]
 PAGES = [
     "README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
-    "cobol/README.md",
+    "fortran/README.md", "cobol/README.md",
 ]
 FUNCTIONS = "docs/pages/functions.md"
 SPECIAL = {FUNCTIONS, "docs/pages/under-construction.md"}

@@ -10,7 +10,16 @@ from time import monotonic
 import pytest
 
 # Fixture replay helpers.
-from test_replay import ARGUMENTS, ROOT, UNBOUND, encoded, names, package_name, transcript, verify
+from test_replay import (
+    ARGUMENTS,
+    ROOT,
+    UNBOUND,
+    encoded,
+    names,
+    package_name,
+    transcript,
+    verify,
+)
 
 LIMIT_SECONDS = 20.0
 

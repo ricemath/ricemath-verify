@@ -24,7 +24,7 @@ require_target() {
   fail "required Rust target $1 is not installed (rustup target add $1)"
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck eslint g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 R Rscript ruff rustup staticcheck tsc; do
+for tool in c++ cargo cc clang-tidy cppcheck eslint fpm g++ gcc gfortran go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 R Rscript ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
@@ -299,6 +299,10 @@ done
 
 step "C library: C99 smoke test"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_verify_capi.a -ldl -lpthread -lm -o target/capi/smoke && target/capi/smoke
+
+step "Fortran: fpm build and test (fortran/), against the C library"
+root=$PWD
+(export LD_LIBRARY_PATH="$root/target/release"; cd fortran && fpm build --link-flag "-L$root/target/release" && fpm test --link-flag "-L$root/target/release")
 
 step "C library: example of docs/c-api.md, static and shared library, output as in the document"
 awk '/^<!-- expected output of capi\/examples\/example.c -->$/ {m=1; next} m && /^```text$/ {b=1; next} b && /^```$/ {exit} b {print}' docs/c-api.md > target/capi/example.expected
