@@ -60,13 +60,6 @@ contains
     x = transfer(v, x)
   end function
 
-  function bits_to_int(text) result(v)
-    character(len=*), intent(in) :: text
-    integer(c_int64_t) :: v
-    real(c_double) :: x
-    x = bits_to_real(text)
-    v = transfer(x, v)
-  end function
 
   function same_bits(a, b) result(ok)
     real(c_double), intent(in) :: a, b
@@ -270,19 +263,19 @@ contains
 
     rows = rows + 1
     status = rm_l2_norm([3.0_c_double, 4.0_c_double], v)
-    if (status /= 0 .or. v /= 5.0_c_double) call fail("l2_norm 3 4")
+    if (status /= 0 .or. .not. same_bits(v, 5.0_c_double)) call fail("l2_norm 3 4")
     rows = rows + 1
     status = rm_l1_norm([3.0_c_double, -4.0_c_double], v)
-    if (status /= 0 .or. v /= 7.0_c_double) call fail("l1_norm 3 -4")
+    if (status /= 0 .or. .not. same_bits(v, 7.0_c_double)) call fail("l1_norm 3 -4")
     rows = rows + 1
     status = rm_max_abs_error(e, g, v, idx)
-    if (status /= 0 .or. v /= 0.5_c_double .or. idx /= 2) call fail("max_abs_error")
+    if (status /= 0 .or. .not. same_bits(v, 0.5_c_double) .or. idx /= 2) call fail("max_abs_error")
     rows = rows + 1
     status = rm_rel_max_error(e, g, v)
-    if (status /= 0 .or. v /= 0.25_c_double) call fail("rel_max_error")
+    if (status /= 0 .or. .not. same_bits(v, 0.25_c_double)) call fail("rel_max_error")
     rows = rows + 1
     status = rm_rel_l1_error(e, g, v)
-    if (status /= 0 .or. v /= 0.5_c_double / 6.0_c_double) call fail("rel_l1_error")
+    if (status /= 0 .or. .not. same_bits(v, 0.5_c_double / 6.0_c_double)) call fail("rel_l1_error")
     rows = rows + 1
     status = rm_rel_l2_error(e, g, v)
     if (status /= 0 .or. abs(v - 0.5_c_double / sqrt(14.0_c_double)) > 1.0e-15_c_double) call fail("rel_l2_error")
@@ -291,14 +284,14 @@ contains
     if (status /= 0 .or. idx /= 2 .or. v <= 0.0_c_double) call fail("max_ulp_error")
     rows = rows + 1
     status = rm_parse_f64("1.5", v)
-    if (status /= 0 .or. v /= 1.5_c_double) call fail("parse_f64 1.5")
+    if (status /= 0 .or. .not. same_bits(v, 1.5_c_double)) call fail("parse_f64 1.5")
     rows = rows + 1
     status = rm_min_abs(1.0_c_double, 1.25_c_double, v)
     status = status + rm_min_rel(1.0_c_double, 1.25_c_double, w)
-    if (status /= 0 .or. v /= 0.25_c_double .or. w /= 0.25_c_double) call fail("min_abs and min_rel")
+    if (status /= 0 .or. .not. same_bits(v, 0.25_c_double) .or. .not. same_bits(w, 0.25_c_double)) call fail("min_abs and min_rel")
     rows = rows + 1
     status = rm_signed_ulp_error(1.0_c_double, 1.0_c_double, v)
-    if (status /= 0 .or. v /= 0.0_c_double) call fail("signed_ulp_error equal")
+    if (status /= 0 .or. .not. same_bits(v, 0.0_c_double)) call fail("signed_ulp_error equal")
     rows = rows + 1
     status = rm_growth_fit([1.0_c_double, 2.0_c_double, 4.0_c_double], [1.0_c_double, 2.0_c_double, 4.0_c_double], v, w)
     if (status /= 0 .or. abs(v - 1.0_c_double) > 1.0e-12_c_double) call fail("growth_fit slope 1")
