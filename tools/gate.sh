@@ -3,7 +3,7 @@
 # Offline on purpose: nothing here may reach the network. The last line of a green run is
 # "GATE GREEN".
 set -euo pipefail
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "${BASH_SOURCE[0]%/*}/.."
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
@@ -24,7 +24,7 @@ require_target() {
   fail "required Rust target $1 is not installed (rustup target add $1)"
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck eslint g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 ruff rustup staticcheck tsc; do
+for tool in c++ cargo cc clang-tidy cppcheck eslint g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 R Rscript ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
@@ -452,6 +452,12 @@ tar -xzf "$perl_dist_tmp/Math-RiceMath-Verify-v0.1.1.tar.gz" -C "$perl_unpack_tm
   perl Makefile.PL
   make -j 2 test
 )
+
+step "R: package build, install and testthat tests (r/)"
+cargo build --offline --locked $J --release -p ricemath-verify-capi
+r_lib_tmp=$(mktemp -d)
+RICEMATH_VERIFY_LIBDIR="$PWD/target/release" RICEMATH_VERIFY_INCLUDE="$PWD/capi/include" R CMD INSTALL --no-docs -l "$r_lib_tmp" r
+RICEMATH_VERIFY_FIXTURES="$PWD/tests/fixtures" R_LIBS="$r_lib_tmp" Rscript -e 'library(testthat); library(ricemathverify); res <- as.data.frame(test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)); if (sum(res$failed) > 0 || any(res$error)) quit(status = 1)'
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
