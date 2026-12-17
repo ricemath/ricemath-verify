@@ -2,3 +2,4 @@ Plan: read baseline.txt and xll_abi.h gcc errors, fix without behaviour change, 
 - 2026-12-17T15:28:56Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/worker-notes/demand-5e5e509b7e38447fa874ffb0ec5dee56.md, excel-xll/src/xll_abi.h.
 Fixed xll_abi.h gcc errors (guarded #error, __cdecl shim); lint tests pass; gate running. Remaining baseline src/float.rs 1 kept: has written reason.
 - 2026-12-17T15:30:57Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: docs/worker-notes/demand-5e5e509b7e38447fa874ffb0ec5dee56.md, excel-xll/src/xll_abi.h.
+- 2026-12-17T15:31:58Z launcher: no commit for 60 s; 273 s elapsed. Files changed so far: docs/worker-notes/demand-5e5e509b7e38447fa874ffb0ec5dee56.md, excel-xll/src/xll_abi.h.
