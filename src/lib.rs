@@ -58,6 +58,8 @@ pub mod fractional;
 pub mod histogram;
 pub mod report;
 pub mod score;
+pub mod solar;
+pub mod steam;
 pub mod table;
 pub mod tolerance;
 pub mod vector;
