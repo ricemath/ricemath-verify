@@ -80,10 +80,10 @@ jobs:
           else
             system_libs+=(-ldl -lpthread)
           fi
-          cc -std=c99 -Wall -Wextra -Werror "${flags[@]}" -I "$package/include" capi/tests/smoke.c \
-            "$package/lib/${STATIC}" "${system_libs[@]}" -o smoke-static
-          cc -std=c99 -Wall -Wextra -Werror "${flags[@]}" -I "$package/include" capi/tests/smoke.c \
-            "$package/lib/${SHARED}" "${system_libs[@]}" -o smoke-shared
+          cc -std=c99 -Wall -Wextra -Werror ${flags[@]+"${flags[@]}"} -I "$package/include" capi/tests/smoke.c \
+            "$package/lib/${STATIC}" ${system_libs[@]+"${system_libs[@]}"} -o smoke-static
+          cc -std=c99 -Wall -Wextra -Werror ${flags[@]+"${flags[@]}"} -I "$package/include" capi/tests/smoke.c \
+            "$package/lib/${SHARED}" ${system_libs[@]+"${system_libs[@]}"} -o smoke-shared
           host=$(rustc -vV | sed -n 's/^host: //p')
           if [ "$host" = "$TARGET" ]; then
             ./smoke-static
