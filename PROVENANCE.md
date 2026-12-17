@@ -23,3 +23,4 @@ library while writing this repository. Nothing was downloaded.
 | https://docs.nlr.gov/docs/fy08osti/34302.pdf | 2026-12-17 | 1b9e2b6131d89ebc17fe4c047e64a0168143c949bfe6fafe06d856d651555cc2 | docs/sources/nrel-spa-34302.pdf |
 | https://iapws.org/documents/release/IF97-Rev | 2026-12-17 | 4f2209ecb86372001605327a1862e0b70ba2c5b0595c1d6ea7e69a53230171bb | docs/sources/iapws-if97-revised-release.pdf |
 | https://iapws.org/technical-guidance/release/IF97-Rev.download | 2026-12-17 | c92f887e989cbf074af1fa982083dc54195d57691eab4fbc950ef6098d4cf1f4 | docs/sources/iapws-if97-revised-release.pdf |
+| https://gml.noaa.gov/grad/solcalc/solareqns.PDF | 2026-12-17 | 7fa1fdb5f6b5c05ab1ec3ffde92e6fb2d5df98bf1a87055075ae2c3c1240a627 | docs/sources/noaa-solareqns.pdf |
