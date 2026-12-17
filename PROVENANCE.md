@@ -20,3 +20,4 @@ The generator and the harness call these packages. Their source code was not rea
 
 Statement: the authors did not read, translate or run the source or tests of any accuracy, testing or FFT
 library while writing this repository. Nothing was downloaded.
+| https://docs.nlr.gov/docs/fy08osti/34302.pdf | 2026-12-17 | 1b9e2b6131d89ebc17fe4c047e64a0168143c949bfe6fafe06d856d651555cc2 | docs/sources/nrel-spa-34302.pdf |
