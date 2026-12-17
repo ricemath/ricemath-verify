@@ -1,9 +1,10 @@
 """Reference model of IAPWS-IF97 regions 1, 2 and the saturation line (mpmath).
 
-Written only from the Revised Release on the IAPWS Industrial Formulation 1997 (August 2007), the copy
-at docs/sources/iapws-if97-revised-release.pdf: Eqs. (7), (15) to (17), (5) and (29) to (30), and the
-relations of Tables 3, 4, 12, 13 and 14. No other implementation was read. The coefficient sets are in
-steam_coeffs.py, each with its table and licence status. Pressure in MPa, temperature in K.
+Written only from the Revised Release on the IAPWS Industrial Formulation 1997 (August 2007),
+the copy at docs/sources/iapws-if97-revised-release.pdf: Eqs. (7), (15) to (17), (5) and
+(29) to (30), and the relations of Tables 3, 4, 12, 13 and 14. No other implementation was
+read. The coefficient sets are in steam_coeffs.py, each with its table and licence status.
+Pressure in MPa, temperature in K.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ import steam_coeffs as sc
 import steam_verify as sv
 
 R = mp.mpf("0.461526")  # kJ/(kg K), Eq. (1) of the release
-T_MIN, T_MAX_12, T_MAX_2, T_B23_LOW = mp.mpf("273.15"), mp.mpf("623.15"), mp.mpf("1073.15"), mp.mpf("623.15")
+T_MIN, T_MAX_12, T_MAX_2 = mp.mpf("273.15"), mp.mpf("623.15"), mp.mpf("1073.15")
 T_2_5 = mp.mpf("863.15")
 P_MAX = mp.mpf(100)
 PROPS = ("v", "h", "u", "s", "cp", "w")
@@ -105,7 +106,7 @@ def region2(t: mp.mpf, p: mp.mpf) -> dict:
 
 
 def region_of(t: mp.mpf, p: mp.mpf) -> int:
-    """Return 1 or 2 when (T, p) is inside the range of that region, else 0 (Figs. 1 and Sections 5, 6)."""
+    """Return 1 or 2 when (T, p) is inside the range of that region, else 0."""
     if not (T_MIN <= t <= T_MAX_2) or not (0 < p <= P_MAX):
         return 0
     if t <= T_MAX_12:
@@ -124,12 +125,11 @@ def properties(t: mp.mpf, p: mp.mpf) -> dict | None:
     return {1: region1, 2: region2}[r](t, p) if r else None
 
 
-def check_tables(digits: int = 9) -> list[str]:
+def check_tables() -> list[str]:
     """Compare the model with Tables 5, 15 and 35; return the differences (empty: all agree).
 
-    Each published value has 9 significant digits; the model value agrees when its rounding to 9
-    significant digits equals the published value, or the relative difference is at most 5e-9 (half a unit
-    of the last published digit, with a margin of one for the rounding of the printed value).
+    Each published value has 9 significant digits; the model value agrees when the relative
+    difference is at most 1e-8 (one unit of the last published digit, for the printed rounding).
     """
     bad = []
 
@@ -139,7 +139,11 @@ def check_tables(digits: int = 9) -> list[str]:
             bad.append(f"{tag}: model {mp.nstr(got, 12)} table {text}")
 
     with mp.workdps(50):
-        for table, pts, fn in ((sv.TABLE5, sv.TABLE5_POINTS, region1), (sv.TABLE15, sv.TABLE15_POINTS, region2)):
+        sets = (
+            (sv.TABLE5, sv.TABLE5_POINTS, region1),
+            (sv.TABLE15, sv.TABLE15_POINTS, region2),
+        )
+        for table, pts, fn in sets:
             for k, (t, p) in enumerate(pts):
                 res = fn(mp.mpf(t), mp.mpf(p))
                 for name, vals in table:

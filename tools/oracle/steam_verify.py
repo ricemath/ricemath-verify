@@ -1,7 +1,8 @@
 """Verification values of IAPWS-IF97 as printed in the Revised Release 2007, as decimal strings.
 
 Made by a script that read docs/sources/iapws-if97-revised-release.pdf. Each set names its table.
-Each value has 9 significant digits as published."""
+Each value has 9 significant digits as published.
+"""
 
 from __future__ import annotations
 

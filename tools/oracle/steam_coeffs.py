@@ -1,13 +1,17 @@
 """Coefficients of IAPWS-IF97 regions 1, 2 and the saturation line, as decimal strings.
 
-Made by a script that read the text of docs/sources/iapws-if97-revised-release.pdf (Revised Release on
-the IAPWS Industrial Formulation 1997, Lucerne, August 2007). No value was typed by hand.
-Each set below names its source table and its licence status."""
+Made by a script that read the text of docs/sources/iapws-if97-revised-release.pdf (Revised
+Release on the IAPWS Industrial Formulation 1997, Lucerne, August 2007). No value was typed by hand.
+Each set below names its source table and its licence status.
+"""
 
 from __future__ import annotations
 
 # Region 1, Eq. (7): (I_i, J_i, n_i), i = 1..34. Source: IAPWS-IF97 Revised Release 2007, Table 2.
-# licence status: the release states 'Publication in whole or in part is allowed in all countries provided that attribution is given to the International Association for the Properties of Water and Steam'; copy kept at docs/sources/iapws-if97-revised-release.pdf (PROVENANCE.md).
+# licence status: the release states 'Publication in whole or in part is allowed in all
+# countries provided that attribution is given to the International Association for the
+# Properties of Water and Steam'; copy kept at docs/sources/iapws-if97-revised-release.pdf
+# (PROVENANCE.md).
 REGION1 = (
     (0, -2, "0.14632971213167e0"),
     (0, -1, "-0.84548187169114e0"),
@@ -45,8 +49,12 @@ REGION1 = (
     (32, -41, "-0.93537087292458e-25"),
 )
 
-# Region 2 ideal-gas part, Eq. (16): (J0_i, n0_i), i = 1..9. Source: IAPWS-IF97 Revised Release 2007, Table 10.
-# licence status: the release states 'Publication in whole or in part is allowed in all countries provided that attribution is given to the International Association for the Properties of Water and Steam'; copy kept at docs/sources/iapws-if97-revised-release.pdf (PROVENANCE.md).
+# Region 2 ideal-gas part, Eq. (16): (J0_i, n0_i), i = 1..9. Source: IAPWS-IF97 Revised Release
+# 2007, Table 10.
+# licence status: the release states 'Publication in whole or in part is allowed in all
+# countries provided that attribution is given to the International Association for the
+# Properties of Water and Steam'; copy kept at docs/sources/iapws-if97-revised-release.pdf
+# (PROVENANCE.md).
 REGION2_IDEAL = (
     (0, "-0.96927686500217e1"),
     (1, "0.14240819171444e1"),
@@ -59,8 +67,12 @@ REGION2_IDEAL = (
     (3, "-0.40710498223928e0"),
 )
 
-# Region 2 residual part, Eq. (17): (I_i, J_i, n_i), i = 1..43. Source: IAPWS-IF97 Revised Release 2007, Table 11.
-# licence status: the release states 'Publication in whole or in part is allowed in all countries provided that attribution is given to the International Association for the Properties of Water and Steam'; copy kept at docs/sources/iapws-if97-revised-release.pdf (PROVENANCE.md).
+# Region 2 residual part, Eq. (17): (I_i, J_i, n_i), i = 1..43. Source: IAPWS-IF97 Revised
+# Release 2007, Table 11.
+# licence status: the release states 'Publication in whole or in part is allowed in all
+# countries provided that attribution is given to the International Association for the
+# Properties of Water and Steam'; copy kept at docs/sources/iapws-if97-revised-release.pdf
+# (PROVENANCE.md).
 REGION2_RESIDUAL = (
     (1, 0, "-0.17731742473213e-2"),
     (1, 1, "-0.17834862292358e-1"),
@@ -108,7 +120,10 @@ REGION2_RESIDUAL = (
 )
 
 # Saturation line, Eqs. (29) to (31): n_1..n_10. Source: IAPWS-IF97 Revised Release 2007, Table 34.
-# licence status: the release states 'Publication in whole or in part is allowed in all countries provided that attribution is given to the International Association for the Properties of Water and Steam'; copy kept at docs/sources/iapws-if97-revised-release.pdf (PROVENANCE.md).
+# licence status: the release states 'Publication in whole or in part is allowed in all
+# countries provided that attribution is given to the International Association for the
+# Properties of Water and Steam'; copy kept at docs/sources/iapws-if97-revised-release.pdf
+# (PROVENANCE.md).
 SATURATION = (
     "0.11670521452767e4",
     "-0.72421316703206e6",
@@ -122,8 +137,12 @@ SATURATION = (
     "0.65017534844798e3",
 )
 
-# B23 boundary of regions 2 and 3, Eq. (5): n_1..n_5. Source: IAPWS-IF97 Revised Release 2007, Table 1.
-# licence status: the release states 'Publication in whole or in part is allowed in all countries provided that attribution is given to the International Association for the Properties of Water and Steam'; copy kept at docs/sources/iapws-if97-revised-release.pdf (PROVENANCE.md).
+# B23 boundary of regions 2 and 3, Eq. (5): n_1..n_5. Source: IAPWS-IF97 Revised Release 2007,
+# Table 1.
+# licence status: the release states 'Publication in whole or in part is allowed in all
+# countries provided that attribution is given to the International Association for the
+# Properties of Water and Steam'; copy kept at docs/sources/iapws-if97-revised-release.pdf
+# (PROVENANCE.md).
 B23 = (
     "0.34805185628969e3",
     "-0.11671859879975e1",
