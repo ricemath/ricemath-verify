@@ -314,6 +314,13 @@ LD_LIBRARY_PATH=target/release target/capi/example_shared > target/capi/example.
 diff -u target/capi/example.expected target/capi/example.static.out
 diff -u target/capi/example.expected target/capi/example.shared.out
 
+step "COBOL: build, replay the result rows, rejected input, example output (cobol/)"
+require_tool cobc
+cobc_version=$(cobc --version) || fail "cobc --version failed"
+[[ "$cobc_version" =~ ^cobc\ \(GnuCOBOL\)\ ([0-9]+)\. ]] && [ "${BASH_REMATCH[1]}" -ge 3 ] \
+  || fail "required tool cobc must be GnuCOBOL 3 or later"
+bash cobol/tests/run.sh
+
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 cargo build --offline --locked $J --release -p ricemath-verify-wasm --target wasm32-unknown-unknown
 mkdir -p target/wasm
