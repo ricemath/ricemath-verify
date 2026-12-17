@@ -1,0 +1,4 @@
+RICEMATH_VERIFY_INCLUDE ?= ../../capi/include
+RICEMATH_VERIFY_LIBDIR ?= ../../target/release
+PKG_CPPFLAGS = -I$(RICEMATH_VERIFY_INCLUDE)
+PKG_LIBS = -L$(RICEMATH_VERIFY_LIBDIR) -lricemath_verify_capi -Wl,-rpath,$(RICEMATH_VERIFY_LIBDIR)
