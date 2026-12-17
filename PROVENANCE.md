@@ -20,3 +20,4 @@ The generator and the harness call these packages. Their source code was not rea
 
 Statement: the authors did not read, translate or run the source or tests of any accuracy, testing or FFT
 library while writing this repository. Nothing was downloaded.
+| https://iapws.org/public/documents/UWTF-/IF97-Rev.pdf | 2026-12-17 | c92f887e989cbf074af1fa982083dc54195d57691eab4fbc950ef6098d4cf1f4 | docs/sources/iapws-if97-rev.pdf |
