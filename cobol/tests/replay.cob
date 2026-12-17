@@ -35,7 +35,7 @@ COPY "ricemath-float.cpy".
    05 f2               COMP-1 OCCURS 20000.
 01 f32out              COMP-1.
 01 i32                 BINARY-LONG.
-01 present             BINARY-LONG.
+01 is-present             BINARY-LONG.
 01 separator           BINARY-LONG UNSIGNED.
 01 u64                 BINARY-DOUBLE UNSIGNED.
 01 u64-bits REDEFINES u64 COMP-2.
@@ -156,17 +156,17 @@ take-pair.
   CALL "t_int" USING a(1) len1
   COMPUTE len2 = nargs - len1 - 1
   COMPUTE second = len1 + 2
-  CALL "t_narrow" USING a(2) f1 len1
-  CALL "t_narrow" USING a(second) f2 len2.
+  CALL "t_narrow" USING a(2) f1(1) len1
+  CALL "t_narrow" USING a(second) f2(1) len2.
 *> A tier is four slots from first-slot: kind, abs, rel, ulps (bits).
 take-tier.
   CALL "t_int" USING a(first-slot) n8
   MOVE n8 TO RM-TOL-KIND(t) RM-TOLF-KIND(t)
-  MOVE a(first-slot + 1) TO RM-TOL-ABS(t)
-  MOVE a(first-slot + 2) TO RM-TOL-REL(t)
+  MOVE a(first-slot + 1)(1:8) TO RM-TOL-ABS(t)(1:8)
+  MOVE a(first-slot + 2)(1:8) TO RM-TOL-REL(t)(1:8)
   CALL "t_narrow" USING a(first-slot + 1) RM-TOLF-ABS(t) one-count
   CALL "t_narrow" USING a(first-slot + 2) RM-TOLF-REL(t) one-count
-  MOVE a(first-slot + 3) TO u64-value
+  MOVE a(first-slot + 3)(1:8) TO u64-value(1:8)
   MOVE u64-value-bits TO RM-TOL-ULPS(t) RM-TOLF-ULPS(t).
 take-tiers.
   MOVE 0 TO len1
@@ -188,17 +188,17 @@ take-score.
   END-PERFORM
   CALL "t_int" USING a(base + 13) n8
   MOVE n8 TO RM-SCORE-AXIS RM-SCOREF-AXIS
-  MOVE a(base + 14) TO RM-SCORE-LO RM-SCOREF-LO
-  MOVE a(base + 15) TO RM-SCORE-HI RM-SCOREF-HI
+  MOVE a(base + 14)(1:8) TO RM-SCORE-LO(1:8) RM-SCOREF-LO(1:8)
+  MOVE a(base + 15)(1:8) TO RM-SCORE-HI(1:8) RM-SCOREF-HI(1:8)
   MOVE 0 TO k
   COMPUTE first-slot = base + 16
   PERFORM VARYING slot FROM first-slot BY 4 UNTIL slot > nargs
     ADD 1 TO k
     CALL "t_int" USING a(slot) c-index(k)
     MOVE c-index(k) TO cf-index(k)
-    MOVE a(slot + 1) TO c-input(k) cf-input(k)
-    MOVE a(slot + 2) TO c-expected(k)
-    MOVE a(slot + 3) TO c-got(k)
+    MOVE a(slot + 1)(1:8) TO c-input(k)(1:8) cf-input(k)(1:8)
+    MOVE a(slot + 2)(1:8) TO c-expected(k)(1:8)
+    MOVE a(slot + 3)(1:8) TO c-got(k)(1:8)
     CALL "t_narrow" USING a(slot + 2) cf-expected(k) one-count
     CALL "t_narrow" USING a(slot + 3) cf-got(k) one-count
   END-PERFORM
@@ -216,19 +216,19 @@ out-count.
   CALL "t_num" USING count1 o(1)
   MOVE 1 TO nout.
 out-ulpmax.
-  MOVE RM-ULPMAX-VALUE TO o(1)
+  MOVE RM-ULPMAX-VALUE(1:8) TO o(1)(1:8)
   CALL "t_num" USING RM-ULPMAX-INDEX o(2)
   MOVE 2 TO nout.
 out-growth.
-  MOVE RM-GROWTH-EXPONENT TO o(1)
-  MOVE RM-GROWTH-INTERCEPT TO o(2)
+  MOVE RM-GROWTH-EXPONENT(1:8) TO o(1)(1:8)
+  MOVE RM-GROWTH-INTERCEPT(1:8) TO o(2)(1:8)
   MOVE 2 TO nout.
 out-growthf.
   CALL "t_widen" USING RM-GROWTHF-EXPONENT o(1) one-count
   CALL "t_widen" USING RM-GROWTHF-INTERCEPT o(2) one-count
   MOVE 2 TO nout.
 out-absmax.
-  MOVE RM-ABSMAX-VALUE TO o(1)
+  MOVE RM-ABSMAX-VALUE(1:8) TO o(1)(1:8)
   CALL "t_num" USING RM-ABSMAX-INDEX o(2)
   MOVE 2 TO nout.
 out-absmaxf.
@@ -237,7 +237,7 @@ out-absmaxf.
   MOVE 2 TO nout.
 out-distmax.
   MOVE RM-DISTMAX-VALUE TO u64
-  MOVE u64-bits TO o(1)
+  MOVE u64-bits(1:8) TO o(1)(1:8)
   CALL "t_num" USING RM-DISTMAX-INDEX o(2)
   MOVE 2 TO nout.
 out-table.
