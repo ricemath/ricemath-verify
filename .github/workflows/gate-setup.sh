@@ -7,7 +7,7 @@ sudo apt-get update
 sudo apt-get install -y --no-install-recommends \
   binutils build-essential clang-tidy cppcheck \
   perl libffi-platypus-perl libperl-critic-perl libtest2-suite-perl perltidy \
-  octave octave-dev python3 python3-pip python3-venv \
+  octave octave-dev r-base r-cran-testthat python3 python3-pip python3-venv \
   gcc-mingw-w64-x86-64 wine wine64
 rustup target add thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu
 sudo npm install --global typescript@5.9.3
