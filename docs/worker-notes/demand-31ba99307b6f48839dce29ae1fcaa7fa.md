@@ -4,3 +4,4 @@ Note: scope lists docs/pages; fixtures/tools untouched except gate.sh and check_
 - tested: cobc 3.2 passes COMP-1 BY VALUE wrongly (promoted to double); fix: float bits in low half of a COMP-2. Callbacks work. Next: copybooks + replay.cob.
 - 2026-12-17T14:41:53Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-31ba99307b6f48839dce29ae1fcaa7fa.md.
 - replay.cob + dispatch.cpy written; compiling and fixing.
+- replay 8144/8144 ok; README generated; gate step added; running gate.
