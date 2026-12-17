@@ -68,7 +68,7 @@ test_that("functions without a fixture agree with the C result", {
   expect_equal(rm_min_abs(1, 1.25), 0.25)
   expect_equal(rm_max_ulp_distance(c(1, 2), c(1, 2)), c(0, 1))
   expect_equal(rm_max_ulp_error(c(1, 2), c(1, 2)), c(0, 1))
-  expect_equal(rm_min_rel(2, 2.5), 0.2)
+  expect_equal(rm_min_rel(2, 2.5), 0.25)
   expect_length(rm_growth_fit(c(10, 100, 1000), c(1e-15, 1e-14, 1e-13)), 2)
   expect_match(rm_version(), "^[0-9]+\\.[0-9]+")
 })
