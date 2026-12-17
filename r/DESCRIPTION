@@ -1,0 +1,11 @@
+Package: ricemathverify
+Type: Package
+Title: Measure the Error of Floating-Point Results
+Version: 0.1.1
+Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre", "cph"), email = "noreply@example.invalid")
+Description: Measures how far a computed number is from the correct number. It gives absolute error, relative error, error in units in the last place (ULP), vector norms and error norms. The package calls the C library of ricemath-verify.
+License: MIT + file LICENSE | Apache License (== 2.0)
+Encoding: UTF-8
+SystemRequirements: the ricemath-verify C library (libricemath_verify_capi)
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3

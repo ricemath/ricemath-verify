@@ -3,7 +3,7 @@
 # Offline on purpose: nothing here may reach the network. The last line of a green run is
 # "GATE GREEN".
 set -euo pipefail
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "${BASH_SOURCE[0]%/*}/.."
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
@@ -24,7 +24,7 @@ require_target() {
   fail "required Rust target $1 is not installed (rustup target add $1)"
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck eslint g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 ruff rustup staticcheck tsc; do
+for tool in c++ cargo cc clang-tidy cppcheck eslint fpm g++ gcc gfortran go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 R Rscript ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
@@ -300,6 +300,10 @@ done
 step "C library: C99 smoke test"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_verify_capi.a -ldl -lpthread -lm -o target/capi/smoke && target/capi/smoke
 
+step "Fortran: fpm build and test (fortran/), against the C library"
+root=$PWD
+(export LD_LIBRARY_PATH="$root/target/release"; cd fortran && fpm build --link-flag "-L$root/target/release" && fpm test --link-flag "-L$root/target/release")
+
 step "C library: example of docs/c-api.md, static and shared library, output as in the document"
 awk '/^<!-- expected output of capi\/examples\/example.c -->$/ {m=1; next} m && /^```text$/ {b=1; next} b && /^```$/ {exit} b {print}' docs/c-api.md > target/capi/example.expected
 test -s target/capi/example.expected
@@ -309,6 +313,13 @@ target/capi/example_static > target/capi/example.static.out
 LD_LIBRARY_PATH=target/release target/capi/example_shared > target/capi/example.shared.out
 diff -u target/capi/example.expected target/capi/example.static.out
 diff -u target/capi/example.expected target/capi/example.shared.out
+
+step "COBOL: build, replay the result rows, rejected input, example output (cobol/)"
+require_tool cobc
+cobc_version=$(cobc --version) || fail "cobc --version failed"
+[[ "$cobc_version" =~ ^cobc\ \(GnuCOBOL\)\ ([0-9]+)\. ]] && [ "${BASH_REMATCH[1]}" -ge 3 ] \
+  || fail "required tool cobc must be GnuCOBOL 3 or later"
+bash cobol/tests/run.sh
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 cargo build --offline --locked $J --release -p ricemath-verify-wasm --target wasm32-unknown-unknown
@@ -452,6 +463,12 @@ tar -xzf "$perl_dist_tmp/Math-RiceMath-Verify-v0.1.1.tar.gz" -C "$perl_unpack_tm
   perl Makefile.PL
   make -j 2 test
 )
+
+step "R: package build, install and testthat tests (r/)"
+cargo build --offline --locked $J --release -p ricemath-verify-capi
+r_lib_tmp=$(mktemp -d)
+RICEMATH_VERIFY_LIBDIR="$PWD/target/release" RICEMATH_VERIFY_INCLUDE="$PWD/capi/include" R CMD INSTALL --no-docs -l "$r_lib_tmp" r
+RICEMATH_VERIFY_FIXTURES="$PWD/tests/fixtures" R_LIBS="$r_lib_tmp" Rscript -e 'library(testthat); library(ricemathverify); res <- as.data.frame(test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)); if (sum(res$failed) > 0 || any(res$error)) quit(status = 1)'
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
