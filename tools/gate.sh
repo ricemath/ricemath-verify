@@ -24,12 +24,9 @@ require_target() {
   fail "required Rust target $1 is not installed (rustup target add $1)"
 }
 
-for tool in c++ cargo cc clang-tidy cobc cppcheck eslint g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 ruff rustup staticcheck tsc; do
+for tool in c++ cargo cc clang-tidy cppcheck eslint g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
-cobc_version=$(cobc --version) || fail "cobc --version failed"
-[[ "$cobc_version" =~ ^cobc\ \(GnuCOBOL\)\ ([0-9]+)\. ]] && [ "${BASH_REMATCH[1]}" -ge 3 ] \
-  || fail "required tool cobc must be GnuCOBOL 3 or later"
 require_target thumbv7em-none-eabihf
 require_target wasm32-unknown-unknown
 perl -MFFI::Platypus -e1 2>/dev/null || fail "required Perl module FFI::Platypus is missing"
@@ -314,6 +311,10 @@ diff -u target/capi/example.expected target/capi/example.static.out
 diff -u target/capi/example.expected target/capi/example.shared.out
 
 step "COBOL: build, replay the result rows, rejected input, example output (cobol/)"
+require_tool cobc
+cobc_version=$(cobc --version) || fail "cobc --version failed"
+[[ "$cobc_version" =~ ^cobc\ \(GnuCOBOL\)\ ([0-9]+)\. ]] && [ "${BASH_REMATCH[1]}" -ge 3 ] \
+  || fail "required tool cobc must be GnuCOBOL 3 or later"
 bash cobol/tests/run.sh
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"

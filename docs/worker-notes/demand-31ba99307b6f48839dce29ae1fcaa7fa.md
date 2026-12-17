@@ -5,3 +5,4 @@ Note: scope lists docs/pages; fixtures/tools untouched except gate.sh and check_
 - 2026-12-17T14:41:53Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-31ba99307b6f48839dce29ae1fcaa7fa.md.
 - replay.cob + dispatch.cpy written; compiling and fixing.
 - replay 8144/8144 ok; README generated; gate step added; running gate.
+- gate prerequisite test (.github, out of scope) rejects cobc in the early list; check moved to the COBOL step. CI setup lacks GnuCOBOL.
