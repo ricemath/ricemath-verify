@@ -1,1 +1,2 @@
 Plan: read baseline.txt and xll_abi.h gcc errors, fix without behaviour change, lower baseline.
+- 2026-12-17T15:28:56Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/worker-notes/demand-5e5e509b7e38447fa874ffb0ec5dee56.md, excel-xll/src/xll_abi.h.
