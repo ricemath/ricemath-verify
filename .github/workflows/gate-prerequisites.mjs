@@ -8,7 +8,7 @@ import test from 'node:test';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
-const tools = 'c++ cargo cc clang-tidy cppcheck eslint fpm g++ gcc gfortran go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 ruff rustup staticcheck tsc'.split(' ');
+const tools = 'c++ cargo cc clang-tidy cppcheck eslint fpm g++ gcc gfortran go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 R Rscript ruff rustup staticcheck tsc'.split(' ');
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
 
 function runGate({ missingTool, missingTarget, rustupFails, module, missingPackage, component, workflow, prefixOnly = workflow !== undefined } = {}) {
@@ -393,7 +393,7 @@ function checkSetup(calls, workflow = ci, requiredLocks = lockfiles) {
     'c++': 'build-essential', cc: 'build-essential', 'g++': 'build-essential', gcc: 'build-essential',
     'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', nm: 'binutils', mkoctfile: 'octave-dev',
     octave: 'octave', perl: 'perl', podchecker: 'perl', prove: 'perl',
-    perlcritic: 'libperl-critic-perl', perltidy: 'perltidy',
+    perlcritic: 'libperl-critic-perl', perltidy: 'perltidy', R: 'r-base', Rscript: 'r-base',
     'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', wine: 'wine', gfortran: 'gfortran',
   };
   const pipTools = { ruff: 'ruff', maturin: 'maturin', mh_lint: 'miss_hit', mh_style: 'miss_hit', mh_metric: 'miss_hit' };
@@ -450,7 +450,7 @@ for (const [missing, named] of [
   ['gofumpt', 'gofumpt'], ['goimports', 'goimports'], ['staticcheck', 'staticcheck'], ['golangci-lint', 'golangci-lint'],
   ['clang-tidy', 'clang-tidy'], ['cppcheck', 'cppcheck'], ['octave-dev', 'mkoctfile'], ['binutils', 'nm'],
   ['libffi-platypus-perl', 'FFI::Platypus'], ['libtest2-suite-perl', 'Test2::V0'],
-  ['libperl-critic-perl', 'perlcritic'], ['perltidy', 'perltidy'], ['octave', 'octave'],
+  ['libperl-critic-perl', 'perlcritic'], ['perltidy', 'perltidy'], ['octave', 'octave'], ['r-base', 'R'],
   ['build-essential', 'c++'], ['perl', 'perl'], ['python3', 'python3'],
   ['python3-pip', 'python3-pip'], ['python3-venv', 'python3-venv'],
   ['gfortran', 'gfortran'], ['wine', 'wine'], ['wine64', 'wine64'], ['gcc-mingw-w64-x86-64', 'x86_64-w64-mingw32-gcc'],

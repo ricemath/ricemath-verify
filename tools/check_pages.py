@@ -10,7 +10,7 @@ UC = "docs/pages/under-construction.md#"
 LINKS = [
     ("Rust", "README.md"), ("Go", "go/README.md"),
     ("Python", "python/README.md"), ("JavaScript and TypeScript", "wasm/js/README.md"),
-    ("C", "docs/c-api.md"), ("R (under construction)", UC + "r"),
+    ("C", "docs/c-api.md"), ("R", "r/README.md"),
     ("Perl", "docs/perl.md"), ("Java (under construction)", UC + "java"),
     ("Ada (under construction)", UC + "ada"), ("Kotlin (under construction)", UC + "kotlin"),
     ("Fortran", "fortran/README.md"), ("MATLAB and Octave", "docs/matlab.md"),
@@ -35,7 +35,7 @@ BANNED = [
     "route O", "route X", "not yet published", "names no overlap",
 ]
 PAGES = [
-    "README.md", "python/README.md", "wasm/js/README.md", "go/README.md",
+    "README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
     "fortran/README.md", "cobol/README.md",
 ]
 FUNCTIONS = "docs/pages/functions.md"
