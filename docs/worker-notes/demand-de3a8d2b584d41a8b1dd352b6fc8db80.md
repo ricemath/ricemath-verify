@@ -12,3 +12,4 @@ gate failed: check_pages.py line too long; wrapped; removed committed .mod; reru
 started full gate in background (>10 min); meanwhile review fortran
 10:43 binding lacks 42 of 65 header functions; adding them in a second module section + test/extra.f90
 10:45 added 42 wrappers; replay.f90 crashes in int_text (never ran before); fixing; extra test to run
+10:47 fpm tests pass 2944 rows; README updated; now full gate

@@ -13,14 +13,14 @@ It is a thin Fortran module on top of the `ricemath-verify` C library. The modul
 You need `gfortran`, `fpm` (the Fortran package manager) and the C library `libricemath_verify_capi`.
 
 1. Build the C library with Cargo: `cargo build --release -p ricemath-verify-capi`. It writes `libricemath_verify_capi.a` in `target/release`.
-2. Add the package to your `fpm.toml`:
+2. Get the repository, then add the folder `fortran` to your `fpm.toml`:
 
 ```toml
 [dependencies]
-ricemath_verify = { git = "https://github.com/ricemath/ricemath-verify", rev = "main" }
+ricemath_verify = { path = "/path/to/ricemath-verify/fortran" }
 ```
 
-3. Build with the folder of the C library on the link path: `fpm run --link-flag -L/path/to/target/release`.
+3. Build and run with the folder of the C library on the link path: `LD_LIBRARY_PATH=/path/to/target/release fpm run --link-flag -L/path/to/target/release`.
 
 The package source is in the `fortran` folder: https://github.com/ricemath/ricemath-verify/tree/main/fortran
 
@@ -266,13 +266,155 @@ Fortran: `rm_parse_f64(text, value)`. It returns a status; the result goes in th
 
 **Method:** it uses the number reader of the Rust standard library.
 
-Not in this language: error_bin, list, parse_expect, parse_f32, parse_table, read_file, write_markdown, write_repr_f64, write_summary, x_bin
+### error_bin
+
+Fortran: `rm_error_bin(bins, ulps, present, bin)`. It returns a status. `present` is `.false.` when there is no distance. `bin` counts from 0.
+
+**In plain words:** Tells you in which group an error size falls. Use it to sort errors by size: 0 steps, 1 step, 2 to 3 steps, 4 to 7 steps, and so on.
+
+**Inputs:** `bins`: the number of groups, from 3 to 66. `ulps`: the ULP distance, a whole number, or `None` when there is no distance.
+
+**Result:** the group number from 0 to `bins - 1`. A distance of 0 goes in group 0. A distance of 1 goes in group 1, a distance of 2 or 3 in group 2, and so on. Large distances go in group `bins - 2`. `None` goes in group `bins - 1`.
+
+**It fails when:** `bins` is below 3 or above 66 (`InvalidInput`, name `bins`).
+
+**Method:** the group is the number of bits of the distance, with an upper limit.
+
+### list
+
+Fortran: `rm_list(text, separator, items, count)`. It returns a status. `items` is a character array that you give. The status is not 0 when it has too few elements.
+
+**In plain words:** Splits a text that holds a list into its items. Use it for a list in one field of a data table.
+
+**Inputs:** `text`: the items with a separator between them. The text `-` is the empty list. `separator`: the character `,` or `;`.
+
+**Result:** the items, one by one, as text.
+
+**It fails when:** `separator` is not `,` or `;` (`InvalidInput`, name `separator`). An item is empty (`InvalidInput`, name `text`).
+
+**Method:** it splits the text at the separator.
+
+### parse_expect
+
+Fortran: `rm_parse_expect(text, kind, name, line)`. It returns a status. `kind` is 0 for a value, 1 for `NoValue`, 2 for `InvalidInput`, 3 for `Format` and 4 for `Io`.
+
+**In plain words:** Reads the word that tells which error a test case must give. Use it when a test checks an error and not a value.
+
+**Inputs:** `text`: one of `-` (no error), `NoValue`, `Io`, `InvalidInput:<name>` (the name has letters, digits and `_`) or `Format:<line>` (a whole number without a leading 0).
+
+**Result:** the matching `Expect` value.
+
+**It fails when:** the text is none of these forms (`InvalidInput`, name `text`).
+
+**Method:** it compares the text with each form.
+
+### parse_f32
+
+Fortran: `rm_parse_f32(text, value)`. It returns a status. `value` is `real(c_float)`.
+
+**In plain words:** Reads a decimal number from text and gives a 32-bit float. Use it to read numbers from data files for the smaller type.
+
+**Inputs:** `text`: a number in the same forms as for `parse_f64`.
+
+**Result:** the nearest `f32` to the number. A number that is too large gives infinity.
+
+**It fails when:** the text is not a number (`InvalidInput`, name `text`).
+
+**Method:** it uses the number reader of the Rust standard library.
+
+### parse_table
+
+Fortran: `rm_parse_table(text, columns, header, records)`. It returns a status. You get the number of columns, header lines and records.
+
+**In plain words:** Reads a table of test data from text. Use it to load the cases for a test. The columns are split by tab characters.
+
+**Inputs:** `text`: the text of the table. Lines that start with `#` at the top are the header. The next line names the columns. The names must not be empty or repeated. Each later line is a record with the same number of fields. A `#` line after the column line is a comment.
+
+**Result:** a `Table` that points into `text`. It gives the header lines, the columns and the records.
+
+**It fails when:** a line has a wrong form: there is no column line, a column name is empty or repeated, or a record is empty or has the wrong number of fields (`Format`, with the line number).
+
+**Method:** it reads the text line by line and checks each line.
+
+### read_file
+
+Fortran: `rm_read_file(path, buffer, length)`. It returns a status. `buffer` is a character variable that you give. The status is not 0 when the file does not fit.
+
+**In plain words:** Reads a file into text. Use it before `parse_table` when your data is in a file. It is only in the build that has the `std` feature.
+
+**Inputs:** `path`: the path of the file. The file must be UTF-8 text.
+
+**Result:** the text of the file.
+
+**It fails when:** the file cannot be read or is not UTF-8 text (`Io`).
+
+**Method:** it calls the file reader of the Rust standard library.
+
+### write_markdown
+
+Fortran: `rm_write_markdown(title, tiers, axis, cases, text)`. It returns a status. `tiers` holds three `rm_tolerance`, `axis` is an `rm_axis`, `cases` is an array of `rm_case`, and `text` is an allocatable character variable.
+
+**In plain words:** Writes the score as a table for a person to read. Use it to put the result in a report.
+
+**Inputs:** `w`: where to write the text. `title`: the name of the table. `score`: the score to write.
+
+**Result:** a Markdown table with the cases, the passes of each tier, the fails, the worst errors and the histogram.
+
+**It fails when:** the writer `w` gives an error.
+
+**Method:** it writes one table row for each measure.
+
+### write_repr_f64
+
+Fortran: `rm_write_repr_f64(x, text)`. It returns a status. `text` is an allocatable character variable.
+
+**In plain words:** Writes a float as the shortest text that gives the same float back. Use it to print numbers that you can read in again without loss.
+
+**Inputs:** `w`: where to write the text. `x`: any `f64`.
+
+**Result:** text in the form of Python `repr`, for example `0.1`, `100.0`, `1e-05`, `nan` or `-inf`.
+
+**It fails when:** the writer `w` gives an error.
+
+**Method:** it takes the shortest digits that give `x` back and sets the decimal point.
+
+### write_summary
+
+Fortran: `rm_write_summary(tiers, axis, cases, text)`. It returns a status. The arguments are as for `rm_write_markdown`.
+
+**In plain words:** Writes the score as one short line of text. Use it when a program, not a person, reads the result.
+
+**Inputs:** `w`: where to write the text (anything that takes text). `score`: the score to write.
+
+**Result:** the line has the counts, the worst errors and the histogram, with `;` between the parts.
+
+**It fails when:** the writer `w` gives an error.
+
+**Method:** it writes each count in a fixed order.
+
+### x_bin
+
+Fortran: `rm_x_bin(axis, bins, x, kind, index)`. It returns a status. `axis` is `rm_axis(0, lo, hi)` for a linear scale or `rm_axis(1, lo, hi)` for log10. `kind` is 0 for a group, 1 for under, 2 for over and 3 for NaN. `index` counts from 0.
+
+**In plain words:** Tells you in which group an input value falls. Use it to sort test inputs on a scale.
+
+**Inputs:** `axis`: `Linear { lo, hi }` or `Log10 { lo, hi }`. `lo` and `hi` are finite, and `hi` is larger than `lo`. For `Linear`, `hi - lo` is finite. For `Log10`, `lo` is larger than 0. `bins`: the number of groups, from 1 to 65536. `x`: the input value, any `f64`.
+
+**Result:** `Bin(i)` with `i` from 0 to `bins - 1`, or `Under` (below `lo`), `Over` (above `hi`) or `Nan`. The value `hi` goes in the last bin.
+
+**It fails when:** `lo`, `hi` or `bins` is outside its range (`InvalidInput`, name `lo`, `hi` or `bins`).
+
+**Method:** it scales `x` to a position from 0 to 1 on the axis and multiplies by `bins`.
+
+## Other names
+
+For `real(c_float)`, add `_f32` to the name, for example `rm_abs_error_f32`. `rm_ulp_error_f32` and the related functions take a `real(c_double)` oracle and a `real(c_float)` result. `rm_max_ulp_distance` gives the largest ULP distance of two arrays and its index. `rm_error_kind` and `rm_error_kind_name` give the kind of a status and its name. `rm_version` gives the version of the library.
 
 ## Release notes
 
 Newest first.
 
-- **0.1.0:** the first Fortran release. It has the module `ricemath_verify` with the functions above, for `real(c_double)`.
+- **0.1.0:** the first Fortran release. It has the module `ricemath_verify` with the functions above, for `real(c_double)` and `real(c_float)`.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
