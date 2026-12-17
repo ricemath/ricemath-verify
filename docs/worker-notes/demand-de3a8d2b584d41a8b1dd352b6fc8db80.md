@@ -9,3 +9,4 @@ gate failed: check_pages.py line too long; wrapped; removed committed .mod; reru
 - 2026-12-17T16:39:00Z launcher: no commit for 60 s; 442 s elapsed. Files changed so far: .gitignore, docs/worker-notes/demand-de3a8d2b584d41a8b1dd352b6fc8db80.md, fortran/ricemath_verify.mod, tools/check_pages.py.
 - 2026-12-17T16:40:07Z launcher: no commit for 63 s; 509 s elapsed. Files changed so far: .gitignore, docs/worker-notes/demand-de3a8d2b584d41a8b1dd352b6fc8db80.md, fortran/ricemath_verify.mod, tools/check_pages.py.
 - 2026-12-17T16:41:14Z launcher: no commit for 60 s; 576 s elapsed. Files changed so far: .gitignore, docs/worker-notes/demand-de3a8d2b584d41a8b1dd352b6fc8db80.md, fortran/ricemath_verify.mod, tools/check_pages.py.
+started full gate in background (>10 min); meanwhile review fortran
