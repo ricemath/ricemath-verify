@@ -41,6 +41,83 @@ module ricemath_verify
     real(c_double) :: exponent, intercept
   end type growth_t
 
+  type, bind(c), public :: rm_tolerance_f32
+    integer(c_int32_t) :: kind = 0
+    real(c_float) :: abs = 0.0_c_float
+    real(c_float) :: rel = 0.0_c_float
+    integer(c_int64_t) :: ulps = 0
+  end type rm_tolerance_f32
+
+  !> Axis of a histogram: kind 0 is linear, 1 is log10.
+  type, bind(c), public :: rm_axis
+    integer(c_int32_t) :: kind = 0
+    real(c_double) :: lo = 0.0_c_double
+    real(c_double) :: hi = 1.0_c_double
+  end type rm_axis
+
+  type, bind(c), public :: rm_case
+    integer(c_size_t) :: index
+    real(c_double) :: input
+    real(c_double) :: expected, got
+  end type rm_case
+
+  type, bind(c) :: score_t
+    type(rm_tolerance) :: tiers(3)
+    integer(c_int32_t) :: axis
+    real(c_double) :: lo, hi
+    type(c_ptr) :: cases
+    integer(c_size_t) :: len
+  end type score_t
+
+  type, bind(c), public :: rm_case_f32
+    integer(c_size_t) :: index
+    real(c_double) :: input
+    real(c_float) :: expected, got
+  end type rm_case_f32
+
+  type, bind(c) :: score_t_f32
+    type(rm_tolerance_f32) :: tiers(3)
+    integer(c_int32_t) :: axis
+    real(c_double) :: lo, hi
+    type(c_ptr) :: cases
+    integer(c_size_t) :: len
+  end type score_t_f32
+
+  type, bind(c) :: growth_f32_t
+    real(c_float) :: exponent, intercept
+  end type growth_f32_t
+
+  type, bind(c) :: max_f32_t
+    real(c_float) :: value
+    integer(c_size_t) :: index
+  end type max_f32_t
+
+  type, bind(c) :: dist_t
+    integer(c_int64_t) :: value
+    integer(c_size_t) :: index
+  end type dist_t
+
+  type, bind(c) :: text_t
+    type(c_ptr) :: data
+    integer(c_size_t) :: len
+  end type text_t
+
+  type, bind(c) :: expect_t
+    integer(c_int32_t) :: kind
+    type(c_ptr) :: data
+    integer(c_size_t) :: len
+    integer(c_size_t) :: line
+  end type expect_t
+
+  type, bind(c) :: xbin_t
+    integer(c_int32_t) :: kind
+    integer(c_size_t) :: index
+  end type xbin_t
+
+  type :: sink_t
+    character(len=:), allocatable :: text
+  end type sink_t
+
   interface
     function c_class(x, out, d) bind(c, name="rm_verify_class") result(r)
       import :: c_double, c_int32_t, detail_t
@@ -206,6 +283,408 @@ module ricemath_verify
       import :: c_ptr
       type(c_ptr) :: p
     end function
+    function c_abs_error_f32(e, g, o, d) &
+        bind(c, name="rm_verify_abs_error_f32") result(r)
+      import
+      real(c_float), value :: e, g
+      real(c_float), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_rel_error_f32(e, g, o, d) &
+        bind(c, name="rm_verify_rel_error_f32") result(r)
+      import
+      real(c_float), value :: e, g
+      real(c_float), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_min_abs_f32(e, g, o, d) &
+        bind(c, name="rm_verify_min_abs_f32") result(r)
+      import
+      real(c_float), value :: e, g
+      real(c_float), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_min_rel_f32(e, g, o, d) &
+        bind(c, name="rm_verify_min_rel_f32") result(r)
+      import
+      real(c_float), value :: e, g
+      real(c_float), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_ulp_size_f32(x, o, d) &
+        bind(c, name="rm_verify_ulp_size_f32") result(r)
+      import
+      real(c_float), value :: x
+      real(c_float), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_ulp_error_f32(o0, g, o, d) &
+        bind(c, name="rm_verify_ulp_error_f32") result(r)
+      import
+      real(c_double), value :: o0
+      real(c_float), value :: g
+      real(c_double), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_signed_ulp_error_f32(o0, g, o, d) &
+        bind(c, name="rm_verify_signed_ulp_error_f32") result(r)
+      import
+      real(c_double), value :: o0
+      real(c_float), value :: g
+      real(c_double), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_class_f32(x, o, d) &
+        bind(c, name="rm_verify_class_f32") result(r)
+      import
+      real(c_float), value :: x
+      integer(c_int32_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_class_match_f32(e, g, o, d) &
+        bind(c, name="rm_verify_class_match_f32") result(r)
+      import
+      real(c_float), value :: e, g
+      integer(c_int32_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_ulp_distance_f32(a, b, o, p, d) &
+        bind(c, name="rm_verify_ulp_distance_f32") result(r)
+      import
+      real(c_float), value :: a, b
+      integer(c_int64_t), intent(out) :: o
+      integer(c_int32_t), intent(out) :: p
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_parse_f32(t, n, o, d) &
+        bind(c, name="rm_verify_parse_f32") result(r)
+      import
+      character(kind=c_char), intent(in) :: t(*)
+      integer(c_size_t), value :: n
+      real(c_float), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_check_f32(tol, e, g, o, d) &
+        bind(c, name="rm_verify_check_f32") result(r)
+      import
+      type(rm_tolerance_f32), intent(in) :: tol
+      real(c_float), value :: e, g
+      integer(c_int32_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_first_passing_f32(t, n, e, g, o, d) &
+        bind(c, name="rm_verify_first_passing_f32") result(r)
+      import
+      type(rm_tolerance_f32), intent(in) :: t(*)
+      integer(c_size_t), value :: n
+      real(c_float), value :: e, g
+      type(tier_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_growth_f32(s, ns, e, ne, o, d) &
+        bind(c, name="rm_verify_growth_fit_f32") result(r)
+      import
+      real(c_float), intent(in) :: s(*), e(*)
+      integer(c_size_t), value :: ns, ne
+      type(growth_f32_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_l2_norm_f32(x, n, o, d) &
+        bind(c, name="rm_verify_l2_norm_f32") result(r)
+      import
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: n
+      real(c_float), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_l1_norm_f32(x, n, o, d) &
+        bind(c, name="rm_verify_l1_norm_f32") result(r)
+      import
+      real(c_float), intent(in) :: x(*)
+      integer(c_size_t), value :: n
+      real(c_float), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_rel_l2_error_f32(e, ne, g, ng, o, d) &
+        bind(c, name="rm_verify_rel_l2_error_f32") result(r)
+      import
+      real(c_float), intent(in) :: e(*)
+      real(c_float), intent(in) :: g(*)
+      integer(c_size_t), value :: ne, ng
+      real(c_float), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_rel_l1_error_f32(e, ne, g, ng, o, d) &
+        bind(c, name="rm_verify_rel_l1_error_f32") result(r)
+      import
+      real(c_float), intent(in) :: e(*)
+      real(c_float), intent(in) :: g(*)
+      integer(c_size_t), value :: ne, ng
+      real(c_float), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_rel_max_error_f32(e, ne, g, ng, o, d) &
+        bind(c, name="rm_verify_rel_max_error_f32") result(r)
+      import
+      real(c_float), intent(in) :: e(*)
+      real(c_float), intent(in) :: g(*)
+      integer(c_size_t), value :: ne, ng
+      real(c_float), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_max_abs_error_f32(e, ne, g, ng, o, d) &
+        bind(c, name="rm_verify_max_abs_error_f32") result(r)
+      import
+      real(c_float), intent(in) :: e(*)
+      real(c_float), intent(in) :: g(*)
+      integer(c_size_t), value :: ne, ng
+      type(max_f32_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_max_ulp_error_f32(e, ne, g, ng, o, d) &
+        bind(c, name="rm_verify_max_ulp_error_f32") result(r)
+      import
+      real(c_double), intent(in) :: e(*)
+      real(c_float), intent(in) :: g(*)
+      integer(c_size_t), value :: ne, ng
+      type(max_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_max_ulp_distance(e, ne, g, ng, o, d) &
+        bind(c, name="rm_verify_max_ulp_distance") result(r)
+      import
+      real(c_double), intent(in) :: e(*)
+      real(c_double), intent(in) :: g(*)
+      integer(c_size_t), value :: ne, ng
+      type(dist_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_max_ulp_distance_f32(e, ne, g, ng, o, d) &
+        bind(c, name="rm_verify_max_ulp_distance_f32") result(r)
+      import
+      real(c_float), intent(in) :: e(*)
+      real(c_float), intent(in) :: g(*)
+      integer(c_size_t), value :: ne, ng
+      type(dist_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_expect(t, n, o, d) &
+        bind(c, name="rm_verify_parse_expect") result(r)
+      import
+      character(kind=c_char), intent(in) :: t(*)
+      integer(c_size_t), value :: n
+      type(expect_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_list(t, n, sep, b, cap, o, d) &
+        bind(c, name="rm_verify_list") result(r)
+      import
+      character(kind=c_char), intent(in) :: t(*)
+      integer(c_size_t), value :: n, cap
+      integer(c_int32_t), value :: sep
+      type(text_t), intent(inout) :: b(*)
+      integer(c_size_t), intent(inout) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_repr(w, ctx, x, o, d) &
+        bind(c, name="rm_verify_write_repr_f64") result(r)
+      import
+      type(c_funptr), value :: w
+      type(c_ptr), value :: ctx
+      real(c_double), value :: x
+      integer(c_size_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_x_bin(a, bins, x, o, d) &
+        bind(c, name="rm_verify_x_bin") result(r)
+      import
+      type(rm_axis), intent(in) :: a
+      integer(c_size_t), value :: bins
+      real(c_double), value :: x
+      type(xbin_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_error_bin(bins, ulps, present, o, d) &
+        bind(c, name="rm_verify_error_bin") result(r)
+      import
+      integer(c_size_t), value :: bins
+      integer(c_int64_t), value :: ulps
+      integer(c_int32_t), value :: present
+      integer(c_size_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_table(t, n, o, d) &
+        bind(c, name="rm_verify_parse_table") result(r)
+      import
+      character(kind=c_char), intent(in) :: t(*)
+      integer(c_size_t), value :: n
+      type(table_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_read(t, n, b, cap, o, d) &
+        bind(c, name="rm_verify_read_file") result(r)
+      import
+      character(kind=c_char), intent(in) :: t(*)
+      integer(c_size_t), value :: n, cap
+      character(kind=c_char), intent(inout) :: b(*)
+      integer(c_size_t), intent(inout) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_summary(w, ctx, s, o, d) &
+        bind(c, name="rm_verify_write_summary") result(r)
+      import
+      type(c_funptr), value :: w
+      type(c_ptr), value :: ctx
+      type(score_t), intent(in) :: s
+      integer(c_size_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_markdown(w, ctx, t, n, s, o, d) &
+        bind(c, name="rm_verify_write_markdown") result(r)
+      import
+      type(c_funptr), value :: w
+      type(c_ptr), value :: ctx
+      character(kind=c_char), intent(in) :: t(*)
+      integer(c_size_t), value :: n
+      type(score_t), intent(in) :: s
+      integer(c_size_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_expect_f32(t, n, o, d) &
+        bind(c, name="rm_verify_parse_expect_f32") result(r)
+      import
+      character(kind=c_char), intent(in) :: t(*)
+      integer(c_size_t), value :: n
+      type(expect_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_list_f32(t, n, sep, b, cap, o, d) &
+        bind(c, name="rm_verify_list_f32") result(r)
+      import
+      character(kind=c_char), intent(in) :: t(*)
+      integer(c_size_t), value :: n, cap
+      integer(c_int32_t), value :: sep
+      type(text_t), intent(inout) :: b(*)
+      integer(c_size_t), intent(inout) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_repr_f32(w, ctx, x, o, d) &
+        bind(c, name="rm_verify_write_repr_f32") result(r)
+      import
+      type(c_funptr), value :: w
+      type(c_ptr), value :: ctx
+      real(c_float), value :: x
+      integer(c_size_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_x_bin_f32(a, bins, x, o, d) &
+        bind(c, name="rm_verify_x_bin_f32") result(r)
+      import
+      type(rm_axis), intent(in) :: a
+      integer(c_size_t), value :: bins
+      real(c_double), value :: x
+      type(xbin_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_error_bin_f32(bins, ulps, present, o, d) &
+        bind(c, name="rm_verify_error_bin_f32") result(r)
+      import
+      integer(c_size_t), value :: bins
+      integer(c_int64_t), value :: ulps
+      integer(c_int32_t), value :: present
+      integer(c_size_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_table_f32(t, n, o, d) &
+        bind(c, name="rm_verify_parse_table_f32") result(r)
+      import
+      character(kind=c_char), intent(in) :: t(*)
+      integer(c_size_t), value :: n
+      type(table_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_read_f32(t, n, b, cap, o, d) &
+        bind(c, name="rm_verify_read_file_f32") result(r)
+      import
+      character(kind=c_char), intent(in) :: t(*)
+      integer(c_size_t), value :: n, cap
+      character(kind=c_char), intent(inout) :: b(*)
+      integer(c_size_t), intent(inout) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_summary_f32(w, ctx, s, o, d) &
+        bind(c, name="rm_verify_write_summary_f32") result(r)
+      import
+      type(c_funptr), value :: w
+      type(c_ptr), value :: ctx
+      type(score_t_f32), intent(in) :: s
+      integer(c_size_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_markdown_f32(w, ctx, t, n, s, o, d) &
+        bind(c, name="rm_verify_write_markdown_f32") result(r)
+      import
+      type(c_funptr), value :: w
+      type(c_ptr), value :: ctx
+      character(kind=c_char), intent(in) :: t(*)
+      integer(c_size_t), value :: n
+      type(score_t_f32), intent(in) :: s
+      integer(c_size_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_error_kind(code) &
+        bind(c, name="rm_verify_error_kind") result(r)
+      import
+      integer(c_int32_t), value :: code
+      integer(c_int32_t) :: r
+    end function
+    function c_kind_name(code) &
+        bind(c, name="rm_verify_error_kind_name") result(r)
+      import
+      integer(c_int32_t), value :: code
+      type(c_ptr) :: r
+    end function
   end interface
 
   public :: rm_class, rm_class_match, rm_abs_error, rm_rel_error, rm_ulp_distance, rm_ulp_size
@@ -213,6 +692,49 @@ module ricemath_verify
   public :: rm_min_abs, rm_min_rel, rm_l2_norm, rm_l1_norm, rm_rel_l2_error, rm_rel_l1_error
   public :: rm_rel_max_error, rm_max_abs_error, rm_max_ulp_error, rm_growth_fit, rm_version
   public :: rm_error_message
+  public :: rm_abs_error_f32
+  public :: rm_rel_error_f32
+  public :: rm_min_abs_f32
+  public :: rm_min_rel_f32
+  public :: rm_ulp_size_f32
+  public :: rm_ulp_error_f32
+  public :: rm_signed_ulp_error_f32
+  public :: rm_class_f32
+  public :: rm_class_match_f32
+  public :: rm_ulp_distance_f32
+  public :: rm_parse_f32
+  public :: rm_check_f32
+  public :: rm_first_passing_f32
+  public :: rm_growth_fit_f32
+  public :: rm_l2_norm_f32
+  public :: rm_l1_norm_f32
+  public :: rm_rel_l2_error_f32
+  public :: rm_rel_l1_error_f32
+  public :: rm_rel_max_error_f32
+  public :: rm_max_abs_error_f32
+  public :: rm_max_ulp_error_f32
+  public :: rm_max_ulp_distance
+  public :: rm_max_ulp_distance_f32
+  public :: rm_parse_expect
+  public :: rm_list
+  public :: rm_write_repr_f64
+  public :: rm_x_bin
+  public :: rm_error_bin
+  public :: rm_parse_table
+  public :: rm_read_file
+  public :: rm_write_summary
+  public :: rm_write_markdown
+  public :: rm_parse_expect_f32
+  public :: rm_list_f32
+  public :: rm_write_repr_f32
+  public :: rm_x_bin_f32
+  public :: rm_error_bin_f32
+  public :: rm_parse_table_f32
+  public :: rm_read_file_f32
+  public :: rm_write_summary_f32
+  public :: rm_write_markdown_f32
+  public :: rm_error_kind
+  public :: rm_error_kind_name
 
 contains
 
@@ -480,6 +1002,586 @@ contains
     do i = 1, n
       text(i:i) = p(i)
     end do
+  end function
+
+  !> Text as an array of C characters.
+  function to_c(text) result(buf)
+    character(len=*), intent(in) :: text
+    character(kind=c_char) :: buf(max(len(text), 1))
+    integer :: i
+    buf = c_null_char
+    do i = 1, len(text)
+      buf(i) = text(i:i)
+    end do
+  end function
+
+  !> Text of n bytes at data.
+  function from_c(data, n) result(text)
+    type(c_ptr), intent(in) :: data
+    integer(c_size_t), intent(in) :: n
+    character(len=:), allocatable :: text
+    character(kind=c_char), pointer :: p(:)
+    integer :: i
+    allocate (character(len=int(n)) :: text)
+    if (n == 0) return
+    call c_f_pointer(data, p, [int(n)])
+    do i = 1, int(n)
+      text(i:i) = p(i)
+    end do
+  end function
+
+  !> Writer callback of the C library: appends the bytes to the sink.
+  function collect(ctx, bytes, n) bind(c) result(r)
+    type(c_ptr), value :: ctx, bytes
+    integer(c_size_t), value :: n
+    integer(c_int32_t) :: r
+    type(sink_t), pointer :: sink
+    call c_f_pointer(ctx, sink)
+    sink%text = sink%text // from_c(bytes, n)
+    r = 0
+  end function
+
+  function rm_abs_error_f32(e, g, value) result(status)
+    real(c_float), intent(in) :: e, g
+    real(c_float), intent(out) :: value
+    integer :: status
+    type(detail_t) :: d
+    value = 0.0_c_float
+    status = int(c_abs_error_f32(e, g, value, d))
+  end function
+
+  function rm_rel_error_f32(e, g, value) result(status)
+    real(c_float), intent(in) :: e, g
+    real(c_float), intent(out) :: value
+    integer :: status
+    type(detail_t) :: d
+    value = 0.0_c_float
+    status = int(c_rel_error_f32(e, g, value, d))
+  end function
+
+  function rm_min_abs_f32(e, g, value) result(status)
+    real(c_float), intent(in) :: e, g
+    real(c_float), intent(out) :: value
+    integer :: status
+    type(detail_t) :: d
+    value = 0.0_c_float
+    status = int(c_min_abs_f32(e, g, value, d))
+  end function
+
+  function rm_min_rel_f32(e, g, value) result(status)
+    real(c_float), intent(in) :: e, g
+    real(c_float), intent(out) :: value
+    integer :: status
+    type(detail_t) :: d
+    value = 0.0_c_float
+    status = int(c_min_rel_f32(e, g, value, d))
+  end function
+
+  function rm_ulp_size_f32(x, value) result(status)
+    real(c_float), intent(in) :: x
+    real(c_float), intent(out) :: value
+    integer :: status
+    type(detail_t) :: d
+    value = 0.0_c_float
+    status = int(c_ulp_size_f32(x, value, d))
+  end function
+
+  function rm_ulp_error_f32(oracle, got, value) result(status)
+    real(c_double), intent(in) :: oracle
+    real(c_float), intent(in) :: got
+    real(c_double), intent(out) :: value
+    integer :: status
+    type(detail_t) :: d
+    value = 0.0_c_double
+    status = int(c_ulp_error_f32(oracle, got, value, d))
+  end function
+
+  function rm_signed_ulp_error_f32(oracle, got, value) result(status)
+    real(c_double), intent(in) :: oracle
+    real(c_float), intent(in) :: got
+    real(c_double), intent(out) :: value
+    integer :: status
+    type(detail_t) :: d
+    value = 0.0_c_double
+    status = int(c_signed_ulp_error_f32(oracle, got, value, d))
+  end function
+
+  function rm_class_f32(x, tag) result(status)
+    real(c_float), intent(in) :: x
+    integer, intent(out) :: tag
+    integer(c_int32_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    o = 0
+    status = int(c_class_f32(x, o, d)); tag = int(o)
+  end function
+
+  function rm_class_match_f32(expected, got, match) result(status)
+    real(c_float), intent(in) :: expected, got
+    integer, intent(out) :: match
+    integer(c_int32_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    o = 0
+    status = int(c_class_match_f32(expected, got, o, d)); match = int(o)
+  end function
+
+  function rm_ulp_distance_f32(a, b, distance, present) result(status)
+    real(c_float), intent(in) :: a, b
+    integer(c_int64_t), intent(out) :: distance
+    logical, intent(out) :: present
+    integer(c_int32_t) :: p
+    integer :: status
+    type(detail_t) :: d
+    distance = 0; p = 0
+    status = int(c_ulp_distance_f32(a, b, distance, p, d)); present = (p /= 0)
+  end function
+
+  function rm_parse_f32(text, value) result(status)
+    character(len=*), intent(in) :: text
+    real(c_float), intent(out) :: value
+    integer :: status
+    type(detail_t) :: d
+    value = 0.0_c_float
+    status = int(c_parse_f32(to_c(text), int(len(text), c_size_t), value, d))
+  end function
+
+  function rm_check_f32(tol, expected, got, passed) result(status)
+    type(rm_tolerance_f32), intent(in) :: tol
+    real(c_float), intent(in) :: expected, got
+    logical, intent(out) :: passed
+    integer(c_int32_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    o = 0
+    status = int(c_check_f32(tol, expected, got, o, d)); passed = (o /= 0)
+  end function
+
+  function rm_first_passing_f32(tiers, expected, got, tier, present) result(status)
+    type(rm_tolerance_f32), intent(in) :: tiers(:)
+    real(c_float), intent(in) :: expected, got
+    integer, intent(out) :: tier
+    logical, intent(out) :: present
+    type(tier_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    o%value = 0; o%present = 0
+    status = int(c_first_passing_f32(tiers, int(size(tiers), c_size_t), expected, got, o, d))
+    tier = int(o%value); present = (o%present /= 0)
+  end function
+
+  function rm_growth_fit_f32(sizes, errors, exponent, intercept) result(status)
+    real(c_float), intent(in) :: sizes(:), errors(:)
+    real(c_float), intent(out) :: exponent, intercept
+    type(growth_f32_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    o%exponent = 0.0_c_float; o%intercept = 0.0_c_float
+    status = int(c_growth_f32(sizes, int(size(sizes), c_size_t), errors, int(size(errors), c_size_t), o, d))
+    exponent = o%exponent; intercept = o%intercept
+  end function
+
+  function rm_l2_norm_f32(x, value) result(status)
+    real(c_float), intent(in) :: x(:)
+    real(c_float), intent(out) :: value
+    integer :: status
+    type(detail_t) :: d
+    value = 0.0_c_float
+    status = int(c_l2_norm_f32(x, int(size(x), c_size_t), value, d))
+  end function
+
+  function rm_l1_norm_f32(x, value) result(status)
+    real(c_float), intent(in) :: x(:)
+    real(c_float), intent(out) :: value
+    integer :: status
+    type(detail_t) :: d
+    value = 0.0_c_float
+    status = int(c_l1_norm_f32(x, int(size(x), c_size_t), value, d))
+  end function
+
+  function rm_rel_l2_error_f32(expected, got, value) result(status)
+    real(c_float), intent(in) :: expected(:), got(:)
+    real(c_float), intent(out) :: value
+    real(c_float) :: o
+    integer :: status
+    type(detail_t) :: d
+    o = 0.0_c_float
+    status = int(c_rel_l2_error_f32(expected, int(size(expected), c_size_t), got, int(size(got), c_size_t), o, d)); value = o
+  end function
+
+  function rm_rel_l1_error_f32(expected, got, value) result(status)
+    real(c_float), intent(in) :: expected(:), got(:)
+    real(c_float), intent(out) :: value
+    real(c_float) :: o
+    integer :: status
+    type(detail_t) :: d
+    o = 0.0_c_float
+    status = int(c_rel_l1_error_f32(expected, int(size(expected), c_size_t), got, int(size(got), c_size_t), o, d)); value = o
+  end function
+
+  function rm_rel_max_error_f32(expected, got, value) result(status)
+    real(c_float), intent(in) :: expected(:), got(:)
+    real(c_float), intent(out) :: value
+    real(c_float) :: o
+    integer :: status
+    type(detail_t) :: d
+    o = 0.0_c_float
+    status = int(c_rel_max_error_f32(expected, int(size(expected), c_size_t), got, int(size(got), c_size_t), o, d)); value = o
+  end function
+
+  function rm_max_abs_error_f32(expected, got, value, index) result(status)
+    real(c_float), intent(in) :: expected(:)
+    real(c_float), intent(in) :: got(:)
+    real(c_float), intent(out) :: value
+    integer, intent(out) :: index
+    type(max_f32_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    o%value = 0; o%index = 0
+    status = int(c_max_abs_error_f32(expected, int(size(expected), c_size_t), got, int(size(got), c_size_t), o, d))
+    value = o%value; index = int(o%index) + 1
+  end function
+
+  function rm_max_ulp_error_f32(expected, got, value, index) result(status)
+    real(c_double), intent(in) :: expected(:)
+    real(c_float), intent(in) :: got(:)
+    real(c_double), intent(out) :: value
+    integer, intent(out) :: index
+    type(max_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    o%value = 0; o%index = 0
+    status = int(c_max_ulp_error_f32(expected, int(size(expected), c_size_t), got, int(size(got), c_size_t), o, d))
+    value = o%value; index = int(o%index) + 1
+  end function
+
+  function rm_max_ulp_distance(expected, got, value, index) result(status)
+    real(c_double), intent(in) :: expected(:)
+    real(c_double), intent(in) :: got(:)
+    integer(c_int64_t), intent(out) :: value
+    integer, intent(out) :: index
+    type(dist_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    o%value = 0; o%index = 0
+    status = int(c_max_ulp_distance(expected, int(size(expected), c_size_t), got, int(size(got), c_size_t), o, d))
+    value = o%value; index = int(o%index) + 1
+  end function
+
+  function rm_max_ulp_distance_f32(expected, got, value, index) result(status)
+    real(c_float), intent(in) :: expected(:)
+    real(c_float), intent(in) :: got(:)
+    integer(c_int64_t), intent(out) :: value
+    integer, intent(out) :: index
+    type(dist_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    o%value = 0; o%index = 0
+    status = int(c_max_ulp_distance_f32(expected, int(size(expected), c_size_t), got, int(size(got), c_size_t), o, d))
+    value = o%value; index = int(o%index) + 1
+  end function
+
+  function rm_parse_expect(text, kind, name, line) result(status)
+    character(len=*), intent(in) :: text
+    integer, intent(out) :: kind, line
+    character(len=*), intent(out) :: name
+    character(kind=c_char), target :: buf(max(len(text), 1))
+    type(expect_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    buf = to_c(text)
+    o%kind = 0; o%data = c_null_ptr; o%len = 0; o%line = 0
+    status = int(c_expect(buf, int(len(text), c_size_t), o, d))
+    kind = int(o%kind); line = int(o%line); name = from_c(o%data, o%len)
+  end function
+
+  function rm_list(text, separator, items, count) result(status)
+    character(len=*), intent(in) :: text
+    character(len=1), intent(in) :: separator
+    character(len=*), intent(inout) :: items(:)
+    integer, intent(out) :: count
+    character(kind=c_char), target :: buf(max(len(text), 1))
+    type(text_t) :: b(max(size(items), 1))
+    integer(c_size_t) :: o
+    integer :: i
+    integer :: status
+    type(detail_t) :: d
+    buf = to_c(text); o = 0
+    status = int(c_list(buf, int(len(text), c_size_t), int(iachar(separator), c_int32_t), b, int(size(items), c_size_t), o, d))
+    count = int(o)
+    if (status /= 0) return
+    do i = 1, count
+      items(i) = from_c(b(i)%data, b(i)%len)
+    end do
+  end function
+
+  function rm_write_repr_f64(x, text) result(status)
+    real(c_double), intent(in) :: x
+    character(len=:), allocatable, intent(out) :: text
+    type(sink_t), target :: sink
+    integer(c_size_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    sink%text = ''
+    status = int(c_repr(c_funloc(collect), c_loc(sink), x, o, d))
+    text = sink%text
+  end function
+
+  function rm_x_bin(axis, bins, x, kind, index) result(status)
+    type(rm_axis), intent(in) :: axis
+    integer, intent(in) :: bins
+    real(c_double), intent(in) :: x
+    integer, intent(out) :: kind, index
+    type(xbin_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    o%kind = 0; o%index = 0
+    status = int(c_x_bin(axis, int(bins, c_size_t), x, o, d))
+    kind = int(o%kind); index = int(o%index)
+  end function
+
+  function rm_error_bin(bins, ulps, present, bin) result(status)
+    integer, intent(in) :: bins
+    integer(c_int64_t), intent(in) :: ulps
+    logical, intent(in) :: present
+    integer, intent(out) :: bin
+    integer(c_size_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    o = 0
+    status = int(c_error_bin(int(bins, c_size_t), ulps, merge(1_c_int32_t, 0_c_int32_t, present), o, d))
+    bin = int(o)
+  end function
+
+  function rm_parse_table(text, columns, header, records) result(status)
+    character(len=*), intent(in) :: text
+    integer, intent(out) :: columns, header, records
+    type(table_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    o%columns = 0; o%header = 0; o%records = 0
+    status = int(c_table(to_c(text), int(len(text), c_size_t), o, d))
+    columns = int(o%columns); header = int(o%header); records = int(o%records)
+  end function
+
+  function rm_read_file(path, buffer, length) result(status)
+    character(len=*), intent(in) :: path
+    character(len=*), intent(inout) :: buffer
+    integer, intent(out) :: length
+    character(kind=c_char) :: b(max(len(buffer), 1))
+    integer(c_size_t) :: o
+    integer :: i
+    integer :: status
+    type(detail_t) :: d
+    o = 0
+    status = int(c_read(to_c(path), int(len(path), c_size_t), b, int(len(buffer), c_size_t), o, d))
+    length = int(o)
+    if (status /= 0) return
+    buffer = ''
+    do i = 1, length
+      buffer(i:i) = b(i)
+    end do
+  end function
+
+  function rm_write_summary(tiers, axis, cases, text) result(status)
+    type(rm_tolerance), intent(in) :: tiers(3)
+    type(rm_axis), intent(in) :: axis
+    type(rm_case), intent(in) :: cases(:)
+    character(len=:), allocatable, intent(out) :: text
+    type(rm_case), target :: held(max(size(cases), 1))
+    type(score_t) :: s
+    type(sink_t), target :: sink
+    integer(c_size_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    held(1:size(cases)) = cases
+    s%tiers = tiers; s%axis = axis%kind; s%lo = axis%lo; s%hi = axis%hi
+    s%cases = c_loc(held); s%len = int(size(cases), c_size_t)
+    sink%text = ''
+    status = int(c_summary(c_funloc(collect), c_loc(sink), s, o, d))
+    text = sink%text
+  end function
+
+  function rm_write_markdown(title, tiers, axis, cases, text) result(status)
+    character(len=*), intent(in) :: title
+    type(rm_tolerance), intent(in) :: tiers(3)
+    type(rm_axis), intent(in) :: axis
+    type(rm_case), intent(in) :: cases(:)
+    character(len=:), allocatable, intent(out) :: text
+    type(rm_case), target :: held(max(size(cases), 1))
+    type(score_t) :: s
+    type(sink_t), target :: sink
+    integer(c_size_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    held(1:size(cases)) = cases
+    s%tiers = tiers; s%axis = axis%kind; s%lo = axis%lo; s%hi = axis%hi
+    s%cases = c_loc(held); s%len = int(size(cases), c_size_t)
+    sink%text = ''
+    status = int(c_markdown(c_funloc(collect), c_loc(sink), to_c(title), int(len(title), c_size_t), s, o, d))
+    text = sink%text
+  end function
+
+  function rm_parse_expect_f32(text, kind, name, line) result(status)
+    character(len=*), intent(in) :: text
+    integer, intent(out) :: kind, line
+    character(len=*), intent(out) :: name
+    character(kind=c_char), target :: buf(max(len(text), 1))
+    type(expect_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    buf = to_c(text)
+    o%kind = 0; o%data = c_null_ptr; o%len = 0; o%line = 0
+    status = int(c_expect_f32(buf, int(len(text), c_size_t), o, d))
+    kind = int(o%kind); line = int(o%line); name = from_c(o%data, o%len)
+  end function
+
+  function rm_list_f32(text, separator, items, count) result(status)
+    character(len=*), intent(in) :: text
+    character(len=1), intent(in) :: separator
+    character(len=*), intent(inout) :: items(:)
+    integer, intent(out) :: count
+    character(kind=c_char), target :: buf(max(len(text), 1))
+    type(text_t) :: b(max(size(items), 1))
+    integer(c_size_t) :: o
+    integer :: i
+    integer :: status
+    type(detail_t) :: d
+    buf = to_c(text); o = 0
+    status = int(c_list_f32(buf, int(len(text), c_size_t), int(iachar(separator), c_int32_t), b, int(size(items), c_size_t), o, d))
+    count = int(o)
+    if (status /= 0) return
+    do i = 1, count
+      items(i) = from_c(b(i)%data, b(i)%len)
+    end do
+  end function
+
+  function rm_write_repr_f32(x, text) result(status)
+    real(c_float), intent(in) :: x
+    character(len=:), allocatable, intent(out) :: text
+    type(sink_t), target :: sink
+    integer(c_size_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    sink%text = ''
+    status = int(c_repr_f32(c_funloc(collect), c_loc(sink), x, o, d))
+    text = sink%text
+  end function
+
+  function rm_x_bin_f32(axis, bins, x, kind, index) result(status)
+    type(rm_axis), intent(in) :: axis
+    integer, intent(in) :: bins
+    real(c_double), intent(in) :: x
+    integer, intent(out) :: kind, index
+    type(xbin_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    o%kind = 0; o%index = 0
+    status = int(c_x_bin_f32(axis, int(bins, c_size_t), x, o, d))
+    kind = int(o%kind); index = int(o%index)
+  end function
+
+  function rm_error_bin_f32(bins, ulps, present, bin) result(status)
+    integer, intent(in) :: bins
+    integer(c_int64_t), intent(in) :: ulps
+    logical, intent(in) :: present
+    integer, intent(out) :: bin
+    integer(c_size_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    o = 0
+    status = int(c_error_bin_f32(int(bins, c_size_t), ulps, merge(1_c_int32_t, 0_c_int32_t, present), o, d))
+    bin = int(o)
+  end function
+
+  function rm_parse_table_f32(text, columns, header, records) result(status)
+    character(len=*), intent(in) :: text
+    integer, intent(out) :: columns, header, records
+    type(table_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    o%columns = 0; o%header = 0; o%records = 0
+    status = int(c_table_f32(to_c(text), int(len(text), c_size_t), o, d))
+    columns = int(o%columns); header = int(o%header); records = int(o%records)
+  end function
+
+  function rm_read_file_f32(path, buffer, length) result(status)
+    character(len=*), intent(in) :: path
+    character(len=*), intent(inout) :: buffer
+    integer, intent(out) :: length
+    character(kind=c_char) :: b(max(len(buffer), 1))
+    integer(c_size_t) :: o
+    integer :: i
+    integer :: status
+    type(detail_t) :: d
+    o = 0
+    status = int(c_read_f32(to_c(path), int(len(path), c_size_t), b, int(len(buffer), c_size_t), o, d))
+    length = int(o)
+    if (status /= 0) return
+    buffer = ''
+    do i = 1, length
+      buffer(i:i) = b(i)
+    end do
+  end function
+
+  function rm_write_summary_f32(tiers, axis, cases, text) result(status)
+    type(rm_tolerance_f32), intent(in) :: tiers(3)
+    type(rm_axis), intent(in) :: axis
+    type(rm_case_f32), intent(in) :: cases(:)
+    character(len=:), allocatable, intent(out) :: text
+    type(rm_case_f32), target :: held(max(size(cases), 1))
+    type(score_t_f32) :: s
+    type(sink_t), target :: sink
+    integer(c_size_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    held(1:size(cases)) = cases
+    s%tiers = tiers; s%axis = axis%kind; s%lo = axis%lo; s%hi = axis%hi
+    s%cases = c_loc(held); s%len = int(size(cases), c_size_t)
+    sink%text = ''
+    status = int(c_summary_f32(c_funloc(collect), c_loc(sink), s, o, d))
+    text = sink%text
+  end function
+
+  function rm_write_markdown_f32(title, tiers, axis, cases, text) result(status)
+    character(len=*), intent(in) :: title
+    type(rm_tolerance_f32), intent(in) :: tiers(3)
+    type(rm_axis), intent(in) :: axis
+    type(rm_case_f32), intent(in) :: cases(:)
+    character(len=:), allocatable, intent(out) :: text
+    type(rm_case_f32), target :: held(max(size(cases), 1))
+    type(score_t_f32) :: s
+    type(sink_t), target :: sink
+    integer(c_size_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    held(1:size(cases)) = cases
+    s%tiers = tiers; s%axis = axis%kind; s%lo = axis%lo; s%hi = axis%hi
+    s%cases = c_loc(held); s%len = int(size(cases), c_size_t)
+    sink%text = ''
+    status = int(c_markdown_f32(c_funloc(collect), c_loc(sink), to_c(title), int(len(title), c_size_t), s, o, d))
+    text = sink%text
+  end function
+
+  !> The kind (low 8 bits) of a status code.
+  function rm_error_kind(code) result(kind)
+    integer, intent(in) :: code
+    integer :: kind
+    kind = int(c_error_kind(int(code, c_int32_t)))
+  end function
+
+  !> The name of the kind of a status code, as the C library writes it.
+  function rm_error_kind_name(code) result(text)
+    integer, intent(in) :: code
+    character(len=:), allocatable :: text
+    character(kind=c_char), pointer :: p(:)
+    integer :: n
+    call c_f_pointer(c_kind_name(int(code, c_int32_t)), p, [64])
+    n = 0
+    do while (p(n + 1) /= c_null_char)
+      n = n + 1
+    end do
+    text = from_c(c_loc(p(1)), int(n, c_size_t))
   end function
 
 end module ricemath_verify
