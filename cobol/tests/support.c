@@ -1,5 +1,6 @@
 /* Test support only: reads the result rows of the C library and converts numbers exactly.
    All calls of the library under test are in the COBOL programs. */
+#define _DEFAULT_SOURCE 1
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

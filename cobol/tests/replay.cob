@@ -297,15 +297,15 @@ LINKAGE SECTION.
 01 sink.
    05 sink-len         BINARY-C-LONG UNSIGNED.
    05 sink-data        PIC X(100000).
-01 bytes               PIC X(100000).
+01 chunk               PIC X(100000).
 01 len                 BINARY-C-LONG UNSIGNED.
-PROCEDURE DIVISION USING sink bytes BY VALUE len.
+PROCEDURE DIVISION USING sink chunk BY VALUE len.
   IF len > 0
     IF sink-len + len > 100000
       MOVE 1 TO RETURN-CODE
       GOBACK
     END-IF
-    MOVE bytes(1:len) TO sink-data(sink-len + 1:len)
+    MOVE chunk(1:len) TO sink-data(sink-len + 1:len)
     ADD len TO sink-len
   END-IF
   MOVE 0 TO RETURN-CODE

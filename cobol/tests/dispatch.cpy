@@ -271,7 +271,7 @@
     PERFORM out-expect
   WHEN 30
     CALL "t_int" USING a(1) len1
-    MOVE a(2)(1:8) TO u64-value(1:8)
+    MOVE a(2)(1:8) TO u64-bits(1:8)
     CALL "t_int" USING a(3) n8
     MOVE n8 TO is-present
     IF ty = "f32"
