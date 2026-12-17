@@ -3,7 +3,7 @@
 skip_if(is.na(fixture_dir()), "fixture directory not found")
 
 one <- function(text) list(hex_to_double(text))
-exact_value <- function(row, y) same_number(hex_to_double(row[5]), y) || identical(double_to_hex(y), row[5])
+exact_value <- function(row, y) (row[5] == "nan" && is.nan(y)) || same_number(hex_to_double(row[5]), y) || identical(double_to_hex(y), row[5])
 
 test_that("abs_error replays exact.tsv", {
   n <- replay("exact.tsv", "abs_error", "f64", pair_args, rm_abs_error, exact_value)
