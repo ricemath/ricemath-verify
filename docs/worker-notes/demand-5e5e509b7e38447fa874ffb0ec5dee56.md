@@ -8,3 +8,4 @@ Fixed xll_abi.h gcc errors (guarded #error, __cdecl shim); lint tests pass; gate
 - 2026-12-17T15:35:00Z launcher: no commit for 60 s; 455 s elapsed. Files changed so far: docs/worker-notes/demand-5e5e509b7e38447fa874ffb0ec5dee56.md, excel-xll/src/xll_abi.h.
 - 2026-12-17T15:36:01Z launcher: no commit for 60 s; 516 s elapsed. Files changed so far: docs/worker-notes/demand-5e5e509b7e38447fa874ffb0ec5dee56.md, excel-xll/src/xll_abi.h.
 - 2026-12-17T15:37:01Z launcher: no commit for 60 s; 576 s elapsed. Files changed so far: docs/worker-notes/demand-5e5e509b7e38447fa874ffb0ec5dee56.md, excel-xll/src/xll_abi.h.
+- 2026-12-17T15:38:02Z launcher: no commit for 60 s; 637 s elapsed. Files changed so far: docs/worker-notes/demand-5e5e509b7e38447fa874ffb0ec5dee56.md, excel-xll/src/xll_abi.h.
