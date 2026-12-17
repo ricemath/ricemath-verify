@@ -37,13 +37,13 @@ contains
     n = 0
     start = 1
     do i = 1, len(line) + 1
-      if (i > len(line) .or. line(min(i, len(line)):min(i, len(line))) == sep) then
-        if (i > len(line) .and. i == start .and. n > 0 .and. len(line) == 0) exit
-        n = n + 1
-        if (n > size(fields)) return
-        fields(n) = line(start:i - 1)
-        start = i + 1
+      if (i <= len(line)) then
+        if (line(i:i) /= sep) cycle
       end if
+      n = n + 1
+      if (n > size(fields)) return
+      fields(n) = line(start:i - 1)
+      start = i + 1
     end do
   end subroutine
 
@@ -81,7 +81,7 @@ contains
     integer :: c1, c2
     if (token(1:5) == "ulps:") then
       t%kind = RM_ULPS
-      read (token(6:), *) t%ulps
+      t%ulps = int_text(token(6:))
     else
       t%kind = RM_ABS_REL
       c1 = index(token, ":")
@@ -117,7 +117,9 @@ contains
       case ("ulp_distance")
         status = rm_ulp_distance(bits_to_real(a(1)), bits_to_real(a(2)), dist, present)
         rows = rows + 1
-        if (status /= 0) then
+        if (trim(f(4)) /= "-") then
+          if (status == 0) call fail("ulp_distance expected an error " // trim(f(3)))
+        else if (status /= 0) then
           call fail("ulp_distance status " // trim(f(3)))
         else if (trim(f(5)) == "none") then
           if (present) call fail("ulp_distance expected none " // trim(f(3)))
@@ -131,7 +133,9 @@ contains
       case ("ulp_size")
         status = rm_ulp_size(bits_to_real(a(1)), v)
         rows = rows + 1
-        if (status /= 0) then
+        if (trim(f(4)) /= "-") then
+          if (status == 0) call fail("ulp_size expected an error " // trim(f(3)))
+        else if (status /= 0) then
           call fail("ulp_size status " // trim(f(3)))
         else if (.not. same_bits(v, bits_to_real(f(5)))) then
           call fail("ulp_size value " // trim(f(3)))
@@ -139,7 +143,9 @@ contains
       case ("class_match")
         status = rm_class_match(bits_to_real(a(1)), bits_to_real(a(2)), match)
         rows = rows + 1
-        if (status /= 0) then
+        if (trim(f(4)) /= "-") then
+          if (status == 0) call fail("class_match expected an error " // trim(f(3)))
+        else if (status /= 0) then
           call fail("class_match status " // trim(f(3)))
         else if ((match == 1) .neqv. (trim(f(5)) == "true")) then
           call fail("class_match value " // trim(f(3)))
@@ -147,7 +153,11 @@ contains
       case ("class")
         status = rm_class(bits_to_real(a(1)), tag)
         rows = rows + 1
-        if (status /= 0) call fail("class status " // trim(f(3)))
+        if (trim(f(4)) /= "-") then
+          if (status == 0) call fail("class expected an error " // trim(f(3)))
+        else if (status /= 0) then
+          call fail("class status " // trim(f(3)))
+        end if
       case ("abs_error")
         status = rm_abs_error(bits_to_real(a(1)), bits_to_real(a(2)), v)
         rows = rows + 1
@@ -176,10 +186,14 @@ contains
     close (unit)
   end subroutine
 
+  !> An unsigned 64 bit count, kept in the bits of a signed integer as the binding does.
   function int_text(text) result(v)
     character(len=*), intent(in) :: text
     integer(c_int64_t) :: v
-    read (text, *) v
+    integer(16) :: wide
+    read (text, *) wide
+    if (wide > int(huge(v), 16)) wide = wide - 2_16**64
+    v = int(wide, c_int64_t)
   end function
 
   subroutine first_passing_row(a, na, f)
