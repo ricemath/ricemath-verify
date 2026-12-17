@@ -1,0 +1,10 @@
+name = "ricemath_verify"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+author = "Kevin J. Rice"
+description = "Check the error of floating-point results: Fortran binding of the ricemath verify C library"
+
+[build]
+auto-executables = false
+auto-tests = true
+link = ["ricemath_verify_capi", "dl", "pthread", "m"]
