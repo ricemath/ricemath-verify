@@ -8,7 +8,7 @@ import test from 'node:test';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
-const tools = 'c++ cargo cc clang-tidy cppcheck eslint g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 ruff rustup staticcheck tsc'.split(' ');
+const tools = 'c++ cargo cc clang-tidy cppcheck eslint fpm g++ gcc gfortran go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 ruff rustup staticcheck tsc'.split(' ');
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
 
 function runGate({ missingTool, missingTarget, rustupFails, module, missingPackage, component, workflow, prefixOnly = workflow !== undefined } = {}) {
@@ -363,10 +363,10 @@ function runSetup(source = setup, locks = lockfiles) {
     mkdirSync(join(dir, '.github/workflows'), { recursive: true });
     mkdirSync(join(dir, 'bin'));
     writeFileSync(join(dir, '.github/workflows/gate-setup.sh'), source);
-    for (const tool of ['sudo', 'apt-get', 'rustup', 'npm', 'python3', 'go', 'cargo', 'git']) {
+    for (const tool of ['sudo', 'apt-get', 'rustup', 'npm', 'python3', 'go', 'cargo', 'git', 'curl']) {
       const body = tool === 'sudo' ? 'exec "$@"' : tool === 'git'
         ? `printf '%s\\0' ${locks.map(lock => `'${lock}'`).join(' ')}`
-        : `printf '%s\\t' '${tool}' "$@"; printf '\\n'`;
+        : `printf '%s\\t' '${tool}' "$@"; printf '\\n'${tool === 'curl' ? '; : > "$3"' : ''}`;
       const path = join(dir, 'bin', tool);
       writeFileSync(path, `#!/bin/bash\n${body}\n`);
       chmodSync(path, 0o755);
@@ -394,7 +394,7 @@ function checkSetup(calls, workflow = ci, requiredLocks = lockfiles) {
     'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', nm: 'binutils', mkoctfile: 'octave-dev',
     octave: 'octave', perl: 'perl', podchecker: 'perl', prove: 'perl',
     perlcritic: 'libperl-critic-perl', perltidy: 'perltidy',
-    'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', wine: 'wine',
+    'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', wine: 'wine', gfortran: 'gfortran',
   };
   const pipTools = { ruff: 'ruff', maturin: 'maturin', mh_lint: 'miss_hit', mh_style: 'miss_hit', mh_metric: 'miss_hit' };
   const npmTools = { eslint: 'eslint', prettier: 'prettier', tsc: 'typescript' };
@@ -411,6 +411,7 @@ function checkSetup(calls, workflow = ci, requiredLocks = lockfiles) {
     else if (tool === 'node') require(/uses: actions\/setup-node@[a-f0-9]{40}/.test(workflow) && /node-version: '\d+\.\d+\.\d+'/.test(workflow), tool);
     else if (tool === 'go') require(/go-version: '\d+\.\d+\.\d+'/.test(workflow), tool);
     else if (tool === 'python3') require(apt.includes('python3'), tool);
+    else if (tool === 'fpm') require(/releases\/download\/v\d+\.\d+\.\d+\/fpm-\d+\.\d+\.\d+-linux/.test(setup), tool);
     else assert.fail(`setup coverage needs a provider for ${tool}`);
   }
   for (const [module, pkg] of [['FFI::Platypus', 'libffi-platypus-perl'], ['Test2::V0', 'libtest2-suite-perl']]) {
@@ -452,7 +453,7 @@ for (const [missing, named] of [
   ['libperl-critic-perl', 'perlcritic'], ['perltidy', 'perltidy'], ['octave', 'octave'],
   ['build-essential', 'c++'], ['perl', 'perl'], ['python3', 'python3'],
   ['python3-pip', 'python3-pip'], ['python3-venv', 'python3-venv'],
-  ['wine', 'wine'], ['wine64', 'wine64'], ['gcc-mingw-w64-x86-64', 'x86_64-w64-mingw32-gcc'],
+  ['gfortran', 'gfortran'], ['wine', 'wine'], ['wine64', 'wine64'], ['gcc-mingw-w64-x86-64', 'x86_64-w64-mingw32-gcc'],
 ]) {
   test(`Given ${missing} removed from setup, when coverage runs, then it fails and names ${named}`, () => {
     const calls = runSetup().map(([command, ...args]) => [command, ...args.filter(arg => arg !== missing && !arg.startsWith(`${missing}==`) &&
