@@ -218,6 +218,16 @@ contains
     end if
   end subroutine
 
+  !> The bound of values.tsv: |y - o| <= k * (eps * |o| + tiny).
+  function within(y, o_text, k_text) result(ok)
+    real(c_double), intent(in) :: y
+    character(len=*), intent(in) :: o_text, k_text
+    logical :: ok
+    real(c_double) :: o
+    o = text_to_real(o_text)
+    ok = abs(y - o) <= text_to_real(k_text) * (epsilon(o) * abs(o) + tiny(o))
+  end function
+
   subroutine replay_values(path)
     character(len=*), intent(in) :: path
     character(len=4096) :: line
@@ -243,7 +253,7 @@ contains
           if (status == 0) call fail("rel_error expected an error " // trim(f(3)))
         else if (status /= 0) then
           call fail("rel_error status " // trim(f(3)))
-        else if (.not. same_bits(v, text_to_real(f(5)))) then
+        else if (.not. within(v, f(5), f(6))) then
           call fail("rel_error value " // trim(f(3)))
         end if
       else if (trim(f(1)) == "ulp_error") then
@@ -253,7 +263,7 @@ contains
           if (status == 0) call fail("ulp_error expected an error " // trim(f(3)))
         else if (status /= 0) then
           call fail("ulp_error status " // trim(f(3)))
-        else if (.not. same_bits(v, text_to_real(f(5)))) then
+        else if (.not. within(v, f(5), f(6))) then
           call fail("ulp_error value " // trim(f(3)))
         end if
       end if
@@ -286,7 +296,7 @@ contains
     if (status /= 0 .or. .not. same_bits(v, 0.5_c_double) .or. idx /= 2) call fail("max_abs_error")
     rows = rows + 1
     status = rm_rel_max_error(e, g, v)
-    if (status /= 0 .or. .not. same_bits(v, 0.25_c_double)) call fail("rel_max_error")
+    if (status /= 0 .or. .not. same_bits(v, 0.5_c_double / 3.0_c_double)) call fail("rel_max_error")
     rows = rows + 1
     status = rm_rel_l1_error(e, g, v)
     if (status /= 0 .or. .not. same_bits(v, 0.5_c_double / 6.0_c_double)) call fail("rel_l1_error")

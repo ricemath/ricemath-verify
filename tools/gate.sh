@@ -302,7 +302,7 @@ cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c t
 
 step "Fortran: fpm build and test (fortran/), against the C library"
 root=$PWD
-(cd fortran && fpm build --link-flag "-L$root/target/release" && fpm test --link-flag "-L$root/target/release")
+(export LD_LIBRARY_PATH="$root/target/release"; cd fortran && fpm build --link-flag "-L$root/target/release" && fpm test --link-flag "-L$root/target/release")
 
 step "C library: example of docs/c-api.md, static and shared library, output as in the document"
 awk '/^<!-- expected output of capi\/examples\/example.c -->$/ {m=1; next} m && /^```text$/ {b=1; next} b && /^```$/ {exit} b {print}' docs/c-api.md > target/capi/example.expected
