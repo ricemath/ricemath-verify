@@ -109,6 +109,10 @@ module ricemath_verify
     integer(c_size_t) :: line
   end type expect_t
 
+  type, bind(c) :: table_t
+    integer(c_size_t) :: columns, header, records
+  end type table_t
+
   type, bind(c) :: xbin_t
     integer(c_int32_t) :: kind
     integer(c_size_t) :: index
