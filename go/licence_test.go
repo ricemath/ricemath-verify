@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// Given the module folder, when licence files are read, then each file exists and is not empty.
+// Given the module folder, when license files are read, then each file exists and is not empty.
 func TestLicenceFiles(t *testing.T) {
 	for _, name := range []string{"LICENSE-MIT", "LICENSE-APACHE", "NOTICE"} {
 		t.Run(name, func(t *testing.T) {
@@ -22,7 +22,7 @@ func TestLicenceFiles(t *testing.T) {
 	}
 }
 
-// Given a clone, when licence copies are compared, then each matches its root file.
+// Given a clone, when license copies are compared, then each matches its root file.
 func TestLicenceCopies(t *testing.T) {
 	for _, name := range []string{"LICENSE-MIT", "LICENSE-APACHE", "NOTICE"} {
 		t.Run(name, func(t *testing.T) {

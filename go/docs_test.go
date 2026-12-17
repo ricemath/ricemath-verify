@@ -247,7 +247,7 @@ func TestDocsLinksAreRelativeOrHTTPS(t *testing.T) {
 func TestDocsChangelogTopVersion(t *testing.T) {
 	text := docsRead(t, "CHANGELOG.md")
 	m := regexp.MustCompile(`(?m)^## \[([^\]]+)\]`).FindStringSubmatch(text)
-	if m == nil || m[1] != Version {
+	if len(m) < 2 || m[1] != Version {
 		t.Fatalf("go/CHANGELOG.md top version: got %v, want %s", m, Version)
 	}
 	if !strings.Contains(text, "go/v"+Version) {
