@@ -3,8 +3,11 @@
 #define RICEMATH_XLL_ABI_H
 #include <stddef.h>
 #include <stdint.h>
-#ifndef _WIN64
+#if defined(_WIN32) && !defined(_WIN64)
 #error Windows x64 is required
+#endif
+#ifndef _WIN32
+#define __cdecl /* header-only syntax check on non-Windows hosts */
 #endif
 typedef uint16_t XCHAR;
 typedef struct XLOPER12 {
