@@ -68,7 +68,7 @@ fn fixture_records_match_manifest_columns_and_helper_count()
             tables += 1;
         }
     }
-    assert_eq!(tables, 3);
+    assert_eq!(tables, 4);
     let text = read_file(&common::repo_path("tests/fixtures/exact.tsv"))?;
     let table = parse_table(&text)?;
     assert_eq!(table.record_count(), common::exact_rows().len());

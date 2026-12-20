@@ -1,0 +1,20 @@
+# generator: tools/oracle/gen_fixtures.py 1.0; date 2026-12-20; python 3.14.4; mpmath 1.3.0; numpy 2.3.5; scipy 1.16.3
+# SPA: stated uncertainty +/-0.0003 degrees, years -2000..6000; NOAA deferred
+# args: UT Julian day, TT-UT seconds, longitude east degrees, latitude north degrees, height m, pressure mbar, temperature Celsius; o in degrees
+# azimuth eastward from north; elevation includes Eq.42 refraction above horizon
+# oracle: mpmath at 60 digits, checked at 80 digits; outputs rounded to binary64
+function	case	args	error	o	source
+azimuth_spa	appendix_a5	2452930.31284722222222222222222222222222222222222222222222222,67,-105.1786,39.742476,1830.14,820,11	-	194.34024051968197	NREL/TP-560-34302; sections 3.1-3.15; Tables A4.2,A4.3; Appendix A.5
+elevation_spa	appendix_a5	2452930.31284722222222222222222222222222222222222222222222222,67,-105.1786,39.742476,1830.14,820,11	-	39.88837797452482	NREL/TP-560-34302; sections 3.1-3.15; Tables A4.2,A4.3; Appendix A.5
+azimuth_spa	polar_day	2452812.0,67,0,80,0,1010,15	-	179.54147847230453	NREL/TP-560-34302; sections 3.1-3.15; Tables A4.2,A4.3; Appendix A.5
+elevation_spa	polar_day	2452812.0,67,0,80,0,1010,15	-	33.46237973964134	NREL/TP-560-34302; sections 3.1-3.15; Tables A4.2,A4.3; Appendix A.5
+azimuth_spa	polar_night	2452995.0,67,0,80,0,1010,15	-	180.49802730025695	NREL/TP-560-34302; sections 3.1-3.15; Tables A4.2,A4.3; Appendix A.5
+elevation_spa	polar_night	2452995.0,67,0,80,0,1010,15	-	-13.440693460479068	NREL/TP-560-34302; sections 3.1-3.15; Tables A4.2,A4.3; Appendix A.5
+azimuth_spa	south_polar_day	2452995.0,67,0,-80,0,1010,15	-	359.41953170806005	NREL/TP-560-34302; sections 3.1-3.15; Tables A4.2,A4.3; Appendix A.5
+elevation_spa	south_polar_day	2452995.0,67,0,-80,0,1010,15	-	33.4604044328681	NREL/TP-560-34302; sections 3.1-3.15; Tables A4.2,A4.3; Appendix A.5
+azimuth_spa	south_polar_night	2452812.0,67,0,-80,0,1010,15	-	0.3933946273904578	NREL/TP-560-34302; sections 3.1-3.15; Tables A4.2,A4.3; Appendix A.5
+elevation_spa	south_polar_night	2452812.0,67,0,-80,0,1010,15	-	-13.442203265896232	NREL/TP-560-34302; sections 3.1-3.15; Tables A4.2,A4.3; Appendix A.5
+azimuth_spa	date_line_east	2452720.0,67,180,0,0,1010,15	-	275.6700214014028	NREL/TP-560-34302; sections 3.1-3.15; Tables A4.2,A4.3; Appendix A.5
+elevation_spa	date_line_east	2452720.0,67,180,0,0,1010,15	-	-88.1658661663202	NREL/TP-560-34302; sections 3.1-3.15; Tables A4.2,A4.3; Appendix A.5
+azimuth_spa	date_line_west	2452720.0,67,-180,0,0,1010,15	-	275.6700214014028	NREL/TP-560-34302; sections 3.1-3.15; Tables A4.2,A4.3; Appendix A.5
+elevation_spa	date_line_west	2452720.0,67,-180,0,0,1010,15	-	-88.1658661663202	NREL/TP-560-34302; sections 3.1-3.15; Tables A4.2,A4.3; Appendix A.5
