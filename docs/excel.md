@@ -1079,7 +1079,7 @@ The library results were compared with reference results from an independent ora
 
 Newest first. Only the changes that a user of this language can see are listed.
 
-### Unreleased
+### 0.1.2 (2026-12-14)
 
 - A first page for Excel: the install steps for the Office add-in and the list of all functions with an example for each.
 - The page now explains every function in plain words, with its inputs, result, errors and an example.
@@ -2178,7 +2178,7 @@ The library results were compared with reference results from an independent ora
 
 Newest first. Only the changes that a user of this language can see are listed.
 
-#### Unreleased
+#### 0.1.2 (2026-12-14)
 
 - A first page for Excel: the install steps for the Office add-in and the list of all functions with an example for each.
 - The page now explains every function in plain words, with its inputs, result, errors and an example.

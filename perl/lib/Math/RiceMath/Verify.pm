@@ -10,7 +10,7 @@ use FFI::Platypus::Buffer         qw(scalar_to_buffer buffer_to_scalar);
 use Exporter                      qw(import);
 use Math::RiceMath::Verify::Error ();
 use Math::RiceMath::Verify::FFI   ();
-our $VERSION   = 'v0.1.1';
+our $VERSION   = 'v0.1.2';
 our @EXPORT_OK = ();
 
 sub platform_libraries {
@@ -335,7 +335,7 @@ Math::RiceMath::Verify - Measure numerical errors and check tolerance limits
 
 =head1 VERSION
 
-Version v0.1.1.
+Version v0.1.2.
 
 =head1 SYNOPSIS
 

@@ -5,7 +5,7 @@ use warnings;
 use Carp                   qw(croak);
 use Encode                 qw(decode FB_CROAK);
 use Math::RiceMath::Verify ();
-our $VERSION = 'v0.1.1';
+our $VERSION = 'v0.1.2';
 
 # The function names; the index is the function number of the transcript.
 my @NAMES = qw(class class_match abs_error rel_error ulp_distance ulp_size parse_f64

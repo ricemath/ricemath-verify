@@ -1670,9 +1670,9 @@ The Go tests replay the reference rows of the project through the Go functions. 
 
 Newest first. The full list is in [CHANGELOG.md](CHANGELOG.md).
 
-- **0.1.1:** the first Go release. Install it with `go get ricemath.com/verify@latest`.
-- **Tags:** each Go release is the git tag `go/vX.Y.Z`, for example `go/v0.1.1`. The version is the version of the Rust crate. Version 0 makes no promise of a stable API.
-- **0.1.1 (number):** the version number is 0.1.1 in all packages. The constant `Version` of the Go package has this number.
+- **0.1.2:** the first Go release. Install it with `go get ricemath.com/verify@latest`.
+- **Tags:** each Go release is the git tag `go/vX.Y.Z`, for example `go/v0.1.2`. The version is the version of the Rust crate. Version 0 makes no promise of a stable API.
+- **0.1.2 (number):** the version number is 0.1.2 in all packages. The constant `Version` of the Go package has this number.
 - **0.1.0:** first release of the library, as the Rust crate `ricemath-verify`. The Go package has the same functions.
 
 ## Help

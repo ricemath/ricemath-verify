@@ -818,7 +818,7 @@ disp(ricemath.verify.version());
 ```
 
 ```text
-0.1.1
+0.1.2
 ```
 
 ### `error_kind`
@@ -907,7 +907,7 @@ The library results were compared with reference results from an independent ora
 
 Newest first. Only the changes that a user of this language can see are listed.
 
-### Unreleased
+### 0.1.2 (2026-12-14)
 
 - A first page for MATLAB and Octave: the build steps for both programs and the list of all functions.
 - The page now explains every function in plain words, with its inputs, result, errors and an example.
@@ -1745,7 +1745,7 @@ disp(ricemath.verify.version());
 ```
 
 ```text
-0.1.1
+0.1.2
 ```
 
 #### `error_kind`
@@ -1834,7 +1834,7 @@ The library results were compared with reference results from an independent ora
 
 Newest first. Only the changes that a user of this language can see are listed.
 
-#### Unreleased
+#### 0.1.2 (2026-12-14)
 
 - A first page for MATLAB and Octave: the build steps for both programs and the list of all functions.
 - The page now explains every function in plain words, with its inputs, result, errors and an example.

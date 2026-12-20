@@ -10,8 +10,8 @@ use Math::RiceMath::Verify ();
 use Test2::V0;
 use version ();
 
-# Given the release module, when parsed, then the strict version is v0.1.1.
-is( $Math::RiceMath::Verify::VERSION, 'v0.1.1', 'release version' );
+# Given the release module, when parsed, then the strict version is v0.1.2.
+is( $Math::RiceMath::Verify::VERSION, 'v0.1.2', 'release version' );
 ok( version::is_strict($Math::RiceMath::Verify::VERSION), 'strict CPAN version' );
 
 # Given each platform, when filenames are selected, then native suffixes and DLL order agree.

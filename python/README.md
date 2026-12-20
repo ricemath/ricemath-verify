@@ -1157,7 +1157,7 @@ The tests replay every function against test data from an independent exact mode
 
 Newest first. Read the full list in the [CHANGELOG](https://github.com/ricemath/ricemath-verify/blob/main/CHANGELOG.md).
 
-### Unreleased
+### 0.1.2 (2026-12-14)
 
 - A new page explains the library and each function in plain words. This page now has a section for each function.
 
