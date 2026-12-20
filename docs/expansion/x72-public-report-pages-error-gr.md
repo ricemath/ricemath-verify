@@ -13,7 +13,7 @@ the current implementation and spec establish that the growth fit now exists.
 | Error-growth fits over N | Already present | `src/score.rs:91` implements `score::growth_fit`; `spec/score_growth.yaml` has status `implemented`. `tests/growth.rs` checks independent oracle rows and properties for both float types. No second implementation is needed. |
 | Speed report | Left out | `PLAN.md:40-43` defers speed; `PLAN.md:236` records that speed was not measured in the seed. No speed-report API was found in `src/`. The error-growth fit does not measure execution time. |
 | JSON fixture schema | Left out | `PLAN.md:40` defers JSON fixtures and records TSV as the current format; `PLAN.md:221-225` explicitly defers the P00 JSON schema. `src/table.rs` implements the existing TSV reader. It does not implement JSON. |
-| Python package of the harness | Left out | `PLAN.md:221-225` explicitly defers this package. `tools/verify/README.md` describes the existing standalone Python harness, its adapter interface and its commands. `python/pyproject.toml` packages `pyrmathverify`, the C-library bindings, rather than this harness. A Python harness package is not a missing Rust numerical function. |
+| Python package of the harness | Left out | `PLAN.md:221-225` explicitly defers this package. `tools/verify/README.md` describes the existing standalone Python harness, its adapter interface and its commands. `python/pyproject.toml` packages `pyrmathverify`, the Python API bindings (PyO3 and ctypes), rather than this harness. A Python harness package is not a missing Rust numerical function. |
 
 No new public function is built by X72, and no new fixture, report, package or
 publication is produced. No licence exclusion is inferred for the deferred
