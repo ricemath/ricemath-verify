@@ -381,9 +381,9 @@ find target/wheels -maxdepth 1 -name 'pyrmathverify-*.whl' -delete 2>/dev/null |
 (cd python && CARGO_TARGET_DIR=../target/pyo3 maturin build --quiet --release --locked --offline $J --out ../target/wheels) \
   || fail "maturin build of the pyrmathverify wheel failed"
 shopt -s nullglob
-wheels=(target/wheels/pyrmathverify-0.1.1-cp311-abi3-*.whl)
+wheels=(target/wheels/pyrmathverify-0.1.2-cp311-abi3-*.whl)
 shopt -u nullglob
-[ "${#wheels[@]}" -eq 1 ] || fail "expected one pyrmathverify-0.1.1-cp311-abi3-*.whl in target/wheels, found ${#wheels[@]}"
+[ "${#wheels[@]}" -eq 1 ] || fail "expected one pyrmathverify-0.1.2-cp311-abi3-*.whl in target/wheels, found ${#wheels[@]}"
 wheel_file="$PWD/${wheels[0]}"
 python3 -m venv --clear --system-site-packages target/wheel-venv
 target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "$wheel_file"
@@ -455,9 +455,9 @@ perl_native_lib=$(perl -Iperl/lib -MMath::RiceMath::Verify -MFile::Spec -e '
   make -j 2 distcheck
   make -j 2 dist
 )
-tar -xzf "$perl_dist_tmp/Math-RiceMath-Verify-v0.1.1.tar.gz" -C "$perl_unpack_tmp"
+tar -xzf "$perl_dist_tmp/Math-RiceMath-Verify-v0.1.2.tar.gz" -C "$perl_unpack_tmp"
 (
-  cd "$perl_unpack_tmp/Math-RiceMath-Verify-v0.1.1"
+  cd "$perl_unpack_tmp/Math-RiceMath-Verify-v0.1.2"
   unset RICEMATH_VERIFY_RESULTS
   export RICEMATH_VERIFY_LIB="$perl_native_lib"
   perl Makefile.PL

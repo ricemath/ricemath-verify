@@ -26,7 +26,7 @@ Or add this line below `[dependencies]` in `Cargo.toml`:
 ricemath-verify = "0.1"
 ```
 
-- Versions: the crate needs Rust 1.85 or newer (edition 2024). The newest release is 0.1.1.
+- Versions: the crate needs Rust 1.85 or newer (edition 2024). The newest release is 0.1.2.
 - Platforms: the crate works on each platform that Rust supports. The results are the same on all of them.
 - For `no_std`, set `default-features = false`.
 
@@ -1279,7 +1279,7 @@ See [PROVENANCE.md](https://github.com/ricemath/ricemath-verify/blob/main/PROVEN
 
 ## Release notes
 
-### Unreleased
+### 0.1.2 (2026-12-14)
 
 - A new page, `docs/pages/functions.md`, explains the library and each function in plain words: the question that the function answers, its inputs with limits, its result and when it fails.
 - This page now has a section for each function, with the call, the inputs, the result, the errors, an example and the method.

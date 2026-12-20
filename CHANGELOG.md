@@ -8,6 +8,13 @@ This file lists what is new for a user of `ricemath-verify`, release by release.
 - A new page, `docs/pages/under-construction.md`, lists the languages that have no package yet.
 - The C library, Go, Perl, MATLAB and Octave, and Excel are in this repository. They are in no package registry. Build them from a checkout.
 
+## 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- A new page, `docs/pages/under-construction.md`, lists the languages that have no package yet.
+- Rust: crate `ricemath-verify` 0.1.2. Python: package `pyrmathverify` 0.1.2.
+- No change to the functions or their results.
+
 ## 0.1.1 (Rust 2026-12-08, Python 2026-12-10, JavaScript 2026-12-11)
 
 - Rust: crate `ricemath-verify` on crates.io. It has the same functions as 0.1.0.

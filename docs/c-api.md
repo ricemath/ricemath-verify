@@ -13,7 +13,7 @@ The C library is in this repository. It is in no package registry. Build it from
 cargo build --release -p ricemath-verify-capi
 ```
 
-This writes `target/release/libricemath_verify_capi.a` (static) and `libricemath_verify_capi.so` (shared). The version is 0.1.1 (`rm_verify_version` gives it). The header is C99 and also compiles as C++11.
+This writes `target/release/libricemath_verify_capi.a` (static) and `libricemath_verify_capi.so` (shared). The version is 0.1.2 (`rm_verify_version` gives it). The header is C99 and also compiles as C++11.
 
 ```text
 cc -std=c99 -I capi/include prog.c target/release/libricemath_verify_capi.a -ldl -lpthread -lm
@@ -1368,7 +1368,7 @@ A gate test replays the reference rows through the exported C functions and comp
 
 The newest release is first. Only what a C user can see is listed. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-verify/blob/main/CHANGELOG.md).
 
-### Unreleased
+### 0.1.2 (2026-12-14)
 
 - The C library is in this repository. It is in no package registry. Build it from a checkout.
 - This page has a section for each function.

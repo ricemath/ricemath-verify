@@ -3,7 +3,7 @@ use 5.020;
 use strict;
 use warnings;
 use Math::RiceMath::Verify::Error ();
-our $VERSION = 'v0.1.1';
+our $VERSION = 'v0.1.2';
 
 sub score_layout {
     my ($precision) = @_;

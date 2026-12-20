@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathverify"
-version = "0.1.1"
+version = "0.1.2"
 description = "Check how close a computed number is to the right answer, with the error in plain Python."
 keywords = ["floating point", "ulp", "numerical accuracy", "error measurement", "testing", "tolerance", "relative error", "absolute error"]
 readme = "README.md"

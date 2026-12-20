@@ -66,7 +66,7 @@ my $make_dist = run_in_copy(q{make dist});
 ok( $make_dist->[0], q{make dist works} ) or diag( $make_dist->[1] );
 my @tarballs = glob File::Spec->catfile( $copy, q{Math-RiceMath-Verify-*.tar.gz} );
 is( \@tarballs,
-    [ File::Spec->catfile( $copy, q{Math-RiceMath-Verify-v0.1.1.tar.gz} ) ],
+    [ File::Spec->catfile( $copy, q{Math-RiceMath-Verify-v0.1.2.tar.gz} ) ],
     q{make dist made the versioned tarball}
 );
 
@@ -74,7 +74,7 @@ is( \@tarballs,
 my $distmeta = run_in_copy(q{make distmeta});
 ok( $distmeta->[0], q{make distmeta works} ) or diag( $distmeta->[1] );
 my $meta = CPAN::Meta->load_file(
-    File::Spec->catfile( $copy, q{Math-RiceMath-Verify-v0.1.1}, q{META.json} ) );
+    File::Spec->catfile( $copy, q{Math-RiceMath-Verify-v0.1.2}, q{META.json} ) );
 my $data      = $meta->as_struct;
 my $validator = CPAN::Meta::Validator->new($data);
 ok( $validator->is_valid, q{META.json validates} ) or diag( $validator->errors );

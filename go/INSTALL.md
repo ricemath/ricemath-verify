@@ -11,7 +11,7 @@ Run one of these commands in your module:
 
 ```sh
 go get ricemath.com/verify@latest
-go get ricemath.com/verify@v0.1.1
+go get ricemath.com/verify@v0.1.2
 ```
 
 Import the package with this line:
@@ -60,4 +60,4 @@ Some tests read files of the repository. They run only in a clone.
 
 ## Maintainers
 
-The release is the git tag `go/v` plus the version, for example `go/v0.1.1`. If a `go/cgo` package exists, build it with the tag `ricemath_capi`.
+The release is the git tag `go/v` plus the version, for example `go/v0.1.2`. If a `go/cgo` package exists, build it with the tag `ricemath_capi`.

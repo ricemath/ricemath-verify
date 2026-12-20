@@ -1108,7 +1108,7 @@ The module gives the same bits as the native Rust build: a gate test runs the re
 
 The newest release is first. Only what a user of this package can see is listed. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-verify/blob/main/CHANGELOG.md).
 
-### Unreleased
+### 0.1.2 (2026-12-14)
 
 - This page has a section for each function, with the call, inputs, result, errors, an example and the method.
 
