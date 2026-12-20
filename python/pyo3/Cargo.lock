@@ -100,7 +100,7 @@ dependencies = [
 
 [[package]]
 name = "pyrmathverify-pyo3"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "pyo3",
  "ricemath-verify",
@@ -118,14 +118,14 @@ dependencies = [
 
 [[package]]
 name = "ricemath-verify"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "libm",
 ]
 
 [[package]]
 name = "ricemath-verify-capi"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ricemath-verify",
 ]
