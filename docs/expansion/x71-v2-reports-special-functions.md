@@ -68,7 +68,8 @@ regions, not two public methods of a built function.
 ## Reference work already present
 
 These Python signatures describe oracle code only. They are not Rust signatures
-or an approved interface for another language. `mp.mpf` is an mpmath real number; `_mpf` is its type annotation in the SPA model.
+or an approved interface for another language. `mp.mpf` is an mpmath real number;
+`_mpf` is its type annotation in the SPA model.
 The model ranges below do not define Rust input validation.
 
 | Reference signature | Units and model range | Citation |
