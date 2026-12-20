@@ -20,6 +20,7 @@ import re
 import sys
 import warnings
 from fractions import Fraction
+from importlib.metadata import version
 
 import mpmath
 import numpy as np
@@ -27,6 +28,7 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import fft as ff
 import formulas as fo
+import solar
 
 VERSION = "1.0"
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -1429,11 +1431,120 @@ def write(name: str, lines: list[str]) -> None:
     (FIX / name).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+
+SOLAR_PATHS = ("tests/fixtures/solar.tsv", "tools/oracle/solar.py",
+               "tools/oracle/gen_fixtures.py")
+SOLAR_SOURCE = "NREL/TP-560-34302; sections 3.1-3.15; Tables A4.2,A4.3; Appendix A.5"
+
+
+def solar_sites() -> list[tuple[str, solar.Site]]:
+    """Return the worked example and polar/date-line cases (UT calendar dates)."""
+    cases = [("appendix_a5", solar.example_site())]
+    for name, month, latitude, longitude in (
+        ("polar_day", 6, "80", "0"),
+        ("polar_night", 12, "80", "0"),
+        ("south_polar_day", 12, "-80", "0"),
+        ("south_polar_night", 6, "-80", "0"),
+        ("date_line_east", 3, "0", "180"),
+        ("date_line_west", 3, "0", "-180"),
+    ):
+        cases.append((name, solar.Site(solar.julian_day(2003, month, "21.5"),
+                                      "67", longitude, latitude, "0", "1010", "15")))
+    return cases
+
+
+def solar_lines(header: str) -> list[str]:
+    """Generate SPA references, checked against A.5 and at 60/80 decimal digits."""
+    solar.check_example()
+    lines = [header,
+             "# SPA: stated uncertainty +/-0.0003 degrees, years -2000..6000; NOAA deferred",
+             ("# args: UT Julian day, TT-UT seconds, longitude east degrees, latitude north "
+              "degrees, height m, pressure mbar, temperature Celsius; o in degrees"),
+             "# azimuth eastward from north; elevation includes Eq.42 refraction above horizon",
+             "# oracle: mpmath at 60 digits, checked at 80 digits; outputs rounded to binary64",
+             "function\tcase\targs\terror\to\tsource"]
+    for name, site in solar_sites():
+        values = solar.spa(site)
+        higher = solar.spa(site, 80)
+        assert all(mpmath.isfinite(v) for v in values), name
+        assert tuple(map(ff.nearest, values)) == tuple(map(ff.nearest, higher)), name
+        azimuth, elevation = values
+        assert 0 <= azimuth < 360, name
+        assert -90 <= elevation <= 90, name
+        if "polar_day" in name:
+            assert elevation > 0, name
+        if "polar_night" in name:
+            assert elevation < 0, name
+        args = (f"{site.jd},{site.delta_t},{site.longitude},{site.latitude},"
+                f"{site.height},{site.pressure},{site.temperature}")
+        for function, value in zip(("azimuth_spa", "elevation_spa"), values, strict=True):
+            lines.append("\t".join((function, name, args, "-", repr(ff.nearest(value)),
+                                    SOLAR_SOURCE)))
+    return lines
+
+
+def solar_manifest(*, check: bool) -> None:
+    """Update only solar/generator hashes, or check every existing manifest entry."""
+    path = FIX / "MANIFEST"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    seen = set()
+    for index, line in enumerate(lines):
+        if line.startswith("#"):
+            continue
+        digest, count, rel = line.split()
+        if check or rel in SOLAR_PATHS:
+            data = (ROOT / rel).read_bytes()
+            actual = hashlib.sha256(data).hexdigest()
+            rows = sum(not ln.startswith("#") for ln in data.decode().splitlines()) - 1
+            rows = rows if rel.startswith("tests/fixtures/") else 0
+            if check:
+                assert (digest, int(count)) == (actual, rows), rel
+            else:
+                lines[index] = f"{actual} {rows} {rel}"
+        seen.add(rel)
+    for rel in SOLAR_PATHS:
+        if rel not in seen:
+            assert not check, f"missing manifest entry: {rel}"
+            data = (ROOT / rel).read_bytes()
+            rows = len(solar_sites()) * 2 if rel.endswith("solar.tsv") else 0
+            lines.append(f"{hashlib.sha256(data).hexdigest()} {rows} {rel}")
+    if not check:
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def solar_fixture(date: str, *, check: bool) -> int:
+    """Write or check solar data without regenerating any unrelated fixture."""
+    fixture = FIX / "solar.tsv"
+    # A check retains the recorded tool-version provenance, permitting other oracle environments.
+    if check:
+        committed = fixture.read_text(encoding="utf-8")
+        header = committed.splitlines()[0]
+        assert header.startswith("# generator: tools/oracle/gen_fixtures.py ")
+        assert f"date {date};" in header
+    else:
+        header = versions(date) + f"; scipy {version('scipy')}"
+    rendered = "\n".join(solar_lines(header)) + "\n"
+    if check:
+        assert rendered.encode() == fixture.read_bytes(), "SPA fixture differs on regeneration"
+        assert fixture.read_bytes() == (ROOT / "go/testdata/fixtures/solar.tsv").read_bytes()
+        go_manifest = ROOT / "go/testdata/fixtures/MANIFEST"
+        assert (FIX / "MANIFEST").read_bytes() == go_manifest.read_bytes()
+    else:
+        fixture.write_text(rendered, encoding="utf-8")
+    solar_manifest(check=check)
+    print("SPA checks passed: Appendix A.5, polar/day/night/date-line, regeneration, manifest")
+    return 0
+
+
 def main() -> int:
     """Generate every fixture file and the MANIFEST."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
+    parser.add_argument("--solar-only", action="store_true")
+    parser.add_argument("--check-solar", action="store_true")
     args = parser.parse_args()
+    if args.solar_only or args.check_solar:
+        return solar_fixture(args.date, check=args.check_solar)
     warnings.simplefilter("error")
     head = versions(args.date)
     fft_lines = [
@@ -1545,11 +1656,14 @@ def main() -> int:
             *["\t".join(r) for r in sorted(ROWS_EXACT, key=lambda r: ORDER.index(r[0]))],
         ],
     )
+    write("solar.tsv", solar_lines(head + f"; scipy {version('scipy')}"))
     manifest = []
     for rel in [
         "tests/fixtures/exact.tsv",
         "tests/fixtures/values.tsv",
         "tests/fixtures/fft.tsv",
+        "tests/fixtures/solar.tsv",
+        "tools/oracle/solar.py",
         "tools/oracle/formulas.py",
         "tools/oracle/fft.py",
         "tools/oracle/gen_fixtures.py",
