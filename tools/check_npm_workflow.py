@@ -199,7 +199,7 @@ def self_test() -> None:
         ),
         "action not pinned by sha": (
             mutate(
-                "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0",
+                "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0",
                 "actions/setup-node@v4",
             ),
             "not pinned by a 40-character sha",
