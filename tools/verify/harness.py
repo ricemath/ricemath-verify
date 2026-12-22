@@ -20,6 +20,7 @@ The harness needs only the Python standard library, except the numpy and scipy a
 from __future__ import annotations
 
 import argparse
+import asyncio
 import cmath
 import hashlib
 import importlib
@@ -55,13 +56,53 @@ COLUMNS = [
     "tier",
 ]
 NOT_RUN = [
-    ("rustfft", "Rust crate", "not run: not in the offline cache of the build boxes"),
-    ("oxifft", "Rust crate", "not run: not in the offline cache of the build boxes"),
-    ("scirs2-fft", "Rust crate", "not run: not in the offline cache of the build boxes"),
-    ("apollo-fft", "Rust crate", "not run: not in the offline cache of the build boxes"),
+    (
+        "rustfft 6.4.1 (MIT or Apache-2.0)",
+        "Rust crate",
+        (
+            "not run: the archive is in docs/sources/crates/; its 6 direct dependencies"
+            " (num-complex, num-integer, num-traits, primal-check, strength_reduce, transpose)"
+            " and their own dependencies are not vendored yet"
+        ),
+    ),
+    (
+        "oxifft 0.4.2 (Apache-2.0)",
+        "Rust crate",
+        (
+            "not run: the archive is in docs/sources/crates/; its dependencies (hashbrown, libm,"
+            " num-complex, num-traits, oxifft-codegen, serde, spin and their own dependencies)"
+            " are not vendored yet"
+        ),
+    ),
+    (
+        "scirs2-fft 0.6.6 (Apache-2.0)",
+        "Rust crate",
+        (
+            "not run: the archive is in docs/sources/crates/; its dependencies (scirs2-core,"
+            " num_cpus, serde, serde_json, thiserror and their own dependencies) are not vendored"
+            " yet; the count of other crates is not measured"
+        ),
+    ),
+    (
+        "apollo-fft 0.34.0 (MIT)",
+        "Rust crate",
+        (
+            "not run: the archive is in docs/sources/crates/; 14 direct dependencies"
+            " (apollo-fft-macros, leto, moirai and others) are not vendored yet; the count of"
+            " other crates is not measured"
+        ),
+    ),
 ]
+TARGETS_DIR = ROOT / "target" / "verify-targets"
 F32_EDGES = ("-", "E02", "E08")
-CAUGHT = (ValueError, TypeError, ZeroDivisionError, OverflowError, IndexError, RuntimeError)
+CAUGHT = (
+    ValueError,
+    TypeError,
+    ZeroDivisionError,
+    OverflowError,
+    IndexError,
+    RuntimeError,
+)
 
 
 @dataclass(frozen=True)
@@ -214,6 +255,55 @@ def scipy_target() -> Target:
         "BSD-3-Clause",
         "scipy.fft (pocketfft lineage)",
         ("dft", "rfft", "dct2"),
+        run,
+    )
+
+
+async def spawn(exe: str, args: tuple[str, ...], data: bytes) -> tuple[int, bytes, bytes]:
+    """Run a program with data on stdin; return its exit code, stdout and stderr."""
+    proc = await asyncio.create_subprocess_exec(
+        exe,
+        *args,
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    out, err = await proc.communicate(data)
+    return proc.returncode if proc.returncode is not None else -1, out, err
+
+
+def runner_target(name: str, version: str, licence: str) -> Target | None:
+    """Return the adapter of a Rust runner built in target/verify-targets, or None if not built.
+
+    The runner (tools/verify/targets/<name>) reads one float per line on stdin (a complex value
+    is re, im), takes the transform and the precision as arguments, and writes the output type
+    and then one float per line. Exit code 2 means that it refused the input.
+    """
+    exe = TARGETS_DIR / name / "release" / f"target-{name}"
+    if not exe.is_file():
+        return None
+
+    def run(transform: str, values: list[float], precision: str) -> tuple[list[float], str]:
+        text = "\n".join(repr(v) for v in values) + "\n"
+        code, out, err = asyncio.run(
+            asyncio.wait_for(spawn(str(exe), (transform, precision), text.encode()), 120)
+        )
+        if code == 2:
+            msg = err.decode().strip() or "refused"
+            raise ValueError(msg)
+        if code != 0:
+            msg = f"runner exit {code}"
+            raise RuntimeError(msg)
+        lines = out.decode().split("\n")
+        return [float(v) for v in lines[1:] if v], lines[0]
+
+    return Target(
+        name,
+        name,
+        version,
+        licence,
+        "Rust crate, runner in tools/verify/targets",
+        ("dft", "rfft"),
         run,
     )
 
@@ -507,6 +597,11 @@ def command_run(date: str, name: str) -> int:
     """Run numpy and scipy on every case; write the results, the report and the MANIFEST."""
     cases = load_cases()
     targets = [numpy_target(), scipy_target()]
+    built = [
+        runner_target("rustfft", "6.4.1", "MIT OR Apache-2.0"),
+        runner_target("oxifft", "0.4.2", "Apache-2.0"),
+    ]
+    targets += [t for t in built if t is not None]
     meta = {
         "report": name.split("-", 1)[0].upper(),
         "date": date,
@@ -604,7 +699,9 @@ def command_self_test() -> int:
         return [v * (1 + 1e-9) + 1e-9 for v in y], t
 
     bad = run_target(
-        Target("broken", "python", "-", "-", "-", ("dft", "rfft", "dct2"), broken), cases, ("f64",)
+        Target("broken", "python", "-", "-", "-", ("dft", "rfft", "dct2"), broken),
+        cases,
+        ("f64",),
     )
     if not all(r["tier"] in ("F", "-") for r in bad):
         faults.append("the scoring accepted a broken target")
