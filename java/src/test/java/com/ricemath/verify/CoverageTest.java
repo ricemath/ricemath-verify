@@ -35,7 +35,16 @@ public final class CoverageTest {
             List<Method> candidates = Arrays.stream(Verify.class.getDeclaredMethods()).filter(m -> Modifier.isPublic(m.getModifiers()) && m.getName().equals(expected)).toList();
             if (candidates.isEmpty() && !page.contains("Unsupported: `" + c + "` —")) throw new AssertionError(c + " has no Java method or reason");
             if (!page.contains("`" + c + "`")) throw new AssertionError(c + " missing from page");
-            if (narrow && Pattern.compile("\\bfloat [a-zA-Z_][a-zA-Z0-9_]*\\b").matcher(functions.group(2)).find() && candidates.stream().noneMatch(m -> Arrays.asList(m.getParameterTypes()).contains(float.class))) throw new AssertionError(c + " has no float overload");
+            String declaration = functions.group(2);
+            List<Class<?>> required = new ArrayList<>();
+            if (Pattern.compile("\\bfloat [a-zA-Z_][a-zA-Z0-9_]*\\b").matcher(declaration).find()) required.add(float.class);
+            if (Pattern.compile("\\bdouble [a-zA-Z_][a-zA-Z0-9_]*\\b").matcher(declaration).find()) required.add(double.class);
+            if (declaration.contains("const float *")) required.add(float[].class);
+            if (declaration.contains("const double *")) required.add(double[].class);
+            if (declaration.contains("const RmVerifyScore_f32 *")) required.add(Verify.ScoreF32.class);
+            else if (declaration.contains("const RmVerifyScore *")) required.add(Verify.Score.class);
+            if (!required.isEmpty() && candidates.stream().noneMatch(m -> Arrays.asList(m.getParameterTypes()).containsAll(required))) throw new AssertionError(c + " has no matching typed method " + required);
+
             count++;
         }
         if (count < 65) throw new AssertionError("header not parsed " + count);
