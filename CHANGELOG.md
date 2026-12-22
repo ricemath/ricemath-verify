@@ -8,6 +8,8 @@ This file lists what is new for a user of `ricemath-verify`, release by release.
 - A new page, `docs/pages/under-construction.md`, lists the languages that have no package yet.
 - The C library, Go, Perl, MATLAB and Octave, and Excel are in this repository. They are in no package registry. Build them from a checkout.
 
+- The accuracy report names four Rust Fourier transform crates (rustfft, oxifft, scirs2-fft, apollo-fft) as "not run", with the reason and the version of each. They are for test runs only: no package of this project depends on them, and the gate checks that.
+
 ## 0.1.2 (2026-12-14)
 
 - New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.

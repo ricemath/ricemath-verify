@@ -39,7 +39,8 @@ one real seed release in each shelf.
 
 Scope cuts (later): a JSON fixture format (P00 names `.jsonl`; all ricemath crates use TSV today); a
 generated binary that runs a Rust crate as a target (the Rust targets rustfft, oxifft, scirs2-fft and
-apollo-fft are not in the offline cache); error-growth fits over N; speed; scheduled re-runs and a badge
+apollo-fft: the four archives are in docs/sources/crates/, test runs only; a runner for rustfft is in
+tools/verify/targets/; the dependency archives are not vendored yet, so none is built); error-growth fits over N; speed; scheduled re-runs and a badge
 (D16: later); public report pages (D8, R4-9); reports V2 (special functions, Bessel, steam, solar position).
 
 ## Design points
@@ -221,7 +222,8 @@ row edit `src/lib.rs` and `tools/gate.sh`; only the seed and the release row edi
 ## Later, not in 0.1
 
 Reports V2 (special functions, Bessel, steam tables, solar position) and V3 (scheduled re-runs; badge D16);
-a Rust target runner (a generated binary per crate, once the crates are in an offline cache); error-growth
+the Rust target runners of oxifft, scirs2-fft and apollo-fft, and the build of all four (once their dependency
+archives are vendored in docs/sources/crates/); error-growth
 fits over N (P00); the JSON fixture schema of P00; a Python package of the harness; public report pages.
 
 ## Not measured or not done in the seed
