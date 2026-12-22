@@ -225,13 +225,13 @@ use an `F32` suffix for the C alias. Parsing and repr keep `F64` or `F32` in the
 
 **Inputs:** `text`: the text of the table. Lines that start with `#` at the top are the header. The next line names the columns. The names must not be empty or repeated. Each later line is a record with the same number of fields. A `#` line after the column line is a comment.
 
-**Result:** a `Table` that points into `text`. It gives the header lines, the columns and the records.
+**Result:** a copied `Verify.Table(columns, header, records)` record. These are counts; no native text pointer escapes.
 
 **It fails when:** a line has a wrong form: there is no column line, a column name is empty or repeated, or a record is empty or has the wrong number of fields (`Format`, with the line number).
 
 ### read_file
 
-**In plain words:** Reads a file into text. Use it before `parse_table` when your data is in a file. It is only in the build that has the `std` feature.
+**In plain words:** Reads a file into text. Use it before `parse_table` when your data is in a file. The C library includes file support.
 
 **Inputs:** `path`: the path of the file. The file must be UTF-8 text.
 
@@ -275,7 +275,7 @@ use an `F32` suffix for the C alias. Parsing and repr keep `F64` or `F32` in the
 
 **Inputs:** `a` and `b`: two floats of the same type (`f32` or `f64`). Any value is allowed, also NaN and infinity.
 
-**Result:** the number of floats between `a` and `b`, as a whole number from 0 up. No result (`None`) when a value is NaN, or when exactly one value is infinite, or when the two infinities have opposite signs. The values +0 and -0 count as the same number.
+**Result:** the number of floats between `a` and `b`, as a whole number from 0 up. No result (`OptionalLong.empty()`) when a value is NaN, or when exactly one value is infinite, or when the two infinities have opposite signs. The values +0 and -0 count as the same number.
 
 **It fails when:** it never fails. It gives no result in the cases above.
 
