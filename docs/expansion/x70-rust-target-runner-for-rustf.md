@@ -18,6 +18,12 @@ Result: nothing built in `src/`. Change: this file and the worker note only.
 - `AGENTS.md` section 3.1: a row may not change `tools/`, `docs/reports/` or `Cargo.toml`. The runner belongs to the Python harness in `tools/verify/` and its generated binaries, not to `src/`.
 - The task asks for the Rust crate `src/` only. A runner is not a numeric function of the crate, so there are no signatures, units or reference values to add.
 
+## Update 2026-12-22 (VERIFY-FFT-TARGET-RUNNERS)
+
+- The owner approved the four crates for test runs only. The archives are in `docs/sources/crates/` and in `PROVENANCE.md`.
+- A runner package for rustfft is in `tools/verify/targets/rustfft/` (outside the workspace). The harness adapter is `runner_target` in `tools/verify/harness.py`. `tools/check_fft_targets.py` is a gate check that no published manifest names the crates.
+- Not done: no target is built, because the dependency archives (for rustfft: num-complex, num-integer, num-traits, primal-check, strength_reduce, transpose and their dependencies) are not in `docs/sources/crates/`. Runners for oxifft, scirs2-fft and apollo-fft are not written. The licence file inside each archive is not yet checked.
+
 ## What is needed first
 
 1. The owner puts the four crates in an offline cache and adds them to `PROVENANCE.md`.
