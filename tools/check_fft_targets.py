@@ -44,9 +44,11 @@ def include_faults(text: str) -> list[str]:
     faults = []
     for line in text.splitlines():
         stripped = line.strip().strip(",").strip('"')
-        for folder in PACKAGE_FOLDERS:
-            if stripped.startswith((folder, f"/{folder}")) and "=" not in stripped:
-                faults.append(line.strip())
+        faults.extend(
+            line.strip()
+            for folder in PACKAGE_FOLDERS
+            if stripped.startswith((folder, f"/{folder}")) and "=" not in stripped
+        )
     return faults
 
 

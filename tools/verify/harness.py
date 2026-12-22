@@ -20,6 +20,7 @@ The harness needs only the Python standard library, except the numpy and scipy a
 from __future__ import annotations
 
 import argparse
+import asyncio
 import cmath
 import hashlib
 import importlib
@@ -86,9 +87,9 @@ NOT_RUN = [
         "apollo-fft 0.34.0 (MIT)",
         "Rust crate",
         (
-            "not run: the archive is in docs/sources/crates/; 14 direct dependencies (apollo-fft-macros,"
-            " leto, moirai and others) are not vendored yet; the count of other crates is not"
-            " measured"
+            "not run: the archive is in docs/sources/crates/; 14 direct dependencies"
+            " (apollo-fft-macros, leto, moirai and others) are not vendored yet; the count of"
+            " other crates is not measured"
         ),
     ),
 ]
