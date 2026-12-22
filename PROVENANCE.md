@@ -25,3 +25,4 @@ library while writing this repository. Nothing was downloaded.
 | https://iapws.org/technical-guidance/release/IF97-Rev.download | 2026-12-17 | c92f887e989cbf074af1fa982083dc54195d57691eab4fbc950ef6098d4cf1f4 | docs/sources/iapws-if97-revised-release.pdf |
 | https://gml.noaa.gov/grad/solcalc/solareqns.PDF | 2026-12-17 | 7fa1fdb5f6b5c05ab1ec3ffde92e6fb2d5df98bf1a87055075ae2c3c1240a627 | docs/sources/noaa-solareqns.pdf |
 | https://static.crates.io/crates/rustfft/rustfft-6.4.1.crate | 2026-12-22 | 21db5f9893e91f41798c88680037dba611ca6674703c1a18601b01a72c8adb89 | docs/sources/crates/rustfft-6.4.1.crate |
+| https://static.crates.io/crates/oxifft/oxifft-0.4.2.crate | 2026-12-22 | 9d47858f0ced62828f8e665439079356e975cc0cc40c41d2202aeebd05a4b915 | docs/sources/crates/oxifft-0.4.2.crate |
