@@ -23,7 +23,11 @@ fn given_workflows_when_inspected_then_actions_are_local_and_pinned() {
             let Some(action) = line.trim().trim_start_matches("- ").strip_prefix("uses:") else {
                 continue;
             };
-            assert!(!action.contains("/.github/workflows/"), "{}", path.display());
+            assert!(
+                !action.contains("/.github/workflows/"),
+                "{}",
+                path.display()
+            );
             let (_, pin) = action.trim().split_once('@').expect("action pin");
             let sha = pin.split_whitespace().next().unwrap();
             assert_eq!(sha.len(), 40, "{}", path.display());
@@ -92,14 +96,18 @@ fn given_wheel_builds_when_replayed_then_only_verify_fixtures_are_used() {
     ] {
         assert_eq!(text.matches(required).count(), 2, "{required}");
     }
-    assert!(Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("wasm/examples/fixture_results.rs")
-        .is_file());
+    assert!(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("wasm/examples/fixture_results.rs")
+            .is_file()
+    );
     for file in ["test_replay.py", "test_pyo3_wheel.py"] {
-        assert!(Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("python/tests")
-            .join(file)
-            .is_file());
+        assert!(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("python/tests")
+                .join(file)
+                .is_file()
+        );
     }
 }
 
