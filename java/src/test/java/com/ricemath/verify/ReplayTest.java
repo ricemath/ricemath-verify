@@ -65,7 +65,7 @@ public final class ReplayTest {
     private static Object score(String data, boolean narrow) {
         String[] parts = data.split("\\|", -1), tiers = parts[0].split(","), axis = parts[1].split(",");
         List<Verify.Case> cases = new ArrayList<>(); List<Verify.CaseF32> cases32 = new ArrayList<>();
-        if (!parts[2].equals("-")) for (String c : parts[2].split(";")) {
+        if (!parts[2].equals("-")) for (String c : parts[2].split(",")) {
             String[] f = c.split(":");
             long index = Long.parseLong(f[0]); double x = real(f[1]), e = real(f[2]), g = real(f[3]);
             cases.add(new Verify.Case(index, x, e, g)); cases32.add(new Verify.CaseF32(index, x, (float) e, (float) g));
