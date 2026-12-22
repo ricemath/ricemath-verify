@@ -29,3 +29,12 @@ library while writing this repository. Nothing was downloaded.
 | https://static.crates.io/crates/oxifft/oxifft-0.4.2.crate | 2026-12-22 | 9d47858f0ced62828f8e665439079356e975cc0cc40c41d2202aeebd05a4b915 | docs/sources/crates/oxifft-0.4.2.crate |
 | https://static.crates.io/crates/scirs2-fft/scirs2-fft-0.6.6.crate | 2026-12-22 | 223554e7eb056623fccdeea1dac4ab119f22deb50bceb43c82fdfa36aef0d6ce | docs/sources/crates/scirs2-fft-0.6.6.crate |
 | https://static.crates.io/crates/apollo-fft/apollo-fft-0.34.0.crate | 2026-12-22 | 7cd657b2942068fa7906de6256f4937b1b5ca60bafb2fef46bc6484325c0c914 | docs/sources/crates/apollo-fft-0.34.0.crate |
+
+Licence check of the four archives (2026-12-22; read: direct, `tar -t` list and the `license` field of the `Cargo.toml` in each archive):
+
+| Archive | `license` field | Licence file in the archive |
+|---|---|---|
+| rustfft-6.4.1.crate | MIT OR Apache-2.0 | `LICENSE-APACHE`, `LICENSE-MIT` |
+| oxifft-0.4.2.crate | Apache-2.0 | `LICENSE` (Apache License 2.0 text, first lines read) |
+| scirs2-fft-0.6.6.crate | Apache-2.0 | none in the archive; the licence is the `Cargo.toml` field only |
+| apollo-fft-0.34.0.crate | MIT | none in the archive; the licence is the `Cargo.toml` field only |
