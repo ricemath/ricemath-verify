@@ -5,8 +5,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
-import java.lang.foreign.*;
-import static java.lang.foreign.ValueLayout.*;
 
 /** Exercise copied results, callbacks, error detail and concurrent callers. */
 public final class BoundaryTest {
@@ -66,37 +64,36 @@ public final class BoundaryTest {
         require(Verify.errorKindName(257).equals("invalid_input"));
         require(!Verify.version().isBlank());
     }
-    // Functions without repository oracle rows are compared with direct C results.
-    private static void cResults(boolean narrow) throws Exception {
-        Object first = narrow ? new float[]{1, 2, 4} : new double[]{1, 2, 4};
-        Object second = narrow ? new float[]{2, 4, 8} : new double[]{2, 4, 8};
-        Object one = narrow ? (Object) Float.valueOf(1) : Double.valueOf(1);
-        Object two = narrow ? (Object) Float.valueOf(2) : Double.valueOf(2);
-        String suffix = narrow ? "_f32" : "";
-        MemoryLayout layout = narrow ? JAVA_FLOAT : JAVA_DOUBLE;
-        try (Arena a = Arena.ofConfined()) {
-            MemorySegment x = narrow ? Native.array(a, (float[]) first) : Native.array(a, (double[]) first);
-            MemorySegment y = narrow ? Native.array(a, (float[]) second) : Native.array(a, (double[]) second);
-            for (String name : List.of("l1_norm", "rel_l1_error", "min_abs", "min_rel", "signed_ulp_error")) {
-                String javaName = switch (name) { case "l1_norm" -> "l1Norm"; case "rel_l1_error" -> "relL1Error"; case "min_abs" -> "minAbs"; case "min_rel" -> "minRel"; default -> "signedUlpError"; };
-                Object[] args = switch (name) { case "l1_norm" -> new Object[]{first}; case "rel_l1_error" -> new Object[]{first, second}; default -> new Object[]{name.equals("signed_ulp_error") ? Double.valueOf(1) : one, two}; };
-                Object[] cArgs = switch (name) { case "l1_norm" -> new Object[]{x, 3L}; case "rel_l1_error" -> new Object[]{x, 3L, y, 3L}; default -> args; };
-                MemoryLayout output = name.equals("signed_ulp_error") ? JAVA_DOUBLE : layout;
-                MemorySegment value = Native.call(a, name + suffix, output, cArgs);
-                double expected = output == JAVA_DOUBLE ? value.get(JAVA_DOUBLE, 0) : value.get(JAVA_FLOAT, 0);
-                require(((Number) ReplayTest.call(javaName, args)).doubleValue() == expected);
-            }
-            Verify.UlpMaximum maximum = (Verify.UlpMaximum) ReplayTest.call("maxUlpError", new double[]{1, 2, 4}, second);
-            MemorySegment result = Native.call(a, "max_ulp_error" + suffix, Native.struct(JAVA_DOUBLE, JAVA_LONG), Native.array(a, new double[]{1, 2, 4}), 3L, y, 3L);
-            require(maximum.value() == result.get(JAVA_DOUBLE, 0) && maximum.index() == result.get(JAVA_LONG, 8));
-            Verify.DistanceMaximum distance = (Verify.DistanceMaximum) ReplayTest.call("maxUlpDistance", first, second);
-            result = Native.call(a, "max_ulp_distance" + suffix, Native.struct(JAVA_LONG, JAVA_LONG), x, 3L, y, 3L);
-            require(distance.value() == result.get(JAVA_LONG, 0) && distance.index() == result.get(JAVA_LONG, 8));
-            Object growth = ReplayTest.call("growthFit", first, second);
-            result = Native.call(a, "growth_fit" + suffix, Native.struct(layout, layout), x, 3L, y, 3L);
-            if (growth instanceof Verify.Growth g) require(g.exponent() == result.get(JAVA_DOUBLE, 0) && g.intercept() == result.get(JAVA_DOUBLE, 8));
-            else { Verify.GrowthF32 g = (Verify.GrowthF32) growth; require(g.exponent() == result.get(JAVA_FLOAT, 0) && g.intercept() == result.get(JAVA_FLOAT, 4)); }
+    // A separately compiled C caller supplies results without using the Java binding.
+    private static void cResults() throws Exception {
+        Process process = new ProcessBuilder("target/java/c-reference").redirectErrorStream(true).start();
+        if (!process.waitFor(10, TimeUnit.SECONDS)) { process.destroyForcibly(); throw new AssertionError("C reference timeout"); }
+        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        require(process.exitValue() == 0);
+        int count = 0;
+        for (String line : output.lines().toList()) {
+            String[] row = line.split("\\t");
+            boolean narrow = row[1].equals("f32");
+            Object first = narrow ? new float[]{1, 2, 4} : new double[]{1, 2, 4};
+            Object second = narrow ? new float[]{2, 4, 8} : new double[]{2, 4, 8};
+            Object one = narrow ? (Object) Float.valueOf(1) : Double.valueOf(1);
+            Object two = narrow ? (Object) Float.valueOf(2) : Double.valueOf(2);
+            Object[] args = switch (row[0]) {
+                case "l1Norm" -> new Object[]{first};
+                case "relL1Error", "growthFit", "maxUlpDistance" -> new Object[]{first, second};
+                case "maxUlpError" -> new Object[]{new double[]{1, 2, 4}, second};
+                case "signedUlpError" -> new Object[]{Double.valueOf(1), two};
+                default -> new Object[]{one, two};
+            };
+            Object value = ReplayTest.call(row[0], args);
+            if (value instanceof Number n) require(n.doubleValue() == Double.parseDouble(row[2]));
+            else if (value instanceof Verify.UlpMaximum m) require(m.value() == Double.parseDouble(row[2]) && m.index() == Long.parseLong(row[3]));
+            else if (value instanceof Verify.DistanceMaximum m) require(m.value() == Long.parseUnsignedLong(row[2]) && m.index() == Long.parseLong(row[3]));
+            else if (value instanceof Verify.Growth g) require(g.exponent() == Double.parseDouble(row[2]) && g.intercept() == Double.parseDouble(row[3]));
+            else { Verify.GrowthF32 g = (Verify.GrowthF32) value; require(g.exponent() == Double.parseDouble(row[2]) && g.intercept() == Double.parseDouble(row[3])); }
+            count++;
         }
+        require(count == 16);
     }
     private static void threads() throws Exception {
         try (ExecutorService pool = Executors.newFixedThreadPool(4)) {
@@ -122,7 +119,7 @@ public final class BoundaryTest {
      * @throws Exception on failure
      */
     public static void main(String[] args) throws Exception {
-        errors(); callbacks(); aliasesAndCopies(); cResults(false); cResults(true); threads();
+        errors(); callbacks(); aliasesAndCopies(); cResults(); threads();
         System.out.println("Java errors, C results, callbacks, copied text and 4 threads passed");
     }
 }

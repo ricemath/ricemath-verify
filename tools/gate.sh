@@ -288,6 +288,7 @@ cargo build --offline --locked $J --release -p ricemath-verify-capi
 step "Java: required JDK, release 22, strict lint, oracle replay, callbacks and threads"
 for tool in javac java javadoc; do require_tool "$tool"; done
 mkdir -p target/java
+cc -std=c99 -Wall -Wextra -Werror -pedantic -Icapi/include java/src/test/c/reference.c target/release/libricemath_verify_capi.a -ldl -lpthread -lm -o target/java/c-reference
 javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/verify/*.java java/src/test/java/com/ricemath/verify/*.java java/src/test/java/Example.java
 javadoc --release 22 -quiet -Xdoclint:all -Werror -d target/java-doc java/src/main/java/com/ricemath/verify/*.java
 for test in BindingTest CoverageTest ReplayTest BoundaryTest LoaderTest; do
