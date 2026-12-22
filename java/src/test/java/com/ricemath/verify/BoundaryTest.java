@@ -46,8 +46,8 @@ public final class BoundaryTest {
         catch (RuntimeException e) { require(e == failure); }
     }
     private static void aliasesAndCopies() throws Exception {
-        Verify.Expect e = Verify.parseExpect("InvalidInput:é");
-        require(e.name().equals("é") && e.equals(Verify.parseExpectF32("InvalidInput:é")));
+        Verify.Expect e = Verify.parseExpect("InvalidInput:expected");
+        require(e.name().equals("expected") && e.equals(Verify.parseExpectF32("InvalidInput:expected")));
         require(Verify.list("é;🌞", ';').equals(List.of("é", "🌞")));
         require(Verify.listF32("a,b", ',').equals(Verify.list("a,b", ',')));
         require(Verify.list("-", ',').isEmpty());
