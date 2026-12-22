@@ -231,7 +231,7 @@ use an `F32` suffix for the C alias. Parsing and repr keep `F64` or `F32` in the
 
 ### read_file
 
-**In plain words:** Reads a file into text. Use it before `parse_table` when your data is in a file. The C library includes file support.
+**In plain words:** Reads a file into text. Use it before `parse_table` when your data is in a file. It is only in the build that has the `std` feature.
 
 **Inputs:** `path`: the path of the file. The file must be UTF-8 text.
 
