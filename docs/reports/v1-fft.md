@@ -17,7 +17,7 @@ Date: 2026-12-01. Harness: tools/verify/harness.py 1.0. Python 3.14.4.
 
 numpy.fft and scipy.fft both use code of the pocketfft lineage. They are not independent of each other: agreement between them is not a second check.
 
-Not run: rustfft (Rust crate): not run: not in the offline cache of the build boxes; oxifft (Rust crate): not run: not in the offline cache of the build boxes; scirs2-fft (Rust crate): not run: not in the offline cache of the build boxes; apollo-fft (Rust crate): not run: not in the offline cache of the build boxes.
+Not run: rustfft 6.4.1 (MIT or Apache-2.0) (Rust crate): not run: the archive is in docs/sources/crates/; its 6 direct dependencies (num-complex, num-integer, num-traits, primal-check, strength_reduce, transpose) and their own dependencies are not vendored yet; oxifft 0.4.2 (Apache-2.0) (Rust crate): not run: the archive is in docs/sources/crates/; its dependencies (hashbrown, libm, num-complex, num-traits, oxifft-codegen, serde, spin and their own dependencies) are not vendored yet; scirs2-fft 0.6.6 (Apache-2.0) (Rust crate): not run: the archive is in docs/sources/crates/; its dependencies (scirs2-core, num_cpus, serde, serde_json, thiserror and their own dependencies) are not vendored yet; the count of other crates is not measured; apollo-fft 0.34.0 (MIT) (Rust crate): not run: the archive is in docs/sources/crates/; 14 direct dependencies (apollo-fft-macros, leto, moirai and others) are not vendored yet; the count of other crates is not measured.
 
 ## Oracle, cases and measure
 
