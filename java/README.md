@@ -155,7 +155,7 @@ use an `F32` suffix for the C alias. Parsing and repr keep `F64` or `F32` in the
 
 **Inputs:** `tiers`: a list of tolerances that is not empty. `expected` and `got`: two floats of the same type.
 
-**Result:** the position of the first tier that passes (the first tier is 0), or `None` when no tier passes.
+**Result:** `Verify.Tier(value, present)`. When `present` is true, `value` is the zero-based position of the first passing tier. Otherwise no tier passed.
 
 **It fails when:** the list is empty (`InvalidInput`, name `tiers`). A tier fails in `check`. The first such error is returned at once.
 
@@ -185,7 +185,7 @@ use an `F32` suffix for the C alias. Parsing and repr keep `F64` or `F32` in the
 
 **Inputs:** `expected`: the right values, finite and not empty. They may all be 0. `got`: the values to check, finite, with the same length as `expected`.
 
-**Result:** a pair: the largest `|got_i - expected_i|` and the first position (from 0) where it occurs.
+**Result:** `Verify.AbsMaximum(value, index)` or `Verify.AbsMaximumF32(value, index)`: the largest `|got_i - expected_i|` in input units and its first zero-based position.
 
 **It fails when:** `expected` is empty or not finite, or `got` has another length or is not finite (`InvalidInput`, name `expected` or `got`). A difference is too large (`NoValue`).
 
