@@ -1,0 +1,13 @@
+[package]
+name = "target-rustfft"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+
+# Test runs only. This package is outside the workspace of the repository: it has its own lock
+# file and reads vendored sources (see ../README.md). It is never a dependency of a package.
+[workspace]
+
+[dependencies]
+rustfft = "=6.4.1"

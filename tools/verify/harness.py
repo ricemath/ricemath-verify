@@ -55,11 +55,36 @@ COLUMNS = [
     "tier",
 ]
 NOT_RUN = [
-    ("rustfft", "Rust crate", "not run: not in the offline cache of the build boxes"),
-    ("oxifft", "Rust crate", "not run: not in the offline cache of the build boxes"),
-    ("scirs2-fft", "Rust crate", "not run: not in the offline cache of the build boxes"),
-    ("apollo-fft", "Rust crate", "not run: not in the offline cache of the build boxes"),
+    (
+        "rustfft 6.4.1 (MIT or Apache-2.0)",
+        "Rust crate",
+        "not run: the archive is in docs/sources/crates/; its 6 direct dependencies"
+        " (num-complex, num-integer, num-traits, primal-check, strength_reduce, transpose)"
+        " and their own dependencies are not vendored yet",
+    ),
+    (
+        "oxifft 0.4.2 (Apache-2.0)",
+        "Rust crate",
+        "not run: the archive is in docs/sources/crates/; its dependencies (hashbrown, libm,"
+        " num-complex, num-traits, oxifft-codegen, serde, spin and their own dependencies)"
+        " are not vendored yet",
+    ),
+    (
+        "scirs2-fft 0.6.6 (Apache-2.0)",
+        "Rust crate",
+        "not run: the archive is in docs/sources/crates/; its dependencies (scirs2-core,"
+        " num_cpus, serde, serde_json, thiserror and their own dependencies) are not vendored"
+        " yet; the count of other crates is not measured",
+    ),
+    (
+        "apollo-fft 0.34.0 (MIT)",
+        "Rust crate",
+        "not run: the archive is in docs/sources/crates/; 14 direct dependencies (apollo-fft-macros,"
+        " leto, moirai and others) are not vendored yet; the count of other crates is not"
+        " measured",
+    ),
 ]
+TARGETS_DIR = ROOT / "target" / "verify-targets"
 F32_EDGES = ("-", "E02", "E08")
 CAUGHT = (ValueError, TypeError, ZeroDivisionError, OverflowError, IndexError, RuntimeError)
 
@@ -215,6 +240,41 @@ def scipy_target() -> Target:
         "scipy.fft (pocketfft lineage)",
         ("dft", "rfft", "dct2"),
         run,
+    )
+
+
+def runner_target(name: str, version: str, licence: str) -> Target | None:
+    """Return the adapter of a Rust runner built in target/verify-targets, or None if not built.
+
+    The runner (tools/verify/targets/<name>) reads one float per line on stdin (a complex value
+    is re, im), takes the transform and the precision as arguments, and writes the output type
+    and then one float per line. Exit code 2 means that it refused the input.
+    """
+    exe = TARGETS_DIR / name / "release" / f"target-{name}"
+    if not exe.is_file():
+        return None
+
+    def run(transform: str, values: list[float], precision: str) -> tuple[list[float], str]:
+        done = subprocess.run(
+            [str(exe), transform, precision],
+            input="\n".join(repr(v) for v in values) + "\n",
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
+        if done.returncode == 2:
+            msg = done.stderr.strip() or "refused"
+            raise ValueError(msg)
+        if done.returncode != 0:
+            msg = f"runner exit {done.returncode}"
+            raise RuntimeError(msg)
+        lines = done.stdout.split("\n")
+        return [float(v) for v in lines[1:] if v], lines[0]
+
+    return Target(
+        name, name, version, licence, "Rust crate, runner in tools/verify/targets",
+        ("dft", "rfft"), run,
     )
 
 
