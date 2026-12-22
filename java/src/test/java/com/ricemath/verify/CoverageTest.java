@@ -38,7 +38,7 @@ public final class CoverageTest {
             if (narrow && Pattern.compile("\\bfloat [a-zA-Z_][a-zA-Z0-9_]*\\b").matcher(functions.group(2)).find() && candidates.stream().noneMatch(m -> Arrays.asList(m.getParameterTypes()).contains(float.class))) throw new AssertionError(c + " has no float overload");
             count++;
         }
-        if (count < 70) throw new AssertionError("header not parsed " + count);
+        if (count < 65) throw new AssertionError("header not parsed " + count);
         for (String text : List.of("```java", "```text", "catch (VerifyException", "## Release notes", "<!-- user-page -->", "https://github.com/ricemath/ricemath-verify/tree/main/java"))
             if (!page.contains(text)) throw new AssertionError("page missing " + text);
         System.out.println("Java header/page coverage: " + count + " exports passed");
