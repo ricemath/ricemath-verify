@@ -31,6 +31,8 @@ final class Native {
         if (gap != 0) padded.add(MemoryLayout.paddingLayout(gap));
         return MemoryLayout.structLayout(padded.toArray(MemoryLayout[]::new));
     }
+    // FFM calls use layouts and lifetimes fixed by the C header.
+    @SuppressWarnings("restricted")
     private static SymbolLookup load() {
         if (ADDRESS.byteSize() != 8) throw new UnsatisfiedLinkError("Java binding requires a 64-bit C ABI");
         String file = System.mapLibraryName("ricemath_verify_capi");
@@ -66,6 +68,8 @@ final class Native {
         failures.forEach(error::addSuppressed);
         throw error;
     }
+    // FFM calls use layouts and lifetimes fixed by the C header.
+    @SuppressWarnings("restricted")
     static Object invoke(String name, MemoryLayout result, Object... args) {
         MemoryLayout[] layouts = Arrays.stream(args).map(a -> {
             if (a instanceof MemorySegment) return ADDRESS;
@@ -98,9 +102,13 @@ final class Native {
         MemorySegment.copy(bytes, 0, out, JAVA_BYTE, 0, bytes.length);
         return out.asSlice(0, bytes.length);
     }
+    // FFM calls use layouts and lifetimes fixed by the C header.
+    @SuppressWarnings("restricted")
     static String string(MemorySegment pointer, long length) {
         return new String(pointer.reinterpret(length).toArray(JAVA_BYTE), java.nio.charset.StandardCharsets.UTF_8);
     }
+    // FFM calls use layouts and lifetimes fixed by the C header.
+    @SuppressWarnings("restricted")
     static String terminated(MemorySegment pointer) { return pointer.reinterpret(Long.MAX_VALUE).getString(0); }
     static MemorySegment array(Arena arena, double[] values) {
         MemorySegment out = arena.allocate(Math.max(8L, values.length * 8L), 8);

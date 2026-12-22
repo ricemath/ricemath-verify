@@ -2,7 +2,6 @@ package com.ricemath.verify;
 
 import java.lang.foreign.*;
 import java.lang.invoke.*;
-import java.io.ByteArrayOutputStream;
 import java.util.*;
 import static java.lang.foreign.ValueLayout.*;
 
@@ -748,7 +747,7 @@ public final class Verify {
      * @return the copied result
      */
     public static long writeReprF64(Writer writer, double value) {
-        try (Arena a = Arena.ofConfined()) { return stream(a, "write_repr_f32".replace("f32", "f64"), writer, value); }
+        try (Arena a = Arena.ofConfined()) { return stream(a, "write_repr_f64", writer, value); }
     }
     /** Call writeSummary in the C scoring library.
      * @param writer the writer input
@@ -879,8 +878,8 @@ public final class Verify {
                     long count = Native.call(attempt, name, JAVA_LONG, text, text.byteSize(), buffer, capacity).get(JAVA_LONG, 0);
                     return Native.string(buffer, count);
                 } catch (VerifyException e) {
-                    if ((e.set() & 1) == 0 || e.expected() <= capacity) throw e;
-                    capacity = e.expected();
+                    if (!e.field().equals("capacity") || !e.reason().equals("buffer is too small")) throw e;
+                    capacity = Math.multiplyExact(capacity, 2);
                 }
             }
         }
@@ -896,6 +895,8 @@ public final class Verify {
         private final Writer writer;
         private Throwable failure;
         Sink(Writer writer) { this.writer = Objects.requireNonNull(writer); }
+        // The C writer supplies a valid slice for this callback only.
+        @SuppressWarnings("restricted")
         int accept(MemorySegment context, MemorySegment data, long length) {
             if (failure != null) return 1;
             try { writer.write(data.reinterpret(length).toArray(JAVA_BYTE)); return 0; }
@@ -907,6 +908,8 @@ public final class Verify {
             if (failure != null) throw new IllegalStateException(failure);
         }
     }
+    // The upcall stub is confined to the enclosing native call.
+    @SuppressWarnings("restricted")
     private static long stream(Arena a, String name, Writer writer, Object... args) {
         Sink sink = new Sink(writer);
         MemorySegment callback = Native.LINKER.upcallStub(ACCEPT.bindTo(sink), WRITER, a);
@@ -923,26 +926,20 @@ public final class Verify {
      * @return the copied result
      */
     public static String version() {
-        try (Arena a = Arena.ofConfined()) {
-            return Native.terminated((MemorySegment) Native.invoke("rm_verify_version", ADDRESS));
-        }
+        return Native.terminated((MemorySegment) Native.invoke("rm_verify_version", ADDRESS));
     }
     /** Call errorKind in the C scoring library.
      * @param code the code input
      * @return the copied result
      */
     public static VerifyException.Kind errorKind(int code) {
-        try (Arena a = Arena.ofConfined()) {
-            return VerifyException.Kind.values()[Math.min((int) Native.invoke("rm_verify_error_kind", JAVA_INT, code), 7)];
-        }
+        return VerifyException.Kind.values()[Math.min((int) Native.invoke("rm_verify_error_kind", JAVA_INT, code), 7)];
     }
     /** Call errorKindName in the C scoring library.
      * @param code the code input
      * @return the copied result
      */
     public static String errorKindName(int code) {
-        try (Arena a = Arena.ofConfined()) {
-            return Native.terminated((MemorySegment) Native.invoke("rm_verify_error_kind_name", ADDRESS, code));
-        }
+        return Native.terminated((MemorySegment) Native.invoke("rm_verify_error_kind_name", ADDRESS, code));
     }
 }

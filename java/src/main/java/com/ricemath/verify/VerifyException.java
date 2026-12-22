@@ -34,15 +34,25 @@ public final class VerifyException extends RuntimeException {
      */
         UNKNOWN_ERROR,
     }
+    /** Copied C detail: kind. */
     private final Kind kind;
+    /** Copied C detail: code. */
     private final int code;
+    /** Copied C detail: set. */
     private final int set;
+    /** Copied C detail: expected. */
     private final long expected;
+    /** Copied C detail: found. */
     private final long found;
+    /** Copied C detail: index. */
     private final long index;
+    /** Copied C detail: expectedValue. */
     private final double expectedValue;
+    /** Copied C detail: foundValue. */
     private final double foundValue;
+    /** Copied C detail: field. */
     private final String field;
+    /** Copied C detail: reason. */
     private final String reason;
     VerifyException(MemorySegment d) {
         super(Kind.values()[Math.min(d.get(JAVA_INT, 0) & 255, 7)] + ": "
