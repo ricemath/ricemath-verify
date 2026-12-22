@@ -34,7 +34,9 @@ PACKAGE_FOLDERS = ("docs/sources", "tools")
 
 def named(text: str) -> list[str]:
     """Return the crate names that a manifest text contains."""
-    return [n for n in NAMES if re.search(rf"(?<![A-Za-z0-9_-]){re.escape(n)}(?![A-Za-z0-9_])", text)]
+    return [
+        n for n in NAMES if re.search(rf"(?<![A-Za-z0-9_-]){re.escape(n)}(?![A-Za-z0-9_])", text)
+    ]
 
 
 def include_faults(text: str) -> list[str]:

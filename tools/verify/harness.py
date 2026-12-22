@@ -26,7 +26,6 @@ import importlib
 import math
 import pathlib
 import platform
-import subprocess
 import sys
 from dataclasses import dataclass
 from fractions import Fraction
@@ -59,35 +58,50 @@ NOT_RUN = [
     (
         "rustfft 6.4.1 (MIT or Apache-2.0)",
         "Rust crate",
-        "not run: the archive is in docs/sources/crates/; its 6 direct dependencies"
-        " (num-complex, num-integer, num-traits, primal-check, strength_reduce, transpose)"
-        " and their own dependencies are not vendored yet",
+        (
+            "not run: the archive is in docs/sources/crates/; its 6 direct dependencies"
+            " (num-complex, num-integer, num-traits, primal-check, strength_reduce, transpose)"
+            " and their own dependencies are not vendored yet"
+        ),
     ),
     (
         "oxifft 0.4.2 (Apache-2.0)",
         "Rust crate",
-        "not run: the archive is in docs/sources/crates/; its dependencies (hashbrown, libm,"
-        " num-complex, num-traits, oxifft-codegen, serde, spin and their own dependencies)"
-        " are not vendored yet",
+        (
+            "not run: the archive is in docs/sources/crates/; its dependencies (hashbrown, libm,"
+            " num-complex, num-traits, oxifft-codegen, serde, spin and their own dependencies)"
+            " are not vendored yet"
+        ),
     ),
     (
         "scirs2-fft 0.6.6 (Apache-2.0)",
         "Rust crate",
-        "not run: the archive is in docs/sources/crates/; its dependencies (scirs2-core,"
-        " num_cpus, serde, serde_json, thiserror and their own dependencies) are not vendored"
-        " yet; the count of other crates is not measured",
+        (
+            "not run: the archive is in docs/sources/crates/; its dependencies (scirs2-core,"
+            " num_cpus, serde, serde_json, thiserror and their own dependencies) are not vendored"
+            " yet; the count of other crates is not measured"
+        ),
     ),
     (
         "apollo-fft 0.34.0 (MIT)",
         "Rust crate",
-        "not run: the archive is in docs/sources/crates/; 14 direct dependencies (apollo-fft-macros,"
-        " leto, moirai and others) are not vendored yet; the count of other crates is not"
-        " measured",
+        (
+            "not run: the archive is in docs/sources/crates/; 14 direct dependencies (apollo-fft-macros,"
+            " leto, moirai and others) are not vendored yet; the count of other crates is not"
+            " measured"
+        ),
     ),
 ]
 TARGETS_DIR = ROOT / "target" / "verify-targets"
 F32_EDGES = ("-", "E02", "E08")
-CAUGHT = (ValueError, TypeError, ZeroDivisionError, OverflowError, IndexError, RuntimeError)
+CAUGHT = (
+    ValueError,
+    TypeError,
+    ZeroDivisionError,
+    OverflowError,
+    IndexError,
+    RuntimeError,
+)
 
 
 @dataclass(frozen=True)
@@ -244,6 +258,19 @@ def scipy_target() -> Target:
     )
 
 
+async def spawn(exe: str, args: tuple[str, ...], data: bytes) -> tuple[int, bytes, bytes]:
+    """Run a program with data on stdin; return its exit code, stdout and stderr."""
+    proc = await asyncio.create_subprocess_exec(
+        exe,
+        *args,
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    out, err = await proc.communicate(data)
+    return proc.returncode if proc.returncode is not None else -1, out, err
+
+
 def runner_target(name: str, version: str, licence: str) -> Target | None:
     """Return the adapter of a Rust runner built in target/verify-targets, or None if not built.
 
@@ -256,26 +283,27 @@ def runner_target(name: str, version: str, licence: str) -> Target | None:
         return None
 
     def run(transform: str, values: list[float], precision: str) -> tuple[list[float], str]:
-        done = subprocess.run(
-            [str(exe), transform, precision],
-            input="\n".join(repr(v) for v in values) + "\n",
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=120,
+        text = "\n".join(repr(v) for v in values) + "\n"
+        code, out, err = asyncio.run(
+            asyncio.wait_for(spawn(str(exe), (transform, precision), text.encode()), 120)
         )
-        if done.returncode == 2:
-            msg = done.stderr.strip() or "refused"
+        if code == 2:
+            msg = err.decode().strip() or "refused"
             raise ValueError(msg)
-        if done.returncode != 0:
-            msg = f"runner exit {done.returncode}"
+        if code != 0:
+            msg = f"runner exit {code}"
             raise RuntimeError(msg)
-        lines = done.stdout.split("\n")
+        lines = out.decode().split("\n")
         return [float(v) for v in lines[1:] if v], lines[0]
 
     return Target(
-        name, name, version, licence, "Rust crate, runner in tools/verify/targets",
-        ("dft", "rfft"), run,
+        name,
+        name,
+        version,
+        licence,
+        "Rust crate, runner in tools/verify/targets",
+        ("dft", "rfft"),
+        run,
     )
 
 
@@ -670,7 +698,9 @@ def command_self_test() -> int:
         return [v * (1 + 1e-9) + 1e-9 for v in y], t
 
     bad = run_target(
-        Target("broken", "python", "-", "-", "-", ("dft", "rfft", "dct2"), broken), cases, ("f64",)
+        Target("broken", "python", "-", "-", "-", ("dft", "rfft", "dct2"), broken),
+        cases,
+        ("f64",),
     )
     if not all(r["tier"] in ("F", "-") for r in bad):
         faults.append("the scoring accepted a broken target")
