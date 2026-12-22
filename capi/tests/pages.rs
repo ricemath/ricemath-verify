@@ -216,7 +216,7 @@ fn check_workflow(text: &str) -> Result<(), String> {
         "on:\n  push:\n    tags: ['v*', 'c-v*']\n  workflow_dispatch:",
         "permissions:\n  contents: read\n",
         "fail-fast: false",
-        "sha256sum -- *.tar.gz *.zip > SHA256SUMS.txt",
+        "sha256sum *.tar.gz *.zip > SHA256SUMS.txt",
         "sha256sum -c SHA256SUMS.txt",
         "cargo build --offline --locked --release --target",
         "gh release view",
@@ -264,8 +264,8 @@ fn check_workflow(text: &str) -> Result<(), String> {
             }
         }
     }
-    if actions != 4 {
-        return Err("expected checkout, upload, checkout and download actions".into());
+    if actions != 5 {
+        return Err("expected checkout, toolchain, upload, checkout and download actions".into());
     }
     Ok(())
 }

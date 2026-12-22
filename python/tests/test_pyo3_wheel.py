@@ -19,11 +19,12 @@ ROOT = Path(__file__).resolve().parents[2]
 WHEEL = "RICEMATH_VERIFY_WHEEL"
 REQUIRE_PYO3 = "RICEMATH_VERIFY_REQUIRE_PYO3"
 PLATFORMS = (
-    ("ubuntu-24.04", "x86_64"),
-    ("ubuntu-24.04-arm", "aarch64"),
-    ("macos-15-intel", "x86_64"),
-    ("macos-15", "arm64"),
-    ("windows-2022", "AMD64"),
+    ("ubuntu-24.04", "linux-x86_64"),
+    ("ubuntu-24.04-arm", "linux-aarch64"),
+    ("macos-15-intel", "macos-x86_64"),
+    ("macos-15", "macos-arm64"),
+    ("windows-2025", "windows-x64"),
+    ("windows-11-arm", "windows-arm64"),
 )
 
 
@@ -90,11 +91,11 @@ def test_maturin_build_settings() -> None:
 def test_wheel_workflow_builds_and_publishes_by_trusted_publishing() -> None:
     """Given wheels.yml, when read, then it builds every platform and publishes without a token."""
     text = (ROOT / ".github/workflows/wheels.yml").read_text()
-    if "uses: PyO3/maturin-action@" not in text or "cibuildwheel" in text:
-        pytest.fail("wheels.yml does not build with maturin-action")
-    for os_name, arch in PLATFORMS:
-        if not re.search(rf"- os: {re.escape(os_name)}\n\s+archs: {arch}\n", text):
-            pytest.fail(f"wheels.yml has no {os_name} {arch} entry")
+    if "-m maturin build" not in text or "cibuildwheel" in text:
+        pytest.fail("wheels.yml does not build with maturin")
+    for os_name, name in PLATFORMS:
+        if not re.search(rf"name: {re.escape(name)}, os: {re.escape(os_name)},", text):
+            pytest.fail(f"wheels.yml has no {name} entry on {os_name}")
     for forbidden in (
         "secrets.",
         "command: publish",
