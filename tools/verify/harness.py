@@ -26,6 +26,7 @@ import importlib
 import math
 import pathlib
 import platform
+import subprocess
 import sys
 from dataclasses import dataclass
 from fractions import Fraction
@@ -567,6 +568,11 @@ def command_run(date: str, name: str) -> int:
     """Run numpy and scipy on every case; write the results, the report and the MANIFEST."""
     cases = load_cases()
     targets = [numpy_target(), scipy_target()]
+    built = [
+        runner_target("rustfft", "6.4.1", "MIT OR Apache-2.0"),
+        runner_target("oxifft", "0.4.2", "Apache-2.0"),
+    ]
+    targets += [t for t in built if t is not None]
     meta = {
         "report": name.split("-", 1)[0].upper(),
         "date": date,

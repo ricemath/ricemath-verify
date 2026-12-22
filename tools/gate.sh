@@ -185,6 +185,10 @@ python3 -I tools/verify/harness.py self-test
 step "reports match docs/reports/MANIFEST and re-render from their results (standard-library check)"
 python3 -I tools/verify/harness.py check
 
+step "test-run-only Fourier transform crates: no published package names them (standard-library check)"
+python3 -I tools/check_fft_targets.py --self-test
+python3 -I tools/check_fft_targets.py
+
 step "cargo fmt --check"
 cargo fmt --all --check
 
