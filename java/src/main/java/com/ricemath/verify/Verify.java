@@ -668,3 +668,281 @@ public final class Verify {
         out.set(JAVA_LONG, 16, t.ulps());
         return out;
     }
+    private static MemorySegment distance(Arena a, String name, Object left, Object right, MemorySegment present) {
+        MemorySegment out = a.allocate(JAVA_LONG);
+        MemorySegment detail = a.allocate(Native.DETAIL);
+        int code = (int) Native.invoke("rm_verify_" + name, JAVA_INT, left, right, out, present, detail);
+        if (code != 0) throw new VerifyException(detail);
+        return out;
+    }
+    /** Call xBin in the C scoring library.
+     * @param axis the axis input
+     * @param bins the bins input
+     * @param x the x input
+     * @return the copied result
+     */
+    public static XBin xBin(Axis axis, long bins, double x) {
+        try (Arena a = Arena.ofConfined()) {
+            MemorySegment data = a.allocate(AXIS);
+            data.set(JAVA_INT, 0, axis.kind()); data.set(JAVA_DOUBLE, 8, axis.lo()); data.set(JAVA_DOUBLE, 16, axis.hi());
+            MemorySegment out = Native.call(a, "x_bin", XBIN, data, bins, x);
+            return new XBin(out.get(JAVA_INT, 0), out.get(JAVA_LONG, 8));
+        }
+    }
+    /** Call errorBin in the C scoring library.
+     * @param bins the bins input
+     * @param ulps the ulps input
+     * @return the copied result
+     */
+    public static long errorBin(long bins, OptionalLong ulps) {
+        try (Arena a = Arena.ofConfined()) {
+            return Native.call(a, "error_bin", JAVA_LONG, bins, ulps.orElse(0), ulps.isPresent() ? 1 : 0).get(JAVA_LONG, 0);
+        }
+    }
+    /** Call list in the C scoring library.
+     * @param value the value input
+     * @param separator the separator input
+     * @return the copied result
+     */
+    public static List<String> list(String value, int separator) {
+        try (Arena a = Arena.ofConfined()) {
+            MemorySegment text = Native.text(a, value);
+            long capacity = value.length() + 1L;
+            MemorySegment buffer = a.allocate(capacity * 16, 8);
+            long count = Native.call(a, "list", JAVA_LONG, text, text.byteSize(), separator, buffer, capacity).get(JAVA_LONG, 0);
+            List<String> result = new ArrayList<>();
+            for (long i = 0; i < count; i++) result.add(Native.string(buffer.get(ADDRESS, i * 16), buffer.get(JAVA_LONG, i * 16 + 8)));
+            return List.copyOf(result);
+        }
+    }
+    /** Call readFile in the C scoring library.
+     * @param path the path input
+     * @return the copied result
+     */
+    public static String readFile(String path) {
+        try (Arena a = Arena.ofConfined()) {
+            return read(a, "read_file", path);
+        }
+    }
+    private static MemorySegment score(Arena a, Score score) {
+        if (score.tiers().size() != 3) throw new IllegalArgumentException("score requires exactly three tiers");
+        MemorySegment out = a.allocate(SCORE);
+        for (int i = 0; i < 3; i++) MemorySegment.copy(tolerance(a, score.tiers().get(i)), 0, out, i * TOL.byteSize(), TOL.byteSize());
+        long axisOffset = 3 * TOL.byteSize();
+        out.set(JAVA_INT, axisOffset, score.axis());
+        long loOffset = (axisOffset + 11) / 8 * 8;
+        out.set(JAVA_DOUBLE, loOffset, score.lo()); out.set(JAVA_DOUBLE, loOffset + 8, score.hi());
+        MemorySegment cases = a.allocate(Math.max(1, score.cases().size()) * CASE.byteSize(), 8);
+        for (int i = 0; i < score.cases().size(); i++) {
+            var c = score.cases().get(i);
+            long offset = i * CASE.byteSize();
+            cases.set(JAVA_LONG, offset, c.index()); cases.set(JAVA_DOUBLE, offset + 8, c.input());
+            cases.set(JAVA_DOUBLE, offset + 16, c.expected()); cases.set(JAVA_DOUBLE, offset + 24, c.got());
+        }
+        out.set(ADDRESS, loOffset + 16, cases); out.set(JAVA_LONG, loOffset + 24, (long) score.cases().size());
+        return out;
+    }
+    /** Call writeReprF64 in the C scoring library.
+     * @param writer the writer input
+     * @param value the value input
+     * @return the copied result
+     */
+    public static long writeReprF64(Writer writer, double value) {
+        try (Arena a = Arena.ofConfined()) { return stream(a, "write_repr_f32".replace("f32", "f64"), writer, value); }
+    }
+    /** Call writeSummary in the C scoring library.
+     * @param writer the writer input
+     * @param value the value input
+     * @return the copied result
+     */
+    public static long writeSummary(Writer writer, Score value) {
+        try (Arena a = Arena.ofConfined()) {
+            return stream(a, "write_summary", writer, score(a, value));
+        }
+    }
+    /** Call writeMarkdown in the C scoring library.
+     * @param writer the writer input
+     * @param title the title input
+     * @param value the value input
+     * @return the copied result
+     */
+    public static long writeMarkdown(Writer writer, String title, Score value) {
+        try (Arena a = Arena.ofConfined()) {
+            MemorySegment text = Native.text(a, title);
+            return stream(a, "write_markdown", writer, text, text.byteSize(), score(a, value));
+        }
+    }
+    /** Call xBinF32 in the C scoring library.
+     * @param axis the axis input
+     * @param bins the bins input
+     * @param x the x input
+     * @return the copied result
+     */
+    public static XBin xBinF32(Axis axis, long bins, double x) {
+        try (Arena a = Arena.ofConfined()) {
+            MemorySegment data = a.allocate(AXIS);
+            data.set(JAVA_INT, 0, axis.kind()); data.set(JAVA_DOUBLE, 8, axis.lo()); data.set(JAVA_DOUBLE, 16, axis.hi());
+            MemorySegment out = Native.call(a, "x_bin_f32", XBIN, data, bins, x);
+            return new XBin(out.get(JAVA_INT, 0), out.get(JAVA_LONG, 8));
+        }
+    }
+    /** Call errorBinF32 in the C scoring library.
+     * @param bins the bins input
+     * @param ulps the ulps input
+     * @return the copied result
+     */
+    public static long errorBinF32(long bins, OptionalLong ulps) {
+        try (Arena a = Arena.ofConfined()) {
+            return Native.call(a, "error_bin_f32", JAVA_LONG, bins, ulps.orElse(0), ulps.isPresent() ? 1 : 0).get(JAVA_LONG, 0);
+        }
+    }
+    /** Call listF32 in the C scoring library.
+     * @param value the value input
+     * @param separator the separator input
+     * @return the copied result
+     */
+    public static List<String> listF32(String value, int separator) {
+        try (Arena a = Arena.ofConfined()) {
+            MemorySegment text = Native.text(a, value);
+            long capacity = value.length() + 1L;
+            MemorySegment buffer = a.allocate(capacity * 16, 8);
+            long count = Native.call(a, "list_f32", JAVA_LONG, text, text.byteSize(), separator, buffer, capacity).get(JAVA_LONG, 0);
+            List<String> result = new ArrayList<>();
+            for (long i = 0; i < count; i++) result.add(Native.string(buffer.get(ADDRESS, i * 16), buffer.get(JAVA_LONG, i * 16 + 8)));
+            return List.copyOf(result);
+        }
+    }
+    /** Call readFileF32 in the C scoring library.
+     * @param path the path input
+     * @return the copied result
+     */
+    public static String readFileF32(String path) {
+        try (Arena a = Arena.ofConfined()) {
+            return read(a, "read_file_f32", path);
+        }
+    }
+    private static MemorySegment score(Arena a, ScoreF32 score) {
+        if (score.tiers().size() != 3) throw new IllegalArgumentException("score requires exactly three tiers");
+        MemorySegment out = a.allocate(SCORE32);
+        for (int i = 0; i < 3; i++) MemorySegment.copy(tolerance(a, score.tiers().get(i)), 0, out, i * TOL32.byteSize(), TOL32.byteSize());
+        long axisOffset = 3 * TOL32.byteSize();
+        out.set(JAVA_INT, axisOffset, score.axis());
+        long loOffset = (axisOffset + 11) / 8 * 8;
+        out.set(JAVA_DOUBLE, loOffset, score.lo()); out.set(JAVA_DOUBLE, loOffset + 8, score.hi());
+        MemorySegment cases = a.allocate(Math.max(1, score.cases().size()) * CASE32.byteSize(), 8);
+        for (int i = 0; i < score.cases().size(); i++) {
+            var c = score.cases().get(i);
+            long offset = i * CASE32.byteSize();
+            cases.set(JAVA_LONG, offset, c.index()); cases.set(JAVA_DOUBLE, offset + 8, c.input());
+            cases.set(JAVA_FLOAT, offset + 16, c.expected()); cases.set(JAVA_FLOAT, offset + 20, c.got());
+        }
+        out.set(ADDRESS, loOffset + 16, cases); out.set(JAVA_LONG, loOffset + 24, (long) score.cases().size());
+        return out;
+    }
+    /** Call writeReprF32 in the C scoring library.
+     * @param writer the writer input
+     * @param value the value input
+     * @return the copied result
+     */
+    public static long writeReprF32(Writer writer, float value) {
+        try (Arena a = Arena.ofConfined()) { return stream(a, "write_repr_f32", writer, value); }
+    }
+    /** Call writeSummary in the C scoring library.
+     * @param writer the writer input
+     * @param value the value input
+     * @return the copied result
+     */
+    public static long writeSummary(Writer writer, ScoreF32 value) {
+        try (Arena a = Arena.ofConfined()) {
+            return stream(a, "write_summary_f32", writer, score(a, value));
+        }
+    }
+    /** Call writeMarkdown in the C scoring library.
+     * @param writer the writer input
+     * @param title the title input
+     * @param value the value input
+     * @return the copied result
+     */
+    public static long writeMarkdown(Writer writer, String title, ScoreF32 value) {
+        try (Arena a = Arena.ofConfined()) {
+            MemorySegment text = Native.text(a, title);
+            return stream(a, "write_markdown_f32", writer, text, text.byteSize(), score(a, value));
+        }
+    }
+    private static String read(Arena a, String name, String path) {
+        MemorySegment text = Native.text(a, path);
+        long capacity = 4096;
+        while (true) {
+            try (Arena attempt = Arena.ofConfined()) {
+                MemorySegment buffer = attempt.allocate(capacity);
+                try {
+                    long count = Native.call(attempt, name, JAVA_LONG, text, text.byteSize(), buffer, capacity).get(JAVA_LONG, 0);
+                    return Native.string(buffer, count);
+                } catch (VerifyException e) {
+                    if ((e.set() & 1) == 0 || e.expected() <= capacity) throw e;
+                    capacity = e.expected();
+                }
+            }
+        }
+    }
+    private static final FunctionDescriptor WRITER = FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, JAVA_LONG);
+    private static final MethodHandle ACCEPT;
+    static {
+        try { ACCEPT = MethodHandles.lookup().findVirtual(Sink.class, "accept",
+            MethodType.methodType(int.class, MemorySegment.class, MemorySegment.class, long.class)); }
+        catch (ReflectiveOperationException e) { throw new ExceptionInInitializerError(e); }
+    }
+    private static final class Sink {
+        private final Writer writer;
+        private Throwable failure;
+        Sink(Writer writer) { this.writer = Objects.requireNonNull(writer); }
+        int accept(MemorySegment context, MemorySegment data, long length) {
+            if (failure != null) return 1;
+            try { writer.write(data.reinterpret(length).toArray(JAVA_BYTE)); return 0; }
+            catch (Throwable e) { failure = e; return 1; }
+        }
+        void rethrow() {
+            if (failure instanceof RuntimeException e) throw e;
+            if (failure instanceof Error e) throw e;
+            if (failure != null) throw new IllegalStateException(failure);
+        }
+    }
+    private static long stream(Arena a, String name, Writer writer, Object... args) {
+        Sink sink = new Sink(writer);
+        MemorySegment callback = Native.LINKER.upcallStub(ACCEPT.bindTo(sink), WRITER, a);
+        Object[] all = new Object[args.length + 2];
+        all[0] = callback; all[1] = MemorySegment.NULL;
+        System.arraycopy(args, 0, all, 2, args.length);
+        try {
+            long count = Native.call(a, name, JAVA_LONG, all).get(JAVA_LONG, 0);
+            sink.rethrow();
+            return count;
+        } catch (VerifyException e) { sink.rethrow(); throw e; }
+    }
+    /** Call version in the C scoring library.
+     * @return the copied result
+     */
+    public static String version() {
+        try (Arena a = Arena.ofConfined()) {
+            return Native.terminated((MemorySegment) Native.invoke("rm_verify_version", ADDRESS));
+        }
+    }
+    /** Call errorKind in the C scoring library.
+     * @param code the code input
+     * @return the copied result
+     */
+    public static VerifyException.Kind errorKind(int code) {
+        try (Arena a = Arena.ofConfined()) {
+            return VerifyException.Kind.values()[Math.min((int) Native.invoke("rm_verify_error_kind", JAVA_INT, code), 7)];
+        }
+    }
+    /** Call errorKindName in the C scoring library.
+     * @param code the code input
+     * @return the copied result
+     */
+    public static String errorKindName(int code) {
+        try (Arena a = Arena.ofConfined()) {
+            return Native.terminated((MemorySegment) Native.invoke("rm_verify_error_kind_name", ADDRESS, code));
+        }
+    }
+}
