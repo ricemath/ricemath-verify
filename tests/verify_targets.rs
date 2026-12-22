@@ -19,7 +19,11 @@ fn gate_check_passes() {
         .current_dir(root)
         .output()
         .expect("python3 runs");
-    assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stderr));
+    assert!(
+        done.status.success(),
+        "{}",
+        String::from_utf8_lossy(&done.stderr)
+    );
 }
 
 /// Given the root Cargo.toml and Cargo.lock, when they are read, then none names a crate.
@@ -47,7 +51,10 @@ fn runner_packages_are_outside_the_workspace() {
 fn provenance_lists_each_archive() {
     let text = read("PROVENANCE.md");
     for name in CRATES {
-        assert!(text.contains(&format!("docs/sources/crates/{name}-")), "{name}");
+        assert!(
+            text.contains(&format!("docs/sources/crates/{name}-")),
+            "{name}"
+        );
     }
 }
 
