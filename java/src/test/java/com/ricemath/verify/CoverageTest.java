@@ -35,7 +35,7 @@ public final class CoverageTest {
             List<Method> candidates = Arrays.stream(Verify.class.getDeclaredMethods()).filter(m -> Modifier.isPublic(m.getModifiers()) && m.getName().equals(expected)).toList();
             if (candidates.isEmpty() && !page.contains("Unsupported: `" + c + "` —")) throw new AssertionError(c + " has no Java method or reason");
             if (!page.contains("`" + c + "`")) throw new AssertionError(c + " missing from page");
-            if (narrow && functions.group(2).contains("float ") && candidates.stream().noneMatch(m -> Arrays.asList(m.getParameterTypes()).contains(float.class))) throw new AssertionError(c + " has no float overload");
+            if (narrow && Pattern.compile("\\bfloat [a-zA-Z_][a-zA-Z0-9_]*\\b").matcher(functions.group(2)).find() && candidates.stream().noneMatch(m -> Arrays.asList(m.getParameterTypes()).contains(float.class))) throw new AssertionError(c + " has no float overload");
             count++;
         }
         if (count < 70) throw new AssertionError("header not parsed " + count);

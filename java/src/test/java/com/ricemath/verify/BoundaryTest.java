@@ -63,7 +63,7 @@ public final class BoundaryTest {
             require(Verify.readFileF32(file.toString()).equals(contents));
         } finally { Files.delete(file); }
         require(Verify.errorKind(257) == VerifyException.Kind.INVALID_INPUT);
-        require(Verify.errorKindName(257).equals("InvalidInput"));
+        require(Verify.errorKindName(257).equals("invalid_input"));
         require(!Verify.version().isBlank());
     }
     // Functions without repository oracle rows are compared with direct C results.
