@@ -285,6 +285,27 @@ python3 -I tools/gen_capi.py --check
 
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-verify-capi
+step "Java: required JDK, release 22, strict lint, oracle replay, callbacks and threads"
+for tool in javac java javadoc; do require_tool "$tool"; done
+mkdir -p target/java
+cc -std=c99 -Wall -Wextra -Werror -pedantic -Icapi/include java/src/test/c/reference.c target/release/libricemath_verify_capi.a -ldl -lpthread -lm -o target/java/c-reference
+javac --release 22 -Xlint:all -Werror -d target/java java/src/main/java/com/ricemath/verify/*.java java/src/test/java/com/ricemath/verify/*.java java/src/test/java/Example.java
+javadoc --release 22 -quiet -Xdoclint:all -Werror -d target/java-doc java/src/main/java/com/ricemath/verify/*.java
+for test in BindingTest CoverageTest ReplayTest BoundaryTest LoaderTest; do
+  java --enable-native-access=ALL-UNNAMED -Dricemath.verify.lib="$PWD/target/release/libricemath_verify_capi.so" -cp target/java "com.ricemath.verify.$test"
+done
+java --enable-native-access=ALL-UNNAMED -Dricemath.verify.lib="$PWD/target/release/libricemath_verify_capi.so" -cp target/java Example > target/java/example.out
+python3 -I - <<'JAVA_EXAMPLE'
+import re
+from pathlib import Path
+
+page = Path("java/README.md").read_text(encoding="utf-8")
+source = re.search(r"```java\n(.*?)\n```", page, re.DOTALL).group(1) + "\n"
+assert Path("java/src/test/java/Example.java").read_text(encoding="utf-8") == source
+expected = re.search(r"Output:\n\n```text\n(.*?)\n```", page, re.DOTALL).group(1) + "\n"
+assert Path("target/java/example.out").read_text(encoding="utf-8") == expected
+JAVA_EXAMPLE
+
 mkdir -p target/capi
 
 step "C library: header names equal the exported symbols"
