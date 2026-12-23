@@ -36,12 +36,17 @@ use crate::error::{Error, finite_input, finite_value, invalid};
 use crate::float::Float;
 
 /// The error `|got.to_f64() - oracle| / u`, where `u` is the ULP of `T` at `|oracle|`.
+/// Use it to say how far a result is from the oracle in steps of the type.
 ///
 /// The oracle must be finite with magnitude at most `T::MAX`, and `got` must be finite.
 /// The spacing is `2^(max(e, emin) - p + 1)` for the oracle's binade exponent `e`,
 /// precision `p` and minimum normal exponent `emin` of `T`. At zero it is the smallest
 /// positive subnormal of `T`. Spacing is computed exactly in `f64`; the subtraction
 /// rounds once before division by this power of two.
+///
+/// # How it fits
+///
+/// The signed form is [`signed_ulp_error`]; the worst of a vector is [`max_ulp_error`]; the whole-number distance is [`crate::ulp::ulp_distance`]. See also [unit in the last place](https://en.wikipedia.org/wiki/Unit_in_the_last_place).
 ///
 /// # Errors
 ///
@@ -62,9 +67,14 @@ pub fn ulp_error<T: Float>(oracle: f64, got: T) -> Result<f64, Error> {
 }
 
 /// The signed error `(got.to_f64() - oracle) / u`, where `u` is the ULP of `T` at `|oracle|`.
+/// Use it when the direction of the error matters.
 ///
 /// Same input rules and spacing as [`ulp_error`]; the sign tells whether `got` is above
 /// (positive) or below (negative) the oracle.
+///
+/// # How it fits
+///
+/// The absolute form is [`ulp_error`]. It uses [`crate::ulp::ulp_size`] for the step. See also [unit in the last place](https://en.wikipedia.org/wiki/Unit_in_the_last_place).
 ///
 /// # Errors
 ///
@@ -85,9 +95,14 @@ pub fn signed_ulp_error<T: Float>(oracle: f64, got: T) -> Result<f64, Error> {
 }
 
 /// The largest [`ulp_error`] of a vector, with the first index where it occurs.
+/// Use it to get one worst-case number for a whole vector of results.
 ///
 /// `oracle` must not be empty (name `oracle`), and `got` must have the same length (name
 /// `got`). Each pair is measured by [`ulp_error`] in index order; its errors pass through.
+///
+/// # How it fits
+///
+/// It repeats [`ulp_error`] for each entry; the integer version is [`crate::vector::max_ulp_distance`]. See also [unit in the last place](https://en.wikipedia.org/wiki/Unit_in_the_last_place).
 ///
 /// # Errors
 ///

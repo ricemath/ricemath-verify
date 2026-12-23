@@ -56,6 +56,11 @@ use crate::error::{Error, invalid};
 use crate::float::Float;
 
 /// Parse a number with core's grammar and rounding, including infinities and NaNs.
+/// Use it to read one number from text the same way the Rust core does.
+///
+/// # How it fits
+///
+/// Feeds the values that [`crate::metric::abs_error`] and [`crate::tolerance::check`] compare; the `f32` twin is [`parse_f32`]. See also [double-precision floating-point format](https://en.wikipedia.org/wiki/Double-precision_floating-point_format).
 ///
 /// # Errors
 /// Returns `InvalidInput` (name `text`) when core refuses the text.
@@ -71,6 +76,11 @@ pub fn parse_f64(text: &str) -> Result<f64, Error> {
 
 /// Parse a number directly to f32 with core's grammar and rounding.
 /// Infinities and NaNs are accepted.
+/// Use it when the value is stored as `f32` and must not be rounded twice.
+///
+/// # How it fits
+///
+/// The `f64` twin is [`parse_f64`]. See also [single-precision floating-point format](https://en.wikipedia.org/wiki/Single-precision_floating-point_format).
 ///
 /// # Errors
 /// Returns `InvalidInput` (name `text`) when core refuses the text.
@@ -95,6 +105,11 @@ pub enum Expect<'a> {
 }
 
 /// Decode an exact error token, without whitespace or leading zeros in line numbers.
+/// Use it to read the expected-error column of a case.
+///
+/// # How it fits
+///
+/// Pairs with [`parse_f64`] for the numbers and [`list`] for several tokens. See also [parsing](https://en.wikipedia.org/wiki/Parsing).
 ///
 /// # Errors
 /// Returns `InvalidInput` (name `text`) for unknown or malformed tokens.
@@ -136,6 +151,11 @@ impl<'a> Iterator for List<'a> {
 
 /// Split a text at commas or semicolons, preserving each borrowed item verbatim.
 /// The exact text `-` is the empty list.
+/// Use it to split a field that holds several items.
+///
+/// # How it fits
+///
+/// Each item can go on to [`parse_f64`]. See also [comma-separated values](https://en.wikipedia.org/wiki/Comma-separated_values).
 ///
 /// # Errors
 /// Returns `InvalidInput` (name `separator`) for any other separator, then
@@ -176,6 +196,11 @@ impl core::fmt::Write for Buffer {
 /// Fixed notation is used for decimal point positions `-4 < p <= 16`, with `.0`
 /// for integers; scientific exponents have a sign and at least two digits.
 /// All inputs are accepted, including signed zero, infinities and NaNs.
+/// Use it to print an `f64` so another program reads back the same value.
+///
+/// # How it fits
+///
+/// The `f32` twin is [`write_repr_f32`]; the text reads back with [`parse_f64`]. See also [double-precision floating-point format](https://en.wikipedia.org/wiki/Double-precision_floating-point_format).
 ///
 /// # Errors
 /// Propagates an error from the output writer.
@@ -184,10 +209,15 @@ pub fn write_repr_f64<W: core::fmt::Write>(w: &mut W, x: f64) -> core::fmt::Resu
 }
 
 /// Write the shortest f32 round-trip digits in Python repr layout, without allocation.
+/// Use it to print an `f32` so another program reads back the same value.
 ///
 /// Fixed notation is used for decimal point position `-4 < p <= 16`, adding `.0`
 /// for integers; otherwise the exponent has a sign and at least two digits.
 /// Signed zeros and infinities retain their sign; every NaN is written as `nan`.
+///
+/// # How it fits
+///
+/// The `f64` twin is [`write_repr_f64`]; the text reads back with [`parse_f32`]. See also [single-precision floating-point format](https://en.wikipedia.org/wiki/Single-precision_floating-point_format).
 ///
 /// # Errors
 /// Propagates an error from the output writer.

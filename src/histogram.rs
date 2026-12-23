@@ -285,6 +285,11 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
 }
 
 /// Add every count from `from` into `into`, saturating each at `u64::MAX`.
+/// Use it to join the counts of two runs of the same shape.
+///
+/// # How it fits
+///
+/// Check the result with [`histogram_total`]. See also [histogram](https://en.wikipedia.org/wiki/Histogram).
 ///
 /// # Errors
 /// Returns [`Error::InvalidInput`] named `from` for unequal axes, before changing `into`.
@@ -321,6 +326,11 @@ pub fn merge_histograms<const X: usize, const Y: usize>(
 }
 
 /// The saturating sum of cells and under, over and NaN counts.
+/// Use it to learn how many cases a histogram holds in all.
+///
+/// # How it fits
+///
+/// It adds the cells that [`Histogram::add`] filled; [`error_quantile`] reads the same grid by rank. See also [histogram](https://en.wikipedia.org/wiki/Histogram).
 ///
 /// # Errors
 /// None; the sum saturates at `u64::MAX`.
@@ -344,6 +354,11 @@ pub fn histogram_total<const X: usize, const Y: usize>(h: &Histogram<X, Y>) -> u
 
 /// The first error bin reaching rank `max(1, ceil(num * n / den))` among the `n`
 /// cases inside the axis. Empty cells give `None`; outside counts are excluded.
+/// Use it to find the error bin below which a given share of cases lies.
+///
+/// # How it fits
+///
+/// It reads the counts that [`Histogram::add`] made and uses the total of [`histogram_total`]. See also [quantile](https://en.wikipedia.org/wiki/Quantile).
 ///
 /// # Errors
 /// Returns [`Error::InvalidInput`] named `den` if zero, then `num` if greater than `den`.
