@@ -10,9 +10,11 @@ internal static class Program
         while (dir != null && !File.Exists(Path.Combine(dir.FullName, "tests", "fixtures", "MANIFEST"))) dir = dir.Parent;
         return dir?.FullName ?? throw new InvalidOperationException("run the tests from the repository");
     }
-    static int Main()
+    static int Main(string[] args)
     {
         string root = Root();
+        if (args.Length == 1 && args[0] == "print-example") { Console.Write(Example.Output("example")); return 0; }
+        if (args.Length == 1 && args[0] == "print-error") { Console.Write(Example.Output("error")); return 0; }
         int failed = 0;
         void Run(string name, Action test)
         {
