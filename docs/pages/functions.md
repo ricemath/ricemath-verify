@@ -35,7 +35,7 @@
 
 ### Worked example
 
-Suppose a function must give `2.0`, and it gives `2.0000000000000004` instead. For 64-bit numbers, [`ulp_distance`](#ulp_distance) counts `1` step between them. With a limit of `4` steps, [`check`](#check) passes the answer.
+Suppose a function must give `2.0`, and it gives `2.000000000000001` instead. For 64-bit numbers, [`ulp_distance`](#ulp_distance) counts `2` steps between them. With a limit of `4` steps, [`check`](#check) passes the answer. The number between them is `2.0000000000000004`, one step above the expected answer.
 
 ## Words to know
 

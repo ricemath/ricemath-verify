@@ -116,9 +116,11 @@ fn worked_example_matches_the_library() -> Result<(), ricemath_verify::Error> {
         .split('`')
         .filter_map(|part| part.parse().ok())
         .collect();
-    let [expected, got, distance, limit] = numbers.as_slice() else {
-        panic!("example must mark its four numbers with backticks");
+    let [expected, got, distance, limit, intermediate] = numbers.as_slice() else {
+        panic!("example must mark its five numbers with backticks");
     };
+    assert_eq!(ulp_distance(*expected, *intermediate), Some(1));
+    assert_eq!(ulp_distance(*intermediate, *got), Some(1));
     let measured = ulp_distance(*expected, *got).expect("finite example");
     assert_eq!(measured.to_string(), distance.to_string());
     let bound: u64 = limit.to_string().parse().expect("whole step limit");
@@ -274,23 +276,15 @@ with ThreadPoolExecutor(max_workers=16) as pool:
 
 #[test]
 fn existing_function_sections_are_preserved() {
-    let original = std::process::Command::new("git")
-        .args([
-            "cat-file",
-            "blob",
-            "2041c1a27d4ddf0b8afc6b9cf1d50fc41a5ca908:docs/pages/functions.md",
-        ])
-        .output()
-        .expect("read original page from repository");
-    assert!(original.status.success());
-    let original = String::from_utf8(original.stdout).expect("original page text");
-    let page = fs::read_to_string(PAGE).expect("page");
-    let heading = "\n## Numbers and ULPs\n";
-    assert_eq!(
-        page.split_once(heading).expect("function sections").1,
-        original
-            .split_once(heading)
-            .expect("original function sections")
-            .1
+    // The digest covers every byte after the first function-group heading in the source page.
+    python_check(
+        r"
+from hashlib import sha256
+from pathlib import Path
+page = Path('docs/pages/functions.md').read_bytes()
+functions = page.split(b'\n## Numbers and ULPs\n', 1)[1]
+assert sha256(functions).hexdigest() == '3be61fbb0e0e2a10e9c59e7d3a39e0f687179f56da9753814c52cb55542b60dc'
+print('Existing function sections match the original source page byte for byte')
+",
     );
 }
