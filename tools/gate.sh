@@ -299,6 +299,15 @@ for test in BindingTest CoverageTest ReplayTest BoundaryTest LoaderTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.verify.lib="$PWD/target/release/libricemath_verify_capi.so" -cp target/java "com.ricemath.verify.$test"
 done
 java --enable-native-access=ALL-UNNAMED -Dricemath.verify.lib="$PWD/target/release/libricemath_verify_capi.so" -cp target/java Example > target/java/example.out
+
+step "C#: required .NET SDK, restore with no package source, strict build, format, replay and threads"
+require_tool dotnet
+dotnet restore csharp/tests/RiceMath.Verify.Tests.csproj --configfile csharp/NuGet.config
+dotnet build csharp/tests/RiceMath.Verify.Tests.csproj --no-restore -warnaserror
+dotnet format csharp/tests/RiceMath.Verify.Tests.csproj --verify-no-changes --no-restore
+dotnet format csharp/src/RiceMath.Verify.csproj --verify-no-changes --no-restore
+RICEMATH_VERIFY_LIB="$PWD/target/release/libricemath_verify_capi.so" dotnet target/csharp/RiceMath.Verify.Tests/bin/Debug/net10.0/RiceMath.Verify.Tests.dll
+if [ -n "$(git ls-files csharp | grep -E '(^|/)(obj|bin)/' || true)" ]; then fail "csharp has tracked obj or bin files"; fi
 step "Java: jar with the C library, replay from the jar with no property and no library path, pom.xml"
 case "$(uname -m)" in
   x86_64|amd64) java_arch=x86_64 ;;
