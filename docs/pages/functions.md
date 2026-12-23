@@ -19,7 +19,7 @@
 
 ### Who uses it
 
-- Test writers who check a library that computes square roots or Fourier transforms, and need a clear pass or fail.
+- Test writers who check a library that computes square roots or a [Fourier transform](https://en.wikipedia.org/wiki/Fourier_transform), and need a clear pass or fail.
 - Scientists who move a program to a new computer, and need to know if the answers changed.
 - Library authors who publish a limit of error, and need a way to show that it holds.
 - Reviewers who read a test report, and need counts of passes, fails and worst errors.
@@ -27,33 +27,34 @@
 ### Main topics
 
 - [Floating-point arithmetic](https://en.wikipedia.org/wiki/Floating-point_arithmetic): a computer keeps only a limited number of digits, so an answer is often a little wrong. The sections [Numbers and ULPs](#numbers-and-ulps) and [Single values and tolerance](#single-values-and-tolerance) measure that error.
-- [Unit in the last place](https://en.wikipedia.org/wiki/Unit_in_the_last_place): the distance from one float to the next. It is the natural ruler for the error of one number.
+- [Unit in the last place](https://en.wikipedia.org/wiki/Unit_in_the_last_place): the distance from one <abbr title="A number stored with a fixed number of digits">float</abbr> to the next. It is the natural ruler for the error of one number.
 - [Norm](https://en.wikipedia.org/wiki/Norm_(mathematics)): one number that gives the size of a list. The section [Lists of numbers](#lists-of-numbers) uses it.
 - [Histogram](https://en.wikipedia.org/wiki/Histogram): a table of counts. The sections [Histograms](#histograms) and [Scores and reports](#scores-and-reports) use it.
-- [Reading test data](#reading-test-data): the cases come from a table of text.
+- [Approximation error](https://en.wikipedia.org/wiki/Approximation_error): the gap between an answer and a reference value. [Single values and tolerance](#single-values-and-tolerance) sets limits on that gap.
+- [Reading test data](#reading-test-data): the cases come from a table of text, with fields separated by tabs ([tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values)).
 
 ### Worked example
 
-Here is an example. You write a function that must give 2.0, and it gives 2.0000000000000004. The library tells you that the two numbers are 2 steps apart, and that the answer passes a limit of 4 steps.
+Suppose a function must give `2.0`, and it gives `2.0000000000000004` instead. For 64-bit numbers, [`ulp_distance`](#ulp_distance) counts `1` step between them. With a limit of `4` steps, [`check`](#check) passes the answer.
 
 ## Words to know
 
-- **[Float](https://en.wikipedia.org/wiki/Floating-point_arithmetic):** a number that a computer stores with a fixed number of digits. This library uses the two common sizes: 32 bits (`f32`) and 64 bits (`f64`).
+- **[Float](https://en.wikipedia.org/wiki/Floating-point_arithmetic):** a number that a computer stores with a fixed number of digits. This library uses the two common sizes: 32 [bits](https://en.wikipedia.org/wiki/Bit) (`f32`) and 64 bits (`f64`).
 - **Expected value:** the answer that you know is right.
 - **Got value:** the answer that your program gave.
 - **[Absolute error](https://en.wikipedia.org/wiki/Approximation_error):** the distance between the expected value and the got value.
 - **[Relative error](https://en.wikipedia.org/wiki/Approximation_error):** the absolute error divided by the size of the expected value. It shows the error as a share of the answer.
 - **[ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place):** "unit in the last place". It is the distance from one float to the next float. It is a natural ruler for float errors.
-- **ULP distance:** the number of floats between two values. A distance of 0 means the two values are equal.
+- **[ULP distance](https://en.wikipedia.org/wiki/Unit_in_the_last_place):** the number of floats between two values. A distance of 0 means the two values are equal.
 - **<abbr title="The largest error that you accept">Tolerance</abbr>:** the error that you accept. A tolerance can be an absolute and relative limit, or a number of ULPs.
-- **Tier:** one tolerance in a list. A list of tiers goes from strict to loose.
-- **Class:** the kind of a float: zero, normal, subnormal (very small), infinite or NaN ("not a number").
+- **<abbr title="One accepted error limit in an ordered list from strict to loose">Tier</abbr>:** one tolerance in a list. A list of tiers goes from strict to loose.
+- **<abbr title="The kind of a stored number">Class</abbr>:** the kind of a float: zero, <abbr title="A finite nonzero number stored with full precision">normal</abbr>, [subnormal](https://en.wikipedia.org/wiki/Subnormal_number) (very small), <abbr title="A stored value for positive or negative infinity">infinite</abbr> or [NaN](https://en.wikipedia.org/wiki/NaN) ("not a number").
 - **[NaN](https://en.wikipedia.org/wiki/NaN):** the value that a computer gives for a result that has no number, for example 0 divided by 0.
-- **[Norm](https://en.wikipedia.org/wiki/Norm_(mathematics)):** one number that gives the size of a list of numbers (a vector).
+- **[Norm](https://en.wikipedia.org/wiki/Norm_(mathematics)):** one number that gives the size of a list of numbers (a [vector](https://en.wikipedia.org/wiki/Euclidean_vector)).
 - **[Vector](https://en.wikipedia.org/wiki/Euclidean_vector):** a list of numbers.
 - **[Histogram](https://en.wikipedia.org/wiki/Histogram):** a table of counts. This library counts how many test cases fall in each group of input value and error size.
-- **Bin:** one group in a histogram.
-- **Axis:** the scale of the input values of a histogram. It is linear (equal steps) or logarithmic (equal steps of the power of 10).
+- **<abbr title="One group of values counted in a histogram">Bin</abbr>:** one group in a histogram.
+- **[Axis](https://en.wikipedia.org/wiki/Coordinate_system):** the scale of the input values of a histogram. It is <abbr title="A scale with equal differences between steps">linear</abbr> (equal steps) or [logarithmic](https://en.wikipedia.org/wiki/Logarithmic_scale) (equal steps of the power of 10).
 
 ## How the parts fit together
 
@@ -62,12 +63,12 @@ The functions come in groups, and each group is a section of this page.
 1. **Numbers and ULPs** measure the gap between two floats. [`ulp_distance`](#ulp_distance) gives whole steps. [`ulp_error`](#ulp_error) gives steps with a fraction, for an exact answer that lies between two floats.
 2. **Single values and tolerance** turn a gap into a decision. First make a tolerance with [`Tolerance::abs_rel`](#toleranceabs_rel) or [`Tolerance::ulps`](#toleranceulps). Then call [`check`](#check) for one case, or [`first_passing`](#first_passing) for a list of tiers. [`class`](#class) and [`class_match`](#class_match) handle zero, infinity and NaN. [`abs_error`](#abs_error) and [`rel_error`](#rel_error) are alternatives when you want the error itself and not a decision.
 3. **Lists of numbers** do the same for a whole vector: [`l2_norm`](#l2_norm), [`rel_l2_error`](#rel_l2_error), [`rel_max_error`](#rel_max_error) and [`max_abs_error`](#max_abs_error).
-4. **Histograms** and **Scores and reports** collect many cases. Make a score with [`Score::new`](#scorenew), add each case with [`Score::add`](#scoreadd), then write it with [`write_summary`](#write_summary) (one line for a program) or [`write_markdown`](#write_markdown) (a page for a person).
+4. **Histograms** place inputs with [`x_bin`](#x_bin) and errors with [`error_bin`](#error_bin) into groups. **Scores and reports** collect many cases. Make a score with [`Score::new`](#scorenew), add each case with [`Score::add`](#scoreadd), then write it with [`write_summary`](#write_summary) (one line for a program) or [`write_markdown`](#write_markdown) (a page for a person).
 5. **Reading test data** loads the cases with [`parse_table`](#parse_table) or [`read_file`](#read_file).
 
-The usual order is: read the cases, make a tolerance, check each case, add it to a score, write the report.
+The usual order is: read the cases, make a tolerance, add each case to a score, write the report. Score::add checks each case and updates the counts, so a separate call to [`check`](#check) is optional. Use individual error functions when you need a measurement without a pass or fail, and use the list functions when the answer is a whole list.
 
-![Four boxes in a row: Reading test data, Single values and tolerance, Scores and reports, Histograms and lists. Arrows show the usual order.](../images/function-groups.svg)
+![Read cases, choose error limits, then collect scores and write a report. Number errors, list errors and histograms support this flow rather than forming later steps.](../images/function-groups.svg)
 
 ## Numbers and ULPs
 

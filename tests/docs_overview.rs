@@ -28,12 +28,24 @@ fn drawing_is_small_accessible_and_self_contained() {
     let svg = fs::read_to_string(SVG).expect("svg");
     assert!(svg.len() <= 40 * 1024);
     assert!(svg.contains("<title") && svg.contains("<desc"));
-    for bad in ["<script", "href=", "http://www.w3.org/1999/xlink", "@font-face", "<image", "url(http"] {
+    for bad in [
+        "<script",
+        "href=",
+        "http://www.w3.org/1999/xlink",
+        "@font-face",
+        "<image",
+        "url(http",
+    ] {
         assert!(!svg.contains(bad), "found {bad}");
     }
     assert!(!svg.contains(" onload=") && !svg.contains(" onclick="));
     for chunk in svg.split("font-size=\"").skip(1) {
-        let n: u32 = chunk.split('"').next().expect("size").parse().expect("number");
+        let n: u32 = chunk
+            .split('"')
+            .next()
+            .expect("size")
+            .parse()
+            .expect("number");
         assert!(n >= 12);
     }
     let page = fs::read_to_string(PAGE).expect("page");
@@ -77,7 +89,10 @@ fn overview_explains_purpose_and_uses() {
     let opening = section(&page, "## In plain words\n", "### What you can do with it");
     assert!((1..=2).contains(&opening.matches(". ").count().saturating_add(1)));
     let tasks = section(&page, "### What you can do with it", "### Who uses it");
-    let bullets: Vec<_> = tasks.lines().filter(|line| line.starts_with("- ")).collect();
+    let bullets: Vec<_> = tasks
+        .lines()
+        .filter(|line| line.starts_with("- "))
+        .collect();
     assert!((3..=8).contains(&bullets.len()));
     assert!(bullets.iter().all(|line| line.contains("](#")));
     let users = section(&page, "### Who uses it", "### Main topics");
@@ -85,7 +100,10 @@ fn overview_explains_purpose_and_uses() {
     let topics = section(&page, "### Main topics", "### Worked example");
     for line in topics.lines().filter(|line| line.starts_with("- ")) {
         assert!(line.contains("https://en.wikipedia.org/wiki/"), "{line}");
-        assert!(line.contains(": "), "topic needs a plain explanation: {line}");
+        assert!(
+            line.contains(": "),
+            "topic needs a plain explanation: {line}"
+        );
     }
 }
 
@@ -113,24 +131,72 @@ fn worked_example_matches_the_library() -> Result<(), ricemath_verify::Error> {
 fn overview_explains_technical_terms() {
     let page = fs::read_to_string(PAGE).expect("page");
     let overview = section(&page, "## In plain words", "## Numbers and ULPs");
-    for term in ["Fourier transform", "Float", "Absolute error", "Relative error", "ULP", "NaN", "Norm", "Vector", "Histogram", "Axis"] {
-        assert!(overview.contains(&format!("[{term}](https://en.wikipedia.org/wiki/")), "missing reading link for {term}");
+    for term in [
+        "Fourier transform",
+        "Float",
+        "Absolute error",
+        "Relative error",
+        "ULP",
+        "NaN",
+        "Norm",
+        "Vector",
+        "Histogram",
+        "Axis",
+    ] {
+        assert!(
+            overview.contains(&format!("[{term}](https://en.wikipedia.org/wiki/")),
+            "missing reading link for {term}"
+        );
     }
     for term in ["Tolerance", "Tier", "Class", "Bin"] {
-        assert!(overview.contains(&format!(">{term}</abbr>")), "missing hover definition for {term}");
+        assert!(
+            overview.contains(&format!(">{term}</abbr>")),
+            "missing hover definition for {term}"
+        );
     }
-    assert!(overview.contains("<abbr title=\"A number stored with a fixed number of digits\">float</abbr>"));
+    assert!(
+        overview
+            .contains("<abbr title=\"A number stored with a fixed number of digits\">float</abbr>")
+    );
 }
 
 #[test]
 fn function_map_describes_order_and_alternatives() {
     let page = fs::read_to_string(PAGE).expect("page");
-    let map = section(&page, "## How the parts fit together", "## Numbers and ULPs");
-    for anchor in ["ulp_distance", "ulp_error", "toleranceabs_rel", "toleranceulps", "check", "first_passing", "rel_l2_error", "rel_max_error", "x_bin", "error_bin", "scorenew", "scoreadd", "write_summary", "write_markdown", "parse_table", "read_file"] {
-        assert!(map.contains(&format!("](#{anchor})")), "missing group or alternative: {anchor}");
+    let map = section(
+        &page,
+        "## How the parts fit together",
+        "## Numbers and ULPs",
+    );
+    for anchor in [
+        "ulp_distance",
+        "ulp_error",
+        "toleranceabs_rel",
+        "toleranceulps",
+        "check",
+        "first_passing",
+        "rel_l2_error",
+        "rel_max_error",
+        "x_bin",
+        "error_bin",
+        "scorenew",
+        "scoreadd",
+        "write_summary",
+        "write_markdown",
+        "parse_table",
+        "read_file",
+    ] {
+        assert!(
+            map.contains(&format!("](#{anchor})")),
+            "missing group or alternative: {anchor}"
+        );
     }
     assert!(map.contains("Score::add checks each case"));
-    assert!(map.contains("read the cases, make a tolerance, add each case to a score, write the report"));
+    assert!(
+        map.contains(
+            "read the cases, make a tolerance, add each case to a score, write the report"
+        )
+    );
 }
 
 fn python_check(script: &str) {
@@ -138,13 +204,19 @@ fn python_check(script: &str) {
         .args(["-I", "-c", script])
         .output()
         .expect("python3");
-    assert!(output.status.success(), "{}\n{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
     print!("{}", String::from_utf8_lossy(&output.stdout));
 }
 
 #[test]
 fn drawings_have_safe_attributes_and_descriptive_alts() {
-    python_check(r#"
+    python_check(
+        r#"
 from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
@@ -170,13 +242,15 @@ for alt, name in images:
     assert sizes and min(sizes) >= 12
     assert 'Illustration, not to scale' in ''.join(root.itertext())
 print('Accessible SVG structure and Markdown alt text checked')
-"#);
+"#,
+    );
 }
 
 #[test]
 #[ignore = "fetches reading links; run explicitly where network access is available"]
 fn wikipedia_reading_links_resolve() {
-    python_check(r#"
+    python_check(
+        r#"
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
@@ -194,5 +268,6 @@ def check(url):
         print(f'{url} -> HTTP {response.status} {response.url}')
 with ThreadPoolExecutor(max_workers=16) as pool:
     list(pool.map(check, links))
-"#);
+"#,
+    );
 }
