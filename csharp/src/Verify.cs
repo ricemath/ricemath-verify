@@ -163,7 +163,7 @@ public static unsafe partial class Verify
     public static long WriteMarkdown(Writer writer, string title, Score score)
     {
         var s = score.ToNative(out var keep);
-        var tb = Text.Bytes(title, out nuint tn);
+        var tb = Utf8.Bytes(title, out nuint tn);
         var st = new WriterState(writer); var h = GCHandle.Alloc(st);
         try
         {
@@ -242,7 +242,7 @@ public static unsafe partial class Verify
     public static long WriteMarkdown(Writer writer, string title, ScoreF32 score)
     {
         var s = score.ToNative(out var keep);
-        var tb = Text.Bytes(title, out nuint tn);
+        var tb = Utf8.Bytes(title, out nuint tn);
         var st = new WriterState(writer); var h = GCHandle.Alloc(st);
         try
         {
