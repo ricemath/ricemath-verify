@@ -1,0 +1,1 @@
+namespace RiceMath.Verify.Tests; internal static class Program { static int Main() => 0; }
