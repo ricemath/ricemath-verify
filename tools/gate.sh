@@ -308,6 +308,28 @@ dotnet format csharp/tests/RiceMath.Verify.Tests.csproj --verify-no-changes --no
 dotnet format csharp/src/RiceMath.Verify.csproj --verify-no-changes --no-restore
 RICEMATH_VERIFY_LIB="$PWD/target/release/libricemath_verify_capi.so" dotnet target/csharp/RiceMath.Verify.Tests/bin/Debug/net10.0/RiceMath.Verify.Tests.dll
 if [ -n "$(git ls-files csharp | grep -E '(^|/)(obj|bin)/' || true)" ]; then fail "csharp has tracked obj or bin files"; fi
+step "nuget workflow: only a v* tag publishes, environment nuget, no uses of another repository workflow"
+python3 -I - .github/workflows/nuget.yml <<'PY'
+import sys, re
+text = open(sys.argv[1]).read()
+def need(cond, what):
+    if not cond:
+        sys.exit("nuget.yml check failed: " + what)
+need("tags: ['v*']" in text, "tag trigger v*")
+need("workflow_dispatch:" in text, "manual start")
+need(text.count("environment: nuget") == 1, "one job in environment nuget")
+publish = text.split("  publish:")[1]
+need("startsWith(github.ref_name, 'v')" in publish and "github.ref_type == 'tag'" in publish, "publish only on a v* tag")
+need("dotnet nuget push" not in text.split("  publish:")[0], "push only in the publish job")
+need("NUGET_API_KEY is not set" in publish, "message when the secret is missing")
+need("already on NuGet" in publish, "skip when the version exists")
+for line in text.splitlines():
+    m = re.match(r"\s*(?:-\s+)?uses:\s+(\S+)", line)
+    if m:
+        need(re.search(r"@[0-9a-f]{40}$", m.group(1)), "full commit id: " + line)
+        need(not m.group(1).startswith("ricemath/") and not m.group(1).startswith("./"), "no own-repository uses: " + line)
+print("nuget.yml ok")
+PY
 step "C#: NuGet package with the C library for this platform, replay from the package with no library variable"
 cs_version=$(sed -n 's/^version = "\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)
 [ -n "$cs_version" ] || fail "no version in Cargo.toml"
