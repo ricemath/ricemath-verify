@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200" width="640" height="200" role="img" aria-labelledby="t d">
+<title id="t">Usual order of use of the function groups</title>
+<desc id="d">Four boxes in a row joined by arrows: Reading test data, Single values and tolerance, Scores and reports, and the Numbers and ULPs and Lists groups that support them. Illustration, not to scale.</desc>
+<rect x="5" y="5" width="630" height="190" rx="8" fill="#ffffff" stroke="#555555" stroke-width="2"/>
+<g font-family="sans-serif" font-size="14" fill="#000000" text-anchor="middle">
+<rect x="20" y="50" width="120" height="70" fill="#dbeafe" stroke="#1e3a8a" stroke-width="2"/>
+<text x="80" y="82">Reading</text><text x="80" y="102">test data</text>
+<rect x="190" y="50" width="130" height="70" fill="#dcfce7" stroke="#14532d" stroke-width="2"/>
+<text x="255" y="82">Single values</text><text x="255" y="102">and tolerance</text>
+<rect x="370" y="50" width="120" height="70" fill="#fef9c3" stroke="#713f12" stroke-width="2"/>
+<text x="430" y="82">Scores and</text><text x="430" y="102">reports</text>
+<rect x="520" y="50" width="105" height="70" fill="#fce7f3" stroke="#831843" stroke-width="2"/>
+<text x="572" y="82">Histograms</text><text x="572" y="102">and lists</text>
+<path d="M140 85 H188 M320 85 H368 M490 85 H518" stroke="#000000" stroke-width="3" fill="none"/>
+<text x="320" y="160">Numbers and ULPs support every step. Illustration, not to scale.</text>
+</g>
+</svg>

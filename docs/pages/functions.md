@@ -4,26 +4,70 @@
 
 ## In plain words
 
-`ricemath-verify` is a small library that helps you check a number that a program gives you. A program that does maths on a computer often gives an answer that is a little wrong. The error is small, because a computer keeps only a limited number of digits. This library tells you how big the error is, and if the error is small enough for your purpose. Test writers use it to check maths code, for example a library that computes square roots or Fourier transforms. Here is an example. You write a function that must give 2.0, and it gives 2.0000000000000004. The library tells you that the two numbers are 2 steps apart, and that the answer passes a limit of 4 steps.
+`ricemath-verify` is a small library that tells you how far a computer's answer is from the right answer. It also tells you if that error is small enough for your purpose.
+
+### What you can do with it
+
+- Count the steps between two numbers with [`ulp_distance`](#ulp_distance).
+- Measure an error as a share of the answer with [`rel_error`](#rel_error), or as a plain distance with [`abs_error`](#abs_error).
+- Say how much error you accept with [`Tolerance::abs_rel`](#toleranceabs_rel) or [`Tolerance::ulps`](#toleranceulps).
+- Decide pass or fail for one case with [`check`](#check).
+- Grade a result as strict, normal or loose with [`first_passing`](#first_passing).
+- Compare two lists of numbers with [`rel_l2_error`](#rel_l2_error).
+- Count passes and fails over many cases with [`Score::new`](#scorenew) and [`Score::add`](#scoreadd).
+- Load test cases from a table of text with [`parse_table`](#parse_table).
+
+### Who uses it
+
+- Test writers who check a library that computes square roots or Fourier transforms, and need a clear pass or fail.
+- Scientists who move a program to a new computer, and need to know if the answers changed.
+- Library authors who publish a limit of error, and need a way to show that it holds.
+- Reviewers who read a test report, and need counts of passes, fails and worst errors.
+
+### Main topics
+
+- [Floating-point arithmetic](https://en.wikipedia.org/wiki/Floating-point_arithmetic): a computer keeps only a limited number of digits, so an answer is often a little wrong. The sections [Numbers and ULPs](#numbers-and-ulps) and [Single values and tolerance](#single-values-and-tolerance) measure that error.
+- [Unit in the last place](https://en.wikipedia.org/wiki/Unit_in_the_last_place): the distance from one float to the next. It is the natural ruler for the error of one number.
+- [Norm](https://en.wikipedia.org/wiki/Norm_(mathematics)): one number that gives the size of a list. The section [Lists of numbers](#lists-of-numbers) uses it.
+- [Histogram](https://en.wikipedia.org/wiki/Histogram): a table of counts. The sections [Histograms](#histograms) and [Scores and reports](#scores-and-reports) use it.
+- [Reading test data](#reading-test-data): the cases come from a table of text.
+
+### Worked example
+
+Here is an example. You write a function that must give 2.0, and it gives 2.0000000000000004. The library tells you that the two numbers are 2 steps apart, and that the answer passes a limit of 4 steps.
 
 ## Words to know
 
-- **Float:** a number that a computer stores with a fixed number of digits. This library uses the two common sizes: 32 bits (`f32`) and 64 bits (`f64`).
+- **[Float](https://en.wikipedia.org/wiki/Floating-point_arithmetic):** a number that a computer stores with a fixed number of digits. This library uses the two common sizes: 32 bits (`f32`) and 64 bits (`f64`).
 - **Expected value:** the answer that you know is right.
 - **Got value:** the answer that your program gave.
-- **Absolute error:** the distance between the expected value and the got value.
-- **Relative error:** the absolute error divided by the size of the expected value. It shows the error as a share of the answer.
-- **ULP:** "unit in the last place". It is the distance from one float to the next float. It is a natural ruler for float errors.
+- **[Absolute error](https://en.wikipedia.org/wiki/Approximation_error):** the distance between the expected value and the got value.
+- **[Relative error](https://en.wikipedia.org/wiki/Approximation_error):** the absolute error divided by the size of the expected value. It shows the error as a share of the answer.
+- **[ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place):** "unit in the last place". It is the distance from one float to the next float. It is a natural ruler for float errors.
 - **ULP distance:** the number of floats between two values. A distance of 0 means the two values are equal.
-- **Tolerance:** the error that you accept. A tolerance can be an absolute and relative limit, or a number of ULPs.
+- **<abbr title="The largest error that you accept">Tolerance</abbr>:** the error that you accept. A tolerance can be an absolute and relative limit, or a number of ULPs.
 - **Tier:** one tolerance in a list. A list of tiers goes from strict to loose.
 - **Class:** the kind of a float: zero, normal, subnormal (very small), infinite or NaN ("not a number").
-- **NaN:** the value that a computer gives for a result that has no number, for example 0 divided by 0.
-- **Norm:** one number that gives the size of a list of numbers (a vector).
-- **Vector:** a list of numbers.
-- **Histogram:** a table of counts. This library counts how many test cases fall in each group of input value and error size.
+- **[NaN](https://en.wikipedia.org/wiki/NaN):** the value that a computer gives for a result that has no number, for example 0 divided by 0.
+- **[Norm](https://en.wikipedia.org/wiki/Norm_(mathematics)):** one number that gives the size of a list of numbers (a vector).
+- **[Vector](https://en.wikipedia.org/wiki/Euclidean_vector):** a list of numbers.
+- **[Histogram](https://en.wikipedia.org/wiki/Histogram):** a table of counts. This library counts how many test cases fall in each group of input value and error size.
 - **Bin:** one group in a histogram.
 - **Axis:** the scale of the input values of a histogram. It is linear (equal steps) or logarithmic (equal steps of the power of 10).
+
+## How the parts fit together
+
+The functions come in groups, and each group is a section of this page.
+
+1. **Numbers and ULPs** measure the gap between two floats. [`ulp_distance`](#ulp_distance) gives whole steps. [`ulp_error`](#ulp_error) gives steps with a fraction, for an exact answer that lies between two floats.
+2. **Single values and tolerance** turn a gap into a decision. First make a tolerance with [`Tolerance::abs_rel`](#toleranceabs_rel) or [`Tolerance::ulps`](#toleranceulps). Then call [`check`](#check) for one case, or [`first_passing`](#first_passing) for a list of tiers. [`class`](#class) and [`class_match`](#class_match) handle zero, infinity and NaN. [`abs_error`](#abs_error) and [`rel_error`](#rel_error) are alternatives when you want the error itself and not a decision.
+3. **Lists of numbers** do the same for a whole vector: [`l2_norm`](#l2_norm), [`rel_l2_error`](#rel_l2_error), [`rel_max_error`](#rel_max_error) and [`max_abs_error`](#max_abs_error).
+4. **Histograms** and **Scores and reports** collect many cases. Make a score with [`Score::new`](#scorenew), add each case with [`Score::add`](#scoreadd), then write it with [`write_summary`](#write_summary) (one line for a program) or [`write_markdown`](#write_markdown) (a page for a person).
+5. **Reading test data** loads the cases with [`parse_table`](#parse_table) or [`read_file`](#read_file).
+
+The usual order is: read the cases, make a tolerance, check each case, add it to a score, write the report.
+
+![Four boxes in a row: Reading test data, Single values and tolerance, Scores and reports, Histograms and lists. Arrows show the usual order.](../images/function-groups.svg)
 
 ## Numbers and ULPs
 
