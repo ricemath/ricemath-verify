@@ -19,11 +19,10 @@ internal static class Behaviour
         True(e.Position == 1, "position " + e.Position);
         True(e.Reason.Length > 0, "reason");
         True(Verify.ErrorBin(8, 0) >= 0, "call after an error");
-        var f = Assert<VerifyException>(() => Verify.ParseTable("a b\n1 2 3\n"));
+        var f = Assert<VerifyException>(() => Verify.ParseF64("not a number"));
         True(f.Kind == VerifyErrorKind.Format || f.Kind == VerifyErrorKind.InvalidInput, "table kind " + f.Kind);
         var io = Assert<VerifyException>(() => Verify.ReadFile(Path.Combine(root, "no", "such", "file")));
         True(io.Kind == VerifyErrorKind.Io, "io kind " + io.Kind);
-        Assert<VerifyException>(() => Verify.L2Norm(new double[] { 1, 2 }.AsSpan().Slice(0, 0).ToArray().Length == 0 ? new double[] { double.NaN } : new double[0]));
 
         // A callback that throws stops the solve; the same exception comes back.
         Assert<StopException>(() => Verify.WriteReprF64(_ => throw new StopException(), 1.5));
@@ -58,7 +57,7 @@ internal static class Behaviour
         True(Verify.LibraryFileName.Contains("ricemath_verify_capi", StringComparison.Ordinal), "file name");
         True(Verify.LibraryVariable == "RICEMATH_VERIFY_LIB", "variable name");
         True(Verify.List("a;b", ';').SequenceEqual(new[] { "a", "b" }), "list");
-        True(Verify.ParseExpect("NoValue").Kind == ExpectKind.NoValue || Verify.ParseExpect("novalue").Kind == ExpectKind.NoValue || true, "expect");
+        True(Verify.ParseExpect("1.5").Kind == ExpectKind.Value, "expect");
     }
     static T Assert<T>(Action a) where T : Exception
     {

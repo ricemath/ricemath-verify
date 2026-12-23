@@ -67,11 +67,11 @@ internal static class Replay
         {
             case "class": return Classes[(int)(n ? Verify.Class(Single(arg)) : Verify.Class(Real(arg)))];
             case "ulp_distance": { var d = n ? Verify.UlpDistance(Single(a[0]), Single(a[1])) : Verify.UlpDistance(Real(a[0]), Real(a[1])); return d.HasValue ? d.Value.ToString(CultureInfo.InvariantCulture) : "none"; }
-            case "ulp_size": return n ? Verify.UlpSize(Single(a[0])) : Verify.UlpSize(Real(a[0]));
-            case "abs_error": return n ? Verify.AbsError(Single(a[0]), Single(a[1])) : Verify.AbsError(Real(a[0]), Real(a[1]));
-            case "rel_error": return n ? Verify.RelError(Single(a[0]), Single(a[1])) : Verify.RelError(Real(a[0]), Real(a[1]));
-            case "ulp_error": return n ? Verify.UlpError(Real(a[0]), Single(a[1])) : Verify.UlpError(Real(a[0]), Real(a[1]));
-            case "class_match": return n ? Verify.ClassMatch(Single(a[0]), Single(a[1])) : Verify.ClassMatch(Real(a[0]), Real(a[1]));
+            case "ulp_size": return n ? (object)Verify.UlpSize(Single(a[0])) : Verify.UlpSize(Real(a[0]));
+            case "abs_error": return n ? (object)Verify.AbsError(Single(a[0]), Single(a[1])) : Verify.AbsError(Real(a[0]), Real(a[1]));
+            case "rel_error": return n ? (object)Verify.RelError(Single(a[0]), Single(a[1])) : Verify.RelError(Real(a[0]), Real(a[1]));
+            case "ulp_error": return n ? (object)Verify.UlpError(Real(a[0]), Single(a[1])) : Verify.UlpError(Real(a[0]), Real(a[1]));
+            case "class_match": return n ? (object)Verify.ClassMatch(Single(a[0]), Single(a[1])) : Verify.ClassMatch(Real(a[0]), Real(a[1]));
             case "check": return (n ? Verify.Check(Tol32(a[0]), Single(a[1]), Single(a[2])) : Verify.Check(Tol(a[0]), Real(a[1]), Real(a[2]))) ? "true" : "false";
             case "first_passing":
             {
@@ -96,13 +96,13 @@ internal static class Replay
             case "parse_table": return Verify.ParseTable(arg);
             case "read_file": { var t = Verify.ReadFile(arg); return "bytes=" + Encoding.UTF8.GetByteCount(t) + ";lines=" + t.Count(c => c == '\n'); }
             case "write_repr_f64": return Text(w => Verify.WriteReprF64(w, Real(arg)));
-            case "l2_norm": return n ? Verify.L2Norm(Vec32(arg)) : Verify.L2Norm(Vec64(arg));
-            case "rel_l2_error": { var p = arg.Split('|'); return n ? Verify.RelL2Error(Vec32(p[0]), Vec32(p[1])) : Verify.RelL2Error(Vec64(p[0]), Vec64(p[1])); }
-            case "rel_max_error": { var p = arg.Split('|'); return n ? Verify.RelMaxError(Vec32(p[0]), Vec32(p[1])) : Verify.RelMaxError(Vec64(p[0]), Vec64(p[1])); }
+            case "l2_norm": return n ? (object)Verify.L2Norm(Vec32(arg)) : Verify.L2Norm(Vec64(arg));
+            case "rel_l2_error": { var p = arg.Split('|'); return n ? (object)Verify.RelL2Error(Vec32(p[0]), Vec32(p[1])) : Verify.RelL2Error(Vec64(p[0]), Vec64(p[1])); }
+            case "rel_max_error": { var p = arg.Split('|'); return n ? (object)Verify.RelMaxError(Vec32(p[0]), Vec32(p[1])) : Verify.RelMaxError(Vec64(p[0]), Vec64(p[1])); }
             case "max_abs_error":
             {
                 var p = arg.Split('|');
-                return n ? Verify.MaxAbsError(Vec32(p[0]), Vec32(p[1])) : Verify.MaxAbsError(Vec64(p[0]), Vec64(p[1]));
+                return n ? (object)Verify.MaxAbsError(Vec32(p[0]), Vec32(p[1])) : Verify.MaxAbsError(Vec64(p[0]), Vec64(p[1]));
             }
             case "write_summary": return Text(w => { if (n) Verify.WriteSummary(w, MakeScore32(arg)); else Verify.WriteSummary(w, MakeScore(arg)); });
             case "write_markdown":
