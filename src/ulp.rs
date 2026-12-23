@@ -25,6 +25,7 @@ fn ordinal<T: Float>(x: T) -> i128 {
 }
 
 /// The number of steps between `a` and `b` on the ordered line of the type.
+/// Use it to count how many representable values lie between two results.
 ///
 /// Rules (design point G4): `+0` and `-0` are one point, so their distance is 0, and the
 /// distance from the smallest positive subnormal value to the smallest negative one is 2.
@@ -32,6 +33,10 @@ fn ordinal<T: Float>(x: T) -> i128 {
 /// they are infinities of opposite sign; `Some(0)` for equal infinities. The largest result is
 /// the distance from `-MAX` to `MAX` (`0xFFDF_FFFF_FFFF_FFFE` for `f64`), so every distance
 /// fits in `u64`. The function is symmetric: `ulp_distance(a, b) == ulp_distance(b, a)`.
+///
+/// # How it fits
+///
+/// The size of one step is [`ulp_size`]; the error as a real number is [`crate::fractional::ulp_error`]. See also [unit in the last place](https://en.wikipedia.org/wiki/Unit_in_the_last_place).
 ///
 /// # Examples
 ///
@@ -54,11 +59,16 @@ pub fn ulp_distance<T: Float>(a: T, b: T) -> Option<u64> {
 
 /// The size of one unit in the last place of `x`: the distance from `|x|` to the next value
 /// of larger magnitude, as if the exponent range had no upper end.
+/// Use it to learn how big one step of the type is at a value.
 ///
 /// For `x` in the binade `[2^e, 2^(e+1))` the result is `2^(e - p + 1)` (`p` the
 /// [`Float::MANTISSA_DIGITS`]); for a subnormal value or a zero it is the smallest positive
 /// subnormal value. The result is exact. `ulp_size(MAX)` is `2^971` for `f64` and `2^104` for
 /// `f32` (finite). The sign of `x` does not change the result.
+///
+/// # How it fits
+///
+/// The count of steps is [`ulp_distance`]. See also [unit in the last place](https://en.wikipedia.org/wiki/Unit_in_the_last_place).
 ///
 /// # Errors
 ///

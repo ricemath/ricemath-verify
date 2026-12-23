@@ -72,12 +72,17 @@ use crate::histogram::Histogram;
 use crate::tolerance::{Tolerance, first_passing};
 
 /// Fits `log2(error) = p * log2(N) + c`, returning `(p, c)`.
+/// Use it to find how fast the error grows with the problem size.
 ///
 /// Checks, in order: at least two sizes, every size finite and positive, errors
 /// of the same length, every error finite and positive, then sizes not all equal.
 /// Computes in f64 using `libm::log2`: means are index-order sums divided by the
 /// count; `p = sum((u - ubar) * (w - wbar)) / sum((u - ubar)^2)` and
 /// `c = wbar - p * ubar`. Both centered sums use index order. Results round to `T`.
+/// # How it fits
+///
+/// Feed it the errors from [`crate::metric::rel_error`] or [`crate::vector::rel_l2_error`]. See also [log-log plot](https://en.wikipedia.org/wiki/Log%E2%80%93log_plot).
+///
 /// # Errors
 /// [`Error::InvalidInput`] names `sizes` or `errors` when its check fails.
 /// [`Error::NoValue`] when either rounded result is not finite, including when
@@ -143,9 +148,14 @@ const fn count_one(count: &mut u64) {
 impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y> {
     /// An empty score with the ordered `tiers`, which counts into `histogram` (counts that it
     /// already holds are kept).
+    /// Use it to start a score that sorts cases into tolerance tiers.
     ///
     /// Input rules: `N >= 1`, and each [`Tolerance::AbsRel`] tier has finite bounds that are
     /// not below 0.
+    ///
+    /// # How it fits
+    ///
+    /// Add cases with [`Score::add`] and read counts with [`Score::passed`]. The tiers are [`crate::tolerance::Tolerance`] values. See also [relative error](https://en.wikipedia.org/wiki/Approximation_error).
     ///
     /// # Errors
     ///
@@ -175,11 +185,16 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
     }
 
     /// Counts one case: its `index`, the `input` value, the `expected` and the `got` value.
+    /// Use it once per test case.
     ///
     /// The case counts as passed in the first tier that passes, as failed when no tier passes,
     /// or as unscored when [`first_passing`] gives an error. A class mismatch, the largest ULP
     /// distance and the largest absolute error (each keeps the first index of a tie) and the
     /// histogram are updated as well. Every input is accepted.
+    /// # How it fits
+    ///
+    /// It checks the case with [`crate::tolerance::first_passing`] and counts it in the histogram. See also [relative error](https://en.wikipedia.org/wiki/Approximation_error).
+    ///
     /// # Errors
     /// None: it cannot fail.
     pub fn add(&mut self, index: usize, input: f64, expected: T, got: T) {
@@ -217,6 +232,11 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
 
     /// The number of cases whose first passing tier is `tier`; 0 outside `0..N` (every
     /// `tier` is accepted).
+    /// # How it fits
+    /// Use it to read how many cases first passed at a tier.
+    ///
+    /// Counts come from [`Score::add`]. See also [relative error](https://en.wikipedia.org/wiki/Approximation_error).
+    ///
     /// # Errors
     /// None: it cannot fail.
     #[must_use]
@@ -285,6 +305,11 @@ impl<T: Float, const N: usize, const X: usize, const Y: usize> Score<T, N, X, Y>
 /// Writes the summary of a score as one line with no line end, in the layout of the module
 /// doc. A maximum that is not set, and an empty list of cells, is written `-`. It allocates
 /// nothing. Every score is accepted.
+/// Use it to print one short line about a score.
+///
+/// # How it fits
+///
+/// The long form is [`crate::report::write_markdown`]. See also [summary statistics](https://en.wikipedia.org/wiki/Summary_statistics).
 ///
 /// # Errors
 ///

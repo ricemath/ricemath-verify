@@ -122,8 +122,13 @@ fn check_relative<T: Float>(expected: &[T], got: &[T]) -> Result<(), Error> {
 /// The l2 norm of `x`: `m sqrt(sum (|x_i| / m)^2)` with `m` the largest `|x_i|`, and 0 when
 /// every entry is 0. The squares do not overflow or underflow. A complex vector is given as
 /// its interleaved real and imaginary parts.
+/// Use it to get the length of a vector without overflow.
 ///
 /// Input rules: `x` is not empty and every entry is finite.
+///
+/// # How it fits
+///
+/// It is the base of [`rel_l2_error`]; the sum form is [`l1_norm`]. See also [Euclidean norm](https://en.wikipedia.org/wiki/Norm_(mathematics)#Euclidean_norm).
 ///
 /// # Errors
 ///
@@ -144,9 +149,14 @@ pub fn l2_norm<T: Float>(x: &[T]) -> Result<T, Error> {
 
 /// The relative l2 error `norm(got - expected) / norm(expected)`, with the norm of
 /// [`l2_norm`] and each difference rounded once.
+/// Use it to measure the whole-vector error in the l2 sense.
 ///
 /// Input rules, in this order: `expected` is not empty and finite; `got` has the same length
 /// and is finite; `expected` is not all 0.
+///
+/// # How it fits
+///
+/// It uses [`l2_norm`]; the other forms are [`rel_l1_error`] and [`rel_max_error`]. See also [relative change and difference](https://en.wikipedia.org/wiki/Relative_change_and_difference).
 ///
 /// # Errors
 ///
@@ -162,9 +172,14 @@ pub fn rel_l2_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
 
 /// The relative max error `max |got_i - expected_i| / max |expected_i|`, each difference
 /// rounded once.
+/// Use it to measure the worst entry of a vector, scaled by the largest expected entry.
 ///
 /// Input rules, in this order: `expected` is not empty and finite; `got` has the same length
 /// and is finite; `expected` is not all 0.
+///
+/// # How it fits
+///
+/// The absolute form is [`max_abs_error`]; the l2 form is [`rel_l2_error`]. See also [uniform norm](https://en.wikipedia.org/wiki/Uniform_norm).
 ///
 /// # Errors
 ///
@@ -178,9 +193,14 @@ pub fn rel_max_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
 
 /// The largest absolute error `max |got_i - expected_i|` and the first index where it
 /// occurs. The only rounding is that of each difference.
+/// Use it to find the worst entry and where it is.
 ///
 /// Input rules, in this order: `expected` is not empty and finite; `got` has the same length
 /// and is finite. An `expected` of only 0 is allowed.
+///
+/// # How it fits
+///
+/// The scaled form is [`rel_max_error`]; the ULP form is [`max_ulp_distance`]. See also [uniform norm](https://en.wikipedia.org/wiki/Uniform_norm).
 ///
 /// # Errors
 ///
@@ -205,6 +225,11 @@ pub fn max_abs_error<T: Float>(expected: &[T], got: &[T]) -> Result<(T, usize), 
 }
 
 /// The sum of absolute entries, added in index order with one rounding per addition.
+/// # How it fits
+/// Use it to add up the sizes of all entries.
+///
+/// It is the base of [`rel_l1_error`]; the l2 form is [`l2_norm`]. See also [taxicab geometry](https://en.wikipedia.org/wiki/Taxicab_geometry).
+///
 /// # Errors
 /// [`Error::InvalidInput`] for empty/nonfinite `x`; [`Error::NoValue`] for a nonfinite sum.
 /// # Examples
@@ -220,6 +245,11 @@ fn sum_abs<T: Float>(v: impl Iterator<Item = T>) -> Result<T, Error> {
     finite_value(v.fold(T::ZERO, |s, x| s + x.abs()))
 }
 /// L1 of rounded differences divided by L1 of `expected`, both summed in type and index order.
+/// # How it fits
+/// Use it to measure the whole-vector error in the l1 sense.
+///
+/// It uses [`l1_norm`]; the other forms are [`rel_l2_error`] and [`rel_max_error`]. See also [norm](https://en.wikipedia.org/wiki/Norm_(mathematics)).
+///
 /// # Errors
 /// [`Error::InvalidInput`] for empty or nonfinite `expected`, a different length or
 /// nonfinite `got`, then all-zero `expected`, checked in that order;
@@ -235,6 +265,11 @@ pub fn rel_l1_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
     finite_value(numerator / denominator)
 }
 /// The largest ULP distance and its first index; signed zeros have distance zero.
+/// # How it fits
+/// Use it to find the worst entry in steps of the type, and where it is.
+///
+/// The single-pair form is [`crate::ulp::ulp_distance`]; the real-number form is [`crate::fractional::max_ulp_error`]. See also [unit in the last place](https://en.wikipedia.org/wiki/Unit_in_the_last_place).
+///
 /// # Errors
 /// [`Error::InvalidInput`] for empty or nonfinite `expected`, then a different length
 /// or nonfinite `got`; [`Error::NoValue`] if a finite pair has no ULP distance.

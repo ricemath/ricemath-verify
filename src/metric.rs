@@ -50,6 +50,11 @@ impl Class {
 }
 
 /// The class of `x`.
+/// Use it to sort a value into zero, finite, infinite or NaN.
+///
+/// # How it fits
+///
+/// [`class_match`] compares two classes; [`abs_error`] and [`rel_error`] need finite values. See also [IEEE 754](https://en.wikipedia.org/wiki/IEEE_754).
 ///
 /// # Examples
 ///
@@ -78,11 +83,16 @@ pub fn class<T: Float>(x: T) -> Class {
 }
 
 /// True when `got` is in the class that `expected` asks for (design point G5).
+/// Use it when only the kind of value matters, not its size.
 ///
 /// Rules: an expected NaN needs a NaN (the payload and the sign of a NaN are not compared); an
 /// expected infinity needs the same infinity; an expected zero needs a zero of the same sign;
 /// an expected finite value that is not zero needs a finite value (its size is a question of
 /// the tolerance, not of the class).
+///
+/// # How it fits
+///
+/// It uses [`class`]; for the size of an error use [`abs_error`] or [`crate::ulp::ulp_distance`]. See also [IEEE 754](https://en.wikipedia.org/wiki/IEEE_754).
 ///
 /// # Examples
 ///
@@ -105,10 +115,15 @@ pub fn class_match<T: Float>(expected: T, got: T) -> bool {
 }
 
 /// The absolute error `|got - expected|`, rounded once to the type.
+/// Use it to measure how far a result is from the expected value in the units of the value.
 ///
 /// The subtraction of two values of the type is rounded once (IEEE 754, to nearest), so the
 /// result is the correctly rounded absolute error; a difference of two subnormal values is
 /// exact.
+///
+/// # How it fits
+///
+/// The scaled form is [`rel_error`]; tiers use it through [`crate::tolerance::check`]. See also [approximation error](https://en.wikipedia.org/wiki/Approximation_error).
 ///
 /// # Errors
 ///
@@ -129,12 +144,17 @@ pub fn abs_error<T: Float>(expected: T, got: T) -> Result<T, Error> {
 }
 
 /// The relative error `|got - expected| / |expected|`.
+/// Use it to measure the error as a share of the expected value.
 ///
 /// Method (design point G5): `d = |got - expected|` (one rounding); when `d` overflows,
 /// `d = |got / 2 - expected / 2|` (the halves are exact, because the overflow needs a value
 /// of size at least `2^970` for `f64`) and the quotient is doubled. Two roundings at most:
 /// the result is within `2 eps` of the exact value, relative (`PLAN.md`, the bound of the
 /// fixture rows is `4 eps`).
+///
+/// # How it fits
+///
+/// The unscaled form is [`abs_error`]; [`crate::tolerance::min_rel`] finds the smallest bound that passes. See also [relative error](https://en.wikipedia.org/wiki/Approximation_error).
 ///
 /// # Errors
 ///

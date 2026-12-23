@@ -82,6 +82,11 @@ pub enum Tolerance<T> {
 impl<T: Float> Tolerance<T> {
     /// Construct an absolute and relative tolerance with finite, nonnegative bounds.
     /// Negative zero is accepted for either bound.
+    /// Use it to build a tier from an absolute and a relative bound.
+    ///
+    /// # How it fits
+    ///
+    /// Test cases with [`check`]. See also [relative error](https://en.wikipedia.org/wiki/Approximation_error).
     ///
     /// # Errors
     ///
@@ -109,11 +114,16 @@ impl<T: Float> Tolerance<T> {
 }
 
 /// Check one case against a tolerance, validating its bounds first.
+/// Use it to decide whether one result is close enough to the expected value.
 ///
 /// NaN or infinite inputs use [`crate::metric::class_match`]. Finite inputs use
 /// [`crate::ulp::ulp_distance`] for ULP bounds, or
 /// `|got - expected| <= abs + rel * |expected|`, with each operation rounded in `T`.
 /// Overflow retains IEEE infinity semantics; no fused operation is used.
+///
+/// # How it fits
+///
+/// [`first_passing`] repeats it over tiers; [`min_abs`] and [`min_rel`] find the smallest passing bound. See also [relative error](https://en.wikipedia.org/wiki/Approximation_error).
 ///
 /// # Errors
 ///
@@ -152,6 +162,11 @@ pub fn check<T: Float>(tolerance: &Tolerance<T>, expected: T, got: T) -> Result<
 
 /// Return the index of the first passing tier, checking a nonempty list in order.
 /// Return `None` if every tier fails. Tiers after the first pass are not checked.
+/// Use it to find the strictest tier that a result meets.
+///
+/// # How it fits
+///
+/// It calls [`check`] in order. See also [relative error](https://en.wikipedia.org/wiki/Approximation_error).
 ///
 /// # Errors
 ///
@@ -175,6 +190,11 @@ pub fn first_passing<T: Float>(
 
 /// Return the smallest absolute bound that passes [`check`] with relative bound zero.
 /// The difference is rounded in `T`; equal inputs return positive zero.
+/// Use it to find the least absolute bound that accepts a result.
+///
+/// # How it fits
+///
+/// The relative form is [`min_rel`]; the bound is tested by [`check`]. See also [relative error](https://en.wikipedia.org/wiki/Approximation_error).
 ///
 /// # Errors
 ///
@@ -196,6 +216,11 @@ pub fn min_abs<T: Float>(expected: T, got: T) -> Result<T, Error> {
 /// Return the smallest relative bound that passes [`check`] with absolute bound zero.
 /// Each operation is rounded in `T`, including the product in the verdict.
 /// Equal inputs return positive zero. Subnormal product plateaus are searched by bits.
+/// Use it to find the least relative bound that accepts a result.
+///
+/// # How it fits
+///
+/// The absolute form is [`min_abs`]; the bound is tested by [`check`]. See also [relative error](https://en.wikipedia.org/wiki/Approximation_error).
 ///
 /// # Errors
 ///

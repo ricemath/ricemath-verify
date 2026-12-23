@@ -127,12 +127,17 @@ fn whole(v: f64) -> usize {
 }
 
 /// The place of `x` on the axis, which is split into `bins` bins of equal width on its scale.
+/// Use it to find which input bin a value falls into.
 ///
 /// The rule: NaN gives [`XBin::Nan`], `x < lo` [`XBin::Under`], `x > hi` [`XBin::Over`]. Else
 /// the bin is `floor(t * bins)`, clamped to `0..=bins - 1`, with `t = (x - lo) / (hi - lo)`
 /// (with `libm::log10` of the three values on a logarithmic axis). `x == hi` gives the last bin.
 ///
 /// Input rules, in this order: the axis (see [`Axis`]), then `1 <= bins <= 65536`.
+///
+/// # How it fits
+///
+/// Together with [`error_bin`] it picks the cell that [`Histogram::add`] counts. See also [histogram](https://en.wikipedia.org/wiki/Histogram).
 ///
 /// # Errors
 ///
@@ -176,11 +181,16 @@ pub fn x_bin(axis: &Axis, bins: usize, x: f64) -> Result<XBin, Error> {
 }
 
 /// The error bin of a ULP distance, of `bins` bins.
+/// Use it to find which error bin a ULP distance falls into.
 ///
 /// The rule: `None` (no finite distance) gives `bins - 1`; else the bin is the bit length of
 /// the distance, at most `bins - 2`. The result is exact (no float).
 ///
 /// Input rules: `3 <= bins <= 66`.
+///
+/// # How it fits
+///
+/// The distance comes from [`crate::ulp::ulp_distance`]; [`x_bin`] gives the other axis. See also [histogram](https://en.wikipedia.org/wiki/Histogram).
 ///
 /// # Errors
 ///
@@ -209,9 +219,14 @@ pub struct Histogram<const X: usize, const Y: usize> {
 
 impl<const X: usize, const Y: usize> Histogram<X, Y> {
     /// An empty histogram on `axis`.
+    /// Use it to start a new empty grid of counts.
     ///
     /// Input rules, in this order: the axis (see [`Axis`]), then `1 <= X <= 65536`, then
     /// `3 <= Y <= 66`.
+    ///
+    /// # How it fits
+    ///
+    /// Fill it with [`Histogram::add`], read it with [`Histogram::cell`], and combine copies with [`merge_histograms`]. See also [histogram](https://en.wikipedia.org/wiki/Histogram).
     ///
     /// # Errors
     ///
@@ -233,6 +248,11 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
     /// Counts one case: the input `x` and its ULP distance. An `x` on the axis adds 1 to the
     /// cell of [`x_bin`] and [`error_bin`]; else it adds 1 to [`Self::under`],
     /// [`Self::over`] or [`Self::nan`], and the distance is not used.
+    /// Use it once per test case to count where the case landed.
+    ///
+    /// # How it fits
+    ///
+    /// It uses [`x_bin`] and [`error_bin`]; read the result with [`Histogram::cell`]. See also [histogram](https://en.wikipedia.org/wiki/Histogram).
     pub fn add(&mut self, x: f64, ulps: Option<u64>) {
         // `new` checked the axis, `X` and `Y`, so neither function gives an error here.
         let count = match x_bin(&self.axis, X, x) {
@@ -256,6 +276,11 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
     }
 
     /// The count of the input bin `i` and the error bin `j`; 0 outside the grid.
+    /// Use it to read one count from the grid.
+    ///
+    /// # How it fits
+    ///
+    /// Counts come from [`Histogram::add`]; the sum of all is [`histogram_total`]. See also [histogram](https://en.wikipedia.org/wiki/Histogram).
     #[must_use]
     pub fn cell(&self, i: usize, j: usize) -> u64 {
         self.cells
