@@ -1,1 +1,2 @@
 Plan: loader reads native/<os>-<arch>/<file> from jar into private temp dir; pom.xml; maven.yml; gate jar step; README; workflow test. Starting edits.
+- 2026-12-23T00:58:59Z launcher: no commit for 60 s; 180 s elapsed. Files changed so far: .github/workflows/maven.yml, docs/worker-notes/demand-dda382cea26f4ceebec9df2e94067992.md, java/pom.xml, java/src/main/java/com/ricemath/verify/Native.java, java/src/test/java/com/ricemath/verify/LoaderTest.java, tools/gate.sh.
