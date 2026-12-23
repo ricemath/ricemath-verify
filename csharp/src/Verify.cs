@@ -7,6 +7,7 @@ namespace RiceMath.Verify;
 /// <summary>The functions of the ricemath accuracy scoring library.</summary>
 public static unsafe partial class Verify
 {
+    static ReadOnlySpan<T> Nz<T>(ReadOnlySpan<T> s) where T : unmanaged => s.IsEmpty ? new T[1].AsSpan(0, 0) : s;
     static Verify() { Loader.Install(); }
     /// <summary>The environment variable that names the C library file.</summary>
     public const string LibraryVariable = Loader.Variable;
@@ -121,27 +122,27 @@ public static unsafe partial class Verify
     /// <summary>Signed error in fractional ULPs. The oracle is always double.</summary>
     public static double SignedUlpError(double oracle, double got) { var d = new Detail(); Fail.Check(Native.SignedUlpError(oracle, got, out double o, ref d), ref d); return o; }
     /// <summary>Largest fractional ULP error and its first index.</summary>
-    public static UlpMaximum MaxUlpError(ReadOnlySpan<double> oracle, ReadOnlySpan<double> got) { var d = new Detail(); Fail.Check(Native.MaxUlpError(oracle, (nuint)oracle.Length, got, (nuint)got.Length, out UlpMaximum o, ref d), ref d); return o; }
+    public static UlpMaximum MaxUlpError(ReadOnlySpan<double> oracle, ReadOnlySpan<double> got) { var d = new Detail(); Fail.Check(Native.MaxUlpError(Nz(oracle), (nuint)oracle.Length, Nz(got), (nuint)got.Length, out UlpMaximum o, ref d), ref d); return o; }
     /// <summary>Euclidean norm.</summary>
-    public static double L2Norm(ReadOnlySpan<double> x) { var d = new Detail(); Fail.Check(Native.L2Norm(x, (nuint)x.Length, out double o, ref d), ref d); return o; }
+    public static double L2Norm(ReadOnlySpan<double> x) { var d = new Detail(); Fail.Check(Native.L2Norm(Nz(x), (nuint)x.Length, out double o, ref d), ref d); return o; }
     /// <summary>Sum of absolute values.</summary>
-    public static double L1Norm(ReadOnlySpan<double> x) { var d = new Detail(); Fail.Check(Native.L1Norm(x, (nuint)x.Length, out double o, ref d), ref d); return o; }
+    public static double L1Norm(ReadOnlySpan<double> x) { var d = new Detail(); Fail.Check(Native.L1Norm(Nz(x), (nuint)x.Length, out double o, ref d), ref d); return o; }
     /// <summary>Relative error in the 2-norm.</summary>
-    public static double RelL2Error(ReadOnlySpan<double> expected, ReadOnlySpan<double> got) { var d = new Detail(); Fail.Check(Native.RelL2Error(expected, (nuint)expected.Length, got, (nuint)got.Length, out double o, ref d), ref d); return o; }
+    public static double RelL2Error(ReadOnlySpan<double> expected, ReadOnlySpan<double> got) { var d = new Detail(); Fail.Check(Native.RelL2Error(Nz(expected), (nuint)expected.Length, Nz(got), (nuint)got.Length, out double o, ref d), ref d); return o; }
     /// <summary>Largest relative error of one element.</summary>
-    public static double RelMaxError(ReadOnlySpan<double> expected, ReadOnlySpan<double> got) { var d = new Detail(); Fail.Check(Native.RelMaxError(expected, (nuint)expected.Length, got, (nuint)got.Length, out double o, ref d), ref d); return o; }
+    public static double RelMaxError(ReadOnlySpan<double> expected, ReadOnlySpan<double> got) { var d = new Detail(); Fail.Check(Native.RelMaxError(Nz(expected), (nuint)expected.Length, Nz(got), (nuint)got.Length, out double o, ref d), ref d); return o; }
     /// <summary>Relative error in the 1-norm.</summary>
-    public static double RelL1Error(ReadOnlySpan<double> expected, ReadOnlySpan<double> got) { var d = new Detail(); Fail.Check(Native.RelL1Error(expected, (nuint)expected.Length, got, (nuint)got.Length, out double o, ref d), ref d); return o; }
+    public static double RelL1Error(ReadOnlySpan<double> expected, ReadOnlySpan<double> got) { var d = new Detail(); Fail.Check(Native.RelL1Error(Nz(expected), (nuint)expected.Length, Nz(got), (nuint)got.Length, out double o, ref d), ref d); return o; }
     /// <summary>Largest absolute error and its first index.</summary>
-    public static AbsMaximum MaxAbsError(ReadOnlySpan<double> expected, ReadOnlySpan<double> got) { var d = new Detail(); Fail.Check(Native.MaxAbsError(expected, (nuint)expected.Length, got, (nuint)got.Length, out AbsMaximum o, ref d), ref d); return o; }
+    public static AbsMaximum MaxAbsError(ReadOnlySpan<double> expected, ReadOnlySpan<double> got) { var d = new Detail(); Fail.Check(Native.MaxAbsError(Nz(expected), (nuint)expected.Length, Nz(got), (nuint)got.Length, out AbsMaximum o, ref d), ref d); return o; }
     /// <summary>Largest ULP distance and its first index.</summary>
-    public static DistanceMaximum MaxUlpDistance(ReadOnlySpan<double> expected, ReadOnlySpan<double> got) { var d = new Detail(); Fail.Check(Native.MaxUlpDistance(expected, (nuint)expected.Length, got, (nuint)got.Length, out DistanceMaximum o, ref d), ref d); return o; }
+    public static DistanceMaximum MaxUlpDistance(ReadOnlySpan<double> expected, ReadOnlySpan<double> got) { var d = new Detail(); Fail.Check(Native.MaxUlpDistance(Nz(expected), (nuint)expected.Length, Nz(got), (nuint)got.Length, out DistanceMaximum o, ref d), ref d); return o; }
     /// <summary>Fits log2 errors to log2 sizes.</summary>
-    public static Growth GrowthFit(ReadOnlySpan<double> sizes, ReadOnlySpan<double> errors) { var d = new Detail(); Fail.Check(Native.GrowthFit(sizes, (nuint)sizes.Length, errors, (nuint)errors.Length, out Growth o, ref d), ref d); return o; }
+    public static Growth GrowthFit(ReadOnlySpan<double> sizes, ReadOnlySpan<double> errors) { var d = new Detail(); Fail.Check(Native.GrowthFit(Nz(sizes), (nuint)sizes.Length, Nz(errors), (nuint)errors.Length, out Growth o, ref d), ref d); return o; }
     /// <summary>True when got passes the tolerance.</summary>
     public static bool Check(Tolerance tolerance, double expected, double got) { var d = new Detail(); Fail.Check(Native.Check(in tolerance, expected, got, out int o, ref d), ref d); return o != 0; }
     /// <summary>Index of the first tier that passes, or null.</summary>
-    public static long? FirstPassing(ReadOnlySpan<Tolerance> tiers, double expected, double got) { var d = new Detail(); Fail.Check(Native.FirstPassing(tiers, (nuint)tiers.Length, expected, got, out NativeTier o, ref d), ref d); return o.Present != 0 ? o.Value : null; }
+    public static long? FirstPassing(ReadOnlySpan<Tolerance> tiers, double expected, double got) { var d = new Detail(); Fail.Check(Native.FirstPassing(Nz(tiers), (nuint)tiers.Length, expected, got, out NativeTier o, ref d), ref d); return o.Present != 0 ? o.Value : null; }
     /// <summary>Writes the summary of a score through the writer; returns the byte count.</summary>
     public static long WriteSummary(Writer writer, Score score)
     {
@@ -200,27 +201,27 @@ public static unsafe partial class Verify
     /// <summary>Signed error in fractional ULPs. The oracle is always double.</summary>
     public static double SignedUlpError(double oracle, float got) { var d = new Detail(); Fail.Check(Native.SignedUlpErrorF32(oracle, got, out double o, ref d), ref d); return o; }
     /// <summary>Largest fractional ULP error and its first index.</summary>
-    public static UlpMaximum MaxUlpError(ReadOnlySpan<double> oracle, ReadOnlySpan<float> got) { var d = new Detail(); Fail.Check(Native.MaxUlpErrorF32(oracle, (nuint)oracle.Length, got, (nuint)got.Length, out UlpMaximum o, ref d), ref d); return o; }
+    public static UlpMaximum MaxUlpError(ReadOnlySpan<double> oracle, ReadOnlySpan<float> got) { var d = new Detail(); Fail.Check(Native.MaxUlpErrorF32(Nz(oracle), (nuint)oracle.Length, Nz(got), (nuint)got.Length, out UlpMaximum o, ref d), ref d); return o; }
     /// <summary>Euclidean norm.</summary>
-    public static float L2Norm(ReadOnlySpan<float> x) { var d = new Detail(); Fail.Check(Native.L2NormF32(x, (nuint)x.Length, out float o, ref d), ref d); return o; }
+    public static float L2Norm(ReadOnlySpan<float> x) { var d = new Detail(); Fail.Check(Native.L2NormF32(Nz(x), (nuint)x.Length, out float o, ref d), ref d); return o; }
     /// <summary>Sum of absolute values.</summary>
-    public static float L1Norm(ReadOnlySpan<float> x) { var d = new Detail(); Fail.Check(Native.L1NormF32(x, (nuint)x.Length, out float o, ref d), ref d); return o; }
+    public static float L1Norm(ReadOnlySpan<float> x) { var d = new Detail(); Fail.Check(Native.L1NormF32(Nz(x), (nuint)x.Length, out float o, ref d), ref d); return o; }
     /// <summary>Relative error in the 2-norm.</summary>
-    public static float RelL2Error(ReadOnlySpan<float> expected, ReadOnlySpan<float> got) { var d = new Detail(); Fail.Check(Native.RelL2ErrorF32(expected, (nuint)expected.Length, got, (nuint)got.Length, out float o, ref d), ref d); return o; }
+    public static float RelL2Error(ReadOnlySpan<float> expected, ReadOnlySpan<float> got) { var d = new Detail(); Fail.Check(Native.RelL2ErrorF32(Nz(expected), (nuint)expected.Length, Nz(got), (nuint)got.Length, out float o, ref d), ref d); return o; }
     /// <summary>Largest relative error of one element.</summary>
-    public static float RelMaxError(ReadOnlySpan<float> expected, ReadOnlySpan<float> got) { var d = new Detail(); Fail.Check(Native.RelMaxErrorF32(expected, (nuint)expected.Length, got, (nuint)got.Length, out float o, ref d), ref d); return o; }
+    public static float RelMaxError(ReadOnlySpan<float> expected, ReadOnlySpan<float> got) { var d = new Detail(); Fail.Check(Native.RelMaxErrorF32(Nz(expected), (nuint)expected.Length, Nz(got), (nuint)got.Length, out float o, ref d), ref d); return o; }
     /// <summary>Relative error in the 1-norm.</summary>
-    public static float RelL1Error(ReadOnlySpan<float> expected, ReadOnlySpan<float> got) { var d = new Detail(); Fail.Check(Native.RelL1ErrorF32(expected, (nuint)expected.Length, got, (nuint)got.Length, out float o, ref d), ref d); return o; }
+    public static float RelL1Error(ReadOnlySpan<float> expected, ReadOnlySpan<float> got) { var d = new Detail(); Fail.Check(Native.RelL1ErrorF32(Nz(expected), (nuint)expected.Length, Nz(got), (nuint)got.Length, out float o, ref d), ref d); return o; }
     /// <summary>Largest absolute error and its first index.</summary>
-    public static AbsMaximumF32 MaxAbsError(ReadOnlySpan<float> expected, ReadOnlySpan<float> got) { var d = new Detail(); Fail.Check(Native.MaxAbsErrorF32(expected, (nuint)expected.Length, got, (nuint)got.Length, out AbsMaximumF32 o, ref d), ref d); return o; }
+    public static AbsMaximumF32 MaxAbsError(ReadOnlySpan<float> expected, ReadOnlySpan<float> got) { var d = new Detail(); Fail.Check(Native.MaxAbsErrorF32(Nz(expected), (nuint)expected.Length, Nz(got), (nuint)got.Length, out AbsMaximumF32 o, ref d), ref d); return o; }
     /// <summary>Largest ULP distance and its first index.</summary>
-    public static DistanceMaximum MaxUlpDistance(ReadOnlySpan<float> expected, ReadOnlySpan<float> got) { var d = new Detail(); Fail.Check(Native.MaxUlpDistanceF32(expected, (nuint)expected.Length, got, (nuint)got.Length, out DistanceMaximum o, ref d), ref d); return o; }
+    public static DistanceMaximum MaxUlpDistance(ReadOnlySpan<float> expected, ReadOnlySpan<float> got) { var d = new Detail(); Fail.Check(Native.MaxUlpDistanceF32(Nz(expected), (nuint)expected.Length, Nz(got), (nuint)got.Length, out DistanceMaximum o, ref d), ref d); return o; }
     /// <summary>Fits log2 errors to log2 sizes.</summary>
-    public static GrowthF32 GrowthFit(ReadOnlySpan<float> sizes, ReadOnlySpan<float> errors) { var d = new Detail(); Fail.Check(Native.GrowthFitF32(sizes, (nuint)sizes.Length, errors, (nuint)errors.Length, out GrowthF32 o, ref d), ref d); return o; }
+    public static GrowthF32 GrowthFit(ReadOnlySpan<float> sizes, ReadOnlySpan<float> errors) { var d = new Detail(); Fail.Check(Native.GrowthFitF32(Nz(sizes), (nuint)sizes.Length, Nz(errors), (nuint)errors.Length, out GrowthF32 o, ref d), ref d); return o; }
     /// <summary>True when got passes the tolerance.</summary>
     public static bool Check(ToleranceF32 tolerance, float expected, float got) { var d = new Detail(); Fail.Check(Native.CheckF32(in tolerance, expected, got, out int o, ref d), ref d); return o != 0; }
     /// <summary>Index of the first tier that passes, or null.</summary>
-    public static long? FirstPassing(ReadOnlySpan<ToleranceF32> tiers, float expected, float got) { var d = new Detail(); Fail.Check(Native.FirstPassingF32(tiers, (nuint)tiers.Length, expected, got, out NativeTier o, ref d), ref d); return o.Present != 0 ? o.Value : null; }
+    public static long? FirstPassing(ReadOnlySpan<ToleranceF32> tiers, float expected, float got) { var d = new Detail(); Fail.Check(Native.FirstPassingF32(Nz(tiers), (nuint)tiers.Length, expected, got, out NativeTier o, ref d), ref d); return o.Present != 0 ? o.Value : null; }
     /// <summary>Writes the summary of a score through the writer; returns the byte count.</summary>
     public static long WriteSummary(Writer writer, ScoreF32 score)
     {
