@@ -38,7 +38,7 @@ internal static class Behaviour
         // Values that no fixture holds.
         Near(Verify.L1Norm(new double[] { 3, -4 }), 7, "l1");
         Near(Verify.L2Norm(new float[] { 3, 4 }), 5, "l2 f32");
-        Near(Verify.L2Norm(ReadOnlySpan<double>.Empty), 0, "l2 empty");
+        True(Assert<VerifyException>(() => Verify.L2Norm(Array.Empty<double>())).Kind == VerifyErrorKind.InvalidInput, "empty vector");
         double up = BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(2.0) + 1);
         var mu = Verify.MaxUlpDistance(new[] { 1.0, 2.0 }, new[] { 1.0, up });
         True(mu.Value == 1 && mu.Index == 1, "max ulp distance " + mu);
