@@ -16,12 +16,6 @@ Under construction. The Ada package will let you check the error of numbers in A
 
 Under construction. The Kotlin package will let you check the error of numbers in Kotlin code, with the same functions as the Rust crate. Use the C page for now.
 
-<a id="csharp"></a>
-
-## C# and .NET
-
-Under construction. The C# and .NET package will let you check the error of numbers in C# and other .NET code, with the same functions as the Rust crate. Use the C page for now.
-
 <a id="php"></a>
 
 ## PHP
