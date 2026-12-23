@@ -32,6 +32,15 @@ public final class LoaderTest {
             if (process.exitValue() != 0 || !output.contains(Verify.version())) throw new AssertionError(output);
         } else if (process.exitValue() == 0 || !output.contains("ricemath.verify.lib") || !output.contains(System.mapLibraryName("ricemath_verify_capi"))) throw new AssertionError(output);
     }
+    private static void runMissing(String classpath, String search) throws Exception {
+        List<String> command = List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "--enable-native-access=ALL-UNNAMED", "-Djava.library.path=" + search, "-cp", classpath, Probe.class.getName());
+        ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true);
+        builder.environment().remove("RICEMATH_VERIFY_LIB");
+        Process process = builder.start();
+        if (!process.waitFor(10, TimeUnit.SECONDS)) { process.destroyForcibly(); throw new AssertionError("loader timeout"); }
+        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        if (process.exitValue() == 0 || !output.contains("platform " + Native.platform()) || !output.contains("ricemath.verify.lib")) throw new AssertionError(output);
+    }
     private static void entry(JarOutputStream jar, String name, Path path) throws IOException {
         jar.putNextEntry(new JarEntry(name)); Files.copy(path, jar); jar.closeEntry();
     }
@@ -48,15 +57,21 @@ public final class LoaderTest {
         run(classes, null, null, library.getParent().toString(), true);
         run(classes, missing, missing, missing, false);
         Path packed = Files.createTempFile(Path.of("target/java"), "loader-", ".jar");
-        String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
-        os = os.contains("win") ? "windows" : os.contains("mac") ? "macos" : "linux";
         try {
             try (JarOutputStream jar = new JarOutputStream(Files.newOutputStream(packed)); var files = Files.walk(Path.of(classes, "com"))) {
                 for (Path file : files.filter(p -> p.toString().endsWith(".class")).toList()) entry(jar, Path.of(classes).relativize(file).toString().replace(File.separatorChar, '/'), file);
-                entry(jar, "com/ricemath/verify/native/" + os + "-" + System.getProperty("os.arch") + "/" + library.getFileName(), library);
+                entry(jar, "native/" + Native.platform() + "/" + library.getFileName(), library);
             }
             run(packed.toAbsolutePath().toString(), null, null, missing, true);
         } finally { Files.delete(packed); }
+        // Given a jar with no library for this platform, when the loader runs, then the error names it.
+        Path empty = Files.createTempFile(Path.of("target/java"), "loader-empty-", ".jar");
+        try {
+            try (JarOutputStream jar = new JarOutputStream(Files.newOutputStream(empty)); var files = Files.walk(Path.of(classes, "com"))) {
+                for (Path file : files.filter(p -> p.toString().endsWith(".class")).toList()) entry(jar, Path.of(classes).relativize(file).toString().replace(File.separatorChar, '/'), file);
+            }
+            runMissing(empty.toAbsolutePath().toString(), missing);
+        } finally { Files.delete(empty); }
         System.out.println("Java property, environment, jar, system path and missing-library tests passed");
     }
 }
