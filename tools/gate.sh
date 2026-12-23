@@ -299,6 +299,49 @@ for test in BindingTest CoverageTest ReplayTest BoundaryTest LoaderTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.verify.lib="$PWD/target/release/libricemath_verify_capi.so" -cp target/java "com.ricemath.verify.$test"
 done
 java --enable-native-access=ALL-UNNAMED -Dricemath.verify.lib="$PWD/target/release/libricemath_verify_capi.so" -cp target/java Example > target/java/example.out
+step "Java: jar with the C library, replay from the jar with no property and no library path, pom.xml"
+case "$(uname -m)" in
+  x86_64|amd64) java_arch=x86_64 ;;
+  aarch64|arm64) java_arch=aarch64 ;;
+  *) echo "unsupported architecture for the jar check" >&2; exit 1 ;;
+esac
+rm -rf target/java-jar
+mkdir -p "target/java-jar/stage/native/linux-$java_arch" target/java-jar/tests
+cp target/release/libricemath_verify_capi.so "target/java-jar/stage/native/linux-$java_arch/"
+jar --create --file target/java-jar/ricemath-verify.jar -C target/java-jar/stage native \
+  $(cd target/java && ls com/ricemath/verify/Native*.class com/ricemath/verify/Verify*.class | sed 's|^|-C target/java |')
+javac --release 22 -Xlint:all -Werror -cp target/java-jar/ricemath-verify.jar -d target/java-jar/tests java/src/test/java/com/ricemath/verify/BindingTest.java java/src/test/java/com/ricemath/verify/CoverageTest.java java/src/test/java/com/ricemath/verify/ReplayTest.java
+for test in BindingTest CoverageTest ReplayTest; do
+  env -u RICEMATH_VERIFY_LIB java --enable-native-access=ALL-UNNAMED -Djava.library.path=/nonexistent -cp "target/java-jar/ricemath-verify.jar:target/java-jar/tests" "com.ricemath.verify.$test"
+done
+python3 -I - <<'JAVA_POM'
+import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+root = ET.parse("java/pom.xml").getroot()
+
+
+def text(path):
+    node = root.find(path, ns)
+    assert node is not None and node.text and node.text.strip(), path
+    return node.text.strip()
+
+
+cargo = re.search(r'^version = "([^"]*)"', Path("Cargo.toml").read_text(encoding="utf-8"), re.M).group(1)
+assert text("m:version") == cargo
+assert text("m:groupId") == "com.ricemath" and text("m:artifactId") == "ricemath-verify"
+for field in ("m:name", "m:description", "m:url", "m:developers/m:developer/m:name", "m:scm/m:url", "m:scm/m:connection"):
+    text(field)
+assert text("m:url") == "https://ricemath.com"
+names = {n.text for n in root.findall("m:licenses/m:license/m:name", ns)}
+assert names == {"MIT License", "Apache License, Version 2.0"}, names
+assert root.find("m:dependencies", ns) is None
+plugins = {n.text for n in root.findall("m:build/m:plugins/m:plugin/m:artifactId", ns)}
+assert {"maven-source-plugin", "maven-javadoc-plugin"} <= plugins
+JAVA_POM
+
 python3 -I - <<'JAVA_EXAMPLE'
 import re
 from pathlib import Path
