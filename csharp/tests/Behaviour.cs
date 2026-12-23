@@ -57,7 +57,7 @@ internal static class Behaviour
         True(Verify.LibraryFileName.Contains("ricemath_verify_capi", StringComparison.Ordinal), "file name");
         True(Verify.LibraryVariable == "RICEMATH_VERIFY_LIB", "variable name");
         True(Verify.List("a;b", ';').SequenceEqual(new[] { "a", "b" }), "list");
-        True(Verify.ParseExpect("1.5").Kind == ExpectKind.Value, "expect");
+        True(Verify.ParseExpect("-").Kind == ExpectKind.Value, "expect");
     }
     static T Assert<T>(Action a) where T : Exception
     {
