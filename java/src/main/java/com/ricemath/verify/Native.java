@@ -31,6 +31,15 @@ final class Native {
         if (gap != 0) padded.add(MemoryLayout.paddingLayout(gap));
         return MemoryLayout.structLayout(padded.toArray(MemoryLayout[]::new));
     }
+    /** Platform name used in the jar: linux, macos or windows, then x86_64 or aarch64. */
+    static String platform() {
+        String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
+        os = os.contains("win") ? "windows" : os.contains("mac") ? "macos" : "linux";
+        String arch = System.getProperty("os.arch").toLowerCase(Locale.ROOT);
+        if (arch.equals("amd64") || arch.equals("x86_64")) arch = "x86_64";
+        else if (arch.equals("arm64") || arch.equals("aarch64")) arch = "aarch64";
+        return os + "-" + arch;
+    }
     // FFM calls use layouts and lifetimes fixed by the C header.
     @SuppressWarnings("restricted")
     private static SymbolLookup load() {
@@ -45,17 +54,19 @@ final class Native {
                 catch (IllegalArgumentException | UnsatisfiedLinkError e) { failures.add(e); }
             }
         }
-        String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
-        os = os.contains("win") ? "windows" : os.contains("mac") ? "macos" : "linux";
-        String arch = System.getProperty("os.arch");
-        String resource = "/com/ricemath/verify/native/" + os + "-" + arch + "/" + file;
+        String platform = platform();
+        String resource = "/native/" + platform + "/" + file;
         try (InputStream input = Native.class.getResourceAsStream(resource)) {
             if (input != null) {
-                Path extracted = Files.createTempFile("ricemath-verify-", "-" + file);
+                Path folder = Files.createTempDirectory("ricemath-verify-");
+                Path extracted = folder.resolve(file);
+                // Registered first, so the exit hook removes the file before its folder.
+                folder.toFile().deleteOnExit();
                 extracted.toFile().deleteOnExit();
                 Files.copy(input, extracted, StandardCopyOption.REPLACE_EXISTING);
                 return SymbolLookup.libraryLookup(extracted, LIBRARY);
             }
+            failures.add(new IOException("jar holds no " + resource));
         } catch (IOException | IllegalArgumentException | UnsatisfiedLinkError e) { failures.add(e); }
         for (String directory : System.getProperty("java.library.path", "").split(java.io.File.pathSeparator)) {
             try { return SymbolLookup.libraryLookup(Path.of(directory, file).toAbsolutePath(), LIBRARY); }
@@ -63,7 +74,7 @@ final class Native {
         }
         try { return SymbolLookup.libraryLookup(file, LIBRARY); }
         catch (IllegalArgumentException | UnsatisfiedLinkError e) { failures.add(e); }
-        UnsatisfiedLinkError error = new UnsatisfiedLinkError("Cannot load " + file
+        UnsatisfiedLinkError error = new UnsatisfiedLinkError("Cannot load " + file + " for platform " + platform
             + "; set -Dricemath.verify.lib=/path/to/" + file + " or RICEMATH_VERIFY_LIB");
         failures.forEach(error::addSuppressed);
         throw error;
