@@ -216,7 +216,7 @@ fn python_check(script: &str) {
 #[test]
 fn drawings_have_safe_attributes_and_descriptive_alts() {
     python_check(
-        r#"
+        r"
 from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
@@ -242,7 +242,7 @@ for alt, name in images:
     assert sizes and min(sizes) >= 12
     assert 'Illustration, not to scale' in ''.join(root.itertext())
 print('Accessible SVG structure and Markdown alt text checked')
-"#,
+",
     );
 }
 
@@ -250,14 +250,14 @@ print('Accessible SVG structure and Markdown alt text checked')
 #[ignore = "fetches reading links; run explicitly where network access is available"]
 fn wikipedia_reading_links_resolve() {
     python_check(
-        r#"
+        r"
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 page = Path('docs/pages/functions.md').read_text().split('## Numbers and ULPs')[0]
-links = sorted(set(re.findall(r'https://en\.wikipedia\.org/wiki/[^\s]+?(?=\):|\)\s|\)\*|\)\n|\)\.)', page)))
+links = sorted(set(re.findall(r'https://en\.wikipedia\.org/wiki/(?:[^()\s]|\([^()\s]*\))+(?=\))', page)))
 assert links, 'no reading links found'
 def check(url):
     with urlopen(Request(url, headers={'User-Agent': 'ricemath-verify-doc-link-check/1.0'}), timeout=15) as response:
@@ -268,6 +268,28 @@ def check(url):
         print(f'{url} -> HTTP {response.status} {response.url}')
 with ThreadPoolExecutor(max_workers=16) as pool:
     list(pool.map(check, links))
-"#,
+",
+    );
+}
+
+#[test]
+fn existing_function_sections_are_preserved() {
+    let original = std::process::Command::new("git")
+        .args([
+            "show",
+            "2041c1a27d4ddf0b8afc6b9cf1d50fc41a5ca908:docs/pages/functions.md",
+        ])
+        .output()
+        .expect("read original page from repository");
+    assert!(original.status.success());
+    let original = String::from_utf8(original.stdout).expect("original page text");
+    let page = fs::read_to_string(PAGE).expect("page");
+    let heading = "\n## Numbers and ULPs\n";
+    assert_eq!(
+        page.split_once(heading).expect("function sections").1,
+        original
+            .split_once(heading)
+            .expect("original function sections")
+            .1
     );
 }
