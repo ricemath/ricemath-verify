@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 330" width="800" height="330" role="img" aria-labelledby="t d">
+  <title id="t">Function groups and the usual order of use</title>
+  <desc id="d">Read cases, choose error limits, then add cases to a score and write a report. Number errors, list errors and histogram groups support this flow. A score checks each case itself. Illustration, not to scale.</desc>
+  <rect x="3" y="3" width="794" height="324" rx="8" fill="#ffffff" stroke="#555555" stroke-width="2"/>
+  <g font-family="sans-serif" font-size="16" fill="#111111" text-anchor="middle">
+    <rect x="25" y="35" width="180" height="85" rx="6" fill="#dbeafe" stroke="#1e3a8a" stroke-width="2"/>
+    <text x="115" y="68">Read cases</text>
+    <text x="115" y="95">Reading test data</text>
+    <rect x="260" y="35" width="210" height="85" rx="6" fill="#dcfce7" stroke="#14532d" stroke-width="2"/>
+    <text x="365" y="68">Choose error limits</text>
+    <text x="365" y="95">Values and tolerance</text>
+    <rect x="525" y="35" width="250" height="85" rx="6" fill="#fef9c3" stroke="#713f12" stroke-width="2"/>
+    <text x="650" y="68">Add cases; write report</text>
+    <text x="650" y="95">Scores and reports</text>
+    <path d="M205 78 H250 L240 72 M250 78 L240 84 M470 78 H515 L505 72 M515 78 L505 84" fill="none" stroke="#111111" stroke-width="2"/>
+    <text x="400" y="157">Use these supporting groups when needed</text>
+    <rect x="25" y="185" width="230" height="65" rx="6" fill="#dbeafe" stroke="#1e3a8a" stroke-width="2"/>
+    <text x="140" y="213">Numbers and ULPs</text>
+    <text x="140" y="236">Measure one error</text>
+    <rect x="285" y="185" width="230" height="65" rx="6" fill="#dcfce7" stroke="#14532d" stroke-width="2"/>
+    <text x="400" y="213">Lists of numbers</text>
+    <text x="400" y="236">Measure list errors</text>
+    <rect x="545" y="185" width="230" height="65" rx="6" fill="#fce7f3" stroke="#831843" stroke-width="2"/>
+    <text x="660" y="213">Histograms</text>
+    <text x="660" y="236">Group case counts</text>
+    <text x="400" y="287">Score::add checks each case and updates the counts.</text>
+    <text x="400" y="312" font-size="14">Illustration, not to scale.</text>
+  </g>
+</svg>
