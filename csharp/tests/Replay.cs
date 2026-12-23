@@ -74,24 +74,24 @@ internal static class Replay
             case "class_match": return n ? (object)Verify.ClassMatch(Single(a[0]), Single(a[1])) : Verify.ClassMatch(Real(a[0]), Real(a[1]));
             case "check": return (n ? Verify.Check(Tol32(a[0]), Single(a[1]), Single(a[2])) : Verify.Check(Tol(a[0]), Real(a[1]), Real(a[2]))) ? "true" : "false";
             case "first_passing":
-            {
-                int c = a.Length - 2;
-                long? t = n ? Verify.FirstPassing(a.Take(c).Select(Tol32).ToArray(), Single(a[c]), Single(a[c + 1])) : Verify.FirstPassing(a.Take(c).Select(Tol).ToArray(), Real(a[c]), Real(a[c + 1]));
-                return t.HasValue ? t.Value.ToString(CultureInfo.InvariantCulture) : "none";
-            }
+                {
+                    int c = a.Length - 2;
+                    long? t = n ? Verify.FirstPassing(a.Take(c).Select(Tol32).ToArray(), Single(a[c]), Single(a[c + 1])) : Verify.FirstPassing(a.Take(c).Select(Tol).ToArray(), Real(a[c]), Real(a[c + 1]));
+                    return t.HasValue ? t.Value.ToString(CultureInfo.InvariantCulture) : "none";
+                }
             case "x_bin":
-            {
-                var b = Verify.XBin(new Axis(AxisOf(a[0]), Real(a[1]), Real(a[2])), long.Parse(a[3], CultureInfo.InvariantCulture), Real(a[4]));
-                return b.Kind switch { XBinKind.Bin => "bin:" + b.Index, XBinKind.Under => "under", XBinKind.Over => "over", _ => "nan" };
-            }
+                {
+                    var b = Verify.XBin(new Axis(AxisOf(a[0]), Real(a[1]), Real(a[2])), long.Parse(a[3], CultureInfo.InvariantCulture), Real(a[4]));
+                    return b.Kind switch { XBinKind.Bin => "bin:" + b.Index, XBinKind.Under => "under", XBinKind.Over => "over", _ => "nan" };
+                }
             case "error_bin": return Verify.ErrorBin(long.Parse(a[0], CultureInfo.InvariantCulture), a[1] == "none" ? null : ulong.Parse(a[1], CultureInfo.InvariantCulture)).ToString(CultureInfo.InvariantCulture);
             case "parse_f64": return Verify.ParseF64(arg);
             case "parse_f32": return Verify.ParseF32(arg);
             case "parse_expect":
-            {
-                var e = Verify.ParseExpect(arg);
-                return e.Kind switch { ExpectKind.Value => "value", ExpectKind.NoValue => "NoValue", ExpectKind.InvalidInput => "InvalidInput:" + e.Name, ExpectKind.Format => "Format:" + e.Line, _ => "Io" };
-            }
+                {
+                    var e = Verify.ParseExpect(arg);
+                    return e.Kind switch { ExpectKind.Value => "value", ExpectKind.NoValue => "NoValue", ExpectKind.InvalidInput => "InvalidInput:" + e.Name, ExpectKind.Format => "Format:" + e.Line, _ => "Io" };
+                }
             case "list": { var items = Verify.List(arg.Substring(2), arg[0]); return items.Length + ":" + string.Join("|", items); }
             case "parse_table": return Verify.ParseTable(arg);
             case "read_file": { var t = Verify.ReadFile(arg); return "bytes=" + Encoding.UTF8.GetByteCount(t) + ";lines=" + t.Count(c => c == '\n'); }
@@ -100,16 +100,16 @@ internal static class Replay
             case "rel_l2_error": { var p = arg.Split('|'); return n ? (object)Verify.RelL2Error(Vec32(p[0]), Vec32(p[1])) : Verify.RelL2Error(Vec64(p[0]), Vec64(p[1])); }
             case "rel_max_error": { var p = arg.Split('|'); return n ? (object)Verify.RelMaxError(Vec32(p[0]), Vec32(p[1])) : Verify.RelMaxError(Vec64(p[0]), Vec64(p[1])); }
             case "max_abs_error":
-            {
-                var p = arg.Split('|');
-                return n ? (object)Verify.MaxAbsError(Vec32(p[0]), Vec32(p[1])) : Verify.MaxAbsError(Vec64(p[0]), Vec64(p[1]));
-            }
+                {
+                    var p = arg.Split('|');
+                    return n ? (object)Verify.MaxAbsError(Vec32(p[0]), Vec32(p[1])) : Verify.MaxAbsError(Vec64(p[0]), Vec64(p[1]));
+                }
             case "write_summary": return Text(w => { if (n) Verify.WriteSummary(w, MakeScore32(arg)); else Verify.WriteSummary(w, MakeScore(arg)); });
             case "write_markdown":
-            {
-                int at = arg.IndexOf('|'); string title = arg.Substring(0, at), rest = arg.Substring(at + 1);
-                return Text(w => { if (n) Verify.WriteMarkdown(w, title, MakeScore32(rest)); else Verify.WriteMarkdown(w, title, MakeScore(rest)); });
-            }
+                {
+                    int at = arg.IndexOf('|'); string title = arg.Substring(0, at), rest = arg.Substring(at + 1);
+                    return Text(w => { if (n) Verify.WriteMarkdown(w, title, MakeScore32(rest)); else Verify.WriteMarkdown(w, title, MakeScore(rest)); });
+                }
             default: throw new InvalidOperationException("unhandled fixture function " + f);
         }
     }
