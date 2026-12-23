@@ -9,19 +9,27 @@ No third-party package is needed. It targets `net10.0`.
 
 ## Install
 
-Use a 64-bit .NET 10 SDK and the matching 64-bit C library.
-The native file is `libricemath_verify_capi.so` on Linux, `libricemath_verify_capi.dylib` on macOS,
-or `ricemath_verify_capi.dll` on Windows.
+Use a 64-bit .NET 10 SDK. Add the package. It holds the C library, so you install no other file:
+
+```sh
+dotnet add package RiceMath.Verify
+```
+
+The package carries the C library in `runtimes/<rid>/native/` for these platforms: linux-x64, linux-arm64,
+osx-x64, osx-arm64, win-x64 and win-arm64. Every one of them is built on a real runner by `.github/workflows/nuget.yml`.
+No platform is left out. On any other platform the load fails with an error that names the file it expected.
+
+To build from source instead:
 
 ```sh
 cargo build --release -p ricemath-verify-capi
 dotnet build csharp/src/RiceMath.Verify.csproj -c Release
 ```
 
-Add a reference to `RiceMath.Verify.dll` in your project. The library finds the C library in this order:
+The library finds the C library in this order:
 
 1. The file named by the environment variable `RICEMATH_VERIFY_LIB`.
-2. The file `runtimes/<rid>/native/<file>` next to your program, for example `runtimes/linux-x64/native/libricemath_verify_capi.so`.
+2. The file `runtimes/<rid>/native/<file>` next to your program (the package puts it there).
 3. The system search path.
 
 When none works, the error names `RICEMATH_VERIFY_LIB` and the file name it expected.

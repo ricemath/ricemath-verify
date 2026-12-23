@@ -3,8 +3,23 @@
     <AssemblyName>RiceMath.Verify</AssemblyName>
     <RootNamespace>RiceMath.Verify</RootNamespace>
     <Version>0.1.2</Version>
+    <PackageId>RiceMath.Verify</PackageId>
+    <Authors>RiceMath</Authors>
+    <Description>Check floating-point answers against known values. Measure absolute, relative and ULP errors, compare tolerances and write reports. The package carries the C library for Linux, macOS and Windows, so no other install is needed.</Description>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-verify</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>floating-point;ulp;verification;numerics</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs" />
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <!-- NativeStage is a folder with runtimes/<rid>/native/<file>; the gate and nuget.yml fill it. -->
+  <ItemGroup Condition="'$(NativeStage)' != ''">
+    <None Include="$(NativeStage)/runtimes/**/*" Pack="true" PackagePath="runtimes/" Link="staged/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

@@ -8,7 +8,23 @@ using System.Threading;
 namespace RiceMath.Verify;
 
 /// <summary>The kind of an error of the C library.</summary>
-public enum VerifyErrorKind { InvalidInput = 1, NoValue = 2, Format = 3, Io = 4, NullPointer = 5, Panic = 6, UnknownError = 7 }
+public enum VerifyErrorKind
+{
+    /// <summary>The value invalid input of VerifyErrorKind.</summary>
+    InvalidInput = 1,
+    /// <summary>The value no value of VerifyErrorKind.</summary>
+    NoValue = 2,
+    /// <summary>The value format of VerifyErrorKind.</summary>
+    Format = 3,
+    /// <summary>The value io of VerifyErrorKind.</summary>
+    Io = 4,
+    /// <summary>The value null pointer of VerifyErrorKind.</summary>
+    NullPointer = 5,
+    /// <summary>The value panic of VerifyErrorKind.</summary>
+    Panic = 6,
+    /// <summary>The value unknown error of VerifyErrorKind.</summary>
+    UnknownError = 7,
+}
 
 /// <summary>An error of the C library, with the fields of its error detail.</summary>
 public sealed class VerifyException : Exception

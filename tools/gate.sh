@@ -308,6 +308,69 @@ dotnet format csharp/tests/RiceMath.Verify.Tests.csproj --verify-no-changes --no
 dotnet format csharp/src/RiceMath.Verify.csproj --verify-no-changes --no-restore
 RICEMATH_VERIFY_LIB="$PWD/target/release/libricemath_verify_capi.so" dotnet target/csharp/RiceMath.Verify.Tests/bin/Debug/net10.0/RiceMath.Verify.Tests.dll
 if [ -n "$(git ls-files csharp | grep -E '(^|/)(obj|bin)/' || true)" ]; then fail "csharp has tracked obj or bin files"; fi
+step "nuget workflow: only a v* tag publishes, environment nuget, no uses of another repository workflow"
+python3 -I - .github/workflows/nuget.yml <<'PY'
+import sys, re
+text = open(sys.argv[1]).read()
+def need(cond, what):
+    if not cond:
+        sys.exit("nuget.yml check failed: " + what)
+need("tags: ['v*']" in text, "tag trigger v*")
+need("workflow_dispatch:" in text, "manual start")
+need(text.count("environment: nuget") == 1, "one job in environment nuget")
+publish = text.split("  publish:")[1]
+need("startsWith(github.ref_name, 'v')" in publish and "github.ref_type == 'tag'" in publish, "publish only on a v* tag")
+need("dotnet nuget push" not in text.split("  publish:")[0], "push only in the publish job")
+need("NUGET_API_KEY is not set" in publish, "message when the secret is missing")
+need("already on NuGet" in publish, "skip when the version exists")
+for line in text.splitlines():
+    m = re.match(r"\s*(?:-\s+)?uses:\s+(\S+)", line)
+    if m:
+        need(re.search(r"@[0-9a-f]{40}$", m.group(1)), "full commit id: " + line)
+        need(not m.group(1).startswith("ricemath/") and not m.group(1).startswith("./"), "no own-repository uses: " + line)
+print("nuget.yml ok")
+PY
+step "C#: NuGet package with the C library for this platform, replay from the package with no library variable"
+cs_version=$(sed -n 's/^version = "\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)
+[ -n "$cs_version" ] || fail "no version in Cargo.toml"
+grep -q "<Version>$cs_version</Version>" csharp/src/RiceMath.Verify.csproj || fail "csharp project version is not the Cargo.toml version $cs_version"
+case "$(uname -m)" in
+  aarch64|arm64) cs_arch=arm64 ;;
+  *) cs_arch=x64 ;;
+esac
+cs_stage="$PWD/target/nuget-stage"
+cs_rid="linux-$cs_arch"
+rm -rf "$cs_stage" target/nupkg target/nuget-packages target/csharp/RiceMath.Verify.Tests"$cs_version"
+mkdir -p "$cs_stage/runtimes/$cs_rid/native" target/nupkg
+cp target/release/libricemath_verify_capi.so "$cs_stage/runtimes/$cs_rid/native/"
+dotnet restore csharp/src/RiceMath.Verify.csproj --configfile csharp/NuGet.config
+dotnet pack csharp/src/RiceMath.Verify.csproj -c Release --no-restore -p:NativeStage="$cs_stage" -o target/nupkg
+cs_package="target/nupkg/RiceMath.Verify.$cs_version.nupkg"
+[ -f "$cs_package" ] || fail "dotnet pack did not write $cs_package"
+python3 -I - "$cs_package" "$cs_version" "$cs_rid" <<'PY'
+import sys, zipfile, re
+path, version, rid = sys.argv[1:4]
+z = zipfile.ZipFile(path)
+names = z.namelist()
+nuspec = z.read([n for n in names if n.endswith(".nuspec")][0]).decode()
+def need(cond, what):
+    if not cond:
+        sys.exit("package check failed: " + what)
+need(re.search(r"<id>RiceMath\.Verify</id>", nuspec), "id")
+need("<version>%s</version>" % version in nuspec, "version equals Cargo.toml")
+need('<license type="expression">MIT OR Apache-2.0</license>' in nuspec, "licence expression")
+need("<readme>README.md</readme>" in nuspec, "readme field")
+need(re.search(r'<repository [^>]*url="https://github.com/ricemath/ricemath-verify"', nuspec), "repository url")
+need("<projectUrl>https://ricemath.com/</projectUrl>" in nuspec, "project url")
+need("<dependency " not in nuspec, "no package dependency")
+need("README.md" in names, "README.md file")
+need("lib/net10.0/RiceMath.Verify.xml" in names, "XML documentation")
+need("runtimes/%s/native/libricemath_verify_capi.so" % rid in names, "native library for " + rid)
+print("package ok:", path)
+PY
+dotnet restore csharp/tests/RiceMath.Verify.Tests.csproj --source target/nupkg --packages target/nuget-packages -p:VerifyPackageVersion="$cs_version"
+dotnet build csharp/tests/RiceMath.Verify.Tests.csproj --no-restore -warnaserror -p:VerifyPackageVersion="$cs_version"
+env -u RICEMATH_VERIFY_LIB dotnet "target/csharp/RiceMath.Verify.Tests$cs_version/bin/Debug/net10.0/RiceMath.Verify.Tests.dll"
 step "Java: jar with the C library, replay from the jar with no property and no library path, pom.xml"
 case "$(uname -m)" in
   x86_64|amd64) java_arch=x86_64 ;;

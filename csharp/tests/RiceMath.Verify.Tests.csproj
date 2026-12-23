@@ -6,6 +6,12 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs" />
+  </ItemGroup>
+  <!-- Default: build against the source project. With -p:VerifyPackageVersion=X: use the package from the restore source. -->
+  <ItemGroup Condition="'$(VerifyPackageVersion)' == ''">
     <ProjectReference Include="../src/RiceMath.Verify.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(VerifyPackageVersion)' != ''">
+    <PackageReference Include="RiceMath.Verify" Version="$(VerifyPackageVersion)" />
   </ItemGroup>
 </Project>
