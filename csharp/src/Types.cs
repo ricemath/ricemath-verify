@@ -2,15 +2,69 @@ using System;
 namespace RiceMath.Verify;
 
 /// <summary>The class of a floating-point number, in the order of the core.</summary>
-public enum FloatClass { Nan = 0, NegativeInfinity, NegativeNormal, NegativeSubnormal, NegativeZero, PositiveZero, PositiveSubnormal, PositiveNormal, PositiveInfinity }
+public enum FloatClass
+{
+    /// <summary>The value nan of FloatClass.</summary>
+    Nan = 0,
+    /// <summary>The value negative infinity of FloatClass.</summary>
+    NegativeInfinity,
+    /// <summary>The value negative normal of FloatClass.</summary>
+    NegativeNormal,
+    /// <summary>The value negative subnormal of FloatClass.</summary>
+    NegativeSubnormal,
+    /// <summary>The value negative zero of FloatClass.</summary>
+    NegativeZero,
+    /// <summary>The value positive zero of FloatClass.</summary>
+    PositiveZero,
+    /// <summary>The value positive subnormal of FloatClass.</summary>
+    PositiveSubnormal,
+    /// <summary>The value positive normal of FloatClass.</summary>
+    PositiveNormal,
+    /// <summary>The value positive infinity of FloatClass.</summary>
+    PositiveInfinity,
+}
 /// <summary>The kind of a tolerance.</summary>
-public enum ToleranceKind { AbsRel = 0, Ulps = 1 }
+public enum ToleranceKind
+{
+    /// <summary>The value abs rel of ToleranceKind.</summary>
+    AbsRel = 0,
+    /// <summary>The value ulps of ToleranceKind.</summary>
+    Ulps = 1,
+}
 /// <summary>The scale of an axis.</summary>
-public enum AxisKind { Linear = 0, Log10 = 1 }
+public enum AxisKind
+{
+    /// <summary>The value linear of AxisKind.</summary>
+    Linear = 0,
+    /// <summary>The value log10 of AxisKind.</summary>
+    Log10 = 1,
+}
 /// <summary>The place of a number on an axis.</summary>
-public enum XBinKind { Bin = 0, Under = 1, Over = 2, Nan = 3 }
+public enum XBinKind
+{
+    /// <summary>The value bin of XBinKind.</summary>
+    Bin = 0,
+    /// <summary>The value under of XBinKind.</summary>
+    Under = 1,
+    /// <summary>The value over of XBinKind.</summary>
+    Over = 2,
+    /// <summary>The value nan of XBinKind.</summary>
+    Nan = 3,
+}
 /// <summary>The kind of an expectation token.</summary>
-public enum ExpectKind { Value = 0, NoValue = 1, InvalidInput = 2, Format = 3, Io = 4 }
+public enum ExpectKind
+{
+    /// <summary>The value value of ExpectKind.</summary>
+    Value = 0,
+    /// <summary>The value no value of ExpectKind.</summary>
+    NoValue = 1,
+    /// <summary>The value invalid input of ExpectKind.</summary>
+    InvalidInput = 2,
+    /// <summary>The value format of ExpectKind.</summary>
+    Format = 3,
+    /// <summary>The value io of ExpectKind.</summary>
+    Io = 4,
+}
 
 /// <summary>A tolerance for double values: an absolute and relative bound, or a count of ULPs.</summary>
 public readonly record struct Tolerance(ToleranceKind Kind, double Abs, double Rel, ulong Ulps)
