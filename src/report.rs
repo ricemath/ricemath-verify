@@ -50,6 +50,11 @@ use crate::tolerance::Tolerance;
 /// Writes a score in the fixed markdown layout of the module documentation.
 /// Floating values use Python repr form; absent maxima use `-`. No allocation.
 /// Every title and score is accepted; the title is written verbatim.
+/// Use it to print a finished score as a markdown report.
+///
+/// # How it fits
+///
+/// It reads a score built with [`crate::score::Score::add`]; the one-line form is [`crate::score::write_summary`]. See also [Markdown](https://en.wikipedia.org/wiki/Markdown).
 ///
 /// # Errors
 ///

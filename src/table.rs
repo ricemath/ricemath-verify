@@ -93,11 +93,16 @@ fn strip_cr(line: &str) -> &str {
 }
 
 /// Checks every line of any UTF-8 text before returning a borrowing table.
+/// Use it to check and open a tab-separated table of cases.
 ///
 /// Lines split at `\n`, with one trailing `\r` removed. Initial `#` lines form the
 /// header; the next line names nonempty, unique tab-separated columns. Later `#` lines
 /// are comments. Other lines must be nonempty records with exactly that many fields;
 /// individual fields may be empty. A final newline does not create an extra record.
+///
+/// # How it fits
+///
+/// Then read columns with [`Table::column`] and rows with [`Table::records`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
 ///
 /// # Errors
 ///
@@ -168,6 +173,11 @@ impl<'a> Table<'a> {
     }
 
     /// Borrows the initial `#` lines, removing one trailing `\r` from each.
+    /// Use it to read the comment lines at the top of a table.
+    ///
+    /// # How it fits
+    ///
+    /// It reads from the table that [`parse_table`] checked. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
     pub fn header(&self) -> impl Iterator<Item = &'a str> {
         self.text
             .split_terminator('\n')
@@ -176,18 +186,33 @@ impl<'a> Table<'a> {
     }
 
     /// Counts tab-separated column names in this validated table.
+    /// Use it to learn how many columns a table has.
+    ///
+    /// # How it fits
+    ///
+    /// Names come from [`Table::column_name`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
     #[must_use]
     pub fn column_count(&self) -> usize {
         self.width
     }
 
     /// Finds the exact column name; any unmatched name returns `None`.
+    /// Use it to turn a column name into its index.
+    ///
+    /// # How it fits
+    ///
+    /// The index feeds [`Record::field`]; [`Record::get`] does both steps. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
     #[must_use]
     pub fn column(&self, name: &str) -> Option<usize> {
         self.columns.split('\t').position(|column| column == name)
     }
 
     /// Borrows the column name at a zero-based index, or `None` beyond the columns.
+    /// Use it to turn a column index back into its name.
+    ///
+    /// # How it fits
+    ///
+    /// It is the reverse of [`Table::column`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
     #[must_use]
     pub fn column_name(&self, index: usize) -> Option<&'a str> {
         self.columns.split('\t').nth(index)
@@ -200,6 +225,11 @@ impl<'a> Table<'a> {
     }
 
     /// Iterates all records without allocation or errors; input was checked by parsing.
+    /// Use it to walk over every row of a table.
+    ///
+    /// # How it fits
+    ///
+    /// Each row is read with [`Record::field`] or [`Record::get`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
     #[must_use]
     pub fn records(&self) -> Records<'a> {
         let mut lines = self.text.split_terminator('\n').enumerate();
@@ -233,12 +263,22 @@ impl<'a> Record<'a> {
     }
 
     /// Borrows a tab-separated field (possibly empty); out-of-range indices give `None`.
+    /// Use it to read one field of a row by index.
+    ///
+    /// # How it fits
+    ///
+    /// Find the index with [`Table::column`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
     #[must_use]
     pub fn field(&self, index: usize) -> Option<&'a str> {
         self.text.split('\t').nth(index)
     }
 
     /// Looks up a column in `table` and borrows that field; missing names give `None`.
+    /// Use it to read one field of a row by column name.
+    ///
+    /// # How it fits
+    ///
+    /// It combines [`Table::column`] and [`Record::field`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
     #[must_use]
     pub fn get(&self, table: &Table<'a>, name: &str) -> Option<&'a str> {
         self.field(table.column(name)?)
@@ -246,6 +286,11 @@ impl<'a> Record<'a> {
 }
 
 /// Reads the whole file at any path into a UTF-8 `String`, without parsing its table.
+/// Use it to load a file before parsing it.
+///
+/// # How it fits
+///
+/// Pass the text to [`parse_table`]. See also [computer file](https://en.wikipedia.org/wiki/Computer_file).
 ///
 /// # Errors
 ///
