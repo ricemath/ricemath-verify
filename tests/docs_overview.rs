@@ -276,7 +276,8 @@ with ThreadPoolExecutor(max_workers=16) as pool:
 fn existing_function_sections_are_preserved() {
     let original = std::process::Command::new("git")
         .args([
-            "show",
+            "cat-file",
+            "blob",
             "2041c1a27d4ddf0b8afc6b9cf1d50fc41a5ca908:docs/pages/functions.md",
         ])
         .output()
