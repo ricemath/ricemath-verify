@@ -5,29 +5,6 @@ namespace RiceMath.Verify;
 internal static unsafe partial class Native
 {
     internal const string Lib = "ricemath_verify_capi";
-    [StructLayout(LayoutKind.Sequential)]
-    internal unsafe struct Detail
-    {
-        public int Code;
-        public uint Set;
-        public ulong Expected;
-        public ulong Found;
-        public ulong Index;
-        public double ExpectedValue;
-        public double FoundValue;
-        public fixed byte Field[32];
-        public fixed byte Reason[128];
-    }
-    [StructLayout(LayoutKind.Sequential)]
-    internal struct NativeTier { public long Value; public int Present; }
-    [StructLayout(LayoutKind.Sequential)]
-    internal struct NativeText { public byte* Data; public nuint Len; }
-    [StructLayout(LayoutKind.Sequential)]
-    internal struct NativeExpect { public int Kind; public byte* Name; public nuint Len; public long Line; }
-    [StructLayout(LayoutKind.Sequential)]
-    internal struct NativeScore { public Tolerance T0; public Tolerance T1; public Tolerance T2; public int Axis; public double Lo; public double Hi; public Case* Cases; public nuint Len; }
-    [StructLayout(LayoutKind.Sequential)]
-    internal struct NativeScoreF32 { public ToleranceF32 T0; public ToleranceF32 T1; public ToleranceF32 T2; public int Axis; public double Lo; public double Hi; public CaseF32* Cases; public nuint Len; }
     [LibraryImport(Lib, EntryPoint = "rm_verify_parse_f64")] internal static partial int ParseF64(byte* text, nuint len, out double o, ref Detail d);
     [LibraryImport(Lib, EntryPoint = "rm_verify_parse_f32")] internal static partial int ParseF32(byte* text, nuint len, out float o, ref Detail d);
     [LibraryImport(Lib, EntryPoint = "rm_verify_parse_expect")] internal static partial int ParseExpect(byte* text, nuint len, out NativeExpect o, ref Detail d);
