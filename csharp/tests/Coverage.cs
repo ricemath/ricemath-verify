@@ -15,7 +15,7 @@ internal static class Coverage
     {
         string header = File.ReadAllText(Path.Combine(root, "capi", "include", "ricemath_verify.h"));
         string readme = File.ReadAllText(Path.Combine(root, "csharp", "README.md"));
-        var names = Regex.Matches(header, @"\b(rm_verify_[a-z0-9_]+)\(").Select(m => m.Groups[1].Value).Where(n => !n.StartsWith("rm_verify_" + "x_", StringComparison.Ordinal) || true).Distinct().ToList();
+        var names = Regex.Matches(header, @"\b(rm_verify_[a-z0-9_]+)\(").Select(m => m.Groups[1].Value).Distinct().ToList();
         if (names.Count < 60) throw new Exception("too few header functions: " + names.Count);
         var methods = typeof(Verify).GetMethods(BindingFlags.Public | BindingFlags.Static).GroupBy(m => m.Name).ToDictionary(g => g.Key, g => g.ToList());
         int section = readme.IndexOf("## Functions without a method", StringComparison.Ordinal);
@@ -25,7 +25,7 @@ internal static class Coverage
         foreach (var n in names)
         {
             string bare = n.Substring("rm_verify_".Length);
-            bool narrow = bare.EndsWith("_f32", StringComparison.Ordinal) && bare != "parse_f32";
+            bool narrow = bare.EndsWith("_f32", StringComparison.Ordinal) && bare != "parse_f32" && bare != "write_repr_f32";
             string baseName = Pascal(narrow ? bare.Substring(0, bare.Length - 4) : bare);
             bool bound = methods.TryGetValue(baseName, out var list) && list.Count > 0;
             if (bound && narrow) bound = list!.Any(m => m.GetParameters().Any(p => p.ParameterType.Name.Contains("Single") || p.ParameterType.Name.Contains("F32") || p.ParameterType.GenericTypeArguments.Any(g => g.Name.Contains("Single") || g.Name.Contains("F32"))));
