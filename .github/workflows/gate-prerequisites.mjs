@@ -324,7 +324,8 @@ function checkReleaseWorkflow(workflow, ci) {
     previous = index;
   }
   assert.match(publish, /id: exists/);
-  assert.match(publish, /index\.crates\.io\/ri\/ce\/ricemath-verify/);
+  assert.match(publish, /index\.crates\.io\/\$\{LIB_CRATE_INDEX_PATH\}/);
+  assert.match(workflow, /^ {2}LIB_CRATE_INDEX_PATH: ri\/ce\/ricemath-verify$/m);
   const step = publish.match(/      - run: cargo publish --locked\n(?:        .*\n?)*/);
   assert.ok(step, 'cargo publish step must exist in publish-crate');
   assert.match(step[0], /if: steps\.exists\.outputs\.found == 'false'/);
