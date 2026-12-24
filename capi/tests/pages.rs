@@ -197,7 +197,7 @@ fn the_page_has_its_sections_in_order_and_only_absolute_or_inside_links() {
 }
 
 const RELEASE_GATE: &str = "github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/c-v'))";
-const TARGETS: [&str; 5] = [
+const TARGETS: [&str; 6] = [
     "x86_64-unknown-linux-gnu",
     "aarch64-unknown-linux-gnu",
     "x86_64-apple-darwin",
