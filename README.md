@@ -45,7 +45,7 @@ These are the release facts of 2026-12-13:
 
 - Python: package `pyrmathverify` on PyPI, release 0.1.1 (2026-12-10). Run `pip install pyrmathverify`.
 - JavaScript and TypeScript: package `@ricemath/verify` on npm, release 0.1.1 (2026-12-11). Run `npm install @ricemath/verify`. See [docs/wasm.md](https://github.com/ricemath/ricemath-verify/blob/main/docs/wasm.md).
-- Go: not released. `go get` does not work yet. Build it from a checkout, as [docs/go.md](https://github.com/ricemath/ricemath-verify/blob/main/docs/go.md) shows: run `go build ./...` in the `go/` folder.
+- Go: run `go get ricemath.com/verify@v0.1.2`. The module is on proxy.golang.org. You can also build it from a checkout, as [docs/go.md](https://github.com/ricemath/ricemath-verify/blob/main/docs/go.md) shows: run `go build ./...` in the `go/` folder.
 - C, MATLAB and Octave, Excel: they are in this repository and in no package registry. Build them from a checkout. See [C](https://github.com/ricemath/ricemath-verify/blob/main/docs/c-api.md), [MATLAB and Octave](https://github.com/ricemath/ricemath-verify/blob/main/docs/matlab.md), [Excel add-in](https://github.com/ricemath/ricemath-verify/blob/main/docs/excel.md) and [Excel XLL add-in](https://github.com/ricemath/ricemath-verify/blob/main/docs/excel-xll.md).
 - Perl: run `cpanm Math::RiceMath::Verify`. It is on CPAN. Build the C library first or set `RICEMATH_VERIFY_LIB`. See [Perl](https://github.com/ricemath/ricemath-verify/blob/main/docs/perl.md).
 

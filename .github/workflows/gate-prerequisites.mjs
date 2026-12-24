@@ -299,21 +299,24 @@ test('Given a cargo that exits 1, when the package step runs, then it fails', ()
 
 function checkReleaseWorkflow(workflow, ci) {
   assert.match(workflow, /^name: release$/m);
-  assert.match(workflow, /^on:\n {2}push:\n {4}tags: \["v\*"\]\npermissions:/m);
-  assert.doesNotMatch(workflow, /pull_request|workflow_dispatch|schedule|branches:/);
+  assert.match(workflow, /^on:\n {2}push:\n {4}tags: \["v\*"\]\n {2}workflow_dispatch:\n\npermissions:/m);
+  assert.doesNotMatch(workflow, /pull_request|schedule|branches:/);
   assert.match(workflow, /^permissions:\n {2}contents: read$/m);
-  assert.doesNotMatch(workflow, /id-token/);
-  assert.doesNotMatch(workflow, /crates-io-auth-action/);
-  assert.equal(workflow.match(/secrets\./g)?.length, 1);
+  assert.equal(workflow.match(/id-token: write/g)?.length, 1);
+  assert.doesNotMatch(workflow, /secrets\./);
   const checkStart = workflow.indexOf('\n  check:');
   const publishStart = workflow.indexOf('\n  publish-crate:');
   assert.ok(checkStart !== -1 && publishStart > checkStart, 'jobs check and publish-crate must exist');
   const check = workflow.slice(checkStart, publishStart);
   const publish = workflow.slice(publishStart);
+  assert.doesNotMatch(check, /id-token|environment:/);
   assert.match(publish, /needs: check/);
+  assert.match(publish, /if: startsWith\(github\.ref, 'refs\/tags\/v'\)/);
   assert.match(publish, /environment: crates-io/);
-  const commands = ['bash .github/workflows/gate-setup.sh', 'nice -n 10 tools/gate.sh',
-    'test "${GITHUB_REF_NAME}" = "v${v}"', 'cargo publish --dry-run --locked'];
+  assert.match(publish, /id-token: write/);
+  assert.doesNotMatch(check, /tools\/gate\.sh|gate-setup\.sh/);
+  const commands = ['cargo fetch --locked', 'cargo test --workspace --locked --release',
+    'test "${GITHUB_REF_NAME}" = "v${v}"', 'cargo package --locked'];
   let previous = -1;
   for (const command of commands) {
     const index = check.indexOf(command);
@@ -321,31 +324,41 @@ function checkReleaseWorkflow(workflow, ci) {
     previous = index;
   }
   assert.match(publish, /id: exists/);
-  assert.match(publish, /index\.crates\.io\/ri\/ce\/ricemath-verify/);
+  assert.match(publish, /index\.crates\.io\/\$\{LIB_CRATE_INDEX_PATH\}/);
+  assert.match(workflow, /^ {2}LIB_CRATE_INDEX_PATH: ri\/ce\/ricemath-verify$/m);
   const step = publish.match(/      - run: cargo publish --locked\n(?:        .*\n?)*/);
   assert.ok(step, 'cargo publish step must exist in publish-crate');
   assert.match(step[0], /if: steps\.exists\.outputs\.found == 'false'/);
-  assert.match(step[0], /env:\n {10}CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}\n?$/);
-  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 1);
+  assert.match(step[0], /env:\n {10}CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}\n?$/);
+  assert.equal(workflow.match(/CARGO_REGISTRY_TOKEN/g)?.length, 1);
+  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 2);
   for (const line of workflow.split('\n').filter(text => /^\s*(- )?uses:/.test(text))) {
-    assert.match(line, /@[0-9a-f]{40} # v\S+$/, line);
-    assert.ok(ci.includes(line.trim()), `${line} must match ci.yml`);
+    assert.match(line, /@[0-9a-f]{40} # \S+$/, line);
+    const action = line.split('uses:')[1].trim().split('@')[0];
+    if (ci.includes(`uses: ${action}@`)) assert.ok(ci.includes(line.trim()), `${line} must match ci.yml`);
   }
 }
 
 const releaseWorkflow = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
 const releaseCi = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
-test('Given the release workflow, when read, then it publishes from a tag with the organisation token only', () => {
+test('Given the release workflow, when read, then it publishes from a tag with trusted publishing and no secret', () => {
   checkReleaseWorkflow(releaseWorkflow, releaseCi);
 });
-test('Given the token at job level, when the release workflow is checked, then it fails', () => {
+test('Given a secret token at job level, when the release workflow is checked, then it fails', () => {
   const copy = releaseWorkflow.replace('    environment: crates-io\n',
     '    environment: crates-io\n    env:\n      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n');
   assert.notEqual(copy, releaseWorkflow);
   assert.throws(() => checkReleaseWorkflow(copy, releaseCi));
 });
-test('Given the token in a second step, when the release workflow is checked, then it fails', () => {
+test('Given a secret token in a second step, when the release workflow is checked, then it fails', () => {
   const copy = releaseWorkflow.trimEnd() + '\n      - run: echo\n        env:\n          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n';
+  assert.throws(() => checkReleaseWorkflow(copy, releaseCi));
+});
+test('Given id-token moved to the check job and the environment removed, when the release workflow is checked, then it fails', () => {
+  const copy = releaseWorkflow.replace('      id-token: write\n', '')
+    .replace('    environment: crates-io\n', '')
+    .replace('  check:\n    runs-on: ubuntu-24.04\n', '  check:\n    runs-on: ubuntu-24.04\n    permissions:\n      id-token: write\n');
+  assert.notEqual(copy, releaseWorkflow);
   assert.throws(() => checkReleaseWorkflow(copy, releaseCi));
 });
 
@@ -479,7 +492,9 @@ test('Given no pyo3 fetch, when coverage runs, then it names its manifest', () =
   assert.throws(() => checkSetup(calls), /python\/pyo3\/Cargo.toml/);
 });
 
-test('Given the release check job, when setup coverage runs, then it provides the gate prerequisites', () => {
+test('Given the release check job, when read, then it runs no gate and needs no gate setup', () => {
   const release = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
-  checkSetup(runSetup(), release.slice(release.indexOf('\n  check:'), release.indexOf('\n  publish-crate:')));
+  const check = release.slice(release.indexOf('\n  check:'), release.indexOf('\n  publish-crate:'));
+  assert.doesNotMatch(check, /tools\/gate\.sh|gate-setup\.sh/);
+  assert.match(check, /cargo test --workspace --locked --release/);
 });
