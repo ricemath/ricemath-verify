@@ -1093,7 +1093,7 @@ The Perl tests replay the reference rows of the project through the module and c
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-verify/blob/main/CHANGELOG.md).
 
-- **Unreleased:** the Perl module is in this repository. It is in no package registry. Build it from a checkout. This page explains the library and each function in plain words.
+- **0.1.2:** the Perl distribution is on CPAN. Run `cpanm Math::RiceMath::Verify`. You can also build the module from a checkout. This page explains the library and each function in plain words.
 - **0.1.1:** the version number is 0.1.1 in all packages. The module `Math::RiceMath::Verify` has version 0.1.1.
 - **0.1.0:** first release of the library, as the Rust crate `ricemath-verify`.
 
