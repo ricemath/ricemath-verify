@@ -15,3 +15,4 @@ start: gate fails on missing fpm; investigating tools/gate.sh
 - 2026-12-24T22:25:57Z launcher: no commit for 60 s; 1027 s elapsed. Files changed so far: capi/tests/pages.rs, docs/c-api.md, docs/worker-notes/demand-b1be55803f9d4e2ebc2dcab2164e87f6.md, tests/wheels_manylinux.rs.
 - 2026-12-24T22:26:57Z launcher: no commit for 60 s; 1087 s elapsed. Files changed so far: capi/tests/pages.rs, docs/c-api.md, docs/worker-notes/demand-b1be55803f9d4e2ebc2dcab2164e87f6.md, tests/wheels_manylinux.rs.
 - 2026-12-24T22:27:58Z launcher: no commit for 60 s; 1148 s elapsed. Files changed so far: capi/tests/pages.rs, docs/c-api.md, docs/worker-notes/demand-b1be55803f9d4e2ebc2dcab2164e87f6.md, tests/wheels_manylinux.rs.
+- 2026-12-24T22:28:59Z launcher: no commit for 60 s; 1209 s elapsed. Files changed so far: capi/tests/pages.rs, docs/c-api.md, docs/worker-notes/demand-b1be55803f9d4e2ebc2dcab2164e87f6.md, tests/wheels_manylinux.rs.
