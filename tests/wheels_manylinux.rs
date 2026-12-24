@@ -55,7 +55,16 @@ fn given_pinned_templates_when_compared_then_platform_matrices_are_preserved() {
     for name in ["release-ci.yml", "wheels.yml", "c-release.yml"] {
         let source = read(&format!("docs/sources/ci-template/{name}"));
         let local = read(&format!(".github/workflows/{name}"));
-        assert_eq!(matrix(&source), matrix(&local), "{name}");
+        if name == "c-release.yml" {
+            // The C release adds Windows on ARM64 and processor-level builds
+            // to the pinned matrix, so every pinned entry must stay present.
+            for entry in matrix(&source).split("          - target:").skip(1) {
+                let target = entry.lines().next().unwrap();
+                assert!(local.contains(&format!("- target:{target}")), "{name}");
+            }
+        } else {
+            assert_eq!(matrix(&source), matrix(&local), "{name}");
+        }
         assert!(local.contains("LIB_CAPI_PACKAGE: ricemath-verify-capi"));
         assert!(local.contains("GIT_CONFIG_KEY_0: core.autocrlf"));
         assert!(local.contains("GIT_CONFIG_KEY_1: core.eol"));
