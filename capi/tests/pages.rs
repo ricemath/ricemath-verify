@@ -203,6 +203,7 @@ const TARGETS: [&str; 5] = [
     "x86_64-apple-darwin",
     "aarch64-apple-darwin",
     "x86_64-pc-windows-msvc",
+    "aarch64-pc-windows-msvc",
 ];
 
 fn read_repo(path: &str) -> String {
@@ -230,7 +231,15 @@ fn check_workflow(text: &str) -> Result<(), String> {
         }
     }
     for target in TARGETS {
-        if text.matches(&format!("target: {target}\n")).count() != 1 {
+        // Linux and Windows x86-64 also have the v3 and v4 level builds.
+        let want = if target.starts_with("x86_64-unknown-linux")
+            || target.starts_with("x86_64-pc-windows")
+        {
+            3
+        } else {
+            1
+        };
+        if text.matches(&format!("target: {target}\n")).count() != want {
             return Err(format!("missing or duplicate target: {target}"));
         }
     }
