@@ -46,7 +46,7 @@ An archive for a fixed processor level adds `-<level>` after the target:
 
 The level archives are built with `-C target-cpu=<level> -C target-feature=-fma`.
 No fused multiply-add is used, so a result has the same bits as in the normal archive.
-The release workflow replays the fixture results through each archive before it packs it.
+The release workflow replays the reference results through each archive before it packs it.
 A runner that has no `x86-64-v4` builds that archive and does not run it.
 The release text then has a line `<target> x86-64-v4: built and not run`.
 
