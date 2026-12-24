@@ -26,16 +26,35 @@ Include line: `#include "ricemath_verify.h"`. The header is `capi/include/ricema
 ## Prebuilt archives
 
 Download archives from [GitHub Releases](https://github.com/ricemath/ricemath-verify/releases).
-The archive name is `ricemath-verify-capi-<version>-<target>.tar.gz`.
+The normal archive name is `ricemath-verify-capi-<version>-<target>.tar.gz`.
 Windows uses `ricemath-verify-capi-<version>-<target>.zip`.
+An archive for a fixed processor level adds `-<level>` after the target:
+`ricemath-verify-capi-<version>-<target>-<level>.tar.gz`.
 
-| Target | System |
-| --- | --- |
-| `x86_64-unknown-linux-gnu` | Linux, x86-64, GNU libc |
-| `aarch64-unknown-linux-gnu` | Linux, ARM64, GNU libc |
-| `x86_64-apple-darwin` | macOS, Intel |
-| `aarch64-apple-darwin` | macOS, Apple silicon |
-| `x86_64-pc-windows-msvc` | Windows, x86-64, MSVC |
+| Archive target | Level | System |
+| --- | --- | --- |
+| `x86_64-unknown-linux-gnu` | baseline (normal, recommended) | Linux, x86-64, GNU libc |
+| `aarch64-unknown-linux-gnu` | baseline (normal, recommended) | Linux, ARM64, GNU libc |
+| `x86_64-apple-darwin` | baseline (normal, recommended) | macOS, Intel |
+| `aarch64-apple-darwin` | baseline (normal, recommended) | macOS, Apple silicon |
+| `x86_64-pc-windows-msvc` | baseline (normal, recommended) | Windows, x86-64, MSVC |
+| `aarch64-pc-windows-msvc` | baseline (normal, recommended) | Windows, ARM64, MSVC |
+| `x86_64-unknown-linux-gnu` | `x86-64-v3` | Linux, x86-64, GNU libc |
+| `x86_64-unknown-linux-gnu` | `x86-64-v4` | Linux, x86-64, GNU libc |
+| `x86_64-pc-windows-msvc` | `x86-64-v3` | Windows, x86-64, MSVC |
+| `x86_64-pc-windows-msvc` | `x86-64-v4` | Windows, x86-64, MSVC |
+
+The level archives are built with `-C target-cpu=<level> -C target-feature=-fma`.
+No fused multiply-add is used, so a result has the same bits as in the normal archive.
+The release workflow replays the fixture results through each archive before it packs it.
+A runner that has no `x86-64-v4` builds that archive and does not run it.
+The release text then has a line `<target> x86-64-v4: built and not run`.
+
+To see the level of a Linux processor, run `/lib64/ld-linux-x86-64.so.2 --help`.
+The list at the end of the output shows `x86-64-v3 (supported, searched)` or
+`x86-64-v4 (supported, searched)` for each level that the processor has.
+A program that uses a level archive stops on a processor below that level.
+Use the normal archive when you do not know the processor.
 
 Each archive has a C99 header in `include/` and libraries in `lib/`.
 It also has `LICENSE-MIT`, `LICENSE-APACHE`, and `NOTICE`.
@@ -43,7 +62,7 @@ Linux and macOS archives have shared and static libraries.
 The Windows archive has a DLL and its `.dll.lib` import library.
 It also has the static `.lib` library when the build produces it.
 
-Download all five archives and `SHA256SUMS.txt` to the same directory.
+Download the archives and `SHA256SUMS.txt` to the same directory.
 Check the files before extraction:
 
 ```text
