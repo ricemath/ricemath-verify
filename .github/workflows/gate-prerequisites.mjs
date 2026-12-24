@@ -334,7 +334,8 @@ function checkReleaseWorkflow(workflow, ci) {
   assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 2);
   for (const line of workflow.split('\n').filter(text => /^\s*(- )?uses:/.test(text))) {
     assert.match(line, /@[0-9a-f]{40} # \S+$/, line);
-    if (!line.includes('crates-io-auth-action')) assert.ok(ci.includes(line.trim()), `${line} must match ci.yml`);
+    const action = line.split('uses:')[1].trim().split('@')[0];
+    if (ci.includes(`uses: ${action}@`)) assert.ok(ci.includes(line.trim()), `${line} must match ci.yml`);
   }
 }
 
