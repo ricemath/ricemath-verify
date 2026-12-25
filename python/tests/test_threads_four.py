@@ -35,8 +35,6 @@ def test_import_keeps_the_gil_off() -> None:
     run = subprocess.run(
         [
             sys.executable,
-            "-X",
-            "gil=0",
             "-c",
             "import sys; c = sys._is_gil_enabled; b = c(); import pyrmathverify; print(b, c())",
         ],
@@ -49,6 +47,6 @@ def test_import_keeps_the_gil_off() -> None:
         pytest.fail(f"probe failed: {run.stderr}")
     before, after = run.stdout.split()
     if before != "False":
-        pytest.skip("this Python cannot turn the GIL off")
+        pytest.skip("the GIL is on before the import in this Python")
     if after != "False":
         pytest.fail(f"the GIL was off before the import and on after it: {run.stdout!r}")
