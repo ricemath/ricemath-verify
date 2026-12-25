@@ -8,6 +8,7 @@ use pyo3::prelude::*;
 
 pub mod errors;
 mod functions;
+mod keep;
 
 /// The full import name of the module.
 pub const MODULE: &str = "pyrmathverify._native_pyo3";
@@ -17,8 +18,11 @@ pub const MODULE: &str = "pyrmathverify._native_pyo3";
 /// # Errors
 ///
 /// Returns the Python error when a class cannot be made or added.
-#[pymodule]
-#[pyo3(name = "_native_pyo3")]
+#[cfg_attr(not(feature = "free-threaded"), pymodule(name = "_native_pyo3"))]
+#[cfg_attr(
+    feature = "free-threaded",
+    pymodule(name = "_native_pyo3", gil_used = false)
+)]
 pub fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.setattr("__name__", MODULE)?;
     errors::register(m)?;

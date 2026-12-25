@@ -4,6 +4,7 @@ This file lists what is new for a user of `ricemath-verify`, release by release.
 
 ## Unreleased
 
+- Python: a source package (for systems with Rust and no wheel) and wheels for free-threaded Python 3.14t are built by the wheels workflow. Neither is on PyPI yet.
 - A start of the Ada crate `ricemath_verify` is in `ada/` (Ada 2022, generic over the float type, instances for `Float` and `Long_Float`). It has the error values, `abs_error`, `rel_error`, `class`, `class_match`, `ulp_distance`, `ulp_size` and `ulp_error`. It is in no package registry.
 - The C library releases have an archive for Windows on ARM64 and archives for x86-64-v3 and x86-64-v4 (Linux and Windows). The normal archives stay baseline.
 - A new page, `docs/pages/functions.md`, explains the library and each function in plain words: the question that the function answers, its inputs with limits, its result and when it fails.

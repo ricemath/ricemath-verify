@@ -289,6 +289,38 @@ rm -rf "$tmp"
 step "C library: header is generated"
 python3 -I tools/gen_capi.py --check
 
+step "Python source package: keep list is current, contents, install without a built C library, free-threaded check"
+python3 -I tools/gen_keep.py --check
+sdist_out="$PWD/target/sdist-gate"
+mkdir -p "$sdist_out"
+find "$sdist_out" -maxdepth 1 -name '*.tar.gz' -delete
+bash tools/python/build_sdist.sh "$sdist_out"
+python3 -I - "$sdist_out" <<'PY'
+import sys
+import tarfile
+from pathlib import Path
+
+archives = sorted(Path(sys.argv[1]).glob("*.tar.gz"))
+if len(archives) != 1:
+    sys.exit(f"source package: need one .tar.gz, found {len(archives)}")
+with tarfile.open(archives[0]) as archive:
+    names = [name.split("/", 1)[1] for name in archive.getnames() if "/" in name]
+required = (
+    "src/lib.rs", "capi/src/lib.rs", "python/pyo3/src/lib.rs", "python/pyo3/src/keep.rs",
+    "Cargo.lock", "python/pyo3/Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE",
+)
+missing = [name for name in required if name not in names]
+if missing:
+    sys.exit(f"source package: missing files {missing}")
+built = [name for name in names if name.endswith((".so", ".dylib", ".dll", ".a", ".lib", ".pyd"))]
+if built:
+    sys.exit(f"source package: built files {built}")
+print(f"source package: {len(names)} files, no built library")
+PY
+cargo run --offline --locked $J --release --quiet -p ricemath-verify-wasm --example fixture_results > "$sdist_out/fixture_results.tsv"
+bash tools/python/sdist_install_check.sh "$sdist_out" "$sdist_out/fixture_results.tsv"
+(cd python/pyo3 && cargo check --offline --no-default-features --features free-threaded)
+
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-verify-capi
 step "Java: required JDK, release 22, strict lint, oracle replay, callbacks and threads"
