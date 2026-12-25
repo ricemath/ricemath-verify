@@ -9,8 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 # Fixture replay helpers.
-from tests.test_replay import UNBOUND, names, transcript
-from tests.test_threads import outcome
+from test_replay import UNBOUND, names, transcript
+from test_threads import outcome
 
 THREADS = 4
 

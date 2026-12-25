@@ -10,7 +10,7 @@ from time import monotonic
 import pytest
 
 # Fixture replay helpers.
-from tests.test_replay import (
+from test_replay import (
     ARGUMENTS,
     ROOT,
     UNBOUND,
