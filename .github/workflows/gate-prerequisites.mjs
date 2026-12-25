@@ -127,7 +127,7 @@ test('Given gate steps, when read, then skips guard repository files and optiona
 
 for (const missing of ['compiler', 'target', 'wine']) {
   test(`Given no XLL ${missing}, when its gate steps run, then they skip and finish green`, () => {
-    const section = gate.slice(gate.indexOf('XLL_CC='));
+    const section = gate.slice(gate.indexOf('XLL_CC='), gate.indexOf('step "Ada:')) + "printf '\\nGATE GREEN\\n'\n";
     const prelude = section.slice(0, section.indexOf('step "XLL:'));
     const script = missing === 'wine'
       ? prelude + section.slice(section.indexOf('step "XLL: UDF harness'))
