@@ -4,6 +4,9 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
+mod tool_present;
+use tool_present::tool_present;
+
 type Entry = Vec<(String, String)>;
 
 fn read(path: &str) -> String {
@@ -109,10 +112,14 @@ fn given_docs_when_read_then_archive_table_lists_normal_archive_first() {
     assert!(section.contains("ld-linux-x86-64.so.2 --help"));
 }
 
+#[cfg(unix)]
 #[test]
 fn given_cpu_program_when_run_then_baseline_is_present_and_unknown_fails() {
     // Given tests/c-archives/cpu.rs, when it is built and run, then baseline exits 0 and an
     // unknown level exits 2.
+    if !tool_present("cc", "--version") {
+        return;
+    }
     let out = std::env::temp_dir().join("ricemath_verify_cpu_check");
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/c-archives/cpu.rs");
     let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".to_string());
