@@ -60,7 +60,7 @@ public_names = (
             "LibraryNotFoundError",
             "Score",
             "Table",
-        )
+        ),
     ]
     + ["Tolerance", "UlpMaximum", "VerifyError", "__version__"]
     + [error.__name__ for error in ERRORS]

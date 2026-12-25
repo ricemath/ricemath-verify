@@ -95,7 +95,8 @@ def merge_histograms(
     from_cases: Iterable[tuple[float, int | None]],
 ) -> tuple[int, ...]: ...
 def histogram_total(
-    axis: tuple[int, float, float], cases: Iterable[tuple[float, int | None]]
+    axis: tuple[int, float, float],
+    cases: Iterable[tuple[float, int | None]],
 ) -> int: ...
 def error_quantile(
     axis: tuple[int, float, float],
@@ -110,7 +111,8 @@ def merge_histograms_f32(
     from_cases: Iterable[tuple[float, int | None]],
 ) -> tuple[int, ...]: ...
 def histogram_total_f32(
-    axis: tuple[int, float, float], cases: Iterable[tuple[float, int | None]]
+    axis: tuple[int, float, float],
+    cases: Iterable[tuple[float, int | None]],
 ) -> int: ...
 def error_quantile_f32(
     axis: tuple[int, float, float],

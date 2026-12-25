@@ -25,7 +25,7 @@ def rows() -> list[list[str]]:
     """Return the data rows of the table, each split into its six columns."""
     lines = TABLE.read_text(encoding="utf-8").splitlines()
     return [
-        line.split("\t") for line in lines if not line.startswith("#") and "function" != line[:8]
+        line.split("\t") for line in lines if not line.startswith("#") and line[:8] != "function"
     ]
 
 
