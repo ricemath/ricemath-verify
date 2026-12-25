@@ -33,6 +33,11 @@ pub enum Class {
 impl Class {
     /// The name of the class as in the fixture files (`nan`, `-inf`, `-normal`,
     /// `-subnormal`, `-zero`, `+zero`, `+subnormal`, `+normal`, `+inf`).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/metric.md#classname`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -64,6 +69,12 @@ impl Class {
 /// assert_eq!(class(f32::from_bits(1)), Class::PosSubnormal);
 /// assert_eq!(class(-f64::NAN), Class::Nan);
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/metric.md#class`.
+/// - Source: `ieee754-2019`, locator missing, read none.
+/// - Gap: only a paid standard; closed by the owner's decision of 2026-12-25.
 #[must_use]
 pub fn class<T: Float>(x: T) -> Class {
     let negative = x.is_sign_negative();
@@ -103,6 +114,12 @@ pub fn class<T: Float>(x: T) -> Class {
 /// assert!(class_match(1.0_f64, 0.0));
 /// assert!(!class_match(1.0_f64, f64::INFINITY));
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/metric.md#class_match`.
+/// - Source: `ieee754-2019`, locator missing, read none.
+/// - Gap: only a paid standard; closed by the owner's decision of 2026-12-25.
 #[must_use]
 pub fn class_match<T: Float>(expected: T, got: T) -> bool {
     if expected.is_nan() {
@@ -137,6 +154,12 @@ pub fn class_match<T: Float>(expected: T, got: T) -> bool {
 /// assert_eq!(abs_error(1.0_f64, 1.5), Ok(0.5));
 /// assert!(abs_error(f32::MAX, -f32::MAX).is_err());
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/metric.md#abs_error`.
+/// - Source: `ieee754-2019`, locator missing, read none.
+/// - Gap: only a paid standard; closed by the owner's decision of 2026-12-25.
 pub fn abs_error<T: Float>(expected: T, got: T) -> Result<T, Error> {
     let e = finite_input("expected", expected)?;
     let g = finite_input("got", got)?;
@@ -170,6 +193,12 @@ pub fn abs_error<T: Float>(expected: T, got: T) -> Result<T, Error> {
 /// assert_eq!(rel_error(4.0_f64, 5.0), Ok(0.25));
 /// assert!(rel_error(0.0_f32, 1e-30).is_err());
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/metric.md#rel_error`.
+/// - Source: `ieee754-2019`, locator missing, read none.
+/// - Gap: only a paid standard; closed by the owner's decision of 2026-12-25.
 pub fn rel_error<T: Float>(expected: T, got: T) -> Result<T, Error> {
     let e = finite_input("expected", expected)?;
     let g = finite_input("got", got)?;

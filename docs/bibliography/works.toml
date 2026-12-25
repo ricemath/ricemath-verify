@@ -1,0 +1,9 @@
+# One table for each work; the form is in docs/bibliography/README.md.
+
+[ieee754-2019]
+kind = "standard"
+authors = ["IEEE"]
+title = "IEEE Standard for Floating-Point Arithmetic (IEEE Std 754-2019)"
+year = 2019
+publisher = "IEEE"
+checked = "no"

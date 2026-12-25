@@ -142,6 +142,11 @@ fn check_relative<T: Float>(expected: &[T], got: &[T]) -> Result<(), Error> {
 /// assert_eq!(l2_norm(&[3.0_f64, -4.0]), Ok(5.0));
 /// assert!(l2_norm(&[f32::MAX, f32::MAX]).is_err());
 /// ```
+///
+/// # References
+///
+/// - Method: not written yet.
+/// - Gap: next part.
 pub fn l2_norm<T: Float>(x: &[T]) -> Result<T, Error> {
     check_vector("x", x)?;
     scaled_norm(x.iter().copied())
@@ -163,6 +168,11 @@ pub fn l2_norm<T: Float>(x: &[T]) -> Result<T, Error> {
 /// [`Error::InvalidInput`] (name `expected` or `got`) when an input rule fails;
 /// [`Error::NoValue`] when a difference, a norm or the quotient is not a finite value of the
 /// type.
+///
+/// # References
+///
+/// - Method: not written yet.
+/// - Gap: next part.
 pub fn rel_l2_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
     check_relative(expected, got)?;
     let numerator = scaled_norm(differences(expected, got)?)?;
@@ -185,6 +195,11 @@ pub fn rel_l2_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
 ///
 /// [`Error::InvalidInput`] (name `expected` or `got`) when an input rule fails;
 /// [`Error::NoValue`] when a difference or the quotient is not a finite value of the type.
+///
+/// # References
+///
+/// - Method: not written yet.
+/// - Gap: next part.
 pub fn rel_max_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
     check_relative(expected, got)?;
     let numerator = max_abs(differences(expected, got)?);
@@ -213,6 +228,11 @@ pub fn rel_max_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
 /// use ricemath_verify::vector::max_abs_error;
 /// assert_eq!(max_abs_error(&[1.0_f64, 2.0, 3.0], &[1.5, 2.0, 2.5]), Ok((0.5, 0)));
 /// ```
+///
+/// # References
+///
+/// - Method: not written yet.
+/// - Gap: next part.
 pub fn max_abs_error<T: Float>(expected: &[T], got: &[T]) -> Result<(T, usize), Error> {
     check_pair(expected, got)?;
     let d = differences(expected, got)?;
@@ -236,6 +256,11 @@ pub fn max_abs_error<T: Float>(expected: &[T], got: &[T]) -> Result<(T, usize), 
 /// ```
 /// assert_eq!(ricemath_verify::vector::l1_norm(&[3.0_f64, -4.0]), Ok(7.0));
 /// ```
+///
+/// # References
+///
+/// - Method: not written yet.
+/// - Gap: next part.
 pub fn l1_norm<T: Float>(x: &[T]) -> Result<T, Error> {
     check_vector("x", x)?;
     sum_abs(x.iter().copied())
@@ -258,6 +283,11 @@ fn sum_abs<T: Float>(v: impl Iterator<Item = T>) -> Result<T, Error> {
 /// ```
 /// assert_eq!(ricemath_verify::vector::rel_l1_error(&[2.0_f32], &[3.0]), Ok(0.5));
 /// ```
+///
+/// # References
+///
+/// - Method: not written yet.
+/// - Gap: next part.
 pub fn rel_l1_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
     check_relative(expected, got)?;
     let numerator = sum_abs(differences(expected, got)?)?;
@@ -277,6 +307,11 @@ pub fn rel_l1_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
 /// ```
 /// assert_eq!(ricemath_verify::vector::max_ulp_distance(&[0.0_f64], &[-0.0]), Ok((0, 0)));
 /// ```
+///
+/// # References
+///
+/// - Method: not written yet.
+/// - Gap: next part.
 pub fn max_ulp_distance<T: Float>(expected: &[T], got: &[T]) -> Result<(u64, usize), Error> {
     check_pair(expected, got)?;
     let mut best = (0, 0);

@@ -1,0 +1,15 @@
+ulp_distance
+ulp_size
+class
+class_match
+abs_error
+rel_error
+write_repr_f64
+write_repr_f32
+l2_norm
+rel_l2_error
+rel_max_error
+max_abs_error
+l1_norm
+rel_l1_error
+max_ulp_distance

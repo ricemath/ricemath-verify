@@ -152,6 +152,11 @@ fn whole(v: f64) -> usize {
 /// assert_eq!(x_bin(&axis, 4, 8.0), Ok(XBin::Bin(3)));
 /// assert_eq!(x_bin(&axis, 4, -1.0), Ok(XBin::Under));
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/histogram.md#x_bin`.
+/// - Source: none; the method section states the definition.
 pub fn x_bin(axis: &Axis, bins: usize, x: f64) -> Result<XBin, Error> {
     let (lo, hi) = ends(*axis)?;
     let count = x_count(bins)?;
@@ -195,6 +200,11 @@ pub fn x_bin(axis: &Axis, bins: usize, x: f64) -> Result<XBin, Error> {
 /// # Errors
 ///
 /// [`Error::InvalidInput`] with name `bins` when `bins` is outside its range.
+///
+/// # References
+///
+/// - Method: `docs/methods/histogram.md#error_bin`.
+/// - Source: none; the method section states the definition.
 pub fn error_bin(bins: usize, ulps: Option<u64>) -> Result<usize, Error> {
     if !(3..=66).contains(&bins) {
         return Err(invalid("bins", "must be from 3 to 66"));
@@ -232,6 +242,11 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
     ///
     /// [`Error::InvalidInput`] with name `lo` or `hi` for the axis, and name `bins` for `X`
     /// or `Y`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/histogram.md#histogramnew`.
+    /// - Source: none; the method section states the definition.
     pub fn new(axis: Axis) -> Result<Self, Error> {
         ends(axis)?;
         x_count(X)?;
@@ -253,6 +268,11 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
     /// # How it fits
     ///
     /// It uses [`x_bin`] and [`error_bin`]; read the result with [`Histogram::cell`]. See also [histogram](https://en.wikipedia.org/wiki/Histogram).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/histogram.md#histogramadd`.
+    /// - Source: none; the method section states the definition.
     pub fn add(&mut self, x: f64, ulps: Option<u64>) {
         // `new` checked the axis, `X` and `Y`, so neither function gives an error here.
         let count = match x_bin(&self.axis, X, x) {
@@ -270,6 +290,11 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
     }
 
     /// The input axis.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/histogram.md#histogram-accessors`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub const fn axis(&self) -> Axis {
         self.axis
@@ -281,6 +306,11 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
     /// # How it fits
     ///
     /// Counts come from [`Histogram::add`]; the sum of all is [`histogram_total`]. See also [histogram](https://en.wikipedia.org/wiki/Histogram).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/histogram.md#histogram-accessors`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub fn cell(&self, i: usize, j: usize) -> u64 {
         self.cells
@@ -291,18 +321,33 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
     }
 
     /// The count of the inputs below the axis.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/histogram.md#histogram-accessors`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub const fn under(&self) -> u64 {
         self.under
     }
 
     /// The count of the inputs above the axis.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/histogram.md#histogram-accessors`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub const fn over(&self) -> u64 {
         self.over
     }
 
     /// The count of the NaN inputs.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/histogram.md#histogram-accessors`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub const fn nan(&self) -> u64 {
         self.nan
@@ -329,6 +374,11 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
 /// assert_eq!(h.cell(0, 0), 1);
 /// # Ok::<(), ricemath_verify::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/histogram.md#merge_histograms`.
+/// - Source: none; the method section states the definition.
 pub fn merge_histograms<const X: usize, const Y: usize>(
     into: &mut Histogram<X, Y>,
     from: &Histogram<X, Y>,
@@ -367,6 +417,11 @@ pub fn merge_histograms<const X: usize, const Y: usize>(
 /// assert_eq!(histogram_total(&h), 0);
 /// # Ok::<(), ricemath_verify::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/histogram.md#histogram_total`.
+/// - Source: none; the method section states the definition.
 #[must_use]
 pub fn histogram_total<const X: usize, const Y: usize>(h: &Histogram<X, Y>) -> u64 {
     h.cells
@@ -396,6 +451,11 @@ pub fn histogram_total<const X: usize, const Y: usize>(h: &Histogram<X, Y>) -> u
 /// assert_eq!(error_quantile(&h, 1, 2)?, Some(2));
 /// # Ok::<(), ricemath_verify::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/histogram.md#error_quantile`.
+/// - Source: none; the method section states the definition.
 pub fn error_quantile<const X: usize, const Y: usize>(
     h: &Histogram<X, Y>,
     num: u64,

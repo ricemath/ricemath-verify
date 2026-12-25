@@ -115,6 +115,11 @@ fn strip_cr(line: &str) -> &str {
 /// assert_eq!(table.records().next().and_then(|r| r.field(1)), Some("7"));
 /// # Ok::<(), ricemath_verify::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/table.md#parse_table`.
+/// - Source: none; the method section states the definition.
 pub fn parse_table(text: &str) -> Result<Table<'_>, Error> {
     let mut lines = text.split_terminator('\n').enumerate();
     let mut column_line = 0;
@@ -166,6 +171,11 @@ pub fn parse_table(text: &str) -> Result<Table<'_>, Error> {
 
 impl<'a> Table<'a> {
     /// Counts `#` header lines before the columns; accepts any validated table.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/table.md#table-accessors`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub const fn header_lines(&self) -> usize {
         self.column_line - 1
@@ -177,6 +187,11 @@ impl<'a> Table<'a> {
     /// # How it fits
     ///
     /// It reads from the table that [`parse_table`] checked. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/table.md#table-accessors`.
+    /// - Source: none; the method section states the definition.
     pub fn header(&self) -> impl Iterator<Item = &'a str> {
         self.text
             .split_terminator('\n')
@@ -190,6 +205,11 @@ impl<'a> Table<'a> {
     /// # How it fits
     ///
     /// Names come from [`Table::column_name`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/table.md#table-accessors`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub fn column_count(&self) -> usize {
         self.width
@@ -201,6 +221,11 @@ impl<'a> Table<'a> {
     /// # How it fits
     ///
     /// The index feeds [`Record::field`]; [`Record::get`] does both steps. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/table.md#table-accessors`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub fn column(&self, name: &str) -> Option<usize> {
         self.columns.split('\t').position(|column| column == name)
@@ -212,12 +237,22 @@ impl<'a> Table<'a> {
     /// # How it fits
     ///
     /// It is the reverse of [`Table::column`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/table.md#table-accessors`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub fn column_name(&self, index: usize) -> Option<&'a str> {
         self.columns.split('\t').nth(index)
     }
 
     /// Counts validated records, excluding all `#` comments.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/table.md#table-accessors`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub const fn record_count(&self) -> usize {
         self.count
@@ -229,6 +264,11 @@ impl<'a> Table<'a> {
     /// # How it fits
     ///
     /// Each row is read with [`Record::field`] or [`Record::get`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/table.md#table-accessors`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub fn records(&self) -> Records<'a> {
         let mut lines = self.text.split_terminator('\n').enumerate();
@@ -256,6 +296,11 @@ impl<'a> Iterator for Records<'a> {
 
 impl<'a> Record<'a> {
     /// Returns the physical line number, starting at 1 and counting comments.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/table.md#record-accessors`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub const fn line(&self) -> usize {
         self.line
@@ -267,6 +312,11 @@ impl<'a> Record<'a> {
     /// # How it fits
     ///
     /// Find the index with [`Table::column`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/table.md#record-accessors`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub fn field(&self, index: usize) -> Option<&'a str> {
         self.text.split('\t').nth(index)
@@ -278,6 +328,11 @@ impl<'a> Record<'a> {
     /// # How it fits
     ///
     /// It combines [`Table::column`] and [`Record::field`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/table.md#record-accessors`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub fn get(&self, table: &Table<'a>, name: &str) -> Option<&'a str> {
         self.field(table.column(name)?)
@@ -295,6 +350,11 @@ impl<'a> Record<'a> {
 ///
 /// [`Error::Io`] with reason `"the file is not UTF-8"` for invalid UTF-8; otherwise
 /// `"the file could not be read"` when reading fails, including missing files and folders.
+///
+/// # References
+///
+/// - Method: `docs/methods/table.md#read_file`.
+/// - Source: none; the method section states the definition.
 #[cfg(feature = "std")]
 pub fn read_file(path: &std::path::Path) -> Result<String, Error> {
     std::fs::read_to_string(path).map_err(|error| Error::Io {
