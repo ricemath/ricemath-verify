@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the histogram reference table, the Python histogram functions agree with it."""
 
@@ -52,27 +53,37 @@ def text(value: object) -> str:
     return str(value)
 
 
+ROW_COUNT = 38
+ERROR_COUNT = 4
+
+
+def check(condition: object, message: str) -> None:
+    """Fail the test with the message when the condition is false."""
+    if not condition:
+        pytest.fail(message)
+
+
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_rows_match_reference(suffix: str) -> None:
     """Given each table row, when Python calls the function, then value or error is the same."""
     table = rows()
-    assert len(table) == 38
+    check(len(table) == ROW_COUNT, f"row count {len(table)}")
     failures = 0
     for row in table:
         if row[3] == "-":
-            assert text(run(suffix, row)) == row[4], row
+            check(text(run(suffix, row)) == row[4], f"value differs: {row}")
         else:
             name, _, field = row[3].partition(":")
             with pytest.raises(ERRORS[name]) as caught:
                 run(suffix, row)
-            assert caught.value.name == field, row
+            check(caught.value.name == field, f"field differs: {row}")
             failures += 1
-    assert failures == 4
+    check(failures == ERROR_COUNT, f"error count {failures}")
 
 
 def test_invalid_axis_kind_raises() -> None:
     """Given an unknown axis kind, when a function is called, then it raises InvalidInputError."""
     with pytest.raises(verify.InvalidInputError) as caught:
         verify.histogram_total((9, 0.0, 4.0), [])
-    assert caught.value.name == "axis"
-    assert caught.value.position == 0
+    check(caught.value.name == "axis", "wrong field name")
+    check(caught.value.position == 0, "wrong position")
