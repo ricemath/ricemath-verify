@@ -1,4 +1,0 @@
-- Plan: make tests needing python3/cc/bash/other programs skip when missing (tool_present helper), keep gate exporting RICEMATH_REPO_TESTS=1, verify with PATH-restricted cargo test.
-- Start: reading tests/docs_overview.rs, tests/verify_targets.rs, tools/gate.sh, and Command::new uses.
-- Restricted-PATH workspace run: EXIT 0, 291 passed, SKIP lines present. Checking strict mode next.
-- Strict mode check: RICEMATH_REPO_TESTS=1 with no python3 -> 2 tests fail 'the gate needs python3'. Base already has the change; no code commit made. Full gate not run (time budget).
