@@ -1,0 +1,5 @@
+# Worker notes for VERIFY-HISTOGRAMS-C-BINDINGS (demand-a7d5ef0100994a5ba701cb18cad7ae13)
+
+- Plan: inspect current HEAD vs base f4d2360475661557174ad28948a76a6182deacd2 to see what is already implemented for `merge_histograms`, `histogram_total`, and `error_quantile` across C (`capi/`) and all target languages (`csharp/`, `java/`, `python/`, `perl/`, `matlab/`, `r/`, `fortran/`, `cobol/`, `excel-xll/`) plus docs.
+- Also fix the review finding (looks like `rustfmt` failure in `capi/` from `tools/gate.sh`).
+- Will run focused gate steps and tests for every modified component, commit after each step, and verify all acceptance criteria.
