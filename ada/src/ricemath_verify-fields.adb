@@ -436,6 +436,9 @@ package body Ricemath_Verify.Fields is
                   when Constraint_Error =>
                      Guess := Long_Float'Last;
                end;
+               if not Bit_Conv.Is_Finite (Guess) then
+                  Guess := Long_Float'Last;
+               end if;
                Round_Exact
                  (Digits_Big (S), S.Dec_Exp, 53, -1074, 971, Decode_64 (Guess), Result, Infinite);
                return
