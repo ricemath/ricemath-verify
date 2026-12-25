@@ -1,7 +1,7 @@
 //! Error metrics of one case: the absolute and the relative error, the class of a value, and
 //! the class match of an expected and a computed value.
 //!
-//! Status: implemented (seed). Design points G4 and G5 (`PLAN.md`).
+//! Design points G4 and G5 (`PLAN.md`).
 
 use crate::error::{Error, finite_input, finite_value};
 use crate::float::Float;

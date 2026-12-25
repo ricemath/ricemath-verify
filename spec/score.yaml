@@ -11,7 +11,7 @@ fixture: exact.tsv write_summary
 formula: "per case: class_match, first_passing, ulp_distance, abs_error, histogram add; the maxima keep the first index of a tie"
 range_note: "N = 3 tiers, X = 4 input bins, Y = 8 error bins in the fixtures; 0 to 40 cases with NaN, infinities, signed zeros, relative-only tiers at an expected 0, inputs outside the axis and NaN inputs"
 citations:
-  - source: "The score of the verify shelf (ricemathplan domains/verify-scoreboard.md: pass rate per tolerance, max error, heat map, edge-case behaviour); plan file of this project"
+  - source: "The score of the verify shelf (pass rate per tolerance, max error, heat map, edge-case behaviour)"
     locator: "domains/verify-scoreboard.md section What"
     read: direct
 validation:

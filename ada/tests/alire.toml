@@ -9,7 +9,8 @@ maintainers-logins = []
 executables = ["tests_main"]
 
 [[depends-on]]
-aunit = "*"
+# AUnit 27.0.0 crashes in its text reporter after the tests pass.
+aunit = "^26.0.0"
 ricemath_verify = "*"
 
 [[pins]]
