@@ -5,6 +5,7 @@ with Ricemath_Verify.Errors;
 package body Ricemath_Verify.Generic_Score is
 
    use Ricemath_Verify.Errors;
+   use type T.Tier_Kind;
 
    function Image (V : Unsigned_64) return String
    is (Ada.Strings.Fixed.Trim (Unsigned_64'Image (V), Ada.Strings.Both));
@@ -81,7 +82,12 @@ package body Ricemath_Verify.Generic_Score is
          S.Max_Abs := Error.Value;
          S.Max_Abs_Case := Index;
       end if;
-      Histograms.Add (S.Hist, Input, Distance);
+      Histograms.Add
+        (S.Hist,
+         Input,
+         (if Distance.Has_Value
+          then (Has_Value => True, Value => Distance.Value)
+          else (Has_Value => False)));
    end Add;
 
    function Hex (Bits : Unsigned_64; Width : Positive) return String is
