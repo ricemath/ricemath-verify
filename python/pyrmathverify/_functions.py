@@ -226,22 +226,20 @@ def _histogram_call(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
     def call(*args: Dyn, **kwargs: Dyn) -> Dyn:
         values = list(signature.bind(*args, **kwargs).arguments.values())
         inputs = [*_histogram(values[0], values[1])]
+        detail = TYPES["Detail"]()
         if base == "merge_histograms":
             inputs += _histogram(values[2], values[3])
-            result = (c.c_uint64 * 35)()
-        elif base == "histogram_total":
-            result = c.c_uint64()
-        else:
-            inputs += [values[2], values[3]]
-            result = TYPES["Tier"]()
-        detail = TYPES["Detail"]()
-        out = result if base == "merge_histograms" else c.byref(result)
-        check(native(*inputs, out, c.byref(detail)), detail)
-        if base == "merge_histograms":
-            return tuple(result)
+            counts = (c.c_uint64 * 35)()
+            check(native(*inputs, counts, c.byref(detail)), detail)
+            return tuple(counts)
         if base == "histogram_total":
-            return result.value
-        return result.value if result.present else None
+            total = c.c_uint64()
+            check(native(*inputs, c.byref(total), c.byref(detail)), detail)
+            return total.value
+        inputs += [values[2], values[3]]
+        tier = TYPES["Tier"]()
+        check(native(*inputs, c.byref(tier), c.byref(detail)), detail)
+        return tier.value if tier.present else None
 
     return _finish(call, name, signature)
 
