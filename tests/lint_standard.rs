@@ -1,8 +1,10 @@
 //! Regression coverage for the lint standard checker and its mutation tests.
 
 mod common;
+mod tool_present;
 
 use std::process::Command;
+use tool_present::tool_present;
 
 #[test]
 fn given_report_replays_when_inspected_then_no_lint_exceptions_remain() {

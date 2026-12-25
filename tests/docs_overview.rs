@@ -1,6 +1,9 @@
 //! Checks of the overview page `docs/pages/functions.md` and its drawing.
 use std::fs;
 
+mod tool_present;
+use tool_present::tool_present;
+
 const PAGE: &str = "docs/pages/functions.md";
 const SVG: &str = "docs/images/function-groups.svg";
 
@@ -202,6 +205,9 @@ fn function_map_describes_order_and_alternatives() {
 }
 
 fn python_check(script: &str) {
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let output = std::process::Command::new("python3")
         .args(["-I", "-c", script])
         .output()
