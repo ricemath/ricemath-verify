@@ -74,6 +74,11 @@ use crate::tolerance::Tolerance;
 /// assert!(text.contains("| largest absolute error | 0.5 (case 7) |\n"));
 /// # Ok::<(), ricemath_verify::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/report.md#write_markdown`.
+/// - Source: none; the method section states the definition.
 pub fn write_markdown<
     W: core::fmt::Write,
     T: Float,

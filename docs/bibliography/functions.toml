@@ -1,0 +1,179 @@
+# One table for each public function; the form is in docs/bibliography/README.md.
+# `["Type::*"]` covers the methods of a type that have no table of their own.
+
+# ---- field
+["parse_f64"]
+kind = "definition"
+method = "docs/methods/field.md#parse_f64"
+note = "The grammar is the one of the Rust standard library `str::parse`; its source was not read."
+
+["parse_f32"]
+kind = "same-as"
+of = "parse_f64"
+
+["parse_expect"]
+kind = "definition"
+method = "docs/methods/field.md#parse_expect"
+
+["list"]
+kind = "definition"
+method = "docs/methods/field.md#list"
+
+["write_repr_f64"]
+kind = "algorithm"
+method = "docs/methods/field.md#write_repr_f64"
+note = "The spec names the repr of CPython as the oracle. No text about the shortest-digit rule was read."
+
+["write_repr_f32"]
+kind = "same-as"
+of = "write_repr_f64"
+
+# ---- fractional
+["ulp_error"]
+kind = "definition"
+method = "docs/methods/fractional.md#ulp_error"
+
+["signed_ulp_error"]
+kind = "definition"
+method = "docs/methods/fractional.md#signed_ulp_error"
+
+["max_ulp_error"]
+kind = "definition"
+method = "docs/methods/fractional.md#max_ulp_error"
+
+# ---- histogram
+["x_bin"]
+kind = "definition"
+method = "docs/methods/histogram.md#x_bin"
+
+["error_bin"]
+kind = "definition"
+method = "docs/methods/histogram.md#error_bin"
+
+["Histogram::new"]
+kind = "definition"
+method = "docs/methods/histogram.md#histogramnew"
+
+["Histogram::add"]
+kind = "definition"
+method = "docs/methods/histogram.md#histogramadd"
+
+["Histogram::*"]
+kind = "definition"
+method = "docs/methods/histogram.md#histogram-accessors"
+
+["merge_histograms"]
+kind = "definition"
+method = "docs/methods/histogram.md#merge_histograms"
+
+["histogram_total"]
+kind = "definition"
+method = "docs/methods/histogram.md#histogram_total"
+
+["error_quantile"]
+kind = "definition"
+method = "docs/methods/histogram.md#error_quantile"
+
+# ---- metric
+["Class::name"]
+kind = "definition"
+method = "docs/methods/metric.md#classname"
+
+["class"]
+kind = "published"
+method = "docs/methods/metric.md#class"
+refs = [{ work = "ieee754-2019", locator = "missing", read = "none", role = "see-also" }]
+
+["class_match"]
+kind = "published"
+method = "docs/methods/metric.md#class_match"
+refs = [{ work = "ieee754-2019", locator = "missing", read = "none", role = "see-also" }]
+
+["abs_error"]
+kind = "published"
+method = "docs/methods/metric.md#abs_error"
+refs = [{ work = "ieee754-2019", locator = "missing", read = "none", role = "see-also" }]
+
+["rel_error"]
+kind = "published"
+method = "docs/methods/metric.md#rel_error"
+refs = [{ work = "ieee754-2019", locator = "missing", read = "none", role = "see-also" }]
+
+# ---- report
+["write_markdown"]
+kind = "definition"
+method = "docs/methods/report.md#write_markdown"
+
+# ---- score
+["growth_fit"]
+kind = "derived"
+method = "docs/methods/score.md#growth_fit"
+
+["Score::new"]
+kind = "definition"
+method = "docs/methods/score.md#scorenew"
+
+["Score::add"]
+kind = "definition"
+method = "docs/methods/score.md#scoreadd"
+
+["Score::*"]
+kind = "definition"
+method = "docs/methods/score.md#score-accessors"
+
+["write_summary"]
+kind = "definition"
+method = "docs/methods/score.md#write_summary"
+
+# ---- table
+["parse_table"]
+kind = "definition"
+method = "docs/methods/table.md#parse_table"
+
+["read_file"]
+kind = "definition"
+method = "docs/methods/table.md#read_file"
+
+["Table::*"]
+kind = "definition"
+method = "docs/methods/table.md#table-accessors"
+
+["Record::*"]
+kind = "definition"
+method = "docs/methods/table.md#record-accessors"
+
+# ---- tolerance
+["Tolerance::abs_rel"]
+kind = "definition"
+method = "docs/methods/tolerance.md#toleranceabs_rel"
+
+["Tolerance::ulps"]
+kind = "definition"
+method = "docs/methods/tolerance.md#toleranceulps"
+
+["check"]
+kind = "definition"
+method = "docs/methods/tolerance.md#check"
+
+["first_passing"]
+kind = "definition"
+method = "docs/methods/tolerance.md#first_passing"
+
+["min_abs"]
+kind = "definition"
+method = "docs/methods/tolerance.md#min_abs"
+
+["min_rel"]
+kind = "definition"
+method = "docs/methods/tolerance.md#min_rel"
+
+# ---- ulp
+["ulp_distance"]
+kind = "published"
+method = "docs/methods/ulp.md#ulp_distance"
+refs = [{ work = "ieee754-2019", locator = "missing", read = "none", role = "see-also" }]
+
+["ulp_size"]
+kind = "published"
+method = "docs/methods/ulp.md#ulp_size"
+refs = [{ work = "ieee754-2019", locator = "missing", read = "none", role = "see-also" }]

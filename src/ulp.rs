@@ -46,6 +46,12 @@ fn ordinal<T: Float>(x: T) -> i128 {
 /// assert_eq!(ulp_distance(0.0_f32, -0.0), Some(0));
 /// assert_eq!(ulp_distance(f64::MAX, f64::INFINITY), None);
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/ulp.md#ulp_distance`.
+/// - Source: `ieee754-2019`, locator missing, read none.
+/// - Gap: only a paid standard; closed by the owner's decision of 2026-12-25.
 #[must_use]
 pub fn ulp_distance<T: Float>(a: T, b: T) -> Option<u64> {
     if a.is_nan() || b.is_nan() {
@@ -82,6 +88,12 @@ pub fn ulp_distance<T: Float>(a: T, b: T) -> Option<u64> {
 /// assert_eq!(ulp_size(-3.0_f32), Ok(2.0 * f32::EPSILON));
 /// assert_eq!(ulp_size(0.0_f64), Ok(f64::from_bits(1)));
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/ulp.md#ulp_size`.
+/// - Source: `ieee754-2019`, locator missing, read none.
+/// - Gap: only a paid standard; closed by the owner's decision of 2026-12-25.
 pub fn ulp_size<T: Float>(x: T) -> Result<T, Error> {
     let x = finite_input("x", x)?;
     let fraction_bits = u64::from(T::MANTISSA_DIGITS - 1);
