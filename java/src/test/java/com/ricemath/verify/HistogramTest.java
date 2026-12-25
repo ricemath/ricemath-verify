@@ -13,7 +13,7 @@ public final class HistogramTest {
         for (int i = 0; i < items.length; i++) {
             int at = items[i].indexOf(':');
             String x = items[i].substring(0, at), d = items[i].substring(at + 1);
-            out[i] = new Verify.HistCase(Double.parseDouble(x), d.equals("none") ? OptionalLong.empty() : OptionalLong.of(Long.parseUnsignedLong(d)));
+            out[i] = new Verify.HistCase(x.equals("nan") ? Double.NaN : Double.parseDouble(x), d.equals("none") ? OptionalLong.empty() : OptionalLong.of(Long.parseUnsignedLong(d)));
         }
         return out;
     }
