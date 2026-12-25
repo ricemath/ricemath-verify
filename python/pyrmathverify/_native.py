@@ -18,6 +18,7 @@ Maximum value:d index:n | Tier value:n present:i | DistanceMaximum value:q index
 Table columns:n header:n records:n | Tolerance@ kind:i abs:F rel:F ulps:q
 Growth@ exponent:F intercept:F | AbsMaximum@ value:F index:n
 Case@ index:n input:d expected:F got:F
+Axis kind:i lo:d hi:d | HistCase x:d ulps:q present:i
 Score@ tiers:Tolerance@[3] axis:i lo:d hi:d cases:*Case@ len:n"""
 _ROWS: list[list[str]] = [
     row.strip().split(" ", 1) for row in _STRUCTS.strip().replace("\n", "|").split("|")
@@ -55,7 +56,9 @@ check *Tolerance@ F F *i | first_passing *Tolerance@ n F F *Tier | min_abs F F *
 min_rel F F *F | growth_fit *F n *F n *Growth@ | write_summary writer context *Score@ *n |
 write_markdown writer context text n *Score@ *n | l2_norm *F n *F | l1_norm *F n *F |
 rel_l2_error *F n *F n *F | rel_max_error *F n *F n *F | max_abs_error *F n *F n *AbsMaximum@ |
-rel_l1_error *F n *F n *F | max_ulp_distance *F n *F n *DistanceMaximum"""
+rel_l1_error *F n *F n *F | max_ulp_distance *F n *F n *DistanceMaximum |
+merge_histograms *Axis *HistCase n *Axis *HistCase n *q | histogram_total *Axis *HistCase n *q |
+error_quantile *Axis *HistCase n q q *Tier"""
 PROTOTYPES = {}
 for _row in _ABI.replace("\n", " ").split("|"):
     _name, _schema = _row.strip().split(" ", 1)

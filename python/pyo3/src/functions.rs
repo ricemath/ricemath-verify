@@ -574,6 +574,94 @@ fn b_max_ulp_distance<'py, T: Elem>(
 // ---- the Python functions ----
 
 /// Makes the f64 and f32 Python functions of one body.
+// ---- histogram ----
+
+const P_HIST: Params = &[&["axis"], &["cases"], &["len"]];
+const P_MERGE: Params = &[
+    &["axis"],
+    &["cases"],
+    &["len"],
+    &["from", "from_axis"],
+    &["from_cases"],
+    &["from_len"],
+];
+const P_QUANTILE: Params = &[&["axis"], &["cases"], &["len"], &["num"], &["den"]];
+
+/// Reads an axis `(kind, lo, hi)` and a case list of `(x, ulps or None)` into a 4 by 8 histogram.
+fn hist_of(axis: &Bound<'_, PyAny>, cases: &Bound<'_, PyAny>) -> PyResult<Result<Histogram<4, 8>, Error>> {
+    let (kind, lo, hi): (i32, f64, f64) = axis.extract()?;
+    let mut list = Vec::new();
+    for item in cases.try_iter()? {
+        let (x, ulps): (f64, Option<u64>) = item?.extract()?;
+        list.push((x, ulps));
+    }
+    let core = match kind {
+        0 => Axis::Linear { lo, hi },
+        1 => Axis::Log10 { lo, hi },
+        _ => {
+            return Ok(Err(Error::InvalidInput {
+                name: "axis",
+                reason: "unknown axis kind",
+            }));
+        }
+    };
+    Ok(Histogram::new(core).map(|mut h| {
+        for (x, ulps) in list {
+            h.add(x, ulps);
+        }
+        h
+    }))
+}
+
+fn b_merge_histograms<'py, T: Elem>(
+    py: Python<'py>,
+    axis: &Bound<'py, PyAny>,
+    cases: &Bound<'py, PyAny>,
+    from_axis: &Bound<'py, PyAny>,
+    from_cases: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let into = hist_of(axis, cases)?;
+    let other = hist_of(from_axis, from_cases)?;
+    let counts = (|| {
+        let mut into = into?;
+        let other = other?;
+        ricemath_verify::histogram::merge_histograms(&mut into, &other)?;
+        let cells = (0..4).flat_map(|i| (0..8).map(move |j| (i, j)));
+        let all: Vec<u64> = cells
+            .map(|(i, j)| into.cell(i, j))
+            .chain([into.under(), into.over(), into.nan()])
+            .collect();
+        Ok::<_, Error>(all)
+    })()
+    .map_err(|e| fail(py, &e, P_MERGE))?;
+    Ok(pyo3::types::PyTuple::new(py, counts)?.into_any())
+}
+
+fn b_histogram_total<'py, T: Elem>(
+    py: Python<'py>,
+    axis: &Bound<'py, PyAny>,
+    cases: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let h = hist_of(axis, cases)?.map_err(|e| fail(py, &e, P_HIST))?;
+    Ok(ricemath_verify::histogram::histogram_total(&h)
+        .into_pyobject(py)?
+        .into_any())
+}
+
+fn b_error_quantile<'py, T: Elem>(
+    py: Python<'py>,
+    axis: &Bound<'py, PyAny>,
+    cases: &Bound<'py, PyAny>,
+    num: &Bound<'py, PyAny>,
+    den: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let h = hist_of(axis, cases)?.map_err(|e| fail(py, &e, P_QUANTILE))?;
+    let (num, den) = (num.extract::<u64>()?, den.extract::<u64>()?);
+    let found = ricemath_verify::histogram::error_quantile(&h, num, den)
+        .map_err(|e| fail(py, &e, P_QUANTILE))?;
+    Ok(found.into_pyobject(py)?.into_any())
+}
+
 macro_rules! pair {
     ($f64:ident, $f32:ident, $body:ident, ($($p:ident),*)) => {
         #[doc = concat!("Call `", stringify!($f64), "`; raise `VerifyError` on failure.")]
@@ -591,6 +679,24 @@ macro_rules! pair {
     };
 }
 
+pair!(
+    merge_histograms,
+    merge_histograms_f32,
+    b_merge_histograms,
+    (axis, cases, from_axis, from_cases)
+);
+pair!(
+    histogram_total,
+    histogram_total_f32,
+    b_histogram_total,
+    (axis, cases)
+);
+pair!(
+    error_quantile,
+    error_quantile_f32,
+    b_error_quantile,
+    (axis, cases, num, den)
+);
 pair!(class_, class_f32, b_class, (x));
 pair!(class_match, class_match_f32, b_class_match, (expected, got));
 pair!(abs_error, abs_error_f32, b_abs_error, (expected, got));
@@ -764,5 +870,13 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         max_ulp_distance
     );
     add!(max_ulp_distance_f32);
+    add!(
+        merge_histograms,
+        merge_histograms_f32,
+        histogram_total,
+        histogram_total_f32,
+        error_quantile,
+        error_quantile_f32
+    );
     m.add("__version__", ricemath_verify::VERSION)
 }
