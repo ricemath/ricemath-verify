@@ -25,9 +25,7 @@ def rows() -> list[list[str]]:
     """Return the data rows of the table, each split into its six columns."""
     lines = TABLE.read_text(encoding="utf-8").splitlines()
     return [
-        line.split("\t")
-        for line in lines
-        if not line.startswith("#") and "function" != line[:8]
+        line.split("\t") for line in lines if not line.startswith("#") and "function" != line[:8]
     ]
 
 
@@ -38,9 +36,7 @@ def run(suffix: str, row: list[str]) -> object:
     axis = (0, 0.0, 4.0)
     if function == "merge_histograms":
         other = (0, 0.0, 4.0 if error == "-" else 8.0)
-        return getattr(verify, function + suffix)(
-            axis, cases(first), other, cases(second)
-        )
+        return getattr(verify, function + suffix)(axis, cases(first), other, cases(second))
     if function == "histogram_total":
         return getattr(verify, function + suffix)(axis, cases(first))
     num, _, den = second.partition("/")

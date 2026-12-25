@@ -10,10 +10,7 @@ from pathlib import Path
 from ._types import LibraryNotFoundError
 
 _SCALARS = "i:int32 u:uint32 q:uint64 n:size_t d:double f:float"
-TYPES = {
-    key: getattr(c, "c_" + value)
-    for key, value in (s.split(":") for s in _SCALARS.split())
-}
+TYPES = {key: getattr(c, "c_" + value) for key, value in (s.split(":") for s in _SCALARS.split())}
 TYPES.update(a=c.c_char * 32, b=c.c_char * 128)
 _STRUCTS = """
 Detail code:i set:u expected:q found:q index:q expected_value:d found_value:d field:a reason:b
@@ -41,10 +38,7 @@ def kind(token: str) -> type:
 
 for _suffix, _float in (("", "d"), ("_f32", "f")):
     for _name, _schema in SCHEMAS.items():
-        _fields = (
-            s.split(":")
-            for s in _schema.replace("F", _float).replace("@", _suffix).split()
-        )
+        _fields = (s.split(":") for s in _schema.replace("F", _float).replace("@", _suffix).split())
         _layout = {"_fields_": [(field, kind(token)) for field, token in _fields]}
         TYPES[_name.replace("@", _suffix)] = type(_name, (c.Structure,), _layout)
 TYPES.update(
@@ -70,9 +64,7 @@ for _row in _ABI.replace("\n", " ").split("|"):
     _name, _schema = _row.strip().split(" ", 1)
     for _scalar, _suffix in (("d", ""), ("f", "_f32")):
         _export = "parse_f32" if _name == "parse_f64" and _suffix else _name + _suffix
-        PROTOTYPES[_export] = (
-            _schema.replace("F", _scalar).replace("@", _suffix) + " *Detail -> i"
-        )
+        PROTOTYPES[_export] = _schema.replace("F", _scalar).replace("@", _suffix) + " *Detail -> i"
 PROTOTYPES.update(error_kind="i -> i", error_kind_name="i -> text", version=" -> text")
 
 
