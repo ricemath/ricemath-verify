@@ -1,8 +1,7 @@
 //! The error of a computed value in fractions of an ULP of its type, against a high-precision
 //! oracle given as `f64`.
 //!
-//! Status: implemented. Row `FRACTIONAL-ULP-ERROR` provides this module and its test file
-//! `tests/fractional.rs`, with `status: implemented` in `spec/fractional.yaml`.
+//! The tests are in `tests/fractional.rs`, and the specification is in `spec/fractional.yaml`.
 //!
 //! Function to write (keep the signature exactly; design point G13 of `PLAN.md`):
 //!

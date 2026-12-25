@@ -4,7 +4,7 @@
 //! [`growth_fit`] summarizes error growth over sizes with a least-squares log2 fit
 //! The specification is in `spec/score_growth.yaml` and the tests are in `tests/growth.rs`.
 //!
-//! Status: implemented (row `SCORE-ACCUMULATOR`; test file `tests/score.rs`). It uses the
+//! The tests are in `tests/score.rs`. It uses the
 //! modules `tolerance` and `histogram`.
 //!
 //! Items (design point G9 of `PLAN.md`):
