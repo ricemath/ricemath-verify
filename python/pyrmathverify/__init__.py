@@ -5,7 +5,7 @@ The pyo3 module pyrmathverify._native_pyo3 has the same public names, signatures
 forms and error classes as the ctypes layer. Without it, the ctypes layer (Python 3.10+)
 loads the C library; set RICEMATH_VERIFY_LIB to override the repository target/release
 library. Not yet bound: parse_expect, list, write_repr_f64, write_repr_f32, x_bin,
-error_bin: no C exports. merge_histograms, histogram_total, error_quantile: C exports exist; not bound yet.
+error_bin: no C exports.
 """
 
 import importlib

@@ -481,7 +481,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **Method:** it adds the counts cell by cell with a saturating sum.
 
-**How it fits:** [`Histogram::add`](#histogramadd) fills each histogram. [`histogram_total`](#histogram_total) counts the result. The C library, Java, C# and Fortran call it with a 4 by 8 histogram that they build from a list of cases. Perl, MATLAB and R have it too. Python, COBOL and Excel (XLL) do not have it yet: their pages name the reason.
+**How it fits:** [`Histogram::add`](#histogramadd) fills each histogram. [`histogram_total`](#histogram_total) counts the result. The C library, Java, C# and Fortran call it with a 4 by 8 histogram that they build from a list of cases. Perl, MATLAB and R have it too. Python has it in both layers. COBOL and Excel (XLL) do not have it yet: their pages name the reason.
 
 ### histogram_total
 
