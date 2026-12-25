@@ -214,7 +214,8 @@ def _histogram_call(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
             inputs += [values[2], values[3]]
             result = TYPES["Tier"]()
         detail = TYPES["Detail"]()
-        check(native(*inputs, c.byref(result), c.byref(detail)), detail)
+        out = result if base == "merge_histograms" else c.byref(result)
+        check(native(*inputs, out, c.byref(detail)), detail)
         if base == "merge_histograms":
             return tuple(result)
         if base == "histogram_total":
