@@ -1,7 +1,6 @@
 //! A markdown report of a score, written to any `core::fmt::Write`.
 //!
-//! Status: implemented. Row `MARKDOWN-REPORT`; tests in `tests/report.rs` and
-//! specification in `spec/report.yaml`. It uses the modules `score` and `field`.
+//! The tests are in `tests/report.rs`, and the specification is in `spec/report.yaml`. It uses the modules `score` and `field`.
 //!
 //! Function to write (keep the signature exactly; design point G10 of `PLAN.md`):
 //!

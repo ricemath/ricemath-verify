@@ -1,7 +1,7 @@
 //! Norm errors of vectors (for example the output of a transform): the l2 norm, the relative
 //! l2 and max errors, L1 measures, and largest absolute and ULP errors with their indices.
 //!
-//! Status: implemented (row `VECTOR-NORM-ERRORS`; tests in `tests/vector.rs`, specs
+//! The tests are in `tests/vector.rs`, specs
 //! `spec/vector.yaml` and `spec/vector_max.yaml`).
 //!
 //! Functions (keep the signatures exactly; design point G12 of `PLAN.md`):

@@ -2,8 +2,7 @@
 //! separated lists, and the shortest round-trip text of an `f32` or `f64` in the form of Python
 //! `repr`.
 //!
-//! Status: implemented. Row `FIELD-DECODERS`; tests in `tests/field.rs` and
-//! specification in `spec/field.yaml`.
+//! The tests are in `tests/field.rs`, and the specification is in `spec/field.yaml`.
 //!
 //! Items to write (keep the signatures exactly; design point G11 of `PLAN.md`):
 //!
