@@ -19,7 +19,8 @@ end
 %! merged = 'replayed by test_histogram.m from tests/data/histogram_merge.tsv';
 %! reasons = struct('list', none, 'parse_expect', none, 'write_repr_f64', none, ...
 %!                  'write_repr_f32', none, 'error_bin', hist, 'x_bin', hist, ...
-%!                  'merge_histograms', merged, 'histogram_total', merged, 'error_quantile', merged);
+%!                  'merge_histograms', merged, 'histogram_total', merged, ...
+%!                  'error_quantile', merged);
 %!endfunction
 %!function lines = read_rows(path)
 %! if isempty(path)
