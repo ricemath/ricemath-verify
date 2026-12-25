@@ -88,17 +88,31 @@ def check_trigger(top: list[str], errors: list[str]) -> None:
 def check_jobs(jobs: Jobs, errors: list[str]) -> None:
     """Check the job order and the settings of the publish job."""
     names = [name for name, _ in jobs]
-    if names != ["wheels", "publish"]:
-        errors.append(f"jobs must be wheels then publish, found {names}")
+    if names != ["wheels", "sdist", "freethreaded", "publish"]:
+        errors.append(f"jobs must be wheels, sdist, freethreaded, publish, found {names}")
         return
-    if "id-token" in "\n".join(jobs[0][1]):
-        errors.append("id-token permission must be only on publish")
-    publish_lines = jobs[1][1]
+    for name, lines in jobs[:-1]:
+        if "id-token" in "\n".join(lines):
+            errors.append("id-token permission must be only on publish")
+        if name != "wheels":
+            check_extra_job(name, lines, errors)
+    publish_lines = jobs[-1][1]
     publish = "\n".join(publish_lines) + "\n"
     errors.extend(message for rule, message in PUBLISH_RULES if not re.search(rule, publish, ML))
     if re.search(r"secrets\.|password:|api-token", publish):
         errors.append("publish must not use a token or a secret")
     check_publish_steps(publish_lines, errors)
+
+
+def check_extra_job(name: str, lines: list[str], errors: list[str]) -> None:
+    """Check that every artifact of a job that publish does not read is named extra-*."""
+    text = "\n".join(lines)
+    names = re.findall(r"^\s+name: (\S+)\s*$", text, ML)
+    uploads = [n for n in names if n.startswith(("extra-", "wheels-"))]
+    if not uploads or any(not n.startswith("extra-") for n in uploads):
+        errors.append(f"every artifact of job {name} must be named extra-*")
+    if name == "freethreaded" and "workflow_dispatch" not in text:
+        errors.append("freethreaded must run only for workflow_dispatch and tags ending .0.0")
 
 
 def step_lines(lines: list[str], number: int) -> list[str]:
@@ -205,6 +219,8 @@ MUTATIONS = (
     ("9000827ccba6bdab643e8b6fd33ac0654aef8333", "v8"),
     (" # v7.0.2", ""),
     ("  publish:\n", "  upload:\n"),
+    ("name: extra-sdist", "name: wheels-sdist"),
+    ("name: extra-freethreaded-", "name: wheels-freethreaded-"),
 )
 
 

@@ -29,7 +29,8 @@ def test_package_is_outside_the_workspace() -> None:
     check(manifest["dependencies"]["ricemath-verify"]["path"] == "../..")
     pyo3 = manifest["dependencies"]["pyo3"]
     check(pyo3["version"].startswith("="), pyo3)
-    check(set(pyo3["features"]) == {"abi3-py311", "extension-module"}, pyo3)
+    check(set(pyo3["features"]) == {"extension-module"}, pyo3)
+    check(manifest["features"] == {"default": ["abi3"], "abi3": ["pyo3/abi3-py311"], "free-threaded": []})
     check(manifest["lints"] == {"workspace": True}, manifest["lints"])
     check(manifest["workspace"]["lints"] == root["workspace"]["lints"])
 

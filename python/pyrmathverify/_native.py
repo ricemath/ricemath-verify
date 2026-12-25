@@ -2,6 +2,7 @@
 """C ABI mirrors and prototypes, in capi/src/lib.rs export order."""
 
 import ctypes as c
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -64,20 +65,32 @@ for _row in _ABI.replace("\n", " ").split("|"):
 PROTOTYPES.update(error_kind="i -> i", error_kind_name="i -> text", version=" -> text")
 
 
+def _module_file() -> Path | None:
+    """Return the file of the pyo3 module without an import, or None when it is absent."""
+    try:
+        spec = importlib.util.find_spec(f"{__package__}._native_pyo3")
+    except (ImportError, ValueError):
+        return None
+    return Path(spec.origin) if spec is not None and spec.origin else None
+
+
 def load() -> c.CDLL:
-    """Load the explicit path, the wheel's _lib copy, or the library under target/release."""
+    """Load the explicit path, the wheel's _lib copy, the repository build, or the pyo3 module file."""
     filenames = {"darwin": "libricemath_verify_capi.dylib", "win32": "ricemath_verify_capi.dll"}
     filename = filenames.get(sys.platform, "libricemath_verify_capi.so")
     here = Path(__file__).resolve().parent
     bundled = here / "_lib" / filename
     default = here.parents[1] / "target/release" / filename
     explicit = os.environ.get("RICEMATH_VERIFY_LIB")
-    installed = bundled if bundled.is_file() else default
-    chosen = Path(explicit).resolve() if explicit else installed
-    if not chosen.is_file():
+    module = _module_file()
+    candidates = [Path(explicit).resolve()] if explicit else [bundled, default]
+    if not explicit and module is not None:
+        candidates.append(module)
+    chosen = next((path for path in candidates if path.is_file()), None)
+    if chosen is None:
         message = (
             f"Library not found: RICEMATH_VERIFY_LIB={explicit or '(unset)'}; "
-            f"installed wheel={bundled}; repository build={default}"
+            f"installed wheel={bundled}; repository build={default}; pyo3 module file={module}"
         )
         raise LibraryNotFoundError(message)
     library = c.CDLL(str(chosen))

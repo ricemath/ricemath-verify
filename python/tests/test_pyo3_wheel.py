@@ -84,6 +84,7 @@ def test_maturin_build_settings() -> None:
         pytest.fail(f"maturin settings {maturin}")
     crate = tomllib.loads((ROOT / "python" / maturin["manifest-path"]).read_text())
     features = [*maturin.get("features", []), *crate["dependencies"]["pyo3"]["features"]]
+    features += [f for values in crate.get("features", {}).values() for f in values]
     if not any(f.removeprefix("pyo3/").startswith("abi3") for f in features):
         pytest.fail(f"no abi3 feature in {features}")
 
