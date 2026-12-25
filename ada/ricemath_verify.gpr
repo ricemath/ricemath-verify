@@ -1,0 +1,25 @@
+project Ricemath_Verify is
+
+   type Mode_Type is ("dev", "release");
+   Mode : Mode_Type := external ("RICEMATH_VERIFY_MODE", "dev");
+
+   for Source_Dirs use ("src");
+   for Object_Dir use external ("RICEMATH_VERIFY_OBJ", "obj") & "/" & Mode;
+   for Library_Name use "ricemath_verify";
+   for Library_Dir use external ("RICEMATH_VERIFY_OBJ", "obj") & "/lib";
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnaty", "-gnato", "-g", "-O1");
+   end Compiler;
+
+   package Check is
+      for Default_Switches ("Ada") use ("-rules", "-from=gnatcheck.rules");
+   end Check;
+
+   package Format is
+      for Default_Switches ("Ada") use ("--width=100");
+   end Format;
+
+end Ricemath_Verify;
