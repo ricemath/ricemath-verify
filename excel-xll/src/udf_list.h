@@ -26,3 +26,6 @@ UDF(max_abs_error, MAX_ABS_ERROR, pair_abs, "Largest absolute error in input uni
 UDF(l1_norm, L1_NORM, vector_num, "Sum of magnitudes in input units.")
 UDF(rel_l1_error, REL_L1_ERROR, pair_num, "Relative L1 error; unitless.")
 UDF(max_ulp_distance, MAX_ULP_DISTANCE, pair_distance, "Largest ULP steps and first zero-based index.")
+UDF(merge_histograms, MERGE_HISTOGRAMS, hist_merge, "Merge two packed 4x8 histograms; 35 counts (32 cells, under, over, nan).")
+UDF(histogram_total, HISTOGRAM_TOTAL, hist_total, "Total count of a packed 4x8 histogram.")
+UDF(error_quantile, ERROR_QUANTILE, hist_quantile, "First error bin at rank num/den of a packed 4x8 histogram; bin and presence.")

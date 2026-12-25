@@ -36,7 +36,50 @@ static XLOPER12 range(const double *a, size_t n, XLOPER12 *cells) {
     for (size_t i = 0; i < n; ++i) { cells[i] = (XLOPER12){.val.num = a[i], .xltype = xltypeNum}; }
     return (XLOPER12){.val.array = {cells, 1, (int32_t)n}, .xltype = xltypeMulti};
 }
-static const XLOPER12 *invoke(HMODULE module, unsigned f, double *a, size_t n) {
+static int unpack_hist_row(const double *src, size_t max_len, double *dst, size_t *out_len, size_t *consumed) {
+    if (max_len < 4) { return -1; }
+    size_t count = (size_t)src[3];
+    if (4 + 3 * count > max_len) { return -1; }
+    dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
+    for (size_t i = 0; i < count; ++i) {
+        size_t s = 4 + 3 * i; size_t d = 3 + 3 * i; uint64_t bits = 0;
+        memcpy(&bits, &src[s + 1], sizeof(bits));
+        if (src[s + 2] != 0 && (double)bits >= 18446744073709551616.0) { return 0; }
+        dst[d] = src[s]; dst[d + 1] = (double)bits; dst[d + 2] = src[s + 2];
+    }
+    *out_len = 3 + 3 * count; *consumed = 4 + 3 * count; return 1;
+}
+static const XLOPER12 *invoke_hist(HMODULE module, unsigned f, const double *a, size_t n, int *skipped) {
+    static double h0[1048576]; static double h1[1048576];
+    static XLOPER12 cells0[1048576]; static XLOPER12 cells1[1048576];
+    static XLOPER12 left; static XLOPER12 right;
+    size_t n0 = 0; size_t n1 = 0; size_t c0 = 0; size_t c1 = 0;
+    if (f == 33) {
+        int r0 = unpack_hist_row(a, n, h0, &n0, &c0);
+        int r1 = r0 == 1 ? unpack_hist_row(a + c0, n - c0, h1, &n1, &c1) : r0;
+        if (r1 == 0) { *skipped = 1; return NULL; }
+        if (r1 < 0) { exit(EXIT_FAILURE); }
+        left = range(h0, n0, cells0); right = range(h1, n1, cells1);
+        XLOPER12 *(WINAPI *fn)(XLOPER12 *, XLOPER12 *); LOAD(fn, "xll_merge_histograms"); return fn(&left, &right);
+    }
+    if (f == 34) {
+        int r0 = unpack_hist_row(a, n, h0, &n0, &c0);
+        if (r0 == 0) { *skipped = 1; return NULL; }
+        if (r0 < 0) { exit(EXIT_FAILURE); }
+        left = range(h0, n0, cells0);
+        XLOPER12 *(WINAPI *fn)(XLOPER12 *); LOAD(fn, "xll_histogram_total"); return fn(&left);
+    }
+    if (n < 2) { exit(EXIT_FAILURE); }
+    uint64_t qn = 0; uint64_t qd = 0; memcpy(&qn, &a[0], sizeof(qn)); memcpy(&qd, &a[1], sizeof(qd));
+    if ((double)qn >= 18446744073709551616.0 || (double)qd >= 18446744073709551616.0) { *skipped = 1; return NULL; }
+    int r0 = unpack_hist_row(a + 2, n - 2, h0, &n0, &c0);
+    if (r0 == 0) { *skipped = 1; return NULL; }
+    if (r0 < 0) { exit(EXIT_FAILURE); }
+    left = range(h0, n0, cells0);
+    XLOPER12 *(WINAPI *fn)(XLOPER12 *, double, double); LOAD(fn, "xll_error_quantile"); return fn(&left, (double)qn, (double)qd);
+}
+static const XLOPER12 *invoke(HMODULE module, unsigned f, double *a, size_t n, int *skipped) {
+    if (f >= 33 && f <= 35) { return invoke_hist(module, f, a, n, skipped); }
     size_t start = n; size_t stop = n;
     if (f == 12) { start = 0; stop = 4; }
     if (f == 13) { start = 2; }
@@ -85,6 +128,15 @@ static int matches(const XLOPER12 *v, double *expected, size_t n, int status, un
         else { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; n = 1; }
     }
     if (f == 25 && status == 0 && n == 2) { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; }
+    if (f == 33 && status == 0) {
+        if (v == NULL || v->xltype != xltypeMulti || v->val.array.rows != 1 || v->val.array.columns != 35 || n != 32) { return 0; }
+        for (size_t i = 0; i < 32; ++i) {
+            uint64_t bits = 0; memcpy(&bits, &expected[i], sizeof(bits));
+            if (same_number(&v->val.array.lparray[i], (double)bits) == 0) { return 0; }
+        }
+        return 1;
+    }
+    if (f == 34 && status == 0 && n == 1) { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; }
     if (v == NULL) { return 0; }
     if (status != 0) { int kind = status & 255; return v->xltype == xltypeErr && v->val.err == (kind == 1 || kind == 2 ? xlerrNum : xlerrValue); }
     return same_values(v, expected, n);
@@ -112,7 +164,10 @@ unsigned replay(HMODULE module, const char *path) {
         char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", replay_names[f]);
         if (skip_row(module, symbol, fields[1], f) != 0) { ++skipped; continue; }
         size_t n = slots(fields[4], a, sizeof(a) / sizeof(a[0])); size_t m = slots(fields[5], expected, sizeof(expected) / sizeof(expected[0]));
-        const XLOPER12 *value = invoke(module, f, a, n); ++count;
+        int row_skipped = 0;
+        const XLOPER12 *value = invoke(module, f, a, n, &row_skipped);
+        if (row_skipped != 0) { ++skipped; continue; }
+        ++count;
         if (matches(value, expected, m, (int)strtol(fields[6], NULL, 10), f) == 0) {
             if (differences++ < 10) { fprintf(stderr, "replay difference: %s %s\n", fields[3], replay_names[f]); }
         }
