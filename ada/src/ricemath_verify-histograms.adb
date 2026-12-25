@@ -156,4 +156,82 @@ package body Ricemath_Verify.Histograms is
    function Cell (H : Histogram; I, J : Natural) return Unsigned_64
    is (if I < H.X and then J < H.Y then H.Cells (I + 1, J + 1) else 0);
 
+   function Saturating_Sum (A, B : Unsigned_64) return Unsigned_64
+   is (if Unsigned_64'Last - A < B then Unsigned_64'Last else A + B);
+
+   function Merge_Histograms
+     (Into : in out Histogram; From : Histogram) return Status is
+   begin
+      if Into.Where /= From.Where then
+         return
+           (Ok      => False,
+            Failure => Invalid ("from", "must have the same axis"));
+      elsif Into.X /= From.X or else Into.Y /= From.Y then
+         return
+           (Ok      => False,
+            Failure => Invalid ("from", "must have the same dimensions"));
+      end if;
+      for I in Into.Cells'Range (1) loop
+         for J in Into.Cells'Range (2) loop
+            Into.Cells (I, J) :=
+              Saturating_Sum (Into.Cells (I, J), From.Cells (I, J));
+         end loop;
+      end loop;
+      Into.Under := Saturating_Sum (Into.Under, From.Under);
+      Into.Over := Saturating_Sum (Into.Over, From.Over);
+      Into.Not_A_Num := Saturating_Sum (Into.Not_A_Num, From.Not_A_Num);
+      return (Ok => True);
+   end Merge_Histograms;
+
+   function Histogram_Total (H : Histogram) return Unsigned_64 is
+      N : Unsigned_64 :=
+        Saturating_Sum (Saturating_Sum (H.Under, H.Over), H.Not_A_Num);
+   begin
+      for V of H.Cells loop
+         N := Saturating_Sum (N, V);
+      end loop;
+      return N;
+   end Histogram_Total;
+
+   --  The sum of all cells can pass 2**64 and Num * N can pass 2**128, so the rank is made in
+   --  the way of the Rust function: (N / Den) * Num + ceil ((N mod Den) * Num / Den). N has at
+   --  most 2**86 cases (65 536 * 66 cells of 2**64 - 1 or less), and the products stay below 2**128.
+   function Error_Quantile
+     (H : Histogram; Num, Den : Unsigned_64) return Quantile_Result
+   is
+      type Wide is mod 2**128;
+      N : Wide := 0;
+   begin
+      if Den = 0 then
+         return (Ok => False, Failure => Invalid ("den", "must be nonzero"));
+      elsif Num > Den then
+         return
+           (Ok => False, Failure => Invalid ("num", "must not exceed den"));
+      end if;
+      for V of H.Cells loop
+         N := N + Wide (V);
+      end loop;
+      declare
+         D     : constant Wide := Wide (Den);
+         Q     : constant Wide := N / D;
+         R     : constant Wide := N mod D;
+         --  Num <= Den, so Q * Num <= N and R * Num < 2**128.
+         RN    : constant Wide := R * Wide (Num);
+         Rank  : constant Wide :=
+           Wide'Max
+             (1, Q * Wide (Num) + RN / D + (if RN mod D = 0 then 0 else 1));
+         Total : Wide := 0;
+      begin
+         for J in H.Cells'Range (2) loop
+            for I in H.Cells'Range (1) loop
+               Total := Total + Wide (H.Cells (I, J));
+            end loop;
+            if Total >= Rank then
+               return (Ok => True, Present => True, Index => J - 1);
+            end if;
+         end loop;
+         return (Ok => True, Present => False, Index => 0);
+      end;
+   end Error_Quantile;
+
 end Ricemath_Verify.Histograms;
