@@ -136,7 +136,7 @@ static int matches(const XLOPER12 *v, double *expected, size_t n, int status, un
         else { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; n = 1; }
     }
     if (f == 33 && status == 0) { return matches_hist(v, expected, n); }
-    if ((f == 25 && n == 2 || f == 34 && n == 1) && status == 0) { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; }
+    if (((f == 25 && n == 2) || (f == 34 && n == 1)) && status == 0) { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; }
     if (v == NULL) { return 0; }
     if (status != 0) { int kind = status & 255; return v->xltype == xltypeErr && v->val.err == (kind == 1 || kind == 2 ? xlerrNum : xlerrValue); }
     return same_values(v, expected, n);
