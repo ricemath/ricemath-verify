@@ -281,7 +281,8 @@ def reference_lines(reg: Register, name: str) -> list[str]:
             via = f", via `{r['via']}`" if r.get("via") else ""
             out.append(f"- Source: `{r.get('work')}`, locator {locator}, read {r.get('read')}{via}.")
         if not entry.get("refs"):
-            out.append(f"- Source: none; the method section states the {entry['kind']}.")
+            what = "derivation" if entry["kind"] == "derived" else entry["kind"]
+            out.append(f"- Source: none; the method section states the {what}.")
     if not reg.complete(name):
         out.append(f"- Gap: {reg.gaps.get(name, 'incomplete')}.")
     return out
