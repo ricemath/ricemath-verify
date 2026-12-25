@@ -112,3 +112,9 @@ print(verify._backend is not None)
 - The package does not bind `parse_expect`, `list`, `write_repr_f64`, `write_repr_f32`,
   `x_bin`, `error_bin`, `merge_histograms`, `histogram_total` and `error_quantile`.
   The C library has no export for them.
+
+## Source package and free-threaded wheels
+
+- The source package holds the Rust sources and no built C library: the pyo3 module keeps the C exports (the list `python/pyo3/src/keep.rs` comes from `tools/gen_keep.py`), and the ctypes layer loads them from the module file when `RICEMATH_VERIFY_LIB`, `_lib/` and the repository build are absent.
+- The wheels for free-threaded Python 3.14t use `--no-default-features --features free-threaded`, which turns off the abi3 feature and declares the module with `gil_used = false`.
+- The workflow names the source package and the 3.14t wheels `extra-*`, so the `publish` job does not upload them.

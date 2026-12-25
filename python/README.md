@@ -32,6 +32,12 @@ pip install pyrmathverify
 import pyrmathverify as verify
 ```
 
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux, macOS and Windows (CPython 3.11 and later) | wheels (abi3) | on PyPI |
+| Other systems that have Rust (for example FreeBSD, riscv64 or ppc64le) | source package | not on PyPI yet |
+| Free-threaded Python 3.14t | wheels for 3.14t | built by the release workflow on request, not on PyPI |
+
 Read the [install guide](https://github.com/ricemath/ricemath-verify/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-verify/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-verify/blob/main/docs/python-notes.md).
 
 ## Quick start
