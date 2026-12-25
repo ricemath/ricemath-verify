@@ -23,15 +23,20 @@ procedure Ricemath_Example is
    A        : constant Real_Result := Abs_Error (Expected, Got);
    R        : constant Real_Result := Rel_Error (Expected, Got);
    D        : constant Distance_Result := Ulp_Distance (1.0, Long_Float'Succ (1.0));
-   Bad      : constant Real_Result := Ulp_Size (0.0);
+   Inf      : Long_Float := Long_Float'Last;
 begin
+   Inf := Inf * 2.0;
+   declare
+      Bad : constant Real_Result := Abs_Error (Expected, Inf);
+   begin
    Put_Real ("abs_error", A.Value);
    Put_Real ("rel_error", R.Value);
    Ada.Text_IO.Put_Line ("ulp_distance " & Interfaces.Unsigned_64'Image (D.Value));
    Ada.Text_IO.Put_Line ("class " & Name (Class (Got)));
    if Bad.Ok then
-      Put_Real ("ulp_size", Bad.Value);
+      Put_Real ("abs_error", Bad.Value);
    else
       Ada.Text_IO.Put_Line ("error " & Ricemath_Verify.Errors.Message (Bad.Failure));
    end if;
+   end;
 end Ricemath_Example;
