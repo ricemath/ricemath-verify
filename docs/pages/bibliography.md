@@ -79,7 +79,7 @@ IEEE, IEEE Standard for Floating-Point Arithmetic (IEEE Std 754-2019) (2019), ki
 | `ulp_error` | definition | `docs/methods/fractional.md#ulp_error` | complete |
 | `ulp_size` | published | `docs/methods/ulp.md#ulp_size` | gap: only a paid standard; closed by the owner's decision of 2026-12-25 |
 | `write_markdown` | definition | `docs/methods/report.md#write_markdown` | complete |
-| `write_repr_f32` | same-as |  | gap: same as write_repr_f64, which is a gap |
+| `write_repr_f32` | same-as |  | gap: same as `write_repr_f64`, which is a gap |
 | `write_repr_f64` | algorithm | `docs/methods/field.md#write_repr_f64` | gap: no source was read for the shortest-digit rule; the digits come from the Rust standard library |
 | `write_summary` | definition | `docs/methods/score.md#write_summary` | complete |
 | `x_bin` | definition | `docs/methods/histogram.md#x_bin` | complete |

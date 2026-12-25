@@ -257,7 +257,7 @@ pub fn write_repr_f64<W: core::fmt::Write>(w: &mut W, x: f64) -> core::fmt::Resu
 /// # References
 ///
 /// - Same as `write_repr_f64`; see its References.
-/// - Gap: same as write_repr_f64, which is a gap.
+/// - Gap: same as `write_repr_f64`, which is a gap.
 pub fn write_repr_f32<W: core::fmt::Write>(w: &mut W, x: f32) -> core::fmt::Result {
     write_repr(w, x)
 }
