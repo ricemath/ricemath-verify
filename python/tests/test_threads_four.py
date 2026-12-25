@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Given fixture rows, four threads return the same bits as one thread, and the import keeps the GIL off."""
+"""Given fixture rows, four threads match one thread, and the import keeps the GIL off."""
 
 import subprocess
 import sys
@@ -12,18 +12,10 @@ from test_replay import UNBOUND, names, transcript
 from test_threads import outcome
 
 THREADS = 4
-PROBE = (
-    "import sys\n"
-    "check = getattr(sys, '_is_gil_enabled', None)\n"
-    "before = None if check is None else check()\n"
-    "import pyrmathverify\n"
-    "after = None if check is None else check()\n"
-    "print(before, after)\n"
-)
 
 
 def test_four_threads_equal_one_thread_bits() -> None:
-    """Given the bound rows, when four threads run them, then each result equals the serial result."""
+    """Given the bound rows, when four threads run them, then each equals the serial result."""
     rows = [row for row in transcript()[0] if names()[int(row[2])] not in UNBOUND]
     if not rows:
         pytest.fail("no bound transcript rows")
@@ -40,7 +32,13 @@ def test_import_keeps_the_gil_off() -> None:
     if getattr(sys, "_is_gil_enabled", None) is None:
         pytest.skip("sys._is_gil_enabled does not exist")
     run = subprocess.run(
-        [sys.executable, "-X", "gil=0", "-c", PROBE],
+        [
+            sys.executable,
+            "-X",
+            "gil=0",
+            "-c",
+            "import sys; c = sys._is_gil_enabled; b = c(); import pyrmathverify; print(b, c())",
+        ],
         capture_output=True,
         text=True,
         check=False,
