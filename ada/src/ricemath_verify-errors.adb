@@ -1,4 +1,6 @@
-package body Ricemath_Verify.Errors with SPARK_Mode is
+package body Ricemath_Verify.Errors
+  with SPARK_Mode
+is
 
    function To_Text (S : String) return Text is
       Result : Text;
@@ -18,14 +20,18 @@ package body Ricemath_Verify.Errors with SPARK_Mode is
 
    function Invalid (Name : String; Reason : String) return Error is
    begin
-      return (Kind => Invalid_Input, Name => To_Text (Name), Reason => To_Text (Reason));
+      return
+        (Kind   => Invalid_Input,
+         Name   => To_Text (Name),
+         Reason => To_Text (Reason));
    end Invalid;
 
    function Not_Finite_Value return Error is
    begin
       return
         (Kind            => No_Value,
-         No_Value_Reason => To_Text ("the result is not a finite value of the type"));
+         No_Value_Reason =>
+           To_Text ("the result is not a finite value of the type"));
    end Not_Finite_Value;
 
    function Message (E : Error) return String is
@@ -34,10 +40,10 @@ package body Ricemath_Verify.Errors with SPARK_Mode is
          when Invalid_Input =>
             return "invalid input " & Image (E.Name) & ": " & Image (E.Reason);
 
-         when No_Value =>
+         when No_Value      =>
             return "no value: " & Image (E.No_Value_Reason);
 
-         when Format =>
+         when Format        =>
             declare
                Digits_Text : constant String := Natural'Image (E.Line);
             begin
@@ -48,7 +54,7 @@ package body Ricemath_Verify.Errors with SPARK_Mode is
                  & Image (E.Format_Reason);
             end;
 
-         when Io =>
+         when Io            =>
             return "input or output error: " & Image (E.Io_Reason);
       end case;
    end Message;

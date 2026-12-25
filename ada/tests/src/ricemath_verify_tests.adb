@@ -28,7 +28,8 @@ package body Ricemath_Verify_Tests is
       AUnit.Assertions.Assert (Verify_Checks.Edges_Long_Float = 0, "edges Long_Float");
    end Edges_Long_Float;
 
-   overriding procedure Register_Tests (T : in out Test_Case) is
+   overriding
+   procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
       Register_Routine (T, Error_Texts'Access, "each error text");
@@ -38,7 +39,8 @@ package body Ricemath_Verify_Tests is
       Register_Routine (T, Edges_Long_Float'Access, "zero, infinity, NaN, smallest, Long_Float");
    end Register_Tests;
 
-   overriding function Name (T : Test_Case) return AUnit.Message_String is
+   overriding
+   function Name (T : Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("ricemath_verify");

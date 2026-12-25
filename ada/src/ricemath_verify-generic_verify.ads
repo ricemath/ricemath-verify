@@ -2,6 +2,7 @@ with Interfaces;
 with Ricemath_Verify.Errors;
 
 --  The functions of src/metric.rs, src/ulp.rs and src/fractional.rs for one IEEE binary type.
+
 generic
    type Real is digits <>;
    with function To_Bits (X : Real) return Interfaces.Unsigned_64;

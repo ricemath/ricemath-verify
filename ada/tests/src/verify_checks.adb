@@ -24,13 +24,13 @@ package body Verify_Checks is
       end if;
    end Check;
 
-   function Fixture_Dir return String is
-     (if Ada.Environment_Variables.Exists ("RICEMATH_FIXTURES")
-      then Ada.Environment_Variables.Value ("RICEMATH_FIXTURES")
-      else "../../tests/fixtures");
+   function Fixture_Dir return String
+   is (if Ada.Environment_Variables.Exists ("RICEMATH_FIXTURES")
+       then Ada.Environment_Variables.Value ("RICEMATH_FIXTURES")
+       else "../../tests/fixtures");
 
-   function Hex (Token : String) return Unsigned_64 is
-     (Unsigned_64'Value ("16#" & Token (Token'First + 2 .. Token'Last) & "#"));
+   function Hex (Token : String) return Unsigned_64
+   is (Unsigned_64'Value ("16#" & Token (Token'First + 2 .. Token'Last) & "#"));
 
    --  The nth tab separated field (1 is the first).
    function Field (Line : String; N : Positive) return String is
@@ -61,18 +61,17 @@ package body Verify_Checks is
       end if;
    end Comma;
 
-   function Token (E : Error) return String is
-     (case E.Kind is
-        when Invalid_Input => "InvalidInput:" & Image (E.Name),
-        when No_Value => "NoValue",
-        when Format => "Format:" & Natural'Image (E.Line),
-        when Io => "Io");
+   function Token (E : Error) return String
+   is (case E.Kind is
+         when Invalid_Input => "InvalidInput:" & Image (E.Name),
+         when No_Value      => "NoValue",
+         when Format        => "Format:" & Natural'Image (E.Line),
+         when Io            => "Io");
 
    function Error_Texts return Natural is
    begin
       Failures := 0;
-      Check
-        (Message (Invalid ("x", "r")) = "invalid input x: r", "invalid input text");
+      Check (Message (Invalid ("x", "r")) = "invalid input x: r", "invalid input text");
       Check
         (Message ((Kind => No_Value, No_Value_Reason => To_Text ("r"))) = "no value: r",
          "no value text");
@@ -120,13 +119,14 @@ package body Verify_Checks is
 
       Rows : Natural := 0;
 
-      function Trim (S : String) return String is (Ada.Strings.Fixed.Trim (S, Ada.Strings.Both));
+      function Trim (S : String) return String
+      is (Ada.Strings.Fixed.Trim (S, Ada.Strings.Both));
 
-      function Arg (Args : String; N : Positive) return Real is
-        (From_Bits (Hex (Comma (Args, N))));
+      function Arg (Args : String; N : Positive) return Real
+      is (From_Bits (Hex (Comma (Args, N))));
 
-      function Long_Arg (Args : String; N : Positive) return Long_Float is
-        (Ricemath_Verify.Bit_Conv.From_Bits (Hex (Comma (Args, N))));
+      function Long_Arg (Args : String; N : Positive) return Long_Float
+      is (Ricemath_Verify.Bit_Conv.From_Bits (Hex (Comma (Args, N))));
 
       procedure Compare_Error (R : Real_Result; Want : String; Label : String) is
       begin
@@ -139,14 +139,15 @@ package body Verify_Checks is
          Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Fixture_Dir & "/exact.tsv");
          while not Ada.Text_IO.End_Of_File (File) loop
             declare
-               Line : constant String := Ada.Text_IO.Get_Line (File);
-               Fn   : constant String := (if Line'Length > 0 then Field (Line, 1) else "");
-               Args : constant String := Field (Line, 3);
-               Err  : constant String := Field (Line, 4);
-               Want : constant String := Field (Line, 5);
+               Line  : constant String := Ada.Text_IO.Get_Line (File);
+               Fn    : constant String := (if Line'Length > 0 then Field (Line, 1) else "");
+               Args  : constant String := Field (Line, 3);
+               Err   : constant String := Field (Line, 4);
+               Want  : constant String := Field (Line, 5);
                Label : constant String := Fn & " " & Type_Name & " " & Args;
             begin
-               if Line'Length > 0 and then Line (Line'First) /= '#'
+               if Line'Length > 0
+                 and then Line (Line'First) /= '#'
                  and then Field (Line, 2) = Type_Name
                then
                   if Fn = "abs_error" then
@@ -162,8 +163,7 @@ package body Verify_Checks is
                      end;
                   elsif Fn = "class_match" then
                      Rows := Rows + 1;
-                     Check
-                       (Class_Match (Arg (Args, 1), Arg (Args, 2)) = (Want = "true"), Label);
+                     Check (Class_Match (Arg (Args, 1), Arg (Args, 2)) = (Want = "true"), Label);
                   elsif Fn = "ulp_distance" then
                      Rows := Rows + 1;
                      declare
@@ -205,22 +205,26 @@ package body Verify_Checks is
                Err   : constant String := Field (Line, 4);
                Label : constant String := Fn & " " & Type_Name & " " & Args;
             begin
-               if Line'Length > 0 and then Line (Line'First) /= '#'
+               if Line'Length > 0
+                 and then Line (Line'First) /= '#'
                  and then Field (Line, 2) = Type_Name
                  and then (Fn = "rel_error" or else Fn = "ulp_error")
                then
                   Rows := Rows + 1;
                   declare
-                     O     : constant String := Field (Line, 5);
-                     K     : constant String := Field (Line, 6);
+                     O         : constant String := Field (Line, 5);
+                     K         : constant String := Field (Line, 6);
                      --  rel_error: result of type Real; ulp_error: always Long_Float.
-                     Eps   : constant Long_Float :=
-                       (if Fn = "rel_error" then Long_Float (Epsilon) else Long_Float'Model_Epsilon);
-                     Tiny  : constant Long_Float :=
-                       (if Fn = "rel_error" then Long_Float'Scaling (1.0, Real'Machine_Emin - 1)
+                     Eps       : constant Long_Float :=
+                       (if Fn = "rel_error"
+                        then Long_Float (Epsilon)
+                        else Long_Float'Model_Epsilon);
+                     Tiny      : constant Long_Float :=
+                       (if Fn = "rel_error"
+                        then Long_Float'Scaling (1.0, Real'Machine_Emin - 1)
                         else Long_Float'Scaling (1.0, Long_Float'Machine_Emin - 1));
-                     Ok    : Boolean;
-                     Y     : Long_Float := 0.0;
+                     Ok        : Boolean;
+                     Y         : Long_Float := 0.0;
                      Fail_Kind : Error := Invalid ("", "");
                   begin
                      if Fn = "rel_error" then
@@ -228,14 +232,23 @@ package body Verify_Checks is
                            R : constant Real_Result := Rel_Error (Arg (Args, 1), Arg (Args, 2));
                         begin
                            Ok := R.Ok;
-                           if Ok then Y := Long_Float (R.Value); else Fail_Kind := R.Failure; end if;
+                           if Ok then
+                              Y := Long_Float (R.Value);
+                           else
+                              Fail_Kind := R.Failure;
+                           end if;
                         end;
                      else
                         declare
-                           R : constant Long_Result := Ulp_Error (Long_Arg (Args, 1), Arg (Args, 2));
+                           R : constant Long_Result :=
+                             Ulp_Error (Long_Arg (Args, 1), Arg (Args, 2));
                         begin
                            Ok := R.Ok;
-                           if Ok then Y := R.Value; else Fail_Kind := R.Failure; end if;
+                           if Ok then
+                              Y := R.Value;
+                           else
+                              Fail_Kind := R.Failure;
+                           end if;
                         end;
                      end if;
                      if Err /= "-" then
@@ -267,15 +280,25 @@ package body Verify_Checks is
       return Failures;
    end Replay;
 
-   function Replay_F is new Replay
-     (Float, Ricemath_Verify.Bit_Conv.To_Bits, Ricemath_Verify.Bit_Conv.From_Bits,
-      Ricemath_Verify.Single, "f32");
-   function Replay_D is new Replay
-     (Long_Float, Ricemath_Verify.Bit_Conv.To_Bits, Ricemath_Verify.Bit_Conv.From_Bits,
-      Ricemath_Verify.Double, "f64");
+   function Replay_F is new
+     Replay
+       (Float,
+        Ricemath_Verify.Bit_Conv.To_Bits,
+        Ricemath_Verify.Bit_Conv.From_Bits,
+        Ricemath_Verify.Single,
+        "f32");
+   function Replay_D is new
+     Replay
+       (Long_Float,
+        Ricemath_Verify.Bit_Conv.To_Bits,
+        Ricemath_Verify.Bit_Conv.From_Bits,
+        Ricemath_Verify.Double,
+        "f64");
 
-   function Replay_Float return Natural is (Replay_F);
-   function Replay_Long_Float return Natural is (Replay_D);
+   function Replay_Float return Natural
+   is (Replay_F);
+   function Replay_Long_Float return Natural
+   is (Replay_D);
 
    generic
       type Real is digits <>;
@@ -286,15 +309,17 @@ package body Verify_Checks is
 
    function Edges return Natural is
       use V;
-      Inf_Bits : constant Unsigned_64 := (if Real'Size = 32 then 16#7F80_0000# else 16#7FF0_0000_0000_0000#);
-      Sign     : constant Unsigned_64 := (if Real'Size = 32 then 16#8000_0000# else 16#8000_0000_0000_0000#);
-      Zero     : constant Real := From_Bits (0);
+      Inf_Bits   : constant Unsigned_64 :=
+        (if Real'Size = 32 then 16#7F80_0000# else 16#7FF0_0000_0000_0000#);
+      Sign       : constant Unsigned_64 :=
+        (if Real'Size = 32 then 16#8000_0000# else 16#8000_0000_0000_0000#);
+      Zero       : constant Real := From_Bits (0);
       Minus_Zero : constant Real := From_Bits (Sign);
-      Inf      : constant Real := From_Bits (Inf_Bits);
+      Inf        : constant Real := From_Bits (Inf_Bits);
       Minus_Inf  : constant Real := From_Bits (Inf_Bits or Sign);
-      Nan_Value : constant Real := From_Bits (Inf_Bits or 1);
-      Tiny     : constant Real := From_Bits (1);
-      Max      : constant Real := Real'Last;
+      Nan_Value  : constant Real := From_Bits (Inf_Bits or 1);
+      Tiny       : constant Real := From_Bits (1);
+      Max        : constant Real := Real'Last;
    begin
       Failures := 0;
       Check (Class (Zero) = Pos_Zero and then Class (Minus_Zero) = Neg_Zero, "class zero");
@@ -302,33 +327,60 @@ package body Verify_Checks is
       Check (Class (Nan_Value) = Nan, "class nan");
       Check (Class (Tiny) = Pos_Subnormal and then Class (-Tiny) = Neg_Subnormal, "class tiny");
       Check (Class (Max) = Pos_Normal, "class max");
-      Check (not Class_Match (Minus_Zero, Zero) and then Class_Match (Minus_Zero, Minus_Zero), "match zero");
+      Check
+        (not Class_Match (Minus_Zero, Zero) and then Class_Match (Minus_Zero, Minus_Zero),
+         "match zero");
       Check (Class_Match (Inf, Inf) and then not Class_Match (Inf, Max), "match inf");
-      Check (Class_Match (Nan_Value, Nan_Value) and then not Class_Match (Tiny, Nan_Value), "match nan");
+      Check
+        (Class_Match (Nan_Value, Nan_Value) and then not Class_Match (Tiny, Nan_Value),
+         "match nan");
       Check (Abs_Error (Tiny, Zero).Ok and then not Abs_Error (Inf, Zero).Ok, "abs_error edges");
       Check (not Abs_Error (Zero, Nan_Value).Ok, "abs_error nan");
       Check (not Abs_Error (Max, -Max).Ok, "abs_error overflow");
       Check (not Rel_Error (Zero, Tiny).Ok, "rel_error zero");
-      Check (Rel_Error (Max, -Max).Ok and then Rel_Error (Max, -Max).Value = 2.0, "rel_error scaled overflow");
+      Check
+        (Rel_Error (Max, -Max).Ok and then Rel_Error (Max, -Max).Value = 2.0,
+         "rel_error scaled overflow");
       Check (not Rel_Error (Tiny, Max).Ok, "rel_error overflow");
-      Check (Ulp_Distance (Zero, Minus_Zero) = (Has_Value => True, Value => 0), "ulp_distance zeros");
-      Check (Ulp_Distance (Tiny, -Tiny) = (Has_Value => True, Value => 2), "ulp_distance across zero");
+      Check
+        (Ulp_Distance (Zero, Minus_Zero) = (Has_Value => True, Value => 0), "ulp_distance zeros");
+      Check
+        (Ulp_Distance (Tiny, -Tiny) = (Has_Value => True, Value => 2), "ulp_distance across zero");
       Check (Ulp_Distance (Inf, Inf) = (Has_Value => True, Value => 0), "ulp_distance inf");
-      Check (not Ulp_Distance (Inf, Max).Has_Value and then not Ulp_Distance (Nan_Value, Nan_Value).Has_Value, "ulp_distance none");
+      Check
+        (not Ulp_Distance (Inf, Max).Has_Value
+         and then not Ulp_Distance (Nan_Value, Nan_Value).Has_Value,
+         "ulp_distance none");
       Check (Ulp_Size (Zero).Ok and then To_Bits (Ulp_Size (Zero).Value) = 1, "ulp_size zero");
       Check (not Ulp_Size (Inf).Ok and then not Ulp_Size (Nan_Value).Ok, "ulp_size non finite");
-      Check (Ulp_Error (0.0, Zero).Ok and then Ulp_Error (0.0, Tiny).Value = 1.0, "ulp_error zero oracle");
-      Check (not Ulp_Error (Long_Float'Last, Zero).Ok or else Real'Size = 64, "ulp_error oracle over max");
-      Check (not Ulp_Error (0.0, Inf).Ok and then not Ulp_Error (0.0, Nan_Value).Ok, "ulp_error got non finite");
+      Check
+        (Ulp_Error (0.0, Zero).Ok and then Ulp_Error (0.0, Tiny).Value = 1.0,
+         "ulp_error zero oracle");
+      Check
+        (not Ulp_Error (Long_Float'Last, Zero).Ok or else Real'Size = 64,
+         "ulp_error oracle over max");
+      Check
+        (not Ulp_Error (0.0, Inf).Ok and then not Ulp_Error (0.0, Nan_Value).Ok,
+         "ulp_error got non finite");
       return Failures;
    end Edges;
 
-   function Edges_F is new Edges
-     (Float, Ricemath_Verify.Bit_Conv.To_Bits, Ricemath_Verify.Bit_Conv.From_Bits, Ricemath_Verify.Single);
-   function Edges_D is new Edges
-     (Long_Float, Ricemath_Verify.Bit_Conv.To_Bits, Ricemath_Verify.Bit_Conv.From_Bits, Ricemath_Verify.Double);
+   function Edges_F is new
+     Edges
+       (Float,
+        Ricemath_Verify.Bit_Conv.To_Bits,
+        Ricemath_Verify.Bit_Conv.From_Bits,
+        Ricemath_Verify.Single);
+   function Edges_D is new
+     Edges
+       (Long_Float,
+        Ricemath_Verify.Bit_Conv.To_Bits,
+        Ricemath_Verify.Bit_Conv.From_Bits,
+        Ricemath_Verify.Double);
 
-   function Edges_Float return Natural is (Edges_F);
-   function Edges_Long_Float return Natural is (Edges_D);
+   function Edges_Float return Natural
+   is (Edges_F);
+   function Edges_Long_Float return Natural
+   is (Edges_D);
 
 end Verify_Checks;

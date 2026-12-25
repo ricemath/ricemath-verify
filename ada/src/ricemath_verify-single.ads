@@ -2,6 +2,7 @@ with Ricemath_Verify.Bit_Conv;
 with Ricemath_Verify.Generic_Verify;
 
 --  The functions for Float (IEEE binary32).
+
 package Ricemath_Verify.Single is new
   Ricemath_Verify.Generic_Verify
     (Real      => Float,

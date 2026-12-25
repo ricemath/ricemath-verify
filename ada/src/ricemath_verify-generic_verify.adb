@@ -4,42 +4,49 @@ package body Ricemath_Verify.Generic_Verify is
 
    use Interfaces;
 
-   Fraction_Bits : constant Natural := Real'Machine_Mantissa - 1;
-   Exponent_Bits : constant Natural := Real'Size - Fraction_Bits - 1;
-   Exponent_Mask : constant Unsigned_64 :=
-     Shift_Left (Shift_Left (Unsigned_64'(1), Exponent_Bits) - 1, Fraction_Bits);
-   Sign_Mask     : constant Unsigned_64 := Shift_Left (Unsigned_64'(1), Real'Size - 1);
+   Fraction_Bits  : constant Natural := Real'Machine_Mantissa - 1;
+   Exponent_Bits  : constant Natural := Real'Size - Fraction_Bits - 1;
+   Exponent_Mask  : constant Unsigned_64 :=
+     Shift_Left
+       (Shift_Left (Unsigned_64'(1), Exponent_Bits) - 1, Fraction_Bits);
+   Sign_Mask      : constant Unsigned_64 :=
+     Shift_Left (Unsigned_64'(1), Real'Size - 1);
    Magnitude_Mask : constant Unsigned_64 := Sign_Mask - 1;
 
-   function Magnitude (X : Real) return Unsigned_64 is (To_Bits (X) and Magnitude_Mask);
+   function Magnitude (X : Real) return Unsigned_64
+   is (To_Bits (X) and Magnitude_Mask);
 
-   function Is_Negative (X : Real) return Boolean is ((To_Bits (X) and Sign_Mask) /= 0);
+   function Is_Negative (X : Real) return Boolean
+   is ((To_Bits (X) and Sign_Mask) /= 0);
 
-   function Is_Nan (X : Real) return Boolean is (Magnitude (X) > Exponent_Mask);
+   function Is_Nan (X : Real) return Boolean
+   is (Magnitude (X) > Exponent_Mask);
 
-   function Is_Finite (X : Real) return Boolean is (Magnitude (X) < Exponent_Mask);
+   function Is_Finite (X : Real) return Boolean
+   is (Magnitude (X) < Exponent_Mask);
 
-   function Abs_Real (X : Real) return Real is (From_Bits (Magnitude (X)));
+   function Abs_Real (X : Real) return Real
+   is (From_Bits (Magnitude (X)));
 
-   function Invalid_Input (Name : String) return Real_Result is
-     (Ok => False, Failure => Invalid (Name, "must be finite"));
+   function Invalid_Input (Name : String) return Real_Result
+   is (Ok => False, Failure => Invalid (Name, "must be finite"));
 
-   function Finite_Value (V : Real) return Real_Result is
-     (if Is_Finite (V)
-      then (Ok => True, Value => V)
-      else (Ok => False, Failure => Not_Finite_Value));
+   function Finite_Value (V : Real) return Real_Result
+   is (if Is_Finite (V)
+       then (Ok => True, Value => V)
+       else (Ok => False, Failure => Not_Finite_Value));
 
-   function Name (C : Class_Kind) return String is
-     (case C is
-        when Nan => "nan",
-        when Neg_Infinite => "-inf",
-        when Neg_Normal => "-normal",
-        when Neg_Subnormal => "-subnormal",
-        when Neg_Zero => "-zero",
-        when Pos_Zero => "+zero",
-        when Pos_Subnormal => "+subnormal",
-        when Pos_Normal => "+normal",
-        when Pos_Infinite => "+inf");
+   function Name (C : Class_Kind) return String
+   is (case C is
+         when Nan           => "nan",
+         when Neg_Infinite  => "-inf",
+         when Neg_Normal    => "-normal",
+         when Neg_Subnormal => "-subnormal",
+         when Neg_Zero      => "-zero",
+         when Pos_Zero      => "+zero",
+         when Pos_Subnormal => "+subnormal",
+         when Pos_Normal    => "+normal",
+         when Pos_Infinite  => "+inf");
 
    function Class (X : Real) return Class_Kind is
       Neg : constant Boolean := Is_Negative (X);
@@ -90,7 +97,9 @@ package body Ricemath_Verify.Generic_Verify is
          return
            (Ok      => False,
             Failure =>
-              Invalid ("expected", "must not be 0 for a relative error; use abs_error"));
+              Invalid
+                ("expected",
+                 "must not be 0 for a relative error; use abs_error"));
       end if;
       declare
          D : constant Real := Abs_Real (Got - Expected);
@@ -100,7 +109,9 @@ package body Ricemath_Verify.Generic_Verify is
          else
             return
               Finite_Value
-                (Abs_Real (Got * Half - Expected * Half) / Abs_Real (Expected) * 2.0);
+                (Abs_Real (Got * Half - Expected * Half)
+                 / Abs_Real (Expected)
+                 * 2.0);
          end if;
       end;
    end Rel_Error;
@@ -112,12 +123,16 @@ package body Ricemath_Verify.Generic_Verify is
       if Is_Nan (A) or else Is_Nan (B) then
          return (Has_Value => False);
       elsif not Is_Finite (A) or else not Is_Finite (B) then
-         return (if To_Bits (A) = To_Bits (B) then (Has_Value => True, Value => 0)
-                 else (Has_Value => False));
+         return
+           (if To_Bits (A) = To_Bits (B)
+            then (Has_Value => True, Value => 0)
+            else (Has_Value => False));
       elsif Is_Negative (A) /= Is_Negative (B) then
          return (Has_Value => True, Value => Ma + Mb);
       else
-         return (Has_Value => True, Value => (if Ma >= Mb then Ma - Mb else Mb - Ma));
+         return
+           (Has_Value => True,
+            Value     => (if Ma >= Mb then Ma - Mb else Mb - Ma));
       end if;
    end Ulp_Distance;
 
@@ -150,18 +165,23 @@ package body Ricemath_Verify.Generic_Verify is
          return
            (Ok      => False,
             Failure =>
-              Invalid ("oracle", "magnitude must not exceed the maximum of the type"));
+              Invalid
+                ("oracle",
+                 "magnitude must not exceed the maximum of the type"));
       elsif not Is_Finite (Got) then
          return (Ok => False, Failure => Invalid ("got", "must be finite"));
       end if;
       declare
          Magnitude_Value : constant Long_Float := abs Oracle;
          Exponent        : constant Integer :=
-           (if Magnitude_Value = 0.0 then Emin
-            else Integer'Max (Long_Float'Exponent (Magnitude_Value) - 1, Emin));
+           (if Magnitude_Value = 0.0
+            then Emin
+            else
+              Integer'Max (Long_Float'Exponent (Magnitude_Value) - 1, Emin));
          U               : constant Long_Float :=
            Long_Float'Scaling (1.0, Exponent - Precision + 1);
-         Result          : constant Long_Float := abs (Long_Float (Got) - Oracle) / U;
+         Result          : constant Long_Float :=
+           abs (Long_Float (Got) - Oracle) / U;
       begin
          if Bit_Conv.Is_Finite (Result) then
             return (Ok => True, Value => Result);

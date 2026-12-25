@@ -1,5 +1,8 @@
 --  An error is a value, not an exception. Texts equal the Display texts of src/error.rs.
-package Ricemath_Verify.Errors with SPARK_Mode, Pure is
+
+package Ricemath_Verify.Errors
+  with SPARK_Mode, Pure
+is
 
    Max_Text : constant := 96;
 

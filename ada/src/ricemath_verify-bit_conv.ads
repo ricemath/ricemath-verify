@@ -1,6 +1,7 @@
 with Interfaces;
 
 --  Bit patterns of the IEEE binary types, and a finite test on them.
+
 package Ricemath_Verify.Bit_Conv is
 
    function To_Bits (X : Float) return Interfaces.Unsigned_64;

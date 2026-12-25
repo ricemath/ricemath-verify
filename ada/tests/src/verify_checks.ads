@@ -1,5 +1,6 @@
 --  The checks of the tests. Each returns the number of failed checks and prints each failure.
 --  They need no test framework: the AUnit routines call them.
+
 package Verify_Checks is
 
    --  Every error text of src/error.rs, the class names and the version.
