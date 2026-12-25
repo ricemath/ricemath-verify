@@ -128,6 +128,9 @@ Words to know:
 | [`rel_max_error`](#rel_max_error) | Tells you the worst single error in a list, as a share of the largest right answer. |
 | [`max_abs_error`](#max_abs_error) | Tells you the largest plain error in a list and where it is. |
 | [`max_ulp_distance`](#max_ulp_distance) | Tells you the largest ULP distance in a list of results, and where it is. |
+| [`merge_histograms`](#merge_histograms) | Adds the counts of one error histogram to another. |
+| [`histogram_total`](#histogram_total) | Tells you how many cases an error histogram holds. |
+| [`error_quantile`](#error_quantile) | Tells you the first error bin at a given rank. |
 | [`write_summary`](#write_summary) | Writes the score as one short line of text. |
 | [`write_markdown`](#write_markdown) | Writes the score as a table for a person to read. |
 | [`parse_table`](#parse_table) | Reads a table of test data from text. |
@@ -800,6 +803,113 @@ max_ulp_distance = 1 at 1
 ```
 
 - **Method:** It calls `UlpDistance` on each pair and keeps the largest.
+
+### `merge_histograms`
+
+**In plain words:** Adds the counts of one error histogram to another and gives you the 35 counts.
+
+- **Call:** `merge_histograms(\%axis, \@cases, \%from, \@from_cases)`. For single precision, call `merge_histograms_f32` with the same arguments.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `axis` | hash ref | none | `kind` (0 linear, 1 log10), `lo`, `hi` of the first histogram | finite bounds |
+| `cases` | array ref | none | hash refs with `x` and `ulps` (`undef` is no distance) | any length |
+| `from` | hash ref | none | the axis of the second histogram | equal to `axis` |
+| `from_cases` | array ref | none | the cases of the second histogram | any length |
+
+- **Result:** array ref of 35 integers: 32 cells row by row (4 input bins by 8 error bins), then under, over and NaN.
+- **Errors:**
+
+- `Math::RiceMath::Verify::Error::InvalidInput`, `field` = `from`: The two axes are not equal. Use the same axis for both.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Verify qw(merge_histograms);
+my $axis = { kind => 0, lo => 0, hi => 4 };
+my $r = merge_histograms( $axis, [ { x => 0.5, ulps => 0 } ], $axis, [ { x => 0.5, ulps => 0 } ] );
+printf "cell 0 = %d\n", $r->[0];
+```
+
+Output:
+
+```text
+cell 0 = 2
+```
+
+- **Method:** It builds both histograms in the C library, adds the second into the first and copies the counts.
+
+### `histogram_total`
+
+**In plain words:** Tells you how many cases an error histogram holds.
+
+- **Call:** `histogram_total(\%axis, \@cases)`. For single precision, call `histogram_total_f32` with the same arguments.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `axis` | hash ref | none | `kind`, `lo`, `hi` | finite bounds |
+| `cases` | array ref | none | hash refs with `x` and `ulps` | any length |
+
+- **Result:** integer, the total of all cells and of the under, over and NaN counts (saturated at the largest 64-bit value).
+- **Errors:**
+
+- `Math::RiceMath::Verify::Error::InvalidInput`, `field` = `axis`: The axis is not valid. Fix the bounds.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Verify qw(histogram_total);
+my $axis = { kind => 0, lo => 0, hi => 4 };
+my $n = histogram_total( $axis, [ { x => 0.5, ulps => 0 }, { x => -1, ulps => undef } ] );
+printf "total = %d\n", $n;
+```
+
+Output:
+
+```text
+total = 2
+```
+
+- **Method:** It builds the histogram in the C library and adds all counts.
+
+### `error_quantile`
+
+**In plain words:** Tells you the first error bin at a given rank of the cases.
+
+- **Call:** `error_quantile(\%axis, \@cases, $num, $den)`. For single precision, call `error_quantile_f32` with the same arguments.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `axis` | hash ref | none | `kind`, `lo`, `hi` | finite bounds |
+| `cases` | array ref | none | hash refs with `x` and `ulps` | any length |
+| `num` | integer | none | numerator of the quantile | not more than `den` |
+| `den` | integer | none | denominator of the quantile | more than zero |
+
+- **Result:** the zero-based error bin at rank max(1, ceil(num * n / den)), or `undef` when no case is counted.
+- **Errors:**
+
+- `Math::RiceMath::Verify::Error::InvalidInput`, `field` = `den`: The denominator is zero. Use a denominator above zero.
+- `Math::RiceMath::Verify::Error::InvalidInput`, `field` = `num`: The numerator is more than the denominator. Use a quantile from 0 to 1.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Verify qw(error_quantile);
+my $axis = { kind => 0, lo => 0, hi => 4 };
+my $bin = error_quantile( $axis, [ { x => 0.5, ulps => 0 } ], 1, 1 );
+printf "bin = %d\n", $bin;
+```
+
+Output:
+
+```text
+bin = 0
+```
+
+- **Method:** It builds the histogram in the C library and walks the error bins until the running count reaches the rank.
 
 ### `write_summary`
 
