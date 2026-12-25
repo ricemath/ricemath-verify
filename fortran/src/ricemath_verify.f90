@@ -55,6 +55,13 @@ module ricemath_verify
     real(c_double) :: hi = 1.0_c_double
   end type rm_axis
 
+  !> A histogram case: the input x, and its ULP distance when present is 1 (0 means no distance).
+  type, bind(c), public :: rm_hist_case
+    real(c_double) :: x = 0.0_c_double
+    integer(c_int64_t) :: ulps = 0
+    integer(c_int32_t) :: present = 0
+  end type rm_hist_case
+
   type, bind(c), public :: rm_case
     integer(c_size_t) :: index
     real(c_double) :: input
@@ -545,6 +552,68 @@ module ricemath_verify
       type(detail_t), intent(inout) :: d
       integer(c_int32_t) :: r
     end function
+    function c_merge_histograms(a, c, n, f, fc, fn, o, d) &
+        bind(c, name="rm_verify_merge_histograms") result(r)
+      import
+      type(rm_axis), intent(in) :: a, f
+      type(rm_hist_case), intent(in) :: c(*), fc(*)
+      integer(c_size_t), value :: n, fn
+      integer(c_int64_t), intent(out) :: o(*)
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_histogram_total(a, c, n, o, d) &
+        bind(c, name="rm_verify_histogram_total") result(r)
+      import
+      type(rm_axis), intent(in) :: a
+      type(rm_hist_case), intent(in) :: c(*)
+      integer(c_size_t), value :: n
+      integer(c_int64_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_error_quantile(a, c, n, num, den, o, d) &
+        bind(c, name="rm_verify_error_quantile") result(r)
+      import
+      type(rm_axis), intent(in) :: a
+      type(rm_hist_case), intent(in) :: c(*)
+      integer(c_size_t), value :: n
+      integer(c_int64_t), value :: num, den
+      type(tier_t), intent(inout) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_merge_histograms_f32(a, c, n, f, fc, fn, o, d) &
+        bind(c, name="rm_verify_merge_histograms_f32") result(r)
+      import
+      type(rm_axis), intent(in) :: a, f
+      type(rm_hist_case), intent(in) :: c(*), fc(*)
+      integer(c_size_t), value :: n, fn
+      integer(c_int64_t), intent(out) :: o(*)
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_histogram_total_f32(a, c, n, o, d) &
+        bind(c, name="rm_verify_histogram_total_f32") result(r)
+      import
+      type(rm_axis), intent(in) :: a
+      type(rm_hist_case), intent(in) :: c(*)
+      integer(c_size_t), value :: n
+      integer(c_int64_t), intent(out) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
+    function c_error_quantile_f32(a, c, n, num, den, o, d) &
+        bind(c, name="rm_verify_error_quantile_f32") result(r)
+      import
+      type(rm_axis), intent(in) :: a
+      type(rm_hist_case), intent(in) :: c(*)
+      integer(c_size_t), value :: n
+      integer(c_int64_t), value :: num, den
+      type(tier_t), intent(inout) :: o
+      type(detail_t), intent(inout) :: d
+      integer(c_int32_t) :: r
+    end function
     function c_table(t, n, o, d) &
         bind(c, name="rm_verify_parse_table") result(r)
       import
@@ -724,6 +793,8 @@ module ricemath_verify
   public :: rm_write_repr_f64
   public :: rm_x_bin
   public :: rm_error_bin
+  public :: rm_merge_histograms, rm_histogram_total, rm_error_quantile
+  public :: rm_merge_histograms_f32, rm_histogram_total_f32, rm_error_quantile_f32
   public :: rm_parse_table
   public :: rm_read_file
   public :: rm_write_summary
@@ -1355,6 +1426,102 @@ contains
     o = 0
     status = int(c_error_bin(int(bins, c_size_t), ulps, merge(1_c_int32_t, 0_c_int32_t, present), o, d))
     bin = int(o)
+  end function
+
+  !> Merges two 4 by 8 histograms built from case lists. counts has 35 values: 32 cells row by row, then under, over, NaN.
+  function rm_merge_histograms(axis, cases, from, from_cases, counts) result(status)
+    type(rm_axis), intent(in) :: axis, from
+    type(rm_hist_case), intent(in) :: cases(:), from_cases(:)
+    integer(c_int64_t), intent(out) :: counts(35)
+    type(rm_hist_case), allocatable :: a(:), b(:)
+    integer :: status
+    type(detail_t) :: d
+    allocate(a(max(1, size(cases))), b(max(1, size(from_cases))))
+    a(1:size(cases)) = cases
+    b(1:size(from_cases)) = from_cases
+    counts = 0
+    status = int(c_merge_histograms(axis, a, int(size(cases), c_size_t), from, b, &
+                 int(size(from_cases), c_size_t), counts, d))
+  end function
+
+  !> The saturating total of all counts of a 4 by 8 histogram built from a case list.
+  function rm_histogram_total(axis, cases, total) result(status)
+    type(rm_axis), intent(in) :: axis
+    type(rm_hist_case), intent(in) :: cases(:)
+    integer(c_int64_t), intent(out) :: total
+    type(rm_hist_case), allocatable :: a(:)
+    integer :: status
+    type(detail_t) :: d
+    allocate(a(max(1, size(cases))))
+    a(1:size(cases)) = cases
+    total = 0
+    status = int(c_histogram_total(axis, a, int(size(cases), c_size_t), total, d))
+  end function
+
+  !> The first error bin at rank max(1, ceil(num * n / den)). present is .false. when there is none.
+  function rm_error_quantile(axis, cases, num, den, bin, present) result(status)
+    type(rm_axis), intent(in) :: axis
+    type(rm_hist_case), intent(in) :: cases(:)
+    integer(c_int64_t), intent(in) :: num, den
+    integer, intent(out) :: bin
+    logical, intent(out) :: present
+    type(rm_hist_case), allocatable :: a(:)
+    type(tier_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    allocate(a(max(1, size(cases))))
+    a(1:size(cases)) = cases
+    o%value = 0; o%present = 0
+    status = int(c_error_quantile(axis, a, int(size(cases), c_size_t), num, den, o, d))
+    bin = int(o%value); present = (o%present /= 0)
+  end function
+
+  !> Merges two 4 by 8 histograms built from case lists. counts has 35 values: 32 cells row by row, then under, over, NaN.
+  function rm_merge_histograms_f32(axis, cases, from, from_cases, counts) result(status)
+    type(rm_axis), intent(in) :: axis, from
+    type(rm_hist_case), intent(in) :: cases(:), from_cases(:)
+    integer(c_int64_t), intent(out) :: counts(35)
+    type(rm_hist_case), allocatable :: a(:), b(:)
+    integer :: status
+    type(detail_t) :: d
+    allocate(a(max(1, size(cases))), b(max(1, size(from_cases))))
+    a(1:size(cases)) = cases
+    b(1:size(from_cases)) = from_cases
+    counts = 0
+    status = int(c_merge_histograms_f32(axis, a, int(size(cases), c_size_t), from, b, &
+                 int(size(from_cases), c_size_t), counts, d))
+  end function
+
+  !> The saturating total of all counts of a 4 by 8 histogram built from a case list.
+  function rm_histogram_total_f32(axis, cases, total) result(status)
+    type(rm_axis), intent(in) :: axis
+    type(rm_hist_case), intent(in) :: cases(:)
+    integer(c_int64_t), intent(out) :: total
+    type(rm_hist_case), allocatable :: a(:)
+    integer :: status
+    type(detail_t) :: d
+    allocate(a(max(1, size(cases))))
+    a(1:size(cases)) = cases
+    total = 0
+    status = int(c_histogram_total_f32(axis, a, int(size(cases), c_size_t), total, d))
+  end function
+
+  !> The first error bin at rank max(1, ceil(num * n / den)). present is .false. when there is none.
+  function rm_error_quantile_f32(axis, cases, num, den, bin, present) result(status)
+    type(rm_axis), intent(in) :: axis
+    type(rm_hist_case), intent(in) :: cases(:)
+    integer(c_int64_t), intent(in) :: num, den
+    integer, intent(out) :: bin
+    logical, intent(out) :: present
+    type(rm_hist_case), allocatable :: a(:)
+    type(tier_t) :: o
+    integer :: status
+    type(detail_t) :: d
+    allocate(a(max(1, size(cases))))
+    a(1:size(cases)) = cases
+    o%value = 0; o%present = 0
+    status = int(c_error_quantile_f32(axis, a, int(size(cases), c_size_t), num, den, o, d))
+    bin = int(o%value); present = (o%present /= 0)
   end function
 
   function rm_parse_table(text, columns, header, records) result(status)
