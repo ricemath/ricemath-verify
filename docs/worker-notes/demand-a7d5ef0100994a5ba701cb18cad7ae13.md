@@ -9,3 +9,4 @@
 - Reduced cognitive complexity in `excel-xll/tests/replay.c` (`matches_hist` and `report_diff`).
 - Fixed 24-byte buffer overflow in `cobol/copy/ricemath-types.cpy` (`RM-HIST-OUT` OCCURS 32 -> 35) and added full histogram replay (functions 33-35) in `cobol/tests/replay.cob` and `cobol/tests/dispatch.cpy`.
 - Updated `cobol/README.md`, `docs/pages/functions.md`, `CHANGELOG.md`. Running XLL and COBOL checks.
+- 2026-12-25T16:58:38Z launcher: no commit for 60 s; 423 s elapsed. Files changed so far: CHANGELOG.md, cobol/README.md, cobol/copy/ricemath-types.cpy, cobol/tests/dispatch.cpy, cobol/tests/replay.cob, docs/excel-xll.md, docs/pages/functions.md, docs/worker-notes/demand-a7d5ef0100994a5ba701cb18cad7ae13.md, excel-xll/src/udf_list.h, excel-xll/src/xll.c, excel-xll/tests/harness.c, excel-xll/tests/replay.c.
