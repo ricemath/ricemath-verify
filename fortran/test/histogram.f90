@@ -2,11 +2,11 @@
 program histogram
   use, intrinsic :: iso_c_binding
   use ricemath_verify
+  use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
   implicit none
-  integer :: unit, ios, rows, errors, failures, i
+  integer :: unit, ios, rows, errors, failures, i, n
   character(len=4096) :: line
   character(len=256) :: f(6)
-  integer :: n
   rows = 0; errors = 0; failures = 0
   open(newunit=unit, file="../tests/data/histogram_merge.tsv", status="old", action="read", iostat=ios)
   if (ios /= 0) stop "cannot open the reference data"
@@ -15,10 +15,7 @@ program histogram
     if (ios /= 0) exit
     if (line(1:1) == "#" .or. line(1:8) == "function") cycle
     call split(trim(line), f, n)
-    if (n /= 6) then
-      failures = failures + 1
-      cycle
-    end if
+    if (n /= 6) then; failures = failures + 1; cycle; end if
     do i = 1, 2
       call run_row(f, i == 2)
     end do
@@ -54,10 +51,7 @@ contains
     type(rm_hist_case), allocatable, intent(out) :: out(:)
     integer :: k, count, start, pos, colon
     character(len=64) :: item
-    if (trim(text) == "-" .or. len_trim(text) == 0) then
-      allocate(out(0))
-      return
-    end if
+    if (trim(text) == "-" .or. len_trim(text) == 0) then; allocate(out(0)); return; end if
     count = 1
     do k = 1, len_trim(text)
       if (text(k:k) == ",") count = count + 1
@@ -74,7 +68,7 @@ contains
       end if
       colon = index(item, ":")
       if (item(1:colon - 1) == "nan") then
-        out(k)%x = ieee_nan()
+        out(k)%x = ieee_value(out(k)%x, ieee_quiet_nan)
       else
         read(item(1:colon - 1), *) out(k)%x
       end if
@@ -100,11 +94,6 @@ contains
     else
       read(t, *) v
     end if
-  end function
-  function ieee_nan() result(x)
-    use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
-    real(c_double) :: x
-    x = ieee_value(x, ieee_quiet_nan)
   end function
   subroutine run_row(f, narrow)
     character(len=256), intent(in) :: f(6)
