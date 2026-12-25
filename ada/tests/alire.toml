@@ -3,7 +3,7 @@ description = "AUnit tests of ricemath_verify"
 version = "0.1.2"
 licenses = "MIT OR Apache-2.0"
 authors = ["Kevin J. Rice"]
-maintainers = ["Kevin J. Rice"]
+maintainers = []
 maintainers-logins = []
 
 executables = ["tests_main"]
