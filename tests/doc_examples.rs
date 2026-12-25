@@ -1,5 +1,8 @@
 //! Runnable guide examples and checks that guide blocks stay in sync with these tests.
 
+mod tool_present;
+use tool_present::tool_present;
+
 #[test]
 fn absolute_and_relative_error_of_a_computed_value_block_1() -> Result<(), ricemath_verify::Error> {
     use ricemath_verify::{abs_error, rel_error};
@@ -242,6 +245,9 @@ fn library_rlib(deps: &[std::path::PathBuf]) -> std::path::PathBuf {
 
 #[test]
 fn readme_examples_run_and_print_the_block_after_them() {
+    if !tool_present("cc", "--version") {
+        return;
+    }
     // Given each README example block, when it is compiled and run, then its output is the text block after it.
     let readme = include_str!("../README.md");
     let exe = std::env::current_exe().unwrap();
