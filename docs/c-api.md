@@ -1504,11 +1504,9 @@ core types: double precision coordinates and endpoints, and integer ULP distance
 borrowed UTF-8 slices; keep input text alive and unchanged while using them. Capacity failures
 leave both the slice buffer and count unchanged. No text terminator is added.
 
-`merge_histograms`, `histogram_total`, and `error_quantile` are not exported: the core takes
-private const-generic `Histogram<X, Y>` state. There is no public constructor from cell counts,
-and a runtime-sized C mirror cannot be converted to that state through the public API.
-A fixed-dimension or opaque-handle API requires an owner-selected contract; no histogram
-formula or Rust layout assumption is added at the C boundary.
+`merge_histograms`, `histogram_total` and `error_quantile` are exported for a fixed histogram of 4
+input bins and 8 error bins: the caller gives a case list (`RmVerifyHistCase`) and the library builds
+the histogram, so no Rust layout crosses the C boundary. See their sections above.
 
 Array inputs are read-only. Text returned by the two string helpers remains library-owned. Writer
 callbacks return 0 on success; a failed callback can leave a written prefix. File reads write bytes

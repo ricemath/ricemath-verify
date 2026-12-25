@@ -126,7 +126,7 @@ and `position` (zero-based argument position, or `None`). Numeric fields `expect
 state. Python argument binding and conversion can also raise ordinary Python exceptions.
 
 The unbound Rust operations are `parse_expect`, `list`, `write_repr_f64`, `write_repr_f32`, `x_bin`,
-`error_bin`, `merge_histograms`, `histogram_total` and `error_quantile`: they have no C exports.
+`error_bin`: it has no C export. `merge_histograms`, `histogram_total` and `error_quantile` have C exports now, but Python does not bind them yet; this task left them open.
 
 ## Threads
 
