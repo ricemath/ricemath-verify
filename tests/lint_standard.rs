@@ -13,6 +13,9 @@ fn given_report_replays_when_inspected_then_no_lint_exceptions_remain() {
 }
 
 fn python(arguments: &[&str]) {
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let Ok(output) = Command::new("python3")
         .arg("-I")
         .args(arguments)
