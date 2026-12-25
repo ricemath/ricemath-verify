@@ -1,0 +1,15 @@
+ulp_distance	only a paid standard; closed by the owner's decision of 2026-12-25
+ulp_size	only a paid standard; closed by the owner's decision of 2026-12-25
+class	only a paid standard; closed by the owner's decision of 2026-12-25
+class_match	only a paid standard; closed by the owner's decision of 2026-12-25
+abs_error	only a paid standard; closed by the owner's decision of 2026-12-25
+rel_error	only a paid standard; closed by the owner's decision of 2026-12-25
+write_repr_f64	no source was read for the shortest-digit rule; the digits come from the Rust standard library
+write_repr_f32	same as write_repr_f64, which is a gap
+l2_norm	next part
+rel_l2_error	next part
+rel_max_error	next part
+max_abs_error	next part
+l1_norm	next part
+rel_l1_error	next part
+max_ulp_distance	next part
