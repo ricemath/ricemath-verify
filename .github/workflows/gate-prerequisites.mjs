@@ -376,7 +376,7 @@ function runSetup(source = setup, locks = lockfiles) {
     mkdirSync(join(dir, '.github/workflows'), { recursive: true });
     mkdirSync(join(dir, 'bin'));
     writeFileSync(join(dir, '.github/workflows/gate-setup.sh'), source);
-    for (const tool of ['sudo', 'apt-get', 'rustup', 'npm', 'python3', 'go', 'cargo', 'git', 'curl']) {
+    for (const tool of ['sudo', 'apt-get', 'rustup', 'npm', 'python3', 'go', 'cargo', 'git', 'curl', 'alr', 'unzip']) {
       const body = tool === 'sudo' ? 'exec "$@"' : tool === 'git'
         ? `printf '%s\\0' ${locks.map(lock => `'${lock}'`).join(' ')}`
         : `printf '%s\\t' '${tool}' "$@"; printf '\\n'${tool === 'curl' ? '; : > "$3"' : ''}`;
@@ -407,7 +407,7 @@ function checkSetup(calls, workflow = ci, requiredLocks = lockfiles) {
     'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', nm: 'binutils', mkoctfile: 'octave-dev',
     octave: 'octave', perl: 'perl', podchecker: 'perl', prove: 'perl',
     perlcritic: 'libperl-critic-perl', perltidy: 'perltidy', R: 'r-base', Rscript: 'r-base',
-    'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', wine: 'wine', gfortran: 'gfortran',
+    'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', wine: 'wine', gfortran: 'gfortran', gprbuild: 'gprbuild',
   };
   const pipTools = { ruff: 'ruff', maturin: 'maturin', mh_lint: 'miss_hit', mh_style: 'miss_hit', mh_metric: 'miss_hit' };
   const npmTools = { eslint: 'eslint', prettier: 'prettier', tsc: 'typescript' };
@@ -425,6 +425,8 @@ function checkSetup(calls, workflow = ci, requiredLocks = lockfiles) {
     else if (tool === 'go') require(/go-version: '\d+\.\d+\.\d+'/.test(workflow), tool);
     else if (tool === 'python3') require(apt.includes('python3'), tool);
     else if (tool === 'fpm') require(/releases\/download\/v\d+\.\d+\.\d+\/fpm-\d+\.\d+\.\d+-linux/.test(setup), tool);
+    else if (tool === 'alr') require(/releases\/download\/v\d+\.\d+\.\d+\/alr-\d+\.\d+\.\d+-bin-x86_64-linux/.test(setup), tool);
+    else if (['gnatcheck', 'gnatformat', 'gnatprove'].includes(tool)) require(calls.some(call => call[0] === 'alr' && call.includes('install') && call.includes(tool)), tool);
     else assert.fail(`setup coverage needs a provider for ${tool}`);
   }
   for (const [module, pkg] of [['FFI::Platypus', 'libffi-platypus-perl'], ['Test2::V0', 'libtest2-suite-perl']]) {
