@@ -16,3 +16,4 @@ __pycache__/
 /wasm/js/*.tgz
 *.mod
 fortran/build/
+/octave-workspace
