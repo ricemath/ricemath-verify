@@ -104,3 +104,13 @@
    05 RM-EXPECT-NAME-DATA       USAGE POINTER.
    05 RM-EXPECT-NAME-LEN        BINARY-C-LONG UNSIGNED.
    05 RM-EXPECT-LINE            BINARY-C-LONG UNSIGNED.
+*> Cases of the histogram calls: input x, ULP distance, present flag (0 = no distance).
+*> The histogram has 4 input bins and 8 error bins; RM-HIST-OUT has the 32 counts.
+01 RM-HIST-CASES.
+   05 RM-HCASE OCCURS 4.
+      10 RM-HCASE-X             COMP-2.
+      10 RM-HCASE-ULPS          BINARY-DOUBLE UNSIGNED.
+      10 RM-HCASE-PRESENT       BINARY-LONG.
+      10 FILLER                 PIC X(4).
+01 RM-HIST-OUT.
+   05 RM-HIST-CELL              BINARY-DOUBLE UNSIGNED OCCURS 32.
