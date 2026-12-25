@@ -381,6 +381,18 @@ def render_source(reg: Register, text: str) -> str:
     return "\n".join(lines)
 
 
+def strip_sources(body: list[str]) -> list[str]:
+    """Remove the Sources text that an earlier `--write` added."""
+    out: list[str] = []
+    for line in body:
+        if line.startswith("**Sources:**"):
+            if out and out[-1] == "":
+                out.pop()
+            continue
+        out.append(line.split(" **Sources:**")[0])
+    return out
+
+
 def render_functions_page(reg: Register, text: str) -> str:
     """Return functions.md with a Sources line in each function section."""
     lines = text.split("\n")
@@ -390,20 +402,17 @@ def render_functions_page(reg: Register, text: str) -> str:
         if name not in reg.public:
             continue
         end = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("#")), len(lines))
-        body = [x for x in lines[i + 1 : end] if not x.startswith("**Sources:**")]
-        trailing = 0
-        while body and body[-1] == "":
-            body.pop()
-            trailing += 1
+        body = strip_sources(lines[i + 1 : end])
         entry = lookup(reg.entries, name)
         method = f" Method: `{entry['method']}`." if entry and "method" in entry else ""
         state = "complete" if reg.complete(name) else f"gap, {reg.gaps.get(name, 'incomplete')}"
         sources = f"**Sources:** {state}.{method} All sources: [bibliography](bibliography.md)."
-        if body and body[-1].startswith(("**How it fits:**", "**More detail:**")):
-            body[-1] = f"{body[-1].split(' **Sources:**')[0]} {sources}"
+        marks = ("**How it fits:**", "**More detail:**")
+        found = [k for k, x in enumerate(body) if x.startswith(marks)]
+        if found:
+            body[found[-1]] = f"{body[found[-1]]} {sources}"
         else:
             body += ["", sources]
-        body += [""] * trailing
         lines[i + 1 : end] = body
     return "\n".join(lines)
 

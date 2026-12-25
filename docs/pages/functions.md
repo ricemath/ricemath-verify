@@ -949,7 +949,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function writes the shortest digits that give the same `f64` back when read again. It follows the form of the Python `repr`. So `0.1` is written as `0.1` and not as a long string of digits.
 
-**How it fits:** [`parse_f64`](#parse_f64) reads the text back to the same float. [`write_summary`](#write_summary) and [`write_markdown`](#write_markdown) also write numbers as text.
+**How it fits:** [`parse_f64`](#parse_f64) reads the text back to the same float. [`write_summary`](#write_summary) and [`write_markdown`](#write_markdown) also write numbers as text. **Sources:** gap, no source was read for the shortest-digit rule; the digits come from the Rust standard library. Method: `docs/methods/field.md#write_repr_f64`. All sources: [bibliography](bibliography.md).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
@@ -957,6 +957,3 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-verify/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-verify/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-**Sources:** gap, no source was read for the shortest-digit rule; the digits come from the Rust standard library. Method: `docs/methods/field.md#write_repr_f64`. All sources: [bibliography](bibliography.md).
-
