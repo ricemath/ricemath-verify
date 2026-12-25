@@ -481,7 +481,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **Method:** it adds the counts cell by cell with a saturating sum.
 
-**How it fits:** [`Histogram::add`](#histogramadd) fills each histogram. [`histogram_total`](#histogram_total) counts the result. The C library, C#, Java, Python (both layers), Perl, MATLAB, R, Fortran, COBOL and Excel (XLL) call it with a 4 by 8 histogram that they build from a list of cases.
+**How it fits:** [`Histogram::add`](#histogramadd) fills each histogram. [`histogram_total`](#histogram_total) counts the result. The C library, C#, Java, Python (both layers), Perl, MATLAB, R, Fortran, COBOL and Excel (XLL) call it with a 4 by 8 histogram that they build from a list of cases. **Sources:** complete. Method: `docs/methods/histogram.md#merge_histograms`. All sources: [bibliography](bibliography.md).
 
 ### histogram_total
 
@@ -495,7 +495,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **Method:** it adds all counts with a saturating sum.
 
-**How it fits:** [`merge_histograms`](#merge_histograms) joins two histograms. [`error_quantile`](#error_quantile) uses the same counts to find a rank.
+**How it fits:** [`merge_histograms`](#merge_histograms) joins two histograms. [`error_quantile`](#error_quantile) uses the same counts to find a rank. **Sources:** complete. Method: `docs/methods/histogram.md#histogram_total`. All sources: [bibliography](bibliography.md).
 
 ### error_quantile
 
@@ -509,7 +509,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **Method:** it walks the error groups and adds their counts until the sum reaches the rank.
 
-**How it fits:** [`error_bin`](#error_bin) gives the group of each case. [`histogram_total`](#histogram_total) counts all cases.
+**How it fits:** [`error_bin`](#error_bin) gives the group of each case. [`histogram_total`](#histogram_total) counts all cases. **Sources:** complete. Method: `docs/methods/histogram.md#error_quantile`. All sources: [bibliography](bibliography.md).
 
 ### Score::new
 
