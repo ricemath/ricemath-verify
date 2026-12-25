@@ -1,4 +1,5 @@
 with AUnit.Assertions;
+with Field_Checks;
 with Hist_Checks;
 with Score_Checks;
 with Tv_Checks;
@@ -94,6 +95,18 @@ package body Ricemath_Verify_Tests is
       AUnit.Assertions.Assert (Score_Checks.Wrong_Inputs = 0, "score wrong inputs");
    end Score_Wrong_Inputs;
 
+   procedure Field_Replay (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      AUnit.Assertions.Assert (Field_Checks.Replay = 0, "field replay of the reference file");
+   end Field_Replay;
+
+   procedure Field_Wrong_Inputs (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      AUnit.Assertions.Assert (Field_Checks.Wrong_Inputs = 0, "field wrong inputs");
+   end Field_Wrong_Inputs;
+
    overriding
    procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
@@ -114,6 +127,8 @@ package body Ricemath_Verify_Tests is
       Register_Routine (T, Score_Replay_Float'Access, "score summary replay, Float");
       Register_Routine (T, Score_Replay_Long_Float'Access, "score summary replay, Long_Float");
       Register_Routine (T, Score_Wrong_Inputs'Access, "score wrong inputs");
+      Register_Routine (T, Field_Replay'Access, "field replay of the reference file");
+      Register_Routine (T, Field_Wrong_Inputs'Access, "field wrong inputs");
    end Register_Tests;
 
    overriding
