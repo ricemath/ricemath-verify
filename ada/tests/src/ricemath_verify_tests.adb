@@ -43,19 +43,22 @@ package body Ricemath_Verify_Tests is
    procedure Tv_Replay_Long_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      AUnit.Assertions.Assert (Tv_Checks.Replay_Long_Float = 0, "tolerance and vector replay, Long_Float");
+      AUnit.Assertions.Assert
+        (Tv_Checks.Replay_Long_Float = 0, "tolerance and vector replay, Long_Float");
    end Tv_Replay_Long_Float;
 
    procedure Tv_Wrong_Inputs_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      AUnit.Assertions.Assert (Tv_Checks.Wrong_Inputs_Float = 0, "wrong inputs, tolerance and vector, Float");
+      AUnit.Assertions.Assert
+        (Tv_Checks.Wrong_Inputs_Float = 0, "wrong inputs, tolerance and vector, Float");
    end Tv_Wrong_Inputs_Float;
 
    procedure Tv_Wrong_Inputs_Long_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      AUnit.Assertions.Assert (Tv_Checks.Wrong_Inputs_Long_Float = 0, "wrong inputs, tolerance and vector, Long_Float");
+      AUnit.Assertions.Assert
+        (Tv_Checks.Wrong_Inputs_Long_Float = 0, "wrong inputs, tolerance and vector, Long_Float");
    end Tv_Wrong_Inputs_Long_Float;
 
    overriding
@@ -69,8 +72,10 @@ package body Ricemath_Verify_Tests is
       Register_Routine (T, Edges_Long_Float'Access, "zero, infinity, NaN, smallest, Long_Float");
       Register_Routine (T, Tv_Replay_Float'Access, "tolerance and vector replay, Float");
       Register_Routine (T, Tv_Replay_Long_Float'Access, "tolerance and vector replay, Long_Float");
-      Register_Routine (T, Tv_Wrong_Inputs_Float'Access, "wrong inputs, tolerance and vector, Float");
-      Register_Routine (T, Tv_Wrong_Inputs_Long_Float'Access, "wrong inputs, tolerance and vector, Long_Float");
+      Register_Routine
+        (T, Tv_Wrong_Inputs_Float'Access, "wrong inputs, tolerance and vector, Float");
+      Register_Routine
+        (T, Tv_Wrong_Inputs_Long_Float'Access, "wrong inputs, tolerance and vector, Long_Float");
    end Register_Tests;
 
    overriding

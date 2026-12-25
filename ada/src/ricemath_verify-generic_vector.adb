@@ -164,8 +164,8 @@ package body Ricemath_Verify.Generic_Vector is
          return (Ok => False, Failure => C.Failure);
       end if;
       declare
-         D    : constant Vector := Differences (Expected, Got);
-         Best : Real := 0.0;
+         D     : constant Vector := Differences (Expected, Got);
+         Best  : Real := 0.0;
          Where : Natural := 0;
       begin
          if not All_Finite (D) then

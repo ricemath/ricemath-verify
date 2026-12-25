@@ -66,6 +66,7 @@ package Ricemath_Verify.Generic_Tolerance is
 
    function Check (Tier : Tolerance; Expected, Got : Real) return Check_Result;
 
-   function First_Passing (Tiers : Tier_Array; Expected, Got : Real) return Tier_Result;
+   function First_Passing
+     (Tiers : Tier_Array; Expected, Got : Real) return Tier_Result;
 
 end Ricemath_Verify.Generic_Tolerance;

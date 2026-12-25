@@ -155,7 +155,8 @@ package body Tv_Checks is
                Rows := Rows + 1;
                if Fn = "check" then
                   declare
-                     R : constant T.Check_Result := T.Check (Tier (Item (Args, ',', 1)), Expected, Got);
+                     R : constant T.Check_Result :=
+                       T.Check (Tier (Item (Args, ',', 1)), Expected, Got);
                   begin
                      if Err /= "-" then
                         Check (not R.Ok and then Token (R.Failure) = Err, Label & " want " & Err);
@@ -179,10 +180,9 @@ package body Tv_Checks is
                         else
                            Check
                              (R.Ok
-                              and then
-                                (if R.Found
-                                 then Trim (Natural'Image (R.Index)) = Want
-                                 else Want = "none"),
+                              and then (if R.Found
+                                        then Trim (Natural'Image (R.Index)) = Want
+                                        else Want = "none"),
                               Label);
                         end if;
                      end;
@@ -198,7 +198,8 @@ package body Tv_Checks is
                E : constant W.Vector := List (Item (Args, '|', 1));
                G : constant W.Vector := List (Item (Args, '|', 2));
             begin
-               Real_Row (if Fn = "rel_l2_error" then W.Rel_L2_Error (E, G) else W.Rel_Max_Error (E, G));
+               Real_Row
+                 (if Fn = "rel_l2_error" then W.Rel_L2_Error (E, G) else W.Rel_Max_Error (E, G));
             end;
          elsif Fn = "max_abs_error" then
             Rows := Rows + 1;
@@ -242,7 +243,8 @@ package body Tv_Checks is
       Scan ("exact.tsv");
       Scan ("values.tsv");
       Check (Rows > 300, Type_Name & " replayed too few rows:" & Natural'Image (Rows));
-      Ada.Text_IO.Put_Line (Type_Name & " tolerance and vector rows replayed:" & Natural'Image (Rows));
+      Ada.Text_IO.Put_Line
+        (Type_Name & " tolerance and vector rows replayed:" & Natural'Image (Rows));
       return Failures;
    end Replay;
 
@@ -274,7 +276,8 @@ package body Tv_Checks is
    function Wrong return Natural;
 
    function Wrong return Natural is
-      Inf   : constant Real := V.From_Bits (if Real'Size = 32 then 16#7F80_0000# else 16#7FF0_0000_0000_0000#);
+      Inf   : constant Real :=
+        V.From_Bits (if Real'Size = 32 then 16#7F80_0000# else 16#7FF0_0000_0000_0000#);
       Empty : constant W.Vector (1 .. 0) := [];
       One   : constant W.Vector := [1.0];
       Two   : constant W.Vector := [1.0, 2.0];
@@ -292,24 +295,24 @@ package body Tv_Checks is
       Check (not T.Abs_Rel_Tier (0.0, Inf).Ok, "abs_rel infinite rel");
       Check (T.Abs_Rel_Tier (0.0, 1.0).Ok, "abs_rel accepted");
       Check
-        (not T.Check (T.Tolerance'(Kind => T.Abs_Rel, Abs_Bound => 0.0, Rel_Bound => 1.0), 0.0, 1.0).Ok,
+        (not T.Check (T.Tolerance'(Kind => T.Abs_Rel, Abs_Bound => 0.0, Rel_Bound => 1.0), 0.0, 1.0)
+               .Ok,
          "check relative only, expected zero");
       Check
-        (T.Check (T.Ulps_Tier (1), Inf, Inf).Passed and then not T.Check (T.Ulps_Tier (1), Inf, 1.0).Passed,
+        (T.Check (T.Ulps_Tier (1), Inf, Inf).Passed
+         and then not T.Check (T.Ulps_Tier (1), Inf, 1.0).Passed,
          "check non finite uses class match");
       Check
         (not T.First_Passing (T.Tier_Array'(1 .. 0 => T.Ulps_Tier (0)), 1.0, 1.0).Ok,
          "first_passing no tiers");
-      Check
-        (not T.First_Passing ([T.Ulps_Tier (0)], 1.0, 2.0).Found,
-         "first_passing none");
+      Check (not T.First_Passing ([T.Ulps_Tier (0)], 1.0, 2.0).Found, "first_passing none");
       --  vector
-      Check (not W.L2_Norm (Empty).Ok and then Is_Failure (W.L2_Norm (Empty).Failure, "x"), "l2 empty");
+      Check
+        (not W.L2_Norm (Empty).Ok and then Is_Failure (W.L2_Norm (Empty).Failure, "x"), "l2 empty");
       Check (not W.L2_Norm (Bad).Ok, "l2 infinite");
       Check (not W.L2_Norm ([Real'Last, Real'Last]).Ok, "l2 overflow");
       Check (W.L2_Norm (Zero).Ok and then W.L2_Norm (Zero).Value = 0.0, "l2 zero");
-      Check
-        (not W.Rel_L2_Error (Empty, Empty).Ok, "rel_l2 empty");
+      Check (not W.Rel_L2_Error (Empty, Empty).Ok, "rel_l2 empty");
       Check (Is_Failure (W.Rel_L2_Error (One, Two).Failure, "got"), "rel_l2 length");
       Check (Is_Failure (W.Rel_L2_Error (Zero, Zero).Failure, "expected"), "rel_l2 all zero");
       Check (not W.Rel_L2_Error (Big, Neg).Ok, "rel_l2 overflow");
@@ -325,9 +328,17 @@ package body Tv_Checks is
    end Wrong;
 
    function Wrong_F is new
-     Wrong (Float, Ricemath_Verify.Single, Ricemath_Verify.Single_Tolerance, Ricemath_Verify.Single_Vector);
+     Wrong
+       (Float,
+        Ricemath_Verify.Single,
+        Ricemath_Verify.Single_Tolerance,
+        Ricemath_Verify.Single_Vector);
    function Wrong_D is new
-     Wrong (Long_Float, Ricemath_Verify.Double, Ricemath_Verify.Double_Tolerance, Ricemath_Verify.Double_Vector);
+     Wrong
+       (Long_Float,
+        Ricemath_Verify.Double,
+        Ricemath_Verify.Double_Tolerance,
+        Ricemath_Verify.Double_Vector);
 
    function Wrong_Inputs_Float return Natural
    is (Wrong_F);
