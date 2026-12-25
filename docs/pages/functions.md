@@ -469,6 +469,48 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 ## Scores and reports
 
+### merge_histograms
+
+**In plain words:** Adds the counts of one error histogram to another. Use it to join the results of two runs.
+
+**Inputs:** `into`: the histogram that receives the counts. `other`: the histogram that gives the counts. Both must have the same axis.
+
+**Result:** nothing. Each cell, and the `under`, `over` and `nan` counts, of `into` grow by the count of `other`. A sum that is too large stays at the largest 64-bit value.
+
+**It fails when:** the two axes are not equal (`InvalidInput`, name `from`). `into` does not change then.
+
+**Method:** it adds the counts cell by cell with a saturating sum.
+
+**How it fits:** [`Histogram::add`](#histogramadd) fills each histogram. [`histogram_total`](#histogram_total) counts the result. The C library, C#, Java, Python (both layers), Perl, MATLAB, R, Fortran, COBOL and Excel (XLL) call it with a 4 by 8 histogram that they build from a list of cases. **Sources:** complete. Method: `docs/methods/histogram.md#merge_histograms`. All sources: [bibliography](bibliography.md).
+
+### histogram_total
+
+**In plain words:** Tells you how many cases a histogram holds, in all cells and in the `under`, `over` and `nan` counts.
+
+**Inputs:** `histogram`: the histogram.
+
+**Result:** the total as a whole number. A sum that is too large stays at the largest 64-bit value.
+
+**It fails when:** it does not fail.
+
+**Method:** it adds all counts with a saturating sum.
+
+**How it fits:** [`merge_histograms`](#merge_histograms) joins two histograms. [`error_quantile`](#error_quantile) uses the same counts to find a rank. **Sources:** complete. Method: `docs/methods/histogram.md#histogram_total`. All sources: [bibliography](bibliography.md).
+
+### error_quantile
+
+**In plain words:** Tells you the first error group at a given share of the cases. Use it to say that half, or 99 in 100, of the cases are in group 3 or lower.
+
+**Inputs:** `histogram`: the histogram. `num` and `den`: the share `num / den`, two whole numbers.
+
+**Result:** the number of the first error group at rank `max(1, ceil(num * n / den))`, where `n` is the sum of the cells (the `under`, `over` and `nan` counts are not in it). It is `None` when `n` is 0 or the counts of all groups do not reach the rank.
+
+**It fails when:** `den` is 0 (`InvalidInput`, name `den`) or `num` is more than `den` (`InvalidInput`, name `num`).
+
+**Method:** it walks the error groups and adds their counts until the sum reaches the rank.
+
+**How it fits:** [`error_bin`](#error_bin) gives the group of each case. [`histogram_total`](#histogram_total) counts all cases. **Sources:** complete. Method: `docs/methods/histogram.md#error_quantile`. All sources: [bibliography](bibliography.md).
+
 ### Score::new
 
 **In plain words:** Makes an empty score for a set of test cases. Use it before you add cases. A score keeps the counts of passes and fails, the worst errors and a histogram.

@@ -70,6 +70,9 @@ see the [C API](c-api.md) for its output pointers and error detail.
 | `VERIFY.L1_NORM` | Finite range `x` in input units; sum of magnitudes in input units. | `rm_verify_l1_norm` |
 | `VERIFY.REL_L1_ERROR` | Nonempty finite equal-length ranges `expected, got` in the same units; relative L1 error. | `rm_verify_rel_l1_error` |
 | `VERIFY.MAX_ULP_DISTANCE` | Nonempty equal-length ranges `expected, got` in the same units; `[ULP steps, first index]`. | `rm_verify_max_ulp_distance` |
+| `VERIFY.MERGE_HISTOGRAMS` | Two packed 4x8 histograms `into, from` with equal axes; 35 counts (32 cells row by row, then under, over, nan). | `rm_verify_merge_histograms` |
+| `VERIFY.HISTOGRAM_TOTAL` | Packed 4x8 histogram `hist`; total count of all cells plus under, over and nan. | `rm_verify_histogram_total` |
+| `VERIFY.ERROR_QUANTILE` | Packed 4x8 histogram `hist`, whole numbers `num, den`; `[first error bin, present]`. | `rm_verify_error_quantile` |
 
 `CLASS` tags are 0 NaN, 1 negative infinity, 2 negative normal, 3 negative
 subnormal, 4 negative zero, 5 positive zero, 6 positive subnormal, 7 positive
@@ -93,6 +96,13 @@ tolerances. Each case index is a nonnegative whole number. This layout serves
 both summary and markdown functions. It is distinct from the Office.js score
 matrix. Relative vector errors require a nonzero expected norm; empty norm
 inputs yield zero. Growth fitting also requires distinct log2 sizes.
+
+A packed histogram flattens `[axis kind, lo, hi]` (3 cells), then zero or more
+`[x, ulps, present]` groups. `present` is 0 for no distance (None) or 1 for a
+present ULP distance. When `present` is 1, `ulps` must be a whole number in
+`[0, 2^64)` that is representable by a double. `MERGE_HISTOGRAMS` returns 35
+counts in one row; `ERROR_QUANTILE` returns `[bin, present]` with `present` 0
+for None and 1 for a present bin.
 
 ## Errors
 

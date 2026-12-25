@@ -396,6 +396,12 @@ positive infinity.
 | `rm_verify_x_bin_f32` | `XBin xBinF32(Axis axis, long bins, double x)` |
 | `rm_verify_error_bin` | `long errorBin(long bins, OptionalLong ulps)` |
 | `rm_verify_error_bin_f32` | `long errorBinF32(long bins, OptionalLong ulps)` |
+| `rm_verify_merge_histograms` | `long[] mergeHistograms(Axis axis, HistCase[] cases, Axis from, HistCase[] fromCases)` |
+| `rm_verify_merge_histograms_f32` | `long[] mergeHistogramsF32(Axis axis, HistCase[] cases, Axis from, HistCase[] fromCases)` |
+| `rm_verify_histogram_total` | `long histogramTotal(Axis axis, HistCase[] cases)` |
+| `rm_verify_histogram_total_f32` | `long histogramTotalF32(Axis axis, HistCase[] cases)` |
+| `rm_verify_error_quantile` | `Tier errorQuantile(Axis axis, HistCase[] cases, long num, long den)` |
+| `rm_verify_error_quantile_f32` | `Tier errorQuantileF32(Axis axis, HistCase[] cases, long num, long den)` |
 | `rm_verify_parse_table` | `Table parseTable(String value)` |
 | `rm_verify_parse_table_f32` | `Table parseTableF32(String value)` |
 | `rm_verify_read_file` | `String readFile(String path)` |

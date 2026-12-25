@@ -133,6 +133,12 @@ typedef struct RmVerifyAxis {
   double lo;
   double hi;
 } RmVerifyAxis;
+/* Histogram case: input x and its ULP distance; present zero means no distance (None). */
+typedef struct RmVerifyHistCase {
+  double x;
+  uint64_t ulps;
+  int32_t present;
+} RmVerifyHistCase;
 /* Input bin: kind 0 = bin, 1 = under, 2 = over, 3 = NaN; inactive index is zero. */
 typedef struct RmVerifyXBin {
   int32_t kind;
@@ -195,6 +201,15 @@ int32_t rm_verify_x_bin_f32(const RmVerifyAxis *axis, size_t bins, double x, RmV
 /* Finds the error bin; present zero means None, any other value means Some(ulps). Both aliases use u64 distances. */
 int32_t rm_verify_error_bin(size_t bins, uint64_t ulps, int32_t present, size_t *out, RmVerifyErrorDetail *detail);
 int32_t rm_verify_error_bin_f32(size_t bins, uint64_t ulps, int32_t present, size_t *out, RmVerifyErrorDetail *detail);
+/* Builds two 4 by 8 histograms from case lists, adds the counts of the second into the first and writes 35 counts to out (32 cells row by row, then under, over, NaN). Unequal axes fail with the name from. */
+int32_t rm_verify_merge_histograms(const RmVerifyAxis *axis, const RmVerifyHistCase *cases, size_t len, const RmVerifyAxis *from, const RmVerifyHistCase *from_cases, size_t from_len, uint64_t *out, RmVerifyErrorDetail *detail);
+int32_t rm_verify_merge_histograms_f32(const RmVerifyAxis *axis, const RmVerifyHistCase *cases, size_t len, const RmVerifyAxis *from, const RmVerifyHistCase *from_cases, size_t from_len, uint64_t *out, RmVerifyErrorDetail *detail);
+/* Builds a 4 by 8 histogram from a case list and writes the saturating total of all counts. */
+int32_t rm_verify_histogram_total(const RmVerifyAxis *axis, const RmVerifyHistCase *cases, size_t len, uint64_t *out, RmVerifyErrorDetail *detail);
+int32_t rm_verify_histogram_total_f32(const RmVerifyAxis *axis, const RmVerifyHistCase *cases, size_t len, uint64_t *out, RmVerifyErrorDetail *detail);
+/* Builds a 4 by 8 histogram from a case list and finds the first error bin at rank max(1, ceil(num * n / den)); present zero in out means None. */
+int32_t rm_verify_error_quantile(const RmVerifyAxis *axis, const RmVerifyHistCase *cases, size_t len, uint64_t num, uint64_t den, RmVerifyTier *out, RmVerifyErrorDetail *detail);
+int32_t rm_verify_error_quantile_f32(const RmVerifyAxis *axis, const RmVerifyHistCase *cases, size_t len, uint64_t num, uint64_t den, RmVerifyTier *out, RmVerifyErrorDetail *detail);
 /* Validates len UTF-8 bytes; returns column, header and record counts. */
 int32_t rm_verify_parse_table(const uint8_t *text, size_t len, RmVerifyTable *out, RmVerifyErrorDetail *detail);
 int32_t rm_verify_parse_table_f32(const uint8_t *text, size_t len, RmVerifyTable *out, RmVerifyErrorDetail *detail);

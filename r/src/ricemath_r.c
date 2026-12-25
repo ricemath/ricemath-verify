@@ -2,7 +2,10 @@
 #include <R.h>
 #include <Rinternals.h>
 #include <R_ext/Rdynload.h>
+#include <errno.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "ricemath_verify.h"
 
@@ -186,6 +189,99 @@ static SEXP r_growth_fit(SEXP a, SEXP b)
     return pair(out.exponent, out.intercept);
 }
 
+/* Histogram functions. An axis arrives as its kind, lo and hi. Cases arrive as x values and
+   ulps texts: decimal integers that keep all 64 bits, or NA for no distance. */
+static uint64_t whole(SEXP text)
+{
+    if (TYPEOF(text) != STRSXP || XLENGTH(text) != 1 || STRING_ELT(text, 0) == NA_STRING) {
+        Rf_error("ricemathverify: a single integer text is required");
+    }
+    const char *s = CHAR(STRING_ELT(text, 0));
+    char *end = NULL;
+    errno = 0;
+    unsigned long long v = strtoull(s, &end, 10);
+    if (s[0] == '\0' || s[0] == '-' || *end != '\0' || errno != 0) {
+        Rf_error("ricemathverify: an unsigned integer text is required");
+    }
+    return (uint64_t)v;
+}
+
+static RmVerifyAxis axis_of(SEXP kind, SEXP lo, SEXP hi)
+{
+    if (TYPEOF(kind) != INTSXP || XLENGTH(kind) != 1) {
+        Rf_error("ricemathverify: the axis kind must be one integer");
+    }
+    RmVerifyAxis a = {INTEGER(kind)[0], num(lo), num(hi)};
+    return a;
+}
+
+static RmVerifyHistCase *cases_of(SEXP x, SEXP ulps, size_t *len)
+{
+    if (TYPEOF(x) != REALSXP || TYPEOF(ulps) != STRSXP || XLENGTH(x) != XLENGTH(ulps)) {
+        Rf_error("ricemathverify: x must be numeric and ulps text of the same length");
+    }
+    *len = (size_t)XLENGTH(x);
+    RmVerifyHistCase *c = (RmVerifyHistCase *)R_alloc(*len + 1, sizeof(RmVerifyHistCase));
+    for (size_t i = 0; i < *len; ++i) {
+        SEXP u = STRING_ELT(ulps, (R_xlen_t)i);
+        c[i].x = REAL(x)[i];
+        c[i].present = (u == NA_STRING) ? 0 : 1;
+        c[i].ulps = 0;
+        if (u != NA_STRING) {
+            SEXP one = PROTECT(Rf_ScalarString(u));
+            c[i].ulps = whole(one);
+            UNPROTECT(1);
+        }
+    }
+    return c;
+}
+
+static SEXP r_merge_histograms(SEXP k1, SEXP l1, SEXP h1, SEXP x1, SEXP u1, SEXP k2, SEXP l2,
+                               SEXP h2, SEXP x2, SEXP u2)
+{
+    RmVerifyErrorDetail d;
+    uint64_t counts[35] = {0};
+    size_t n, m;
+    RmVerifyAxis a = axis_of(k1, l1, h1);
+    RmVerifyAxis b = axis_of(k2, l2, h2);
+    const RmVerifyHistCase *p = cases_of(x1, u1, &n);
+    const RmVerifyHistCase *q = cases_of(x2, u2, &m);
+    int32_t st = rm_verify_merge_histograms(&a, p, n, &b, q, m, counts, &d);
+    if (st != RM_VERIFY_OK) { fail(st, &d); }
+    SEXP out = PROTECT(Rf_allocVector(REALSXP, 35));
+    for (int i = 0; i < 35; ++i) { REAL(out)[i] = (double)counts[i]; }
+    UNPROTECT(1);
+    return out;
+}
+
+static SEXP r_histogram_total(SEXP k, SEXP l, SEXP h, SEXP x, SEXP u)
+{
+    RmVerifyErrorDetail d;
+    uint64_t total = 0;
+    size_t n;
+    RmVerifyAxis a = axis_of(k, l, h);
+    const RmVerifyHistCase *p = cases_of(x, u, &n);
+    int32_t st = rm_verify_histogram_total(&a, p, n, &total, &d);
+    if (st != RM_VERIFY_OK) { fail(st, &d); }
+    char text[32];
+    (void)snprintf(text, sizeof text, "%llu", (unsigned long long)total);
+    return Rf_mkString(text);
+}
+
+static SEXP r_error_quantile(SEXP k, SEXP l, SEXP h, SEXP x, SEXP u, SEXP num_text, SEXP den_text)
+{
+    RmVerifyErrorDetail d;
+    RmVerifyTier out = {0, 0};
+    size_t n;
+    RmVerifyAxis a = axis_of(k, l, h);
+    const RmVerifyHistCase *p = cases_of(x, u, &n);
+    uint64_t numerator = whole(num_text);
+    uint64_t denominator = whole(den_text);
+    int32_t st = rm_verify_error_quantile(&a, p, n, numerator, denominator, &out, &d);
+    if (st != RM_VERIFY_OK) { fail(st, &d); }
+    return Rf_ScalarInteger(out.present != 0 ? (int)out.value : NA_INTEGER);
+}
+
 static SEXP r_version(void) { return Rf_mkString(rm_verify_version()); }
 
 static const R_CallMethodDef CALLS[] = {
@@ -209,6 +305,9 @@ static const R_CallMethodDef CALLS[] = {
     {"rm_c_max_ulp_error", (DL_FUNC)&r_max_ulp_error, 2},
     {"rm_c_max_ulp_distance", (DL_FUNC)&r_max_ulp_distance, 2},
     {"rm_c_growth_fit", (DL_FUNC)&r_growth_fit, 2},
+    {"rm_c_merge_histograms", (DL_FUNC)&r_merge_histograms, 10},
+    {"rm_c_histogram_total", (DL_FUNC)&r_histogram_total, 5},
+    {"rm_c_error_quantile", (DL_FUNC)&r_error_quantile, 7},
     {"rm_c_version", (DL_FUNC)&r_version, 0},
     {NULL, NULL, 0}};
 

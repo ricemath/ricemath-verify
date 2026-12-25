@@ -207,6 +207,8 @@ macro_rules! abi {
     (out_length, $float:ty) => { *mut usize };
     (out_table, $float:ty) => { *mut RmVerifyTable };
     (out_tier, $float:ty) => { *mut RmVerifyTier };
+    (hcases, $float:ty) => { *const RmVerifyHistCase };
+    (out_counts, $float:ty) => { *mut u64 };
     (out_pair, $float:ty) => { *mut RmVerifyGrowth<$float> };
     (out_abs, $float:ty) => { *mut RmVerifyAbsMaximum<$float> };
     (out_distance, $float:ty) => { *mut RmVerifyDistanceMaximum };
@@ -346,6 +348,7 @@ mirror!(RmVerifyTable, "Validated table counts; all text remains caller-owned.",
 mirror!(RmVerifyCase<T>, "Score case with caller-selected index and double precision input coordinate.", {index: usize, input: f64, expected: T, got: T});
 mirror!(RmVerifyScore<T>, "Score input: exactly three tiers, a 4 by 8 histogram; axis 0 = linear, 1 = log10. Cases must be non-null even when empty.", {tiers: [RmVerifyTolerance<T>; 3], axis: i32, lo: f64, hi: f64, cases: *const RmVerifyCase<T>, len: usize});
 mirror!(RmVerifyAxis, "Axis: kind 0 = linear, 1 = log10; endpoints always double precision.", {kind: i32, lo: f64, hi: f64});
+mirror!(RmVerifyHistCase, "Histogram case: input x and its ULP distance; present zero means no distance (None).", {x: f64, ulps: u64, present: i32});
 mirror!(RmVerifyXBin, "Input bin: kind 0 = bin, 1 = under, 2 = over, 3 = NaN; inactive index is zero.", {kind: i32, index: usize});
 mirror!(RmVerifyText, "Borrowed UTF-8 slice; valid while the caller keeps the input text alive and unchanged.", {data: *const u8, len: usize});
 mirror!(RmVerifyExpect, "Expectation: kind 0 = value, 1 = `NoValue`, 2 = `InvalidInput`, 3 = Format, 4 = Io; inactive fields are zero or null.", {kind: i32, name: RmVerifyText, line: usize});
@@ -454,6 +457,46 @@ export!("Finds the input bin; the f32 alias also uses the core double precision 
     put(out, ricemath_verify::histogram::x_bin(&axis, bins, x).map(RmVerifyXBin::from))
 });
 export!("Finds the error bin; present zero means None, any other value means Some(ulps). Both aliases use u64 distances.", rm_verify_error_bin, rm_verify_error_bin_f32, (bins: length, ulps: unsigned, present: integer, out: out_length), |bins, ulps, present, out| put(out, ricemath_verify::histogram::error_bin(bins, (present != 0).then_some(ulps))));
+// The histogram exports use the shape 4 input bins by 8 error bins, as the score does.
+fn hist_build(
+    axis: *const RmVerifyAxis,
+    cases: *const RmVerifyHistCase,
+    len: usize,
+) -> Result<Histogram<4, 8>, Error> {
+    let axis = borrowed(axis, 1)
+        .first()
+        .ok_or_else(|| invalid("axis", "missing axis"))?
+        .core()?;
+    let mut h = Histogram::<4, 8>::new(axis)?;
+    for c in borrowed(cases, len) {
+        h.add(c.x, (c.present != 0).then_some(c.ulps));
+    }
+    Ok(h)
+}
+fn hist_counts(h: &Histogram<4, 8>, out: *mut u64) {
+    let all = (0..4)
+        .flat_map(|i| (0..8).map(move |j| (i, j)))
+        .map(|(i, j)| h.cell(i, j))
+        .chain([h.under(), h.over(), h.nan()]);
+    for (k, v) in all.enumerate() {
+        // SAFETY: the contract requires 35 writable u64 values at out; k is below 35.
+        let slot = unsafe { out.add(k) };
+        // SAFETY: slot is inside the 35 writable u64 values of the contract.
+        unsafe { slot.write(v) };
+    }
+}
+export!("Builds two 4 by 8 histograms from case lists, adds the counts of the second into the first and writes 35 counts to out (32 cells row by row, then under, over, NaN). Unequal axes fail with the name from.", rm_verify_merge_histograms, rm_verify_merge_histograms_f32, (axis: axis, cases: hcases, len: length, from: axis, from_cases: hcases, from_len: length, out: out_counts), |axis, cases, len, from, from_cases, from_len, out| {
+    let mut into = hist_build(axis, cases, len)?;
+    let other = hist_build(from, from_cases, from_len)?;
+    ricemath_verify::histogram::merge_histograms(&mut into, &other)?;
+    hist_counts(&into, out);
+    Ok(())
+});
+export!("Builds a 4 by 8 histogram from a case list and writes the saturating total of all counts.", rm_verify_histogram_total, rm_verify_histogram_total_f32, (axis: axis, cases: hcases, len: length, out: out_u64), |axis, cases, len, out| put(out, hist_build(axis, cases, len).map(|h| ricemath_verify::histogram::histogram_total(&h))));
+export!("Builds a 4 by 8 histogram from a case list and finds the first error bin at rank max(1, ceil(num * n / den)); present zero in out means None.", rm_verify_error_quantile, rm_verify_error_quantile_f32, (axis: axis, cases: hcases, len: length, num: unsigned, den: unsigned, out: out_tier), |axis, cases, len, num, den, out| {
+    let h = hist_build(axis, cases, len)?;
+    put(out, ricemath_verify::histogram::error_quantile(&h, num, den).map(|q| q.map_or(RmVerifyTier { value: 0, present: 0 }, |value| RmVerifyTier { value, present: 1 })))
+});
 /// UTF-8 writer callback: return zero on success, nonzero on failure. Bytes are borrowed only during the call.
 pub type Writer = unsafe extern "C" fn(*mut core::ffi::c_void, *const u8, usize) -> i32;
 fn invalid(name: &'static str, reason: &'static str) -> Error {

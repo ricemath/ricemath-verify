@@ -38,6 +38,9 @@ static const struct { const char *procedure, *name, *type, *help; } rows[] = {
 #define EXPECT_tier_first "QQBB$"
 #define EXPECT_summary "QQ$"
 #define EXPECT_markdown "QQQ$"
+#define EXPECT_hist_merge "QQQ$"
+#define EXPECT_hist_total "QQ$"
+#define EXPECT_hist_quantile "QQBB$"
 #define UDF(name, id, shape, help) {"xll_" #name, "VERIFY." #id, EXPECT_##shape, help},
 #include "udf_list.h"
 #undef UDF
@@ -92,6 +95,13 @@ static void numeric(const XLOPER12 *value, double expected) {
 static void num_error(const XLOPER12 *value) {
     check(value != NULL && value->xltype == xltypeErr && value->val.err == xlerrNum);
 }
+static void value_error(const XLOPER12 *value) {
+    check(value != NULL && value->xltype == xltypeErr && value->val.err == xlerrValue);
+}
+static XLOPER12 make_range(const double *a, size_t n, XLOPER12 *cells) {
+    for (size_t i = 0; i < n; ++i) { cells[i] = (XLOPER12){.val.num = a[i], .xltype = xltypeNum}; }
+    return (XLOPER12){.val.array = {cells, 1, (int32_t)n}, .xltype = xltypeMulti};
+}
 /* memcpy preserves function-pointer representation without incompatible casts. */
 static void load(HMODULE module, const char *symbol, void *destination, size_t size) {
     FARPROC address = GetProcAddress(module, symbol);
@@ -112,6 +122,42 @@ static void coverage(HMODULE module) {
         size_t row = 0; while (row < sizeof(rows) / sizeof(rows[0]) && strcmp(rows[row].procedure, symbol) != 0) { ++row; }
         if (row == sizeof(rows) / sizeof(rows[0]) || GetProcAddress(module, symbol) == NULL) { fprintf(stderr, "missing UDF: rm_verify_%s\n", replay_name(i)); ++failures; }
     }
+}
+static void test_histograms(HMODULE module) {
+    XLOPER12 *(WINAPI *merge_fn)(XLOPER12 *, XLOPER12 *);
+    XLOPER12 *(WINAPI *total_fn)(XLOPER12 *);
+    XLOPER12 *(WINAPI *quant_fn)(XLOPER12 *, double, double);
+    LOAD(merge_fn, "xll_merge_histograms");
+    LOAD(total_fn, "xll_histogram_total");
+    LOAD(quant_fn, "xll_error_quantile");
+    const double h0_vals[] = {0, 0, 4, 2.5, 3, 1, 3.5, 4, 1, 0.5, 7, 1};
+    const double h1_vals[] = {0, 0, 4, -1, 0, 0, 5, 0, 1, NAN, 1, 1};
+    const double bad_axis[] = {0, 0, 8, 1.5, 2, 1};
+    const double bad_pack[] = {0, 0};
+    XLOPER12 c0[12]; XLOPER12 c1[12]; XLOPER12 c2[6]; XLOPER12 c3[2];
+    XLOPER12 r0 = make_range(h0_vals, 12, c0); XLOPER12 r1 = make_range(h1_vals, 12, c1);
+    XLOPER12 r2 = make_range(bad_axis, 6, c2); XLOPER12 r3 = make_range(bad_pack, 2, c3);
+    const XLOPER12 *merged = merge_fn(&r0, &r1);
+    RmVerifyAxis ax = {0, 0, 4};
+    RmVerifyHistCase hc0[] = {{2.5, 3, 1}, {3.5, 4, 1}, {0.5, 7, 1}};
+    RmVerifyHistCase hc1[] = {{-1, 0, 0}, {5, 0, 1}, {NAN, 1, 1}};
+    uint64_t expected[35] = {0};
+    check(rm_verify_merge_histograms(&ax, hc0, 3, &ax, hc1, 3, expected, NULL) == 0);
+    check(merged != NULL && merged->xltype == xltypeMulti && merged->val.array.rows == 1 && merged->val.array.columns == 35);
+    if (merged != NULL && merged->xltype == xltypeMulti && merged->val.array.columns == 35) {
+        for (size_t i = 0; i < 35; ++i) { numeric(&merged->val.array.lparray[i], (double)expected[i]); }
+    }
+    numeric(total_fn(&r0), 3.0);
+    const XLOPER12 *q = quant_fn(&r0, 1.0, 2.0);
+    check(q != NULL && q->xltype == xltypeMulti && q->val.array.columns == 2);
+    if (q != NULL && q->xltype == xltypeMulti && q->val.array.columns == 2) {
+        numeric(&q->val.array.lparray[0], 3.0); numeric(&q->val.array.lparray[1], 1.0);
+    }
+    num_error(merge_fn(&r0, &r2));
+    num_error(quant_fn(&r0, 1.0, 0.0));
+    num_error(quant_fn(&r0, 2.0, 1.0));
+    value_error(total_fn(&r3));
+    value_error(quant_fn(&r0, 18446744073709551616.0, 1.0));
 }
 int main(int argc, char **argv) {
     if (argc < 4) { return EXIT_FAILURE; }
@@ -136,6 +182,7 @@ int main(int argc, char **argv) {
     }
     failures += docs_run(module, "docs/excel-xll.md");
     coverage(module); failures += replay(module, argv[2]);
+    test_histograms(module);
     LOAD(unary, "xll_class");
     const double values[] = {1.25, -0.0, 0.0, NAN, INFINITY, -INFINITY, DBL_MIN / 2};
     for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); ++i) {

@@ -31,6 +31,20 @@ static RmVerifyCase_f32 pack_RmVerifyCase_f32(const mxArray *a, size_t i) {
   value.got = (float)struct_number(a, i, "got");
   return value;
 }
+static RmVerifyAxis pack_RmVerifyAxis(const mxArray *a, size_t i) {
+  RmVerifyAxis value = {0};
+  value.kind = integer(struct_number(a, i, "kind"));
+  value.lo = struct_number(a, i, "lo");
+  value.hi = struct_number(a, i, "hi");
+  return value;
+}
+static RmVerifyHistCase pack_RmVerifyHistCase(const mxArray *a, size_t i) {
+  RmVerifyHistCase value = {0};
+  value.x = struct_number(a, i, "x");
+  value.ulps = uint_field(a, i, "ulps");
+  value.present = integer(struct_number(a, i, "present"));
+  return value;
+}
 static RmVerifyScore pack_RmVerifyScore(const mxArray *a, size_t i, void **owned) {
   const mxArray *tiers = member(a, i, "tiers"), *cases = member(a, i, "cases");
   if (mxGetNumberOfElements(tiers) != 3) { invalid("Expected three tiers"); }
@@ -297,6 +311,180 @@ mxSetField(result, 0, "value", value_array);
   mxArray *index_array = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
   ((size_t *)mxGetData(index_array))[0] = out.index;
 mxSetField(result, 0, "index", index_array);
+  return result;
+}
+static mxArray *call_merge_histograms(const mxArray *const *a, const mxArray *shape) {
+  (void)shape;
+  RmVerifyErrorDetail detail = {0};
+  size_t axis_len = vector_length(a[0]);
+  RmVerifyAxis *axis = mxCalloc(axis_len + 1, sizeof(RmVerifyAxis));
+  for (size_t i = 0; i < axis_len; ++i) {
+    axis[i] = pack_RmVerifyAxis(a[0], i);
+  }
+  size_t cases_len = vector_length(a[1]);
+  RmVerifyHistCase *cases = mxCalloc(cases_len + 1, sizeof(RmVerifyHistCase));
+  for (size_t i = 0; i < cases_len; ++i) {
+    cases[i] = pack_RmVerifyHistCase(a[1], i);
+  }
+  size_t from_len = vector_length(a[2]);
+  RmVerifyAxis *from = mxCalloc(from_len + 1, sizeof(RmVerifyAxis));
+  for (size_t i = 0; i < from_len; ++i) {
+    from[i] = pack_RmVerifyAxis(a[2], i);
+  }
+  size_t from_cases_len = vector_length(a[3]);
+  RmVerifyHistCase *from_cases = mxCalloc(from_cases_len + 1, sizeof(RmVerifyHistCase));
+  for (size_t i = 0; i < from_cases_len; ++i) {
+    from_cases[i] = pack_RmVerifyHistCase(a[3], i);
+  }
+  uint64_t out[35] = {0};
+  int32_t code = rm_verify_merge_histograms(axis, cases, cases_len, from, from_cases, from_cases_len, out, &detail);
+  mxFree(axis);
+  mxFree(cases);
+  mxFree(from);
+  mxFree(from_cases);
+  checked(code, &detail);
+  mxArray *result = mxCreateNumericMatrix(1, 35, mxUINT64_CLASS, mxREAL);
+  memcpy(mxGetData(result), out, sizeof(out));
+  return result;
+}
+static mxArray *call_merge_histograms_f32(const mxArray *const *a, const mxArray *shape) {
+  (void)shape;
+  RmVerifyErrorDetail detail = {0};
+  size_t axis_len = vector_length(a[0]);
+  RmVerifyAxis *axis = mxCalloc(axis_len + 1, sizeof(RmVerifyAxis));
+  for (size_t i = 0; i < axis_len; ++i) {
+    axis[i] = pack_RmVerifyAxis(a[0], i);
+  }
+  size_t cases_len = vector_length(a[1]);
+  RmVerifyHistCase *cases = mxCalloc(cases_len + 1, sizeof(RmVerifyHistCase));
+  for (size_t i = 0; i < cases_len; ++i) {
+    cases[i] = pack_RmVerifyHistCase(a[1], i);
+  }
+  size_t from_len = vector_length(a[2]);
+  RmVerifyAxis *from = mxCalloc(from_len + 1, sizeof(RmVerifyAxis));
+  for (size_t i = 0; i < from_len; ++i) {
+    from[i] = pack_RmVerifyAxis(a[2], i);
+  }
+  size_t from_cases_len = vector_length(a[3]);
+  RmVerifyHistCase *from_cases = mxCalloc(from_cases_len + 1, sizeof(RmVerifyHistCase));
+  for (size_t i = 0; i < from_cases_len; ++i) {
+    from_cases[i] = pack_RmVerifyHistCase(a[3], i);
+  }
+  uint64_t out[35] = {0};
+  int32_t code = rm_verify_merge_histograms_f32(axis, cases, cases_len, from, from_cases, from_cases_len, out, &detail);
+  mxFree(axis);
+  mxFree(cases);
+  mxFree(from);
+  mxFree(from_cases);
+  checked(code, &detail);
+  mxArray *result = mxCreateNumericMatrix(1, 35, mxUINT64_CLASS, mxREAL);
+  memcpy(mxGetData(result), out, sizeof(out));
+  return result;
+}
+static mxArray *call_histogram_total(const mxArray *const *a, const mxArray *shape) {
+  (void)shape;
+  RmVerifyErrorDetail detail = {0};
+  size_t axis_len = vector_length(a[0]);
+  RmVerifyAxis *axis = mxCalloc(axis_len + 1, sizeof(RmVerifyAxis));
+  for (size_t i = 0; i < axis_len; ++i) {
+    axis[i] = pack_RmVerifyAxis(a[0], i);
+  }
+  size_t cases_len = vector_length(a[1]);
+  RmVerifyHistCase *cases = mxCalloc(cases_len + 1, sizeof(RmVerifyHistCase));
+  for (size_t i = 0; i < cases_len; ++i) {
+    cases[i] = pack_RmVerifyHistCase(a[1], i);
+  }
+  uint64_t out = {0};
+  int32_t code = rm_verify_histogram_total(axis, cases, cases_len, &out, &detail);
+  mxFree(axis);
+  mxFree(cases);
+  checked(code, &detail);
+  mxArray *out_array = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+  ((uint64_t *)mxGetData(out_array))[0] = out;
+  mxArray *result = out_array;
+  return result;
+}
+static mxArray *call_histogram_total_f32(const mxArray *const *a, const mxArray *shape) {
+  (void)shape;
+  RmVerifyErrorDetail detail = {0};
+  size_t axis_len = vector_length(a[0]);
+  RmVerifyAxis *axis = mxCalloc(axis_len + 1, sizeof(RmVerifyAxis));
+  for (size_t i = 0; i < axis_len; ++i) {
+    axis[i] = pack_RmVerifyAxis(a[0], i);
+  }
+  size_t cases_len = vector_length(a[1]);
+  RmVerifyHistCase *cases = mxCalloc(cases_len + 1, sizeof(RmVerifyHistCase));
+  for (size_t i = 0; i < cases_len; ++i) {
+    cases[i] = pack_RmVerifyHistCase(a[1], i);
+  }
+  uint64_t out = {0};
+  int32_t code = rm_verify_histogram_total_f32(axis, cases, cases_len, &out, &detail);
+  mxFree(axis);
+  mxFree(cases);
+  checked(code, &detail);
+  mxArray *out_array = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+  ((uint64_t *)mxGetData(out_array))[0] = out;
+  mxArray *result = out_array;
+  return result;
+}
+static mxArray *call_error_quantile(const mxArray *const *a, const mxArray *shape) {
+  (void)shape;
+  RmVerifyErrorDetail detail = {0};
+  size_t axis_len = vector_length(a[0]);
+  RmVerifyAxis *axis = mxCalloc(axis_len + 1, sizeof(RmVerifyAxis));
+  for (size_t i = 0; i < axis_len; ++i) {
+    axis[i] = pack_RmVerifyAxis(a[0], i);
+  }
+  size_t cases_len = vector_length(a[1]);
+  RmVerifyHistCase *cases = mxCalloc(cases_len + 1, sizeof(RmVerifyHistCase));
+  for (size_t i = 0; i < cases_len; ++i) {
+    cases[i] = pack_RmVerifyHistCase(a[1], i);
+  }
+  if (mxGetNumberOfElements(a[2]) != 1) { invalid("Expected scalar"); }
+  if (mxGetNumberOfElements(a[3]) != 1) { invalid("Expected scalar"); }
+  RmVerifyTier out = {0};
+  int32_t code = rm_verify_error_quantile(axis, cases, cases_len, (uint64_t)number(a[2], 0), (uint64_t)number(a[3], 0), &out, &detail);
+  mxFree(axis);
+  mxFree(cases);
+  checked(code, &detail);
+  const char *fields[] = {"value", "present"};
+  mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
+  mxArray *value_array = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+  ((size_t *)mxGetData(value_array))[0] = out.value;
+mxSetField(result, 0, "value", value_array);
+  mxArray *present_array = mxCreateNumericMatrix(1, 1, mxINT32_CLASS, mxREAL);
+  ((int32_t *)mxGetData(present_array))[0] = out.present;
+mxSetField(result, 0, "present", present_array);
+  return result;
+}
+static mxArray *call_error_quantile_f32(const mxArray *const *a, const mxArray *shape) {
+  (void)shape;
+  RmVerifyErrorDetail detail = {0};
+  size_t axis_len = vector_length(a[0]);
+  RmVerifyAxis *axis = mxCalloc(axis_len + 1, sizeof(RmVerifyAxis));
+  for (size_t i = 0; i < axis_len; ++i) {
+    axis[i] = pack_RmVerifyAxis(a[0], i);
+  }
+  size_t cases_len = vector_length(a[1]);
+  RmVerifyHistCase *cases = mxCalloc(cases_len + 1, sizeof(RmVerifyHistCase));
+  for (size_t i = 0; i < cases_len; ++i) {
+    cases[i] = pack_RmVerifyHistCase(a[1], i);
+  }
+  if (mxGetNumberOfElements(a[2]) != 1) { invalid("Expected scalar"); }
+  if (mxGetNumberOfElements(a[3]) != 1) { invalid("Expected scalar"); }
+  RmVerifyTier out = {0};
+  int32_t code = rm_verify_error_quantile_f32(axis, cases, cases_len, (uint64_t)number(a[2], 0), (uint64_t)number(a[3], 0), &out, &detail);
+  mxFree(axis);
+  mxFree(cases);
+  checked(code, &detail);
+  const char *fields[] = {"value", "present"};
+  mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
+  mxArray *value_array = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+  ((size_t *)mxGetData(value_array))[0] = out.value;
+mxSetField(result, 0, "value", value_array);
+  mxArray *present_array = mxCreateNumericMatrix(1, 1, mxINT32_CLASS, mxREAL);
+  ((int32_t *)mxGetData(present_array))[0] = out.present;
+mxSetField(result, 0, "present", present_array);
   return result;
 }
 static mxArray *call_parse_table(const mxArray *const *a, const mxArray *shape) {
@@ -972,6 +1160,9 @@ ENTRY("parse_f64", 1, -1, call_parse_f64, call_parse_f64),
 ENTRY("ulp_error", 2, 0, call_ulp_error, call_ulp_error_f32),
 ENTRY("signed_ulp_error", 2, 0, call_signed_ulp_error, call_signed_ulp_error_f32),
 ENTRY("max_ulp_error", 2, -1, call_max_ulp_error, call_max_ulp_error_f32),
+ENTRY("merge_histograms", 4, -1, call_merge_histograms, call_merge_histograms_f32),
+ENTRY("histogram_total", 2, -1, call_histogram_total, call_histogram_total_f32),
+ENTRY("error_quantile", 4, -1, call_error_quantile, call_error_quantile_f32),
 ENTRY("parse_table", 1, -1, call_parse_table, call_parse_table_f32),
 ENTRY("read_file", 1, -1, call_read_file, call_read_file_f32),
 ENTRY("check", 3, 1, call_check, call_check_f32),
@@ -990,4 +1181,4 @@ ENTRY("rel_l1_error", 2, -1, call_rel_l1_error, call_rel_l1_error_f32),
 ENTRY("max_ulp_distance", 2, -1, call_max_ulp_distance, call_max_ulp_distance_f32),
 ENTRY("parse_f32", 1, -1, call_parse_f32, call_parse_f32),
 };
-static const char *names[] = {"class", "class_match", "abs_error", "rel_error", "ulp_distance", "ulp_size", "parse_f64", "ulp_error", "signed_ulp_error", "max_ulp_error", "parse_table", "read_file", "check", "first_passing", "min_abs", "min_rel", "growth_fit", "write_summary", "write_markdown", "l2_norm", "l1_norm", "rel_l2_error", "rel_max_error", "max_abs_error", "rel_l1_error", "max_ulp_distance", "parse_f32", "version", "error_kind", "error_kind_name"};
+static const char *names[] = {"class", "class_match", "abs_error", "rel_error", "ulp_distance", "ulp_size", "parse_f64", "ulp_error", "signed_ulp_error", "max_ulp_error", "merge_histograms", "histogram_total", "error_quantile", "parse_table", "read_file", "check", "first_passing", "min_abs", "min_rel", "growth_fit", "write_summary", "write_markdown", "l2_norm", "l1_norm", "rel_l2_error", "rel_max_error", "max_abs_error", "rel_l1_error", "max_ulp_distance", "parse_f32", "version", "error_kind", "error_kind_name"};

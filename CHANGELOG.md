@@ -4,6 +4,7 @@ This file lists what is new for a user of `ricemath-verify`, release by release.
 
 ## Unreleased
 
+- The C library has `rm_verify_merge_histograms`, `rm_verify_histogram_total` and `rm_verify_error_quantile` (and `_f32` twins) for histograms of 4 input bins and 8 error bins. C#, Java, Python (ctypes and pyo3), Perl, MATLAB, R (binary64), Fortran, COBOL and Excel (XLL, binary64) bind them too, each tested against `tests/data/histogram_merge.tsv`.
 - Python: a source package (for systems with Rust and no wheel) and wheels for free-threaded Python 3.14t are built by the wheels workflow. Neither is on PyPI yet.
 - A start of the Ada crate `ricemath_verify` is in `ada/` (Ada 2022, generic over the float type, instances for `Float` and `Long_Float`). It has the error values, `abs_error`, `rel_error`, `class`, `class_match`, `ulp_distance`, `ulp_size` and `ulp_error`. It is in no package registry.
 - The C library releases have an archive for Windows on ARM64 and archives for x86-64-v3 and x86-64-v4 (Linux and Windows). The normal archives stay baseline.

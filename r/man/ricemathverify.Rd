@@ -19,6 +19,9 @@
 \alias{rm_max_abs_error}
 \alias{rm_max_ulp_error}
 \alias{rm_max_ulp_distance}
+\alias{rm_merge_histograms}
+\alias{rm_histogram_total}
+\alias{rm_error_quantile}
 \alias{rm_growth_fit}
 \alias{rm_version}
 \title{Measure the error of floating-point results}
@@ -45,6 +48,9 @@ rm_rel_l1_error(expected, got)
 rm_max_abs_error(expected, got)
 rm_max_ulp_error(oracle, got)
 rm_max_ulp_distance(expected, got)
+rm_merge_histograms(axis, cases, from, from_cases)
+rm_histogram_total(axis, cases)
+rm_error_quantile(axis, cases, num, den)
 rm_growth_fit(sizes, errors)
 rm_version()
 }

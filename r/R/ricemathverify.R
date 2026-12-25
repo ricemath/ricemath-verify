@@ -26,4 +26,16 @@ rm_max_abs_error <- function(expected, got) .Call(rm_c_max_abs_error, expected, 
 rm_max_ulp_error <- function(oracle, got) .Call(rm_c_max_ulp_error, oracle, got)
 rm_max_ulp_distance <- function(expected, got) .Call(rm_c_max_ulp_distance, expected, got)
 rm_growth_fit <- function(sizes, errors) .Call(rm_c_growth_fit, sizes, errors)
+# An axis is list(kind = 0L, lo = 0, hi = 4). Cases are list(x = numeric, ulps = character):
+# ulps are decimal integer texts that keep all 64 bits, and NA means no distance.
+rm_merge_histograms <- function(axis, cases, from, from_cases) {
+  .Call(rm_c_merge_histograms, axis$kind, axis$lo, axis$hi, cases$x, cases$ulps,
+        from$kind, from$lo, from$hi, from_cases$x, from_cases$ulps)
+}
+rm_histogram_total <- function(axis, cases) {
+  .Call(rm_c_histogram_total, axis$kind, axis$lo, axis$hi, cases$x, cases$ulps)
+}
+rm_error_quantile <- function(axis, cases, num, den) {
+  .Call(rm_c_error_quantile, axis$kind, axis$lo, axis$hi, cases$x, cases$ulps, num, den)
+}
 rm_version <- function() .Call(rm_c_version)

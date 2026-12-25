@@ -136,7 +136,7 @@ ARGUMENTS: dict[str, Callable[[list[int]], tuple[Dyn, ...]]] = {
 
 def number(value: float) -> int:
     """Return the slot of an integer or flag carried as a float."""
-    return slot_of(float(value))
+    return slot_of(value)
 
 
 # Result slots of each function whose package result is not a plain float or a text.
@@ -269,9 +269,7 @@ def test_fixture_rows_replay(layer: str) -> None:
     """Given the transcript, when each row is replayed, then status, bits and detail agree."""
     api = backend(layer)
     rows, _ = transcript()
-    found = [
-        d for row in rows if names()[int(row[2])] not in UNBOUND for d in [differences(row, api)]
-    ]
+    found = [differences(row, api) for row in rows if names()[int(row[2])] not in UNBOUND]
     bad = [d for d in found if d]
     if bad:
         pytest.fail(f"{len(bad)} differences; first ten:\n" + "\n".join(bad[:10]))

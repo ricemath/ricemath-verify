@@ -23,6 +23,11 @@ COPY "ricemath-types.cpy".
 01 text-ptr            USAGE POINTER.
 01 file-buffer         PIC X(64).
 01 c-text              PIC X(32) BASED.
+01 hi                  BINARY-LONG.
+01 hlen                BINARY-C-LONG UNSIGNED.
+01 hnum                BINARY-DOUBLE UNSIGNED.
+01 hden                BINARY-DOUBLE UNSIGNED.
+01 tot                 BINARY-DOUBLE UNSIGNED.
 PROCEDURE DIVISION.
 *> Rejected input gives a status; the program goes on.
   MOVE "zzz" TO txt
@@ -100,6 +105,46 @@ PROCEDURE DIVISION.
       BY REFERENCE n RM-ERROR-DETAIL RETURNING rc
   MOVE "error_bin_f32" TO label-text
   IF rc NOT = 0 OR n NOT = 0 PERFORM fail END-IF
+
+*> The histogram calls: counts agree with the case list; invalid input gives a status.
+  MOVE 0 TO RM-AXIS-KIND RM-AXIS-LO
+  MOVE 4 TO RM-AXIS-HI
+  PERFORM VARYING hi FROM 1 BY 1 UNTIL hi > 4
+    COMPUTE RM-HCASE-X(hi) = hi - 0.5
+    COMPUTE RM-HCASE-ULPS(hi) = hi - 1
+    MOVE 1 TO RM-HCASE-PRESENT(hi)
+  END-PERFORM
+  MOVE 4 TO hlen
+  CALL "rm_verify_histogram_total" USING BY REFERENCE RM-AXIS
+      BY REFERENCE RM-HIST-CASES BY VALUE hlen
+      BY REFERENCE tot RM-ERROR-DETAIL RETURNING rc
+  MOVE "histogram_total" TO label-text
+  IF rc NOT = 0 OR tot NOT = 4 PERFORM fail END-IF
+  CALL "rm_verify_histogram_total_f32" USING BY REFERENCE RM-AXIS
+      BY REFERENCE RM-HIST-CASES BY VALUE hlen
+      BY REFERENCE tot RM-ERROR-DETAIL RETURNING rc
+  MOVE "histogram_total_f32" TO label-text
+  IF rc NOT = 0 OR tot NOT = 4 PERFORM fail END-IF
+  CALL "rm_verify_merge_histograms" USING BY REFERENCE RM-AXIS
+      BY REFERENCE RM-HIST-CASES BY VALUE hlen
+      BY REFERENCE RM-AXIS BY REFERENCE RM-HIST-CASES BY VALUE hlen
+      BY REFERENCE RM-HIST-OUT RM-ERROR-DETAIL RETURNING rc
+  MOVE 0 TO tot
+  PERFORM VARYING hi FROM 1 BY 1 UNTIL hi > 32 ADD RM-HIST-CELL(hi) TO tot END-PERFORM
+  MOVE "merge_histograms" TO label-text
+  IF rc NOT = 0 OR tot NOT = 8 PERFORM fail END-IF
+  MOVE 1 TO hnum MOVE 2 TO hden
+  CALL "rm_verify_error_quantile" USING BY REFERENCE RM-AXIS
+      BY REFERENCE RM-HIST-CASES BY VALUE hlen hnum hden
+      BY REFERENCE RM-TIER RM-ERROR-DETAIL RETURNING rc
+  MOVE "error_quantile" TO label-text
+  IF rc NOT = 0 PERFORM fail END-IF
+  MOVE 0 TO hden
+  CALL "rm_verify_error_quantile_f32" USING BY REFERENCE RM-AXIS
+      BY REFERENCE RM-HIST-CASES BY VALUE hlen hnum hden
+      BY REFERENCE RM-TIER RM-ERROR-DETAIL RETURNING rc
+  MOVE "error_quantile_f32 rejects zero denominator" TO label-text
+  IF FUNCTION MOD(rc, 256) NOT = RM-VERIFY-INVALID-INPUT PERFORM fail END-IF
 
   DISPLAY "checks: " failures " failed"
   IF failures = 0

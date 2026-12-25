@@ -133,6 +133,15 @@ my @TABLE = (
     [   'max_ulp_distance', 'max_ulp_distance', [qw(expected got)], [qw(Tarr Tarr)],
         'distmax',          \@BOTH
     ],
+    [   'merge_histograms',               'merge_histograms',
+        [qw(axis cases from from_cases)], [qw(axis hcases axis hcases)],
+        'counts',                         \@BOTH
+    ],
+    [ 'histogram_total', 'histogram_total', [qw(axis cases)], [qw(axis hcases)], 'u64', \@BOTH ],
+    [   'error_quantile',         'error_quantile',
+        [qw(axis cases num den)], [qw(axis hcases U U)],
+        'tier',                   \@BOTH
+    ],
 );
 my %OUT = (
     sint32   => [ ['sint32*'], sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ],
@@ -149,6 +158,11 @@ my %OUT = (
         sub { { value => $_[0][0]->value, index => $_[0][0]->index } },
     ],
 );
+$OUT{u64} = [ ['uint64*'], sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ];
+
+# 35 counts: 32 cells row by row, then under, over and NaN.
+$OUT{counts}
+    = [ ['opaque'], sub { [ \( my $v = "\0" x 280 ) ] }, sub { [ unpack 'Q35', ${ $_[0][0] } ] }, ];
 $OUT{count} = [ ['size_t*'], sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ];
 
 for my $precision (qw(double float)) {
@@ -206,7 +220,13 @@ sub _score {
 
 sub _lower {
     my ( $kind, $precision, $value, $keep ) = @_;
-    return $value if $kind eq 'T' || $kind eq 'D';
+    return $value if $kind eq 'T' || $kind eq 'D' || $kind eq 'U';
+    return _buffer( pack( 'l x4 d d', @{$value}{qw(kind lo hi)} ), $keep ) if $kind eq 'axis';
+    if ( $kind eq 'hcases' ) {
+        my $bytes = join q{},
+            map { pack 'd Q l x4', $_->{x}, $_->{ulps} // 0, defined $_->{ulps} ? 1 : 0 } @{$value};
+        return ( _buffer( $bytes, $keep ), scalar @{$value} );
+    }
     return _buffer( ${ _score( $precision, $value, $keep ) }, $keep ) if $kind eq 'score';
     if ( $kind eq 'tolerance' || $kind eq 'tiers' ) {
         my @tiers = $kind eq 'tiers' ? @{$value} : ($value);
@@ -248,9 +268,10 @@ sub _lower {
 sub _ctypes {
     my ( $types, $out, $precision ) = @_;
     my @c = map {
-              $_ eq 'writer'                        ? ( '(opaque,opaque,size_t)->sint32', 'opaque' )
-            : $_ eq 'tolerance' || $_ eq 'score'    ? ('opaque')
-            : $_ =~ /\A(?:text|tiers|[TD]arr)\z/msx ? ( 'opaque', 'size_t' )
+              $_ eq 'writer' ? ( '(opaque,opaque,size_t)->sint32', 'opaque' )
+            : $_ eq 'tolerance' || $_ eq 'score' || $_ eq 'axis' ? ('opaque')
+            : $_ eq 'U'                                          ? ('uint64')
+            : $_ =~ /\A(?:text|tiers|hcases|[TD]arr)\z/msx       ? ( 'opaque', 'size_t' )
             : ( $_ eq 'T' ? $precision : 'double' )
     } @{$types};
     for my $type ( @{ $OUT{$out}[0] } ) {
@@ -370,7 +391,7 @@ Nothing is exported by default. Select names from C<@EXPORT_OK>, as in the SYNOP
 
 =item first_passing(), first_passing_f32(), min_abs(), min_abs_f32(), min_rel(), min_rel_f32(), growth_fit(), growth_fit_f32(), write_summary(), write_summary_f32(), write_markdown(), write_markdown_f32(), l2_norm()
 
-=item l2_norm_f32(), rel_l2_error(), rel_l2_error_f32(), rel_max_error(), rel_max_error_f32(), max_abs_error(), max_abs_error_f32(), l1_norm(), l1_norm_f32(), rel_l1_error(), rel_l1_error_f32(), max_ulp_distance(), max_ulp_distance_f32()
+=item l2_norm_f32(), rel_l2_error(), rel_l2_error_f32(), rel_max_error(), rel_max_error_f32(), max_abs_error(), max_abs_error_f32(), l1_norm(), l1_norm_f32(), rel_l1_error(), rel_l1_error_f32(), max_ulp_distance(), max_ulp_distance_f32(), merge_histograms(), merge_histograms_f32(), histogram_total(), histogram_total_f32(), error_quantile(), error_quantile_f32()
 
 See L</FUNCTIONS> for each call and its input limits.
 
@@ -539,6 +560,30 @@ Finds the largest integer ULP distance and its first index. C<max_ulp_distance(\
 =head2 max_ulp_distance_f32
 
 C<max_ulp_distance_f32(\@expected, \@got)>: binary32. See L</max_ulp_distance> for limits, results, and errors. Example: C<< max_ulp_distance_f32([1, 2], [1, 2 + 2**-22]) >>.
+
+=head2 merge_histograms
+
+Adds the counts of one error histogram to another. C<merge_histograms(\%axis, \@cases, \%from, \@from_cases)> builds two histograms of 4 input bins and 8 error bins. An axis is a hash ref with C<kind> (0 linear, 1 log10), C<lo> and C<hi>. A case is a hash ref with C<x> and C<ulps>. Use C<undef> for C<ulps> when there is no distance. It returns an array ref of 35 integers: 32 cells row by row, then under, over and NaN. Throws C<InvalidInput> with field C<from> when the axes are not equal. Example: C<merge_histograms({kind =E<gt> 0, lo =E<gt> 0, hi =E<gt> 4}, [], {kind =E<gt> 0, lo =E<gt> 0, hi =E<gt> 4}, [])> returns 35 zeros.
+
+=head2 merge_histograms_f32
+
+C<merge_histograms_f32(\%axis, \@cases, \%from, \@from_cases)>: the binary32 export. See L</merge_histograms> for limits, results, and errors.
+
+=head2 histogram_total
+
+Counts all entries of an error histogram. C<histogram_total(\%axis, \@cases)> takes an axis and cases as in L</merge_histograms>. It returns the total as an integer, saturated at the largest 64-bit value. Example: C<histogram_total({kind =E<gt> 0, lo =E<gt> 0, hi =E<gt> 4}, [{x =E<gt> 0.5, ulps =E<gt> 0}])> returns 1.
+
+=head2 histogram_total_f32
+
+C<histogram_total_f32(\%axis, \@cases)>: the binary32 export. See L</histogram_total>.
+
+=head2 error_quantile
+
+Finds the first error bin at a rank. C<error_quantile(\%axis, \@cases, $num, $den)> builds the histogram and takes the rank max(1, ceil($num * n / $den)). It returns the zero-based error bin, or C<undef> when the histogram has no counted case. Throws C<InvalidInput> with field C<den> for a zero denominator, and with field C<num> when C<$num> is larger than C<$den>. Example: C<error_quantile($axis, [{x =E<gt> 0.5, ulps =E<gt> 0}], 1, 1)> returns 0.
+
+=head2 error_quantile_f32
+
+C<error_quantile_f32(\%axis, \@cases, $num, $den)>: the binary32 export. See L</error_quantile>.
 
 =head2 write_summary
 

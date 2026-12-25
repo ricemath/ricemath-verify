@@ -522,6 +522,54 @@ long ErrorBin(long bins, ulong? ulps)
 
 **It fails when:** `bins` is below 3 or above 66 (`InvalidInput`, name `bins`).
 
+### merge_histograms
+
+**In plain words:** Builds two histograms of errors from two lists of cases, and adds the counts of the second into the first.
+
+**C#:**
+
+```csharp
+ulong[] MergeHistograms(Axis axis, ReadOnlySpan<HistCase> cases, Axis from, ReadOnlySpan<HistCase> fromCases)
+```
+
+**Inputs:** the axis and the cases of the first histogram, then the axis and the cases of the second. A `HistCase` has the input `X` and the ULP distance `Ulps`, or `null` when there is no distance. Each histogram has 4 rows and 8 columns.
+
+**Result:** 35 counts: the 32 cells row by row, then the counts under, over and NaN.
+
+**It fails when:** the two axes are not equal (`InvalidInput`, name `from`).
+
+### histogram_total
+
+**In plain words:** Builds a histogram from a list of cases and gives the total of all its counts.
+
+**C#:**
+
+```csharp
+ulong HistogramTotal(Axis axis, ReadOnlySpan<HistCase> cases)
+```
+
+**Inputs:** the axis and the cases.
+
+**Result:** the total of all counts. The total stops at the largest `ulong`.
+
+**It fails when:** the axis is not valid (`InvalidInput`).
+
+### error_quantile
+
+**In plain words:** Builds a histogram from a list of cases and finds the error group that holds a given share of the cases.
+
+**C#:**
+
+```csharp
+long? ErrorQuantile(Axis axis, ReadOnlySpan<HistCase> cases, ulong num, ulong den)
+```
+
+**Inputs:** the axis, the cases, and the share as `num` over `den`.
+
+**Result:** the first error group at rank max(1, ceil(num * n / den)), or `null` when there are no cases.
+
+**It fails when:** `den` is 0 (`InvalidInput`, name `den`) or `num` is more than `den` (`InvalidInput`, name `num`).
+
 ### parse_f64
 
 **In plain words:** Reads a decimal number from text and gives a 64-bit float. Use it to read numbers from data files.
@@ -709,6 +757,9 @@ These functions of the C library have no method of their own:
 - `rm_verify_list_f32`: it takes the same text and gives the same result as `rm_verify_list`. Use `List`.
 - `rm_verify_x_bin_f32`: it takes the same axis and a double coordinate, as `rm_verify_x_bin` does. Use `XBin`.
 - `rm_verify_error_bin_f32`: it takes the same distances as `rm_verify_error_bin`. Use `ErrorBin`.
+- `rm_verify_merge_histograms_f32`: it takes the same axes and cases as `rm_verify_merge_histograms`, which use double values. Use `MergeHistograms`.
+- `rm_verify_histogram_total_f32`: it takes the same axis and cases as `rm_verify_histogram_total`. Use `HistogramTotal`.
+- `rm_verify_error_quantile_f32`: it takes the same axis and cases as `rm_verify_error_quantile`. Use `ErrorQuantile`.
 - `rm_verify_parse_table_f32`: it takes the same text and gives the same result as `rm_verify_parse_table`. Use `ParseTable`.
 - `rm_verify_read_file_f32`: it takes the same path and gives the same result as `rm_verify_read_file`. Use `ReadFile`.
 

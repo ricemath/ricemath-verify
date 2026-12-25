@@ -88,6 +88,19 @@ COPY "ricemath-float.cpy".
       10 cf-input      COMP-2.
       10 cf-expected   COMP-1.
       10 cf-got        COMP-1.
+01 axis2.
+   05 axis2-kind       BINARY-LONG.
+   05 FILLER           PIC X(4).
+   05 axis2-lo         COMP-2.
+   05 axis2-hi         COMP-2.
+01 hcases2.
+   05 hc2 OCCURS 64.
+      10 hc2-x         COMP-2.
+      10 hc2-ulps      BINARY-DOUBLE UNSIGNED.
+      10 hc2-present   BINARY-LONG.
+      10 FILLER        PIC X(4).
+01 qnum                BINARY-DOUBLE UNSIGNED.
+01 qden                BINARY-DOUBLE UNSIGNED.
 PROCEDURE DIVISION.
 main-line.
   ACCEPT path FROM COMMAND-LINE
@@ -108,11 +121,6 @@ main-line.
 next-row.
   CALL "t_next" USING path ty fn row-id a(1) nargs w(1) nwant want-status want-field RETURNING more.
 run-row.
-*> Functions 33 to 35 (whole histograms) are not in the C header.
-  IF fn > 32
-    ADD 1 TO rows-skipped
-    EXIT PARAGRAPH
-  END-IF
   ADD 1 TO rows-run
   MOVE 0 TO nout rc sink-len
   INITIALIZE RM-ERROR-DETAIL
@@ -287,6 +295,46 @@ out-xbin.
   CALL "t_num" USING n8 o(1)
   CALL "t_num" USING RM-XBIN-INDEX o(2)
   MOVE 2 TO nout.
+take-hist1.
+  CALL "t_int" USING a(first-slot) n8
+  MOVE n8 TO RM-AXIS-KIND
+  MOVE a(first-slot + 1)(1:8) TO RM-AXIS-LO(1:8)
+  MOVE a(first-slot + 2)(1:8) TO RM-AXIS-HI(1:8)
+  CALL "t_int" USING a(first-slot + 3) len1
+  COMPUTE slot = first-slot + 4
+  PERFORM VARYING k FROM 1 BY 1 UNTIL k > len1
+    MOVE a(slot)(1:8) TO RM-HCASE-X(k)(1:8)
+    MOVE a(slot + 1)(1:8) TO u64-value(1:8)
+    MOVE u64-value-bits TO RM-HCASE-ULPS(k)
+    CALL "t_int" USING a(slot + 2) n8
+    MOVE n8 TO RM-HCASE-PRESENT(k)
+    ADD 3 TO slot
+  END-PERFORM
+  MOVE slot TO first-slot.
+take-hist2.
+  CALL "t_int" USING a(first-slot) n8
+  MOVE n8 TO axis2-kind
+  MOVE a(first-slot + 1)(1:8) TO axis2-lo(1:8)
+  MOVE a(first-slot + 2)(1:8) TO axis2-hi(1:8)
+  CALL "t_int" USING a(first-slot + 3) len2
+  COMPUTE slot = first-slot + 4
+  PERFORM VARYING k FROM 1 BY 1 UNTIL k > len2
+    MOVE a(slot)(1:8) TO hc2-x(k)(1:8)
+    MOVE a(slot + 1)(1:8) TO u64-value(1:8)
+    MOVE u64-value-bits TO hc2-ulps(k)
+    CALL "t_int" USING a(slot + 2) n8
+    MOVE n8 TO hc2-present(k)
+    ADD 3 TO slot
+  END-PERFORM.
+out-hist-cells.
+  PERFORM VARYING k FROM 1 BY 1 UNTIL k > 32
+    MOVE RM-HIST-CELL(k) TO u64
+    MOVE u64-bits(1:8) TO o(k)(1:8)
+  END-PERFORM
+  MOVE 32 TO nout.
+out-u64.
+  MOVE u64-bits(1:8) TO o(1)(1:8)
+  MOVE 1 TO nout.
 END PROGRAM replay.
 
 *> The writer callback of the C library (RmVerifyWriter): 0 is success.

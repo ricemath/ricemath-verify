@@ -22,7 +22,9 @@ first_passing tiers expected got | min_abs expected got | min_rel expected got |
 growth_fit sizes errors | write_summary w score | write_markdown w title score |
 l2_norm x | rel_l2_error expected got | rel_max_error expected got |
 max_abs_error expected got | l1_norm x | rel_l1_error expected got |
-max_ulp_distance expected got"""
+max_ulp_distance expected got |
+merge_histograms axis cases from_axis from_cases | histogram_total axis cases |
+error_quantile axis cases num den"""
 FUNCTIONS = {
     row.split()[0]: tuple(row.split()[1:]) for row in _PARAMETERS.replace("\n", " ").split("|")
 }
@@ -49,7 +51,17 @@ _EXTRA_NAMES = {
     "max_ulp_distance",
 }
 public_names = (
-    [*("AbsMaximum", "Case", "Class", "Growth", "LibraryNotFoundError", "Score", "Table")]
+    [
+        *(
+            "AbsMaximum",
+            "Case",
+            "Class",
+            "Growth",
+            "LibraryNotFoundError",
+            "Score",
+            "Table",
+        ),
+    ]
     + ["Tolerance", "UlpMaximum", "VerifyError", "__version__"]
     + [error.__name__ for error in ERRORS]
     + list(FUNCTIONS)
@@ -91,7 +103,14 @@ def _writer(kind: Dyn, sink: Dyn) -> Dyn:
     def forward(_ctx: Dyn, data: Dyn, size: int) -> int:
         try:
             sink(c.string_at(data, size))
-        except (ArithmeticError, LookupError, OSError, TypeError, ValueError, RuntimeError):
+        except (
+            ArithmeticError,
+            LookupError,
+            OSError,
+            TypeError,
+            ValueError,
+            RuntimeError,
+        ):
             return 1
         return 0
 
@@ -163,7 +182,11 @@ def _extra(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
         fixed = fixed[:2]
 
     def call(*args: Dyn, **kwargs: Dyn) -> Dyn:
-        values, inputs, keep = iter(signature.bind(*args, **kwargs).arguments.values()), [], []
+        values, inputs, keep = (
+            iter(signature.bind(*args, **kwargs).arguments.values()),
+            [],
+            [],
+        )
         for kind in fixed:
             if kind is TYPES["context"]:
                 inputs.append(None)
@@ -183,8 +206,48 @@ def _extra(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
     return _finish(call, name, signature)
 
 
+_HISTOGRAMS = {"merge_histograms", "histogram_total", "error_quantile"}
+
+
+def _histogram(axis: Dyn, cases: Dyn) -> tuple[Dyn, Dyn, int]:
+    """Copy an axis (kind, lo, hi) and cases of (x, ulps or None) into C structures."""
+    kind, lo, hi = axis
+    items = [(x, 0 if u is None else u, int(u is not None)) for x, u in cases]
+    array, count = _array(TYPES["HistCase"], [TYPES["HistCase"](*item) for item in items])
+    return c.byref(TYPES["Axis"](kind, lo, hi)), array, count
+
+
+def _histogram_call(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
+    """Build the wrapper of a histogram function: counts tuple, total, or quantile bin."""
+    native = getattr(LIB, "rm_verify_" + name)
+    signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params])
+    base = name.removesuffix("_f32")
+
+    def call(*args: Dyn, **kwargs: Dyn) -> Dyn:
+        values = list(signature.bind(*args, **kwargs).arguments.values())
+        inputs = [*_histogram(values[0], values[1])]
+        detail = TYPES["Detail"]()
+        if base == "merge_histograms":
+            inputs += _histogram(values[2], values[3])
+            counts = (c.c_uint64 * 35)()
+            check(native(*inputs, counts, c.byref(detail)), detail)
+            return tuple(counts)
+        if base == "histogram_total":
+            total = c.c_uint64()
+            check(native(*inputs, c.byref(total), c.byref(detail)), detail)
+            return total.value
+        inputs += [values[2], values[3]]
+        tier = TYPES["Tier"]()
+        check(native(*inputs, c.byref(tier), c.byref(detail)), detail)
+        return tier.value if tier.present else None
+
+    return _finish(call, name, signature)
+
+
 def factory(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
     """Build a signature-aware wrapper from the public table and typed C prototype."""
+    if name.removesuffix("_f32") in _HISTOGRAMS:
+        return _histogram_call(name, params)
     if name.removesuffix("_f32") in _EXTRA_NAMES:
         return _extra(name, params)
     native = getattr(LIB, "rm_verify_" + name.rstrip("_"))

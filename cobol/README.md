@@ -794,6 +794,70 @@ CALL "rm_verify_write_repr_f64" USING
 
 Not in this language: none
 
+### merge_histograms
+
+**In plain words:** Joins the counts of two lists of cases on the same axis. Use it to add the results of two test runs.
+
+**Inputs:** `RM-AXIS` and a list of `RM-HIST-CASES` for each side (`x`, ULP distance, present flag). The histogram has 4 input bins and 8 error bins.
+
+**Result:** 35 counts in `RM-HIST-OUT` (32 cells row by row, then under, over and NaN).
+
+**It fails when:** an axis or a case is not valid (`InvalidInput`).
+
+**COBOL names:** `rm_verify_merge_histograms`, `rm_verify_merge_histograms_f32`
+
+```cobol
+CALL "rm_verify_merge_histograms" USING
+    BY REFERENCE RM-AXIS
+    BY REFERENCE RM-HIST-CASES BY VALUE len
+    BY REFERENCE RM-AXIS
+    BY REFERENCE RM-HIST-CASES BY VALUE len
+    BY REFERENCE RM-HIST-OUT RM-ERROR-DETAIL
+    RETURNING status-code
+```
+
+### histogram_total
+
+**In plain words:** Tells you how many cases a list of cases holds in all.
+
+**Inputs:** `RM-AXIS` and `RM-HIST-CASES` with `len` cases.
+
+**Result:** the count, as `BINARY-DOUBLE UNSIGNED`.
+
+**It fails when:** an axis or a case is not valid (`InvalidInput`).
+
+**COBOL names:** `rm_verify_histogram_total`, `rm_verify_histogram_total_f32`
+
+```cobol
+CALL "rm_verify_histogram_total" USING
+    BY REFERENCE RM-AXIS
+    BY REFERENCE RM-HIST-CASES BY VALUE len
+    BY REFERENCE total RM-ERROR-DETAIL
+    RETURNING status-code
+```
+
+### error_quantile
+
+**In plain words:** Finds the error size below which a part of the cases lie.
+
+**Inputs:** `RM-AXIS`, `RM-HIST-CASES` with `len` cases, and a part `num` / `den`. `den` is more than 0 and `num` is not more than `den`.
+
+**Result:** `RM-TIER`: the error size and a flag for "has a value".
+
+**It fails when:** `den` is 0 or the part is more than 1 (`InvalidInput`).
+
+**COBOL names:** `rm_verify_error_quantile`, `rm_verify_error_quantile_f32`
+
+```cobol
+CALL "rm_verify_error_quantile" USING
+    BY REFERENCE RM-AXIS
+    BY REFERENCE RM-HIST-CASES BY VALUE len num den
+    BY REFERENCE RM-TIER RM-ERROR-DETAIL
+    RETURNING status-code
+```
+
+The COBOL replay (`cobol/tests/replay.cob`) replays every row of `tests/data/histogram_merge.tsv` through `rm_verify_merge_histograms`, `rm_verify_histogram_total` and `rm_verify_error_quantile` (and their `_f32` twins), and `cobol/tests/checks.cob` also checks counts and rejected input.
+
 ### Other calls
 
 `rm_verify_version` returns a pointer to the version text.

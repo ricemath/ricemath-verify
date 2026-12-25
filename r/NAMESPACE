@@ -2,4 +2,5 @@ useDynLib(ricemathverify, .registration = TRUE)
 export(rm_class, rm_class_match, rm_abs_error, rm_rel_error, rm_ulp_distance, rm_ulp_size,
        rm_ulp_error, rm_signed_ulp_error, rm_parse_f64, rm_min_abs, rm_min_rel,
        rm_l2_norm, rm_l1_norm, rm_rel_l2_error, rm_rel_max_error, rm_rel_l1_error,
-       rm_max_abs_error, rm_max_ulp_error, rm_max_ulp_distance, rm_growth_fit, rm_version)
+       rm_max_abs_error, rm_max_ulp_error, rm_max_ulp_distance, rm_growth_fit, rm_merge_histograms, rm_histogram_total,
+       rm_error_quantile, rm_version)

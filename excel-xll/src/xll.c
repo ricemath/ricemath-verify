@@ -137,6 +137,46 @@ static XLOPER12 *report_result(XLOPER12 *title, XLOPER12 *arg) {
 #define markdown(name) \
     XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *title, XLOPER12 *arg); \
     XLOPER12 *WINAPI xll_##name(XLOPER12 *title, XLOPER12 *arg) { return report_result(title, arg); }
+static _Thread_local RmVerifyHistCase hcases[2][CAPACITY / 3];
+static int unpack_hist(XLOPER12 *arg, unsigned slot, RmVerifyAxis *axis, size_t *count) {
+    size_t n = 0; const double *a = slice(arg, slot, &n); uint64_t kind = 0;
+    if (a == NULL || n < 3 || (n - 3) % 3 != 0 || integer(a[0], &kind) == 0 || kind > 1) { return 0; }
+    *axis = (RmVerifyAxis){(int32_t)kind, a[1], a[2]};
+    *count = (n - 3) / 3;
+    for (size_t i = 0; i < *count; ++i) {
+        size_t j = 3 + 3 * i; uint64_t present = 0; uint64_t ulps = 0;
+        if (integer(a[j + 2], &present) == 0 || present > 1) { return 0; }
+        if (present != 0 && integer(a[j + 1], &ulps) == 0) { return 0; }
+        hcases[slot][i] = (RmVerifyHistCase){a[j], ulps, (int32_t)present};
+    }
+    return 1;
+}
+#define hist_merge(name) \
+    XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *into, XLOPER12 *from); \
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *into, XLOPER12 *from) { \
+        RmVerifyAxis a0 = {0}; RmVerifyAxis a1 = {0}; size_t n0 = 0; size_t n1 = 0; \
+        if (unpack_hist(into, 0, &a0, &n0) == 0 || unpack_hist(from, 1, &a1, &n1) == 0) { return finish(RM_VERIFY_FORMAT, 0); } \
+        uint64_t counts[35] = {0}; \
+        int32_t c = rm_verify_##name(&a0, hcases[0], n0, &a1, hcases[1], n1, counts, NULL); \
+        double out[35] = {0}; for (size_t i = 0; i < 35; ++i) { out[i] = (double)counts[i]; } \
+        return multiple(c, out, 35); \
+    }
+#define hist_total(name) \
+    XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *hist); \
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *hist) { \
+        RmVerifyAxis a = {0}; size_t n = 0; uint64_t total = 0; \
+        if (unpack_hist(hist, 0, &a, &n) == 0) { return finish(RM_VERIFY_FORMAT, 0); } \
+        int32_t c = rm_verify_##name(&a, hcases[0], n, &total, NULL); \
+        return finish(c, (double)total); \
+    }
+#define hist_quantile(name) \
+    XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *hist, double num, double den); \
+    XLOPER12 *WINAPI xll_##name(XLOPER12 *hist, double num, double den) { \
+        RmVerifyAxis a = {0}; size_t n = 0; uint64_t qn = 0; uint64_t qd = 0; RmVerifyTier v = {0}; \
+        if (unpack_hist(hist, 0, &a, &n) == 0 || integer(num, &qn) == 0 || integer(den, &qd) == 0) { return finish(RM_VERIFY_FORMAT, 0); } \
+        int32_t c = rm_verify_##name(&a, hcases[0], n, qn, qd, &v, NULL); \
+        return tier_result_RmVerifyTier(c, v); \
+    }
 #define UDF(name, id, shape, help) shape(name)
 #include "udf_list.h"
 #undef UDF
@@ -178,6 +218,12 @@ static XLOPER12 *report_result(XLOPER12 *title, XLOPER12 *arg) {
 #define ARGS_summary "score"
 #define TYPE_markdown "QQQ$"
 #define ARGS_markdown "title,score"
+#define TYPE_hist_merge "QQQ$"
+#define ARGS_hist_merge "into,from"
+#define TYPE_hist_total "QQ$"
+#define ARGS_hist_total "hist"
+#define TYPE_hist_quantile "QQBB$"
+#define ARGS_hist_quantile "hist,num,den"
 static const struct { const char *procedure, *type, *name, *args, *help; } rows[] = {
 #define UDF(name, id, shape, help) {"xll_" #name, TYPE_##shape, "VERIFY." #id, ARGS_##shape, help},
 #include "udf_list.h"

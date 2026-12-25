@@ -17,7 +17,7 @@ from pyrmathverify._types import Case, Score, Tolerance
 
 PACKAGE = Path(__file__).resolve().parents[1]
 STUB = PACKAGE.parent / "pyrmathverify" / "__init__.pyi"
-F32_FORMS = 26
+F32_FORMS = 29
 FIELDS = ("status", "kind", "kind_name", "name", "reason", "position", "index")
 CTYPES = {name: _functions.factory(name, params) for name, params in _functions.FUNCTIONS.items()}
 TIERS = (Tolerance(1, ulps=0), Tolerance(1, ulps=4), Tolerance(0, abs=1e-3, rel=1e-3))

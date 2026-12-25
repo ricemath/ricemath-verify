@@ -9,7 +9,7 @@ use ricemath_verify_capi as capi;
 
 /// One pointer for each exported C function.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 65] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 71] = [
     AtomicPtr::new(capi::rm_verify_class as *mut ()),
     AtomicPtr::new(capi::rm_verify_class_f32 as *mut ()),
     AtomicPtr::new(capi::rm_verify_class_match as *mut ()),
@@ -40,6 +40,12 @@ pub(crate) static KEEP: [AtomicPtr<()>; 65] = [
     AtomicPtr::new(capi::rm_verify_x_bin_f32 as *mut ()),
     AtomicPtr::new(capi::rm_verify_error_bin as *mut ()),
     AtomicPtr::new(capi::rm_verify_error_bin_f32 as *mut ()),
+    AtomicPtr::new(capi::rm_verify_merge_histograms as *mut ()),
+    AtomicPtr::new(capi::rm_verify_merge_histograms_f32 as *mut ()),
+    AtomicPtr::new(capi::rm_verify_histogram_total as *mut ()),
+    AtomicPtr::new(capi::rm_verify_histogram_total_f32 as *mut ()),
+    AtomicPtr::new(capi::rm_verify_error_quantile as *mut ()),
+    AtomicPtr::new(capi::rm_verify_error_quantile_f32 as *mut ()),
     AtomicPtr::new(capi::rm_verify_parse_table as *mut ()),
     AtomicPtr::new(capi::rm_verify_parse_table_f32 as *mut ()),
     AtomicPtr::new(capi::rm_verify_read_file as *mut ()),

@@ -39,6 +39,8 @@ public enum AxisKind
     /// <summary>The value log10 of AxisKind.</summary>
     Log10 = 1,
 }
+/// <summary>A histogram case: the input and its ULP distance (null for no distance).</summary>
+public readonly record struct HistCase(double X, ulong? Ulps);
 /// <summary>The place of a number on an axis.</summary>
 public enum XBinKind
 {

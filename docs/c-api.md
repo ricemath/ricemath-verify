@@ -147,6 +147,9 @@ The names are `rm_verify_<name>` for `f64` and `rm_verify_<name>_f32` for `f32`.
 | [`rm_verify_max_abs_error`](#max_abs_error-rm_verify_max_abs_error) | Tells you the largest plain error in a list and where it is. |
 | [`rm_verify_x_bin`](#x_bin-rm_verify_x_bin) | Tells you in which group an input value falls. |
 | [`rm_verify_error_bin`](#error_bin-rm_verify_error_bin) | Tells you in which group an error size falls. |
+| [`rm_verify_merge_histograms`](#merge_histograms-rm_verify_merge_histograms) | Joins the counts of two lists of cases on the same axis. |
+| [`rm_verify_histogram_total`](#histogram_total-rm_verify_histogram_total) | Tells you how many cases a list of cases holds in all. |
+| [`rm_verify_error_quantile`](#error_quantile-rm_verify_error_quantile) | Tells you the error group below which a given share of cases lies. |
 | [`rm_verify_write_summary`](#write_summary-rm_verify_write_summary) | Writes the score as one short line of text. |
 | [`rm_verify_write_markdown`](#write_markdown-rm_verify_write_markdown) | Writes the score as a table for a person to read. |
 | [`rm_verify_parse_table`](#parse_table-rm_verify_parse_table) | Reads a table of test data from text. |
@@ -858,6 +861,54 @@ code 0, group 2
 
 - **Method:** The group is the number of bits of the distance, with an upper limit.
 
+### `merge_histograms` (`rm_verify_merge_histograms`)
+
+- **In plain words:** Joins the counts of two lists of cases that use the same axis. Use it to join the counts of two runs.
+
+- **Call:**
+
+```c
+int32_t rm_verify_merge_histograms(const RmVerifyAxis *axis, const RmVerifyHistCase *cases, size_t len, const RmVerifyAxis *from, const RmVerifyHistCase *from_cases, size_t from_len, uint64_t *out, RmVerifyErrorDetail *detail);
+```
+
+- **Single precision:** `rm_verify_merge_histograms_f32` has the same arguments. The histogram has no float values, so it gives the same result.
+
+- **Inputs:** the C library has no histogram object. It builds a histogram of 4 input bins and 8 error bins from a list of cases, in the way that `Score` does. Each `RmVerifyHistCase` has `x` (`double`), `ulps` (`uint64_t`) and `present` (0 means no distance). `out` has room for 35 `uint64_t` values: 32 cells row by row (input bin first), then the under, over and NaN counts. Counts add and stop at the largest `uint64_t`.
+
+- **Errors:** the axes must be equal. If not, the kind is `RM_VERIFY_INVALID_INPUT` and `detail->field` is `from`. A bad axis gives `axis`, `lo` or `hi`. A null pointer gives `RM_VERIFY_NULL_POINTER`. `out` is not written on an error.
+
+### `histogram_total` (`rm_verify_histogram_total`)
+
+- **In plain words:** Tells you how many cases a list of cases holds in all, with the cases outside the axis.
+
+- **Call:**
+
+```c
+int32_t rm_verify_histogram_total(const RmVerifyAxis *axis, const RmVerifyHistCase *cases, size_t len, uint64_t *out, RmVerifyErrorDetail *detail);
+```
+
+- **Single precision:** `rm_verify_histogram_total_f32` has the same arguments and the same result.
+
+- **Inputs:** as for `rm_verify_merge_histograms`. `*out` is the total.
+
+- **Errors:** a bad axis gives `RM_VERIFY_INVALID_INPUT`; a null pointer gives `RM_VERIFY_NULL_POINTER`.
+
+### `error_quantile` (`rm_verify_error_quantile`)
+
+- **In plain words:** Tells you the first error group that reaches the rank `max(1, ceil(num * n / den))` among the `n` cases inside the axis.
+
+- **Call:**
+
+```c
+int32_t rm_verify_error_quantile(const RmVerifyAxis *axis, const RmVerifyHistCase *cases, size_t len, uint64_t num, uint64_t den, RmVerifyTier *out, RmVerifyErrorDetail *detail);
+```
+
+- **Single precision:** `rm_verify_error_quantile_f32` has the same arguments and the same result.
+
+- **Result:** `out->present` is 1 and `out->value` is the error bin; or `present` is 0 when no case is inside the axis.
+
+- **Errors:** `den` is 0, or `num` is more than `den`: kind `RM_VERIFY_INVALID_INPUT`, `detail->field` is `den` or `num`.
+
 ### `write_summary` (`rm_verify_write_summary`)
 
 - **In plain words:** Writes the score as one short line of text. Use it when a program, not a person, reads the result.
@@ -1453,11 +1504,9 @@ core types: double precision coordinates and endpoints, and integer ULP distance
 borrowed UTF-8 slices; keep input text alive and unchanged while using them. Capacity failures
 leave both the slice buffer and count unchanged. No text terminator is added.
 
-`merge_histograms`, `histogram_total`, and `error_quantile` are not exported: the core takes
-private const-generic `Histogram<X, Y>` state. There is no public constructor from cell counts,
-and a runtime-sized C mirror cannot be converted to that state through the public API.
-A fixed-dimension or opaque-handle API requires an owner-selected contract; no histogram
-formula or Rust layout assumption is added at the C boundary.
+`merge_histograms`, `histogram_total` and `error_quantile` are exported for a fixed histogram of 4
+input bins and 8 error bins: the caller gives a case list (`RmVerifyHistCase`) and the library builds
+the histogram, so no Rust layout crosses the C boundary. See their sections above.
 
 Array inputs are read-only. Text returned by the two string helpers remains library-owned. Writer
 callbacks return 0 on success; a failed callback can leave a written prefix. File reads write bytes

@@ -96,6 +96,9 @@ Array arguments accept sequences; text arguments accept `str` encoded as UTF-8.
 | `max_abs_error`, `max_abs_error_f32` | `max_abs_error`, `max_abs_error_f32` | `AbsMaximum` |
 | `rel_l1_error`, `rel_l1_error_f32` | `rel_l1_error`, `rel_l1_error_f32` | `float` |
 | `max_ulp_distance`, `max_ulp_distance_f32` | `max_ulp_distance`, `max_ulp_distance_f32` | `UlpMaximum` with integer value |
+| `merge_histograms`, `merge_histograms_f32` | `merge_histograms`, `merge_histograms_f32` | `tuple` of 35 `int`: 32 cells row by row, then under, over, NaN |
+| `histogram_total`, `histogram_total_f32` | `histogram_total`, `histogram_total_f32` | `int`, the saturating total |
+| `error_quantile`, `error_quantile_f32` | `error_quantile`, `error_quantile_f32` | error bin `int` or `None` |
 | `Class` | class tag | Enum: Nan, NegInfinite, NegNormal, NegSubnormal, NegZero, PosZero, PosSubnormal, PosNormal, PosInfinite |
 | `AbsMaximum` | AbsMaximum structure | Frozen record: `value: float`, `index: int` |
 | `UlpMaximum` | Maximum or DistanceMaximum structure | Frozen record: `value`, `index: int` |
@@ -126,7 +129,7 @@ and `position` (zero-based argument position, or `None`). Numeric fields `expect
 state. Python argument binding and conversion can also raise ordinary Python exceptions.
 
 The unbound Rust operations are `parse_expect`, `list`, `write_repr_f64`, `write_repr_f32`, `x_bin`,
-`error_bin`, `merge_histograms`, `histogram_total` and `error_quantile`: they have no C exports.
+`error_bin`: they have no C exports.
 
 ## Threads
 
@@ -163,3 +166,12 @@ parse_f64("2.5x") code 257 kind 1 (invalid_input)
 position 0 field "text" reason "invalid f64 text"
 max_abs_error with 2 and 3 values: code 769 kind invalid_input position 2 field "got"
 ```
+
+## Histogram functions
+
+`merge_histograms`, `histogram_total` and `error_quantile` work on a histogram of 4 input bins and 8 error bins.
+An axis is a tuple `(kind, lo, hi)`: kind 0 is linear and kind 1 is log10. A case list holds tuples `(x, ulps)`;
+`ulps` is `None` when there is no distance. `merge_histograms(axis, cases, from_axis, from_cases)` returns 35 counts.
+`error_quantile(axis, cases, num, den)` returns the first error bin at the rank, or `None`. An unknown axis kind,
+axes that differ, `den` zero or `num` more than `den` raise `InvalidInputError`. The f32 forms give the same results.
+`python/tests/test_histogram.py` compares each function with `tests/data/histogram_merge.tsv`.

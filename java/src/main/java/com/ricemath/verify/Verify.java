@@ -68,6 +68,11 @@ public final class Verify {
      * @param present the present field
      */
     public record Tier(long value, boolean present) {}
+    /** One histogram case: the input x and its ULP distance, empty for no distance.
+     * @param x the input
+     * @param ulps the distance or empty
+     */
+    public record HistCase(double x, OptionalLong ulps) {}
     /** Copied Table data. Tags and units follow the C header.
      * @param columns the columns field
      * @param header the header field
@@ -148,6 +153,8 @@ public final class Verify {
     private static final MemoryLayout TIER = Native.struct(JAVA_LONG, JAVA_INT);
     private static final MemoryLayout TABLE = Native.struct(JAVA_LONG, JAVA_LONG, JAVA_LONG);
     private static final MemoryLayout EXPECT = Native.struct(JAVA_INT, ADDRESS, JAVA_LONG, JAVA_LONG);
+    private static final MemoryLayout HCASE = Native.struct(JAVA_DOUBLE, JAVA_LONG, JAVA_INT);
+    private static final MemoryLayout COUNTS = MemoryLayout.sequenceLayout(35, JAVA_LONG);
     private static final MemoryLayout XBIN = Native.struct(JAVA_INT, JAVA_LONG);
     private static final MemoryLayout CASE = Native.struct(JAVA_LONG, JAVA_DOUBLE, JAVA_DOUBLE, JAVA_DOUBLE);
     private static final MemoryLayout CASE32 = Native.struct(JAVA_LONG, JAVA_DOUBLE, JAVA_FLOAT, JAVA_FLOAT);
@@ -794,6 +801,96 @@ public final class Verify {
         try (Arena a = Arena.ofConfined()) {
             return Native.call(a, "error_bin_f32", JAVA_LONG, bins, ulps.orElse(0), ulps.isPresent() ? 1 : 0).get(JAVA_LONG, 0);
         }
+    }
+    private static MemorySegment histCases(Arena a, HistCase[] cases) {
+        MemorySegment data = a.allocate(Math.max(1, cases.length) * HCASE.byteSize(), HCASE.byteAlignment());
+        for (int i = 0; i < cases.length; i++) {
+            long at = i * HCASE.byteSize();
+            data.set(JAVA_DOUBLE, at, cases[i].x());
+            data.set(JAVA_LONG, at + 8, cases[i].ulps().orElse(0));
+            data.set(JAVA_INT, at + 16, cases[i].ulps().isPresent() ? 1 : 0);
+        }
+        return data;
+    }
+    private static MemorySegment histAxis(Arena a, Axis axis) {
+        MemorySegment data = a.allocate(AXIS);
+        data.set(JAVA_INT, 0, axis.kind()); data.set(JAVA_DOUBLE, 8, axis.lo()); data.set(JAVA_DOUBLE, 16, axis.hi());
+        return data;
+    }
+    private static long[] mergeHistogramsCall(String name, Axis axis, HistCase[] cases, Axis from, HistCase[] fromCases) {
+        try (Arena a = Arena.ofConfined()) {
+            MemorySegment out = Native.call(a, name, COUNTS, histAxis(a, axis), histCases(a, cases), (long) cases.length, histAxis(a, from), histCases(a, fromCases), (long) fromCases.length);
+            long[] counts = new long[35];
+            for (int i = 0; i < 35; i++) counts[i] = out.get(JAVA_LONG, i * 8L);
+            return counts;
+        }
+    }
+    private static long histogramTotalCall(String name, Axis axis, HistCase[] cases) {
+        try (Arena a = Arena.ofConfined()) {
+            return Native.call(a, name, JAVA_LONG, histAxis(a, axis), histCases(a, cases), (long) cases.length).get(JAVA_LONG, 0);
+        }
+    }
+    private static Tier errorQuantileCall(String name, Axis axis, HistCase[] cases, long num, long den) {
+        try (Arena a = Arena.ofConfined()) {
+            MemorySegment out = Native.call(a, name, TIER, histAxis(a, axis), histCases(a, cases), (long) cases.length, num, den);
+            return new Tier(out.get(JAVA_LONG, 0), out.get(JAVA_INT, 8) != 0);
+        }
+    }
+    /** Call mergeHistograms in the C scoring library: 32 cells row by row, then under, over, NaN.
+     * @param axis the axis of the first histogram
+     * @param cases the cases of the first histogram
+     * @param from the axis of the second histogram
+     * @param fromCases the cases of the second histogram
+     * @return the 35 merged counts
+     */
+    public static long[] mergeHistograms(Axis axis, HistCase[] cases, Axis from, HistCase[] fromCases) {
+        return mergeHistogramsCall("merge_histograms", axis, cases, from, fromCases);
+    }
+    /** Call histogramTotal in the C scoring library.
+     * @param axis the axis
+     * @param cases the cases
+     * @return the saturating total of all counts
+     */
+    public static long histogramTotal(Axis axis, HistCase[] cases) {
+        return histogramTotalCall("histogram_total", axis, cases);
+    }
+    /** Call errorQuantile in the C scoring library.
+     * @param axis the axis
+     * @param cases the cases
+     * @param num the numerator of the quantile
+     * @param den the denominator of the quantile
+     * @return the first error bin at the rank, or a tier that is not present
+     */
+    public static Tier errorQuantile(Axis axis, HistCase[] cases, long num, long den) {
+        return errorQuantileCall("error_quantile", axis, cases, num, den);
+    }
+    /** Call mergeHistogramsF32 in the C scoring library: 32 cells row by row, then under, over, NaN.
+     * @param axis the axis of the first histogram
+     * @param cases the cases of the first histogram
+     * @param from the axis of the second histogram
+     * @param fromCases the cases of the second histogram
+     * @return the 35 merged counts
+     */
+    public static long[] mergeHistogramsF32(Axis axis, HistCase[] cases, Axis from, HistCase[] fromCases) {
+        return mergeHistogramsCall("merge_histograms_f32", axis, cases, from, fromCases);
+    }
+    /** Call histogramTotalF32 in the C scoring library.
+     * @param axis the axis
+     * @param cases the cases
+     * @return the saturating total of all counts
+     */
+    public static long histogramTotalF32(Axis axis, HistCase[] cases) {
+        return histogramTotalCall("histogram_total_f32", axis, cases);
+    }
+    /** Call errorQuantileF32 in the C scoring library.
+     * @param axis the axis
+     * @param cases the cases
+     * @param num the numerator of the quantile
+     * @param den the denominator of the quantile
+     * @return the first error bin at the rank, or a tier that is not present
+     */
+    public static Tier errorQuantileF32(Axis axis, HistCase[] cases, long num, long den) {
+        return errorQuantileCall("error_quantile_f32", axis, cases, num, den);
     }
     /** Call listF32 in the C scoring library.
      * @param value the value input
