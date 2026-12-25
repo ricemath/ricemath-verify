@@ -74,6 +74,10 @@ def slice_adapter(name: str, params: list[tuple[str, str]], structs: dict) -> st
         slot = len(inputs)
         if n == "detail":
             args.append("&detail")
+        elif n == "out" and name.startswith("merge_histograms"):
+            # The merge writes 35 counts, so the caller buffer is an array and not one value.
+            lines.append("  uint64_t out[35] = {0};")
+            args.append("out")
         elif n == "out":
             lines.append(f"  {base} out = {{0}};")
             args.append("&out")
@@ -108,7 +112,13 @@ def slice_adapter(name: str, params: list[tuple[str, str]], structs: dict) -> st
     lines += [f"  {line}" for line in frees]
     lines.append("  checked(code, &detail);")
     out = next(t.removesuffix(" *") for t, n in params if n == "out")
-    lines += slice_result(out, {n for _, n in params}, structs)
+    if name.startswith("merge_histograms"):
+        lines += [
+            "  mxArray *result = mxCreateNumericMatrix(1, 35, mxUINT64_CLASS, mxREAL);",
+            "  memcpy(mxGetData(result), out, sizeof(out));",
+        ]
+    else:
+        lines += slice_result(out, {n for _, n in params}, structs)
     return "\n".join([*lines, "  return result;", "}"])
 
 
