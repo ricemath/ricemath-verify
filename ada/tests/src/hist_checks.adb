@@ -258,7 +258,9 @@ package body Hist_Checks is
                   end;
                elsif Fn = "histogram_total" then
                   Rows (2) := Rows (2) + 1;
-                  Check (Trim (Unsigned_64'Image (Histogram_Total (H))) = Want, Label & " want " & Want);
+                  Check
+                    (Trim (Unsigned_64'Image (Histogram_Total (H))) = Want,
+                     Label & " want " & Want);
                elsif Fn = "error_quantile" then
                   Rows (3) := Rows (3) + 1;
                   declare
@@ -273,8 +275,8 @@ package body Hist_Checks is
                      else
                         Check
                           (R.Ok
-                           and then
-                             (if R.Present then Trim (Natural'Image (R.Index)) else "none") = Want,
+                           and then (if R.Present then Trim (Natural'Image (R.Index)) else "none")
+                                    = Want,
                            Label & " want " & Want);
                      end if;
                   end;
@@ -308,7 +310,8 @@ package body Hist_Checks is
       Add (B, 0.1, (Has_Value => True, Value => 0));
       B.Under := Unsigned_64'Last;
       Check (Merge_Histograms (A, B).Ok, "merge saturating");
-      Check (Cell (A, 0, 0) = Unsigned_64'Last and then A.Under = Unsigned_64'Last, "merge saturates");
+      Check
+        (Cell (A, 0, 0) = Unsigned_64'Last and then A.Under = Unsigned_64'Last, "merge saturates");
       Check (Histogram_Total (A) = Unsigned_64'Last, "total saturates");
       return Failures;
    end Merge_Wrong_Inputs;
