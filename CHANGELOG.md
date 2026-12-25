@@ -4,6 +4,7 @@ This file lists what is new for a user of `ricemath-verify`, release by release.
 
 ## Unreleased
 
+- The C library releases have an archive for Windows on ARM64 and archives for x86-64-v3 and x86-64-v4 (Linux and Windows). The normal archives stay baseline.
 - A new page, `docs/pages/functions.md`, explains the library and each function in plain words: the question that the function answers, its inputs with limits, its result and when it fails.
 - A new page, `docs/pages/under-construction.md`, lists the languages that have no package yet.
 - The C library, Go, Perl, MATLAB and Octave, and Excel are in this repository. They are in no package registry. Build them from a checkout.
