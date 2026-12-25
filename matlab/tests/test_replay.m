@@ -16,9 +16,10 @@ end
 %! % Operations without a MATLAB wrapper, with the reason.
 %! none = 'no generated wrapper (tools/matlab/gen_mex.py --list-skipped)';
 %! hist = 'no C API contract for the histogram operations (docs/c-api.md)';
+%! merged = 'replayed by test_histogram.m from tests/data/histogram_merge.tsv';
 %! reasons = struct('list', none, 'parse_expect', none, 'write_repr_f64', none, ...
 %!                  'write_repr_f32', none, 'error_bin', hist, 'x_bin', hist, ...
-%!                  'merge_histograms', hist, 'histogram_total', hist, 'error_quantile', hist);
+%!                  'merge_histograms', merged, 'histogram_total', merged, 'error_quantile', merged);
 %!endfunction
 %!function lines = read_rows(path)
 %! if isempty(path)

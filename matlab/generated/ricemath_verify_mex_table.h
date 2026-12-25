@@ -31,6 +31,13 @@ static RmVerifyCase_f32 pack_RmVerifyCase_f32(const mxArray *a, size_t i) {
   value.got = (float)struct_number(a, i, "got");
   return value;
 }
+static RmVerifyAxis pack_RmVerifyAxis(const mxArray *a, size_t i) {
+  RmVerifyAxis value = {0};
+  value.kind = integer(struct_number(a, i, "kind"));
+  value.lo = struct_number(a, i, "lo");
+  value.hi = struct_number(a, i, "hi");
+  return value;
+}
 static RmVerifyHistCase pack_RmVerifyHistCase(const mxArray *a, size_t i) {
   RmVerifyHistCase value = {0};
   value.x = struct_number(a, i, "x");

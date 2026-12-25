@@ -191,7 +191,7 @@ def struct_adapters(header: str) -> tuple[dict, list[str]]:
     for name, body in re.findall(r"typedef struct (\w+) \{(.*?)\}", header, re.DOTALL):
         fields = re.findall(r"^  (double|float|size_t|uint64_t|int32_t) (\w+);", body, re.MULTILINE)
         structs[name] = fields
-        if "Tolerance" not in name and "Case" not in name:
+        if not any(word in name for word in ("Tolerance", "Case", "Axis")):
             continue
         lines = [
             f"static {name} pack_{name}(const mxArray *a, size_t i) {{",
