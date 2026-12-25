@@ -9,22 +9,33 @@ No third-party package is needed. It targets `net10.0`.
 
 ## Install
 
-Use a 64-bit .NET 10 SDK. Add the package. It holds the C library, so you install no other file:
+Use a 64-bit .NET 10 SDK. The package is not on NuGet yet. Until then, build it from the source.
+Run these steps in a clone of the repository:
+
+```sh
+cargo build --release -p ricemath-verify-capi
+dotnet build csharp/src/RiceMath.Verify.csproj -c Release
+dotnet add reference csharp/src/RiceMath.Verify.csproj
+```
+
+The first step builds the C library in `target/release/`. The second step builds the assembly.
+The third step adds it to your project: run it in the folder of your project file.
+Set the environment variable `RICEMATH_VERIFY_LIB` to the full path of the C library file, for example
+`target/release/libricemath_verify_capi.so` on Linux:
+
+```sh
+export RICEMATH_VERIFY_LIB="$PWD/target/release/libricemath_verify_capi.so"
+```
+
+When the package is on NuGet, this command installs it:
 
 ```sh
 dotnet add package RiceMath.Verify
 ```
 
-The package carries the C library in `runtimes/<rid>/native/` for these platforms: linux-x64, linux-arm64,
+The package then carries the C library in `runtimes/<rid>/native/` for these platforms: linux-x64, linux-arm64,
 osx-x64, osx-arm64, win-x64 and win-arm64. Every one of them is built on a real runner by `.github/workflows/nuget.yml`.
 No platform is left out. On any other platform the load fails with an error that names the file it expected.
-
-To build from source instead:
-
-```sh
-cargo build --release -p ricemath-verify-capi
-dotnet build csharp/src/RiceMath.Verify.csproj -c Release
-```
 
 The library finds the C library in this order:
 
