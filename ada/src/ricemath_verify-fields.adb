@@ -165,6 +165,10 @@ package body Ricemath_Verify.Fields is
       --  The text D.DDDE<n> of a Finite value, and the exponent n of its first digit.
       Literal  : Ada.Strings.Unbounded.Unbounded_String;
       Sci_Exp  : Integer := 0;
+      --  The digits of the number without leading and trailing zeros, and the exponent q with
+      --  value = digits * 10 ** q.
+      Digits_Text : Ada.Strings.Unbounded.Unbounded_String;
+      Dec_Exp  : Integer := 0;
    end record;
 
    function Scan (Text : String) return Scanned is
@@ -263,6 +267,8 @@ package body Ricemath_Verify.Fields is
             begin
                Result.Sci_Exp := Int_Len - 1 - Lead + Exponent;
                Result.Kind := Finite;
+               Result.Digits_Text := Ada.Strings.Unbounded.To_Unbounded_String (Digits_Text);
+               Result.Dec_Exp := Result.Sci_Exp - (Digits_Text'Length - 1);
                Result.Literal :=
                  Ada.Strings.Unbounded.To_Unbounded_String
                    (Digits_Text (Digits_Text'First) & "." & Rest & "E" & Image (Result.Sci_Exp));
@@ -279,34 +285,163 @@ package body Ricemath_Verify.Fields is
    function With_Sign (Bits : Unsigned_64; Negative : Boolean) return Long_Float
    is (Bit_Conv.From_Bits (if Negative then Bits or Sign_Bit else Bits));
 
-   --  The binary64 of the scanned text, rounded to nearest.
-   function Convert (S : Scanned; Max_Exp, Min_Exp : Integer) return Long_Float is
+   --  A number M * 2 ** E of a binary format with P bits of precision.
+   type Quantity is record
+      M : Unsigned_64 := 0;
+      E : Integer := 0;
+   end record;
+
+   --  The compare of the decimal D * 10 ** Q with Num * 2 ** Exp2.
+   function Compare_Decimal (D : Big; Q : Integer; Num : Unsigned_64; Exp2 : Integer) return Integer
+   is
+      Left  : Big := D;
+      Right : Big := From_Unsigned (Num);
+   begin
+      Multiply_Power (Left, 10, Natural'Max (Q, 0));
+      Multiply_Power (Left, 2, Natural'Max (-Exp2, 0));
+      Multiply_Power (Right, 2, Natural'Max (Exp2, 0));
+      Multiply_Power (Right, 10, Natural'Max (-Q, 0));
+      return Compare (Left, Right);
+   end Compare_Decimal;
+
+   --  The exact rounding to nearest even: from a candidate near the value, to the number of the
+   --  format that is nearest to D * 10 ** Q. Infinite is True when the value is too large.
+   procedure Round_Exact
+     (D        : Big;
+      Q        : Integer;
+      P        : Positive;
+      E_Min    : Integer;
+      E_Max    : Integer;
+      Start    : Quantity;
+      Result   : out Quantity;
+      Infinite : out Boolean)
+   is
+      Hidden : constant Unsigned_64 := Shift_Left (Unsigned_64'(1), P - 1);
+      Full   : constant Unsigned_64 := Shift_Left (Unsigned_64'(1), P);
+      Cand   : Quantity := Start;
+      Moved  : Boolean := True;
+   begin
+      Infinite := False;
+      while Moved loop
+         Moved := False;
+         --  Up: the middle between the candidate and the next number.
+         declare
+            At_Top : constant Boolean := Cand.M = Full - 1 and then Cand.E = E_Max;
+            Order  : constant Integer :=
+              Compare_Decimal (D, Q, 2 * Cand.M + 1, Cand.E - 1);
+         begin
+            if Order > 0 or else (Order = 0 and then Cand.M mod 2 = 1) then
+               if At_Top then
+                  Infinite := True;
+                  return;
+               end if;
+               Cand.M := Cand.M + 1;
+               if Cand.M = Full then
+                  Cand.M := Hidden;
+                  Cand.E := Cand.E + 1;
+               end if;
+               Moved := True;
+            end if;
+         end;
+         --  Down: the middle between the previous number and the candidate.
+         if not Moved and then Cand.M > 0 then
+            declare
+               Edge  : constant Boolean := Cand.M = Hidden and then Cand.E > E_Min;
+               Order : constant Integer :=
+                 (if Edge
+                  then Compare_Decimal (D, Q, 4 * Cand.M - 1, Cand.E - 2)
+                  else Compare_Decimal (D, Q, 2 * Cand.M - 1, Cand.E - 1));
+            begin
+               if Order < 0 or else (Order = 0 and then Cand.M mod 2 = 1) then
+                  if Edge then
+                     Cand.M := Full - 1;
+                     Cand.E := Cand.E - 1;
+                  else
+                     Cand.M := Cand.M - 1;
+                  end if;
+                  Moved := True;
+               end if;
+            end;
+         end if;
+      end loop;
+      Result := Cand;
+   end Round_Exact;
+
+   function Decode_64 (Value : Long_Float) return Quantity is
+      Bits  : constant Unsigned_64 := Bit_Conv.To_Bits (abs Value);
+      Field : constant Unsigned_64 := Shift_Right (Bits, 52) and 16#7FF#;
+      Frac  : constant Unsigned_64 := Bits and 16#F_FFFF_FFFF_FFFF#;
+   begin
+      return
+        (if Field = 0
+         then (M => Frac, E => -1074)
+         else (M => Frac + 16#10_0000_0000_0000#, E => Integer (Field) - 1075));
+   end Decode_64;
+
+   function Decode_32 (Value : Float) return Quantity is
+      Field : constant Integer := Float'Exponent (abs Value) + 126;
+   begin
+      if Value = 0.0 then
+         return (M => 0, E => -149);
+      elsif Field <= 0 then
+         --  A subnormal: a multiple of 2 ** -149.
+         return (M => Unsigned_64 (Long_Float'Rounding (Long_Float (abs Value) * 2.0 ** 149)), E => -149);
+      else
+         return
+           (M => Unsigned_64 (Long_Float'Rounding (Long_Float (abs Value) * 2.0 ** (24 - Float'Exponent (abs Value)))),
+            E => Float'Exponent (abs Value) - 24);
+      end if;
+   end Decode_32;
+
+   function Encode_64 (Q : Quantity; Negative : Boolean) return Long_Float is
+      Hidden : constant Unsigned_64 := 16#10_0000_0000_0000#;
+      Bits   : constant Unsigned_64 :=
+        (if Q.M < Hidden
+         then Q.M
+         else Shift_Left (Unsigned_64 (Q.E + 1075), 52) or (Q.M - Hidden));
+   begin
+      return With_Sign (Bits, Negative);
+   end Encode_64;
+
+   function Digits_Big (S : Scanned) return Big
+   is (From_Digits (Ada.Strings.Unbounded.To_String (S.Digits_Text)));
+
+   --  The binary64 of the scanned text, rounded to nearest even.
+   function Convert (S : Scanned) return Long_Float is
    begin
       case S.Kind is
-         when Bad | Zero      =>
+         when Bad | Zero    =>
             return With_Sign (0, S.Negative);
 
-         when Infinite        =>
+         when Infinite      =>
             return With_Sign (Inf_Bits, S.Negative);
 
-         when Not_A_Number    =>
+         when Not_A_Number  =>
             return With_Sign (Quiet_Nan_Bits, S.Negative);
 
-         when Finite          =>
-            if S.Sci_Exp > Max_Exp then
+         when Finite        =>
+            if S.Sci_Exp > 309 then
                return With_Sign (Inf_Bits, S.Negative);
-            elsif S.Sci_Exp < Min_Exp then
+            elsif S.Sci_Exp < -325 then
                return With_Sign (0, S.Negative);
             end if;
             declare
-               Value : Long_Float;
+               Guess    : Long_Float;
+               Result   : Quantity;
+               Infinite : Boolean;
             begin
-               Value := Long_Float'Value (Ada.Strings.Unbounded.To_String (S.Literal));
-               return With_Sign (Bit_Conv.To_Bits (Value), S.Negative);
-            exception
-               when Constraint_Error =>
-                  --  The text is beyond the largest number of the type.
-                  return With_Sign (Inf_Bits, S.Negative);
+               begin
+                  Guess := Long_Float'Value (Ada.Strings.Unbounded.To_String (S.Literal));
+               exception
+                  when Constraint_Error =>
+                     Guess := Long_Float'Last;
+               end;
+               Round_Exact
+                 (Digits_Big (S), S.Dec_Exp, 53, -1074, 971, Decode_64 (Guess), Result, Infinite);
+               return
+                 (if Infinite
+                  then With_Sign (Inf_Bits, S.Negative)
+                  else Encode_64 (Result, S.Negative));
             end;
       end case;
    end Convert;
@@ -317,35 +452,52 @@ package body Ricemath_Verify.Fields is
       if S.Kind = Bad then
          return (Ok => False, Failure => Invalid ("text", "invalid f64 text"));
       end if;
-      return (Ok => True, Value => Convert (S, 309, -325));
+      return (Ok => True, Value => Convert (S));
    end Parse_F64;
 
    function Parse_F32 (Text : String) return F32_Result is
-      S : constant Scanned := Scan (Text);
+      S        : constant Scanned := Scan (Text);
+      Infinity : constant Float := Bit_Conv.From_Bits (16#7F80_0000#);
+      Quiet    : constant Float := Bit_Conv.From_Bits (16#7FC0_0000#);
+
+      function Signed (Value : Float) return F32_Result
+      is (Ok => True, Value => (if S.Negative then -Value else Value));
    begin
-      if S.Kind = Bad then
-         return (Ok => False, Failure => Invalid ("text", "invalid f32 text"));
-      end if;
-      declare
-         Wide     : constant Long_Float := Convert (S, 39, -47);
-         Negative : constant Boolean := (Bit_Conv.To_Bits (Wide) and Sign_Bit) /= 0;
-         Size     : constant Long_Float := abs Wide;
-         --  The middle between the largest binary32 and 2**128: from there on, infinity.
-         Limit    : constant Long_Float :=
-           Long_Float'Scaling (1.0, 128) - Long_Float'Scaling (1.0, 103);
-         Infinity : constant Float := Bit_Conv.From_Bits (16#7F80_0000#);
-         Quiet    : constant Float := Bit_Conv.From_Bits (16#7FC0_0000#);
-         Value    : Float;
-      begin
-         if S.Kind = Not_A_Number then
-            Value := Quiet;
-         elsif not Bit_Conv.Is_Finite (Wide) or else Size >= Limit then
-            Value := Infinity;
-         else
-            Value := Float (Size);
-         end if;
-         return (Ok => True, Value => (if Negative then -Value else Value));
-      end;
+      case S.Kind is
+         when Bad           =>
+            return (Ok => False, Failure => Invalid ("text", "invalid f32 text"));
+
+         when Zero          =>
+            return Signed (0.0);
+
+         when Infinite      =>
+            return Signed (Infinity);
+
+         when Not_A_Number  =>
+            return Signed (Quiet);
+
+         when Finite        =>
+            if S.Sci_Exp > 39 then
+               return Signed (Infinity);
+            elsif S.Sci_Exp < -47 then
+               return Signed (0.0);
+            end if;
+            declare
+               Wide     : constant Long_Float :=
+                 Long_Float'Value (Ada.Strings.Unbounded.To_String (S.Literal));
+               Guess    : constant Float :=
+                 (if Wide >= 3.4E38 then Float'Last else Float (Wide));
+               Result   : Quantity;
+               Infinite : Boolean;
+            begin
+               Round_Exact
+                 (Digits_Big (S), S.Dec_Exp, 24, -149, 104, Decode_32 (Guess), Result, Infinite);
+               if Infinite then
+                  return Signed (Infinity);
+               end if;
+               return Signed (Float (Long_Float (Result.M) * Long_Float'Scaling (1.0, Result.E)));
+            end;
+      end case;
    end Parse_F32;
 
    ----------------------------------------------------------------------------------------------

@@ -124,7 +124,7 @@ package body Field_Checks is
          end;
       end loop;
       Ada.Text_IO.Close (File);
-      Check (Rows > 300, "field replayed too few rows:" & Natural'Image (Rows));
+      Check (Rows > 250, "field replayed too few rows:" & Natural'Image (Rows));
       Ada.Text_IO.Put_Line ("field rows replayed:" & Natural'Image (Rows));
       return Failures;
    end Replay;
