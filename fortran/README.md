@@ -308,6 +308,34 @@ Fortran: `rm_parse_expect(text, kind, name, line)`. It returns a status. `kind` 
 
 **Method:** it compares the text with each form.
 
+### merge_histograms
+
+Fortran: `rm_merge_histograms(axis, cases, from, from_cases, counts)` and `rm_merge_histograms_f32`. They return a status. `cases` and `from_cases` are arrays of `rm_hist_case`: `x` is the input, `ulps` is the ULP distance (an `int64` that holds the bits of an unsigned number), and `present` is 1 when there is a distance, 0 when there is none.
+
+**In plain words:** Builds two histograms of errors, each with 4 rows and 8 columns, and adds the counts of the second into the first.
+
+**Result:** `counts` has 35 values: the 32 cells row by row, then the counts under, over and NaN.
+
+**It fails when:** the two axes are not equal (`InvalidInput`, name `from`).
+
+### histogram_total
+
+Fortran: `rm_histogram_total(axis, cases, total)` and `rm_histogram_total_f32`. They return a status.
+
+**In plain words:** Builds a histogram from a list of cases and gives the total of all its counts.
+
+**Result:** `total` is the total. It stops at the largest value of 64 bits.
+
+### error_quantile
+
+Fortran: `rm_error_quantile(axis, cases, num, den, bin, present)` and `rm_error_quantile_f32`. They return a status. `present` is `.false.` when there is no bin.
+
+**In plain words:** Builds a histogram from a list of cases and finds the error group that holds a given share of the cases.
+
+**Result:** `bin` is the first error group at rank max(1, ceil(num * n / den)).
+
+**It fails when:** `den` is 0 (`InvalidInput`, name `den`) or `num` is more than `den` (`InvalidInput`, name `num`).
+
 ### parse_f32
 
 Fortran: `rm_parse_f32(text, value)`. It returns a status. `value` is `real(c_float)`.

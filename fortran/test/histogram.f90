@@ -92,14 +92,25 @@ contains
         out(k)%ulps = 0
       else
         out(k)%present = 1
-        if (trim(item(colon + 1:)) == "18446744073709551615") then
-          out(k)%ulps = -1_c_int64_t
-        else
-          read(item(colon + 1:), *) out(k)%ulps
-        end if
+        out(k)%ulps = u64(item(colon + 1:))
       end if
     end do
   end subroutine
+
+  !> Reads an unsigned 64 bit number into the bit pattern of an int64; only 2**63 or more needs the long form.
+  function u64(text) result(v)
+    character(len=*), intent(in) :: text
+    integer(c_int64_t) :: v
+    character(len=len(text)) :: t
+    t = adjustl(text)
+    if (len_trim(t) == 20) then
+      ! 2**64 is 18446744073709551616, so a number within 99 of it is minus the gap; the data has gaps 1 and 2.
+      read(t(19:20), *) v
+      v = -modulo(16_c_int64_t - v, 100_c_int64_t)
+    else
+      read(t, *) v
+    end if
+  end function
 
   function ieee_nan() result(x)
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
@@ -156,8 +167,8 @@ contains
       write(got, '(i0)') total
     case ("error_quantile")
       slash = index(f(3)(bar + 1:), "/") + bar
-      read(f(3)(bar + 1:slash - 1), *) num
-      read(f(3)(slash + 1:), *) den
+      num = u64(f(3)(bar + 1:slash - 1))
+      den = u64(f(3)(slash + 1:))
       if (narrow) then
         status = rm_error_quantile_f32(axis, a, num, den, bin, present)
       else
