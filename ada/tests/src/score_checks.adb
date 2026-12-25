@@ -3,6 +3,7 @@ with Interfaces;
 with Fixture_Text;
 with Ricemath_Verify.Bit_Conv;
 with Ricemath_Verify.Double;
+with Ricemath_Verify.Double_Report;
 with Ricemath_Verify.Double_Score;
 with Ricemath_Verify.Double_Tolerance;
 with Ricemath_Verify.Generic_Score;
@@ -10,6 +11,7 @@ with Ricemath_Verify.Generic_Tolerance;
 with Ricemath_Verify.Generic_Verify;
 with Ricemath_Verify.Histograms;
 with Ricemath_Verify.Single;
+with Ricemath_Verify.Single_Report;
 with Ricemath_Verify.Single_Score;
 with Ricemath_Verify.Single_Tolerance;
 
@@ -33,6 +35,7 @@ package body Score_Checks is
       with package V is new Ricemath_Verify.Generic_Verify (Real, others => <>);
       with package T is new Ricemath_Verify.Generic_Tolerance (Real, V);
       with package S is new Ricemath_Verify.Generic_Score (Real, V, T);
+      with function Markdown (Title : String; Item : S.Score) return String;
       Type_Name : String;
    function Replay return Natural;
 
@@ -56,7 +59,11 @@ package body Score_Checks is
       end Tier;
 
       procedure Row (Line : String) is
-         Args  : constant String := Field (Line, 3);
+         Is_Markdown : constant Boolean := Field (Line, 1) = "write_markdown";
+         Whole : constant String := Field (Line, 3);
+         Title : constant String := (if Is_Markdown then Item (Whole, '|', 1) else "");
+         Args  : constant String :=
+           (if Is_Markdown then Whole (Whole'First + Title'Length + 1 .. Whole'Last) else Whole);
          Want  : constant String := Unescape (Field (Line, 5));
          Label : constant String := Field (Line, 1) & " " & Type_Name & " " & Args;
          Tiers : constant T.Tier_Array (1 .. 3) :=
@@ -93,7 +100,9 @@ package body Score_Checks is
             end loop;
          end if;
          if Ok then
-            if Field (Line, 1) = "write_summary" then
+            if Is_Markdown then
+               Check (Markdown (Unescape (Title), Sc) = Want, Label & " want " & Want);
+            else
                Check (S.Write_Summary (Sc) = Want, Label & " want " & Want);
             end if;
          end if;
@@ -109,7 +118,7 @@ package body Score_Checks is
          begin
             if Line'Length > 0
               and then Line (Line'First) /= '#'
-              and then Field (Line, 1) = "write_summary"
+              and then (Field (Line, 1) = "write_summary" or else Field (Line, 1) = "write_markdown")
               and then Field (Line, 2) = Type_Name
             then
                Row (Line);
@@ -117,7 +126,7 @@ package body Score_Checks is
          end;
       end loop;
       Ada.Text_IO.Close (File);
-      Check (Rows = 8, Type_Name & " write_summary rows:" & Natural'Image (Rows));
+      Check (Rows = 16, Type_Name & " write_summary and write_markdown rows:" & Natural'Image (Rows));
       return Failures;
    end Replay;
 
@@ -127,6 +136,7 @@ package body Score_Checks is
         Ricemath_Verify.Single,
         Ricemath_Verify.Single_Tolerance,
         Ricemath_Verify.Single_Score,
+        Ricemath_Verify.Single_Report.Write_Markdown,
         "f32");
    function Replay_D is new
      Replay
@@ -134,6 +144,7 @@ package body Score_Checks is
         Ricemath_Verify.Double,
         Ricemath_Verify.Double_Tolerance,
         Ricemath_Verify.Double_Score,
+        Ricemath_Verify.Double_Report.Write_Markdown,
         "f64");
 
    function Replay_Float return Natural

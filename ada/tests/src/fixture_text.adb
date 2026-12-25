@@ -64,6 +64,9 @@ package body Fixture_Text is
          if S (I) = '\' and then I < S'Last and then S (I + 1) = 'n' then
             Append (Result, Ada.Characters.Latin_1.LF);
             I := I + 2;
+         elsif S (I) = '\' and then I < S'Last and then S (I + 1) = 'r' then
+            Append (Result, Ada.Characters.Latin_1.CR);
+            I := I + 2;
          elsif S (I) = '\' and then I < S'Last and then S (I + 1) = 't' then
             Append (Result, Ada.Characters.Latin_1.HT);
             I := I + 2;
