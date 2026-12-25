@@ -201,6 +201,10 @@ Each of these takes the same kind of input as the function of the same family ab
 - `rm_rel_l1_error(expected, got)`: the error of a list of results as a share of the size of the right list, using the sum of the absolute values.
 - `rm_max_ulp_error(oracle, got)`: the largest ULP error in a list, and where it is.
 - `rm_max_ulp_distance(expected, got)`: the largest ULP distance in a list, and where it is.
+- `rm_merge_histograms(axis, cases, from, from_cases)`: adds the counts of the second error histogram to the first and gives the 35 counts (32 cells row by row, then under, over, NaN). An axis is `list(kind = 0L, lo = 0, hi = 4)`. Cases are `list(x = numeric, ulps = character)`: `ulps` are decimal integer texts that keep all 64 bits, and `NA` means no distance. Unequal axes raise an error that names `from`.
+- `rm_histogram_total(axis, cases)`: the number of cases in a histogram, as an integer text (it keeps all 64 bits).
+- `rm_error_quantile(axis, cases, num, den)`: the first error bin (from 0) at rank max(1, ceil(num * n / den)), or `NA` when no case is counted. `num` and `den` are integer texts. A zero `den` raises an error that names `den`. A `num` above `den` raises an error that names `num`.
+- The R functions use binary64 only. The `_f32` exports of the C library are not bound in R: R has no binary32 number type, so a value would be rounded to double again.
 - `rm_growth_fit(sizes, errors)`: the line that fits the error against the size of the problem on a log scale. The result is the exponent and the intercept.
 - `rm_version()`: the version of the C library, as text.
 
