@@ -100,7 +100,10 @@ fn given_wheel_builds_when_replayed_then_only_verify_fixtures_are_used() {
     // The sdist and free-threaded jobs replay too, so the example and the flag appear more often.
     for (required, count) in [
         ("--example \"$LIB_REPLAY_EXAMPLE\" > fixture_results.tsv", 4),
-        ("../python/tests/test_replay.py ../python/tests/test_pyo3_wheel.py", 2),
+        (
+            "../python/tests/test_replay.py ../python/tests/test_pyo3_wheel.py",
+            2,
+        ),
         ("RICEMATH_VERIFY_REQUIRE_PYO3=1", 3),
         ("maturin build --release --locked --out ../wheelhouse", 2),
     ] {
@@ -156,8 +159,14 @@ fn given_extra_jobs_when_workflow_is_read_then_artifacts_are_extra_and_publish_i
     ] {
         assert!(text.contains(required), "{required}");
     }
-    let sdist = text.split("  sdist:\n").nth(1).and_then(|rest| rest.split("  freethreaded:\n").next());
+    let sdist = text
+        .split("  sdist:\n")
+        .nth(1)
+        .and_then(|rest| rest.split("  freethreaded:\n").next());
     let sdist = sdist.expect("sdist job");
-    assert!(!sdist.contains("cargo build"), "the sdist job builds no C library");
+    assert!(
+        !sdist.contains("cargo build"),
+        "the sdist job builds no C library"
+    );
     assert!(!sdist.contains("_lib"), "the sdist job copies no C library");
 }
