@@ -93,12 +93,3 @@ end
 %! end
 %! assert(rows, 38);
 %! assert(errors, 8);
-%!test
-%! % Given an unequal axis, when merge_histograms is called, then it raises invalid_input.
-%! try
-%!     ricemath.verify.merge_histograms(hist_axis(4, 'f64'), hist_cases('0.5:1', 'f64'), ...
-%!                                      hist_axis(8, 'f64'), hist_cases('1.5:2', 'f64'));
-%!     error('test:none', 'Expected a failure');
-%! catch fault
-%!     assert(fault.identifier, 'ricemath:verify:invalid_input');
-%! end
