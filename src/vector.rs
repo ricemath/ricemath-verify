@@ -145,8 +145,8 @@ fn check_relative<T: Float>(expected: &[T], got: &[T]) -> Result<(), Error> {
 ///
 /// # References
 ///
-/// - Method: not written yet.
-/// - Gap: next part.
+/// - Method: `docs/methods/vector.md#l2_norm`.
+/// - Source: none; the method section states the definition.
 pub fn l2_norm<T: Float>(x: &[T]) -> Result<T, Error> {
     check_vector("x", x)?;
     scaled_norm(x.iter().copied())
@@ -171,8 +171,8 @@ pub fn l2_norm<T: Float>(x: &[T]) -> Result<T, Error> {
 ///
 /// # References
 ///
-/// - Method: not written yet.
-/// - Gap: next part.
+/// - Method: `docs/methods/vector.md#rel_l2_error`.
+/// - Source: none; the method section states the definition.
 pub fn rel_l2_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
     check_relative(expected, got)?;
     let numerator = scaled_norm(differences(expected, got)?)?;
@@ -198,8 +198,8 @@ pub fn rel_l2_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
 ///
 /// # References
 ///
-/// - Method: not written yet.
-/// - Gap: next part.
+/// - Method: `docs/methods/vector.md#rel_max_error`.
+/// - Source: none; the method section states the definition.
 pub fn rel_max_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
     check_relative(expected, got)?;
     let numerator = max_abs(differences(expected, got)?);
@@ -231,8 +231,8 @@ pub fn rel_max_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
 ///
 /// # References
 ///
-/// - Method: not written yet.
-/// - Gap: next part.
+/// - Method: `docs/methods/vector.md#max_abs_error`.
+/// - Source: none; the method section states the definition.
 pub fn max_abs_error<T: Float>(expected: &[T], got: &[T]) -> Result<(T, usize), Error> {
     check_pair(expected, got)?;
     let d = differences(expected, got)?;
@@ -259,8 +259,8 @@ pub fn max_abs_error<T: Float>(expected: &[T], got: &[T]) -> Result<(T, usize), 
 ///
 /// # References
 ///
-/// - Method: not written yet.
-/// - Gap: next part.
+/// - Method: `docs/methods/vector.md#l1_norm`.
+/// - Source: none; the method section states the definition.
 pub fn l1_norm<T: Float>(x: &[T]) -> Result<T, Error> {
     check_vector("x", x)?;
     sum_abs(x.iter().copied())
@@ -286,8 +286,8 @@ fn sum_abs<T: Float>(v: impl Iterator<Item = T>) -> Result<T, Error> {
 ///
 /// # References
 ///
-/// - Method: not written yet.
-/// - Gap: next part.
+/// - Method: `docs/methods/vector.md#rel_l1_error`.
+/// - Source: none; the method section states the definition.
 pub fn rel_l1_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
     check_relative(expected, got)?;
     let numerator = sum_abs(differences(expected, got)?)?;
@@ -310,8 +310,8 @@ pub fn rel_l1_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
 ///
 /// # References
 ///
-/// - Method: not written yet.
-/// - Gap: next part.
+/// - Method: `docs/methods/vector.md#max_ulp_distance`.
+/// - Source: none; the method section states the definition.
 pub fn max_ulp_distance<T: Float>(expected: &[T], got: &[T]) -> Result<(u64, usize), Error> {
     check_pair(expected, got)?;
     let mut best = (0, 0);
