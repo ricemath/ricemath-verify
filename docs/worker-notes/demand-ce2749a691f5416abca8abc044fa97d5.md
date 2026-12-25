@@ -1,0 +1,1 @@
+- start: review finding = rustfmt diff in gate (hist_build in capi). Plan: run cargo fmt on capi, check diff, commit.

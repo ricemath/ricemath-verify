@@ -458,8 +458,15 @@ export!("Finds the input bin; the f32 alias also uses the core double precision 
 });
 export!("Finds the error bin; present zero means None, any other value means Some(ulps). Both aliases use u64 distances.", rm_verify_error_bin, rm_verify_error_bin_f32, (bins: length, ulps: unsigned, present: integer, out: out_length), |bins, ulps, present, out| put(out, ricemath_verify::histogram::error_bin(bins, (present != 0).then_some(ulps))));
 // The histogram exports use the shape 4 input bins by 8 error bins, as the score does.
-fn hist_build(axis: *const RmVerifyAxis, cases: *const RmVerifyHistCase, len: usize) -> Result<Histogram<4, 8>, Error> {
-    let axis = borrowed(axis, 1).first().ok_or_else(|| invalid("axis", "missing axis"))?.core()?;
+fn hist_build(
+    axis: *const RmVerifyAxis,
+    cases: *const RmVerifyHistCase,
+    len: usize,
+) -> Result<Histogram<4, 8>, Error> {
+    let axis = borrowed(axis, 1)
+        .first()
+        .ok_or_else(|| invalid("axis", "missing axis"))?
+        .core()?;
     let mut h = Histogram::<4, 8>::new(axis)?;
     for c in borrowed(cases, len) {
         h.add(c.x, (c.present != 0).then_some(c.ulps));
@@ -467,10 +474,15 @@ fn hist_build(axis: *const RmVerifyAxis, cases: *const RmVerifyHistCase, len: us
     Ok(h)
 }
 fn hist_counts(h: &Histogram<4, 8>, out: *mut u64) {
-    let all = (0..4).flat_map(|i| (0..8).map(move |j| (i, j))).map(|(i, j)| h.cell(i, j)).chain([h.under(), h.over(), h.nan()]);
+    let all = (0..4)
+        .flat_map(|i| (0..8).map(move |j| (i, j)))
+        .map(|(i, j)| h.cell(i, j))
+        .chain([h.under(), h.over(), h.nan()]);
     for (k, v) in all.enumerate() {
         // SAFETY: the contract requires 35 writable u64 values at out; k is below 35.
-        unsafe { out.add(k).write(v); }
+        let slot = unsafe { out.add(k) };
+        // SAFETY: slot is inside the 35 writable u64 values of the contract.
+        unsafe { slot.write(v) };
     }
 }
 export!("Builds two 4 by 8 histograms from case lists, adds the counts of the second into the first and writes 35 counts to out (32 cells row by row, then under, over, NaN). Unequal axes fail with the name from.", rm_verify_merge_histograms, rm_verify_merge_histograms_f32, (axis: axis, cases: hcases, len: length, from: axis, from_cases: hcases, from_len: length, out: out_counts), |axis, cases, len, from, from_cases, from_len, out| {

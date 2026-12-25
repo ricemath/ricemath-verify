@@ -22,7 +22,11 @@ fn cases(text: &str) -> Vec<RmVerifyHistCase> {
 }
 
 fn axis(hi: f64) -> RmVerifyAxis {
-    RmVerifyAxis { kind: 0, lo: 0.0, hi }
+    RmVerifyAxis {
+        kind: 0,
+        lo: 0.0,
+        hi,
+    }
 }
 
 fn name(d: &RmVerifyErrorDetail) -> String {
@@ -46,7 +50,16 @@ fn rows_match_reference_data() {
                 let mut out = [0_u64; 35];
                 // SAFETY: all pointers are valid for their lengths; out has 35 values.
                 let code = unsafe {
-                    rm_verify_merge_histograms(&raw const ax, ca.as_ptr(), ca.len(), &raw const bx, cb.as_ptr(), cb.len(), out.as_mut_ptr(), &raw mut d)
+                    rm_verify_merge_histograms(
+                        &raw const ax,
+                        ca.as_ptr(),
+                        ca.len(),
+                        &raw const bx,
+                        cb.as_ptr(),
+                        cb.len(),
+                        out.as_mut_ptr(),
+                        &raw mut d,
+                    )
                 };
                 seen[0] += 1;
                 (code, out.map(|v| v.to_string()).join(","))
@@ -54,19 +67,45 @@ fn rows_match_reference_data() {
             "histogram_total" => {
                 let mut out = 0_u64;
                 // SAFETY: all pointers are valid.
-                let code = unsafe { rm_verify_histogram_total(&raw const ax, ca.as_ptr(), ca.len(), &raw mut out, &raw mut d) };
+                let code = unsafe {
+                    rm_verify_histogram_total(
+                        &raw const ax,
+                        ca.as_ptr(),
+                        ca.len(),
+                        &raw mut out,
+                        &raw mut d,
+                    )
+                };
                 seen[1] += 1;
                 (code, out.to_string())
             }
             "error_quantile" => {
                 let (num, den) = b.split_once('/').unwrap();
-                let mut out = RmVerifyTier { value: 0, present: 0 };
+                let mut out = RmVerifyTier {
+                    value: 0,
+                    present: 0,
+                };
                 // SAFETY: all pointers are valid.
                 let code = unsafe {
-                    rm_verify_error_quantile(&raw const ax, ca.as_ptr(), ca.len(), num.parse().unwrap(), den.parse().unwrap(), &raw mut out, &raw mut d)
+                    rm_verify_error_quantile(
+                        &raw const ax,
+                        ca.as_ptr(),
+                        ca.len(),
+                        num.parse().unwrap(),
+                        den.parse().unwrap(),
+                        &raw mut out,
+                        &raw mut d,
+                    )
                 };
                 seen[2] += 1;
-                (code, if out.present == 0 { "none".into() } else { out.value.to_string() })
+                (
+                    code,
+                    if out.present == 0 {
+                        "none".into()
+                    } else {
+                        out.value.to_string()
+                    },
+                )
             }
             other => panic!("unknown function {other}"),
         };
@@ -88,6 +127,14 @@ fn null_input_is_reported() {
     let ax = axis(4.0);
     let mut out = 0_u64;
     // SAFETY: the null pointer is the case under test; the others are valid.
-    let code = unsafe { rm_verify_histogram_total(&raw const ax, core::ptr::null(), 0, &raw mut out, core::ptr::null_mut()) };
+    let code = unsafe {
+        rm_verify_histogram_total(
+            &raw const ax,
+            core::ptr::null(),
+            0,
+            &raw mut out,
+            core::ptr::null_mut(),
+        )
+    };
     assert_eq!(code & 255, 5);
 }
