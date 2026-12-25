@@ -391,16 +391,19 @@ def render_functions_page(reg: Register, text: str) -> str:
             continue
         end = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("#")), len(lines))
         body = [x for x in lines[i + 1 : end] if not x.startswith("**Sources:**")]
+        trailing = 0
         while body and body[-1] == "":
             body.pop()
+            trailing += 1
         entry = lookup(reg.entries, name)
         method = f" Method: `{entry['method']}`." if entry and "method" in entry else ""
         state = "complete" if reg.complete(name) else f"gap, {reg.gaps.get(name, 'incomplete')}"
-        body += [
-            "",
-            f"**Sources:** {state}.{method} All sources: [bibliography](bibliography.md).",
-            "",
-        ]
+        sources = f"**Sources:** {state}.{method} All sources: [bibliography](bibliography.md)."
+        if body and body[-1].startswith(("**How it fits:**", "**More detail:**")):
+            body[-1] = f"{body[-1].split(' **Sources:**')[0]} {sources}"
+        else:
+            body += ["", sources]
+        body += [""] * trailing
         lines[i + 1 : end] = body
     return "\n".join(lines)
 
