@@ -97,13 +97,14 @@ fn given_wheel_builds_when_replayed_then_only_verify_fixtures_are_used() {
     assert!(text.contains("LIB_PYTHON_PACKAGE: pyrmathverify"));
     assert!(text.contains("LIB_WASM_PACKAGE: ricemath-verify-wasm"));
     assert!(!text.contains("catalog"));
-    for required in [
-        "--example \"$LIB_REPLAY_EXAMPLE\" > fixture_results.tsv",
-        "../python/tests/test_replay.py ../python/tests/test_pyo3_wheel.py",
-        "RICEMATH_VERIFY_REQUIRE_PYO3=1",
-        "maturin build --release --locked --out ../wheelhouse",
+    // The sdist and free-threaded jobs replay too, so the example and the flag appear more often.
+    for (required, count) in [
+        ("--example \"$LIB_REPLAY_EXAMPLE\" > fixture_results.tsv", 4),
+        ("../python/tests/test_replay.py ../python/tests/test_pyo3_wheel.py", 2),
+        ("RICEMATH_VERIFY_REQUIRE_PYO3=1", 3),
+        ("maturin build --release --locked --out ../wheelhouse", 2),
     ] {
-        assert_eq!(text.matches(required).count(), 2, "{required}");
+        assert_eq!(text.matches(required).count(), count, "{required}");
     }
     assert!(
         Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -137,4 +138,26 @@ fn given_template_guide_when_read_then_verify_values_are_documented() {
     ] {
         assert!(text.contains(&format!("`{value}`")), "{value}");
     }
+}
+
+#[test]
+fn given_extra_jobs_when_workflow_is_read_then_artifacts_are_extra_and_publish_is_unchanged() {
+    // Given the sdist and free-threaded jobs, when their artifacts are read, then each name starts
+    // with extra- and the publish job still takes only wheels-*.
+    let text = read(".github/workflows/wheels.yml");
+    for required in [
+        "  sdist:\n",
+        "  freethreaded:\n",
+        "name: extra-sdist",
+        "name: extra-freethreaded-${{ matrix.python }}-${{ matrix.os }}",
+        "--no-default-features --features free-threaded -i python",
+        "tools/python/sdist_install_check.sh sdist-out",
+        "pattern: wheels-*",
+    ] {
+        assert!(text.contains(required), "{required}");
+    }
+    let sdist = text.split("  sdist:\n").nth(1).and_then(|rest| rest.split("  freethreaded:\n").next());
+    let sdist = sdist.expect("sdist job");
+    assert!(!sdist.contains("cargo build"), "the sdist job builds no C library");
+    assert!(!sdist.contains("_lib"), "the sdist job copies no C library");
 }
