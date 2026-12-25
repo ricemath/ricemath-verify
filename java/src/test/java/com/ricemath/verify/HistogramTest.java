@@ -1,8 +1,6 @@
 package com.ricemath.verify;
-
 import java.nio.file.*;
 import java.util.*;
-
 /** Compare the histogram functions with the generated reference table, in f64 and f32 form. */
 public final class HistogramTest {
     private HistogramTest() {}

@@ -1,6 +1,5 @@
 # Given tests/data/histogram_merge.tsv, when each row runs, then the result equals the value
 # column, or the R error names the argument of the error column.
-
 histogram_cases <- function(text) {
   if (text == "-") {
     return(list(x = numeric(0), ulps = character(0)))
@@ -9,7 +8,6 @@ histogram_cases <- function(text) {
   list(x = vapply(pairs, function(p) as.numeric(p[1]), numeric(1)),
        ulps = vapply(pairs, function(p) if (p[2] == "none") NA_character_ else p[2], character(1)))
 }
-
 test_that("the histogram functions agree with the reference rows", {
   path <- file.path(fixture_dir(), "..", "data", "histogram_merge.tsv")
   skip_if(!file.exists(path), "the reference data is in the repository only")
@@ -49,7 +47,6 @@ test_that("the histogram functions agree with the reference rows", {
   expect_identical(seen, 38L)
   expect_identical(failures, 4L)
 })
-
 test_that("a text that is not an unsigned integer raises an R error", {
   axis <- list(kind = 0L, lo = 0, hi = 4)
   none <- list(x = numeric(0), ulps = character(0))

@@ -3,12 +3,10 @@ program histogram
   use, intrinsic :: iso_c_binding
   use ricemath_verify
   implicit none
-
   integer :: unit, ios, rows, errors, failures, i
   character(len=4096) :: line
   character(len=256) :: f(6)
   integer :: n
-
   rows = 0; errors = 0; failures = 0
   open(newunit=unit, file="../tests/data/histogram_merge.tsv", status="old", action="read", iostat=ios)
   if (ios /= 0) stop "cannot open the reference data"
@@ -29,9 +27,7 @@ program histogram
   close(unit)
   print '(a,i0,a,i0,a,i0,a)', "Fortran histogram replay: ", rows, " rows, ", errors, " errors, ", failures, " failures"
   if (rows /= 38 .or. errors /= 4 .or. failures > 0) stop 1
-
 contains
-
   !> Splits a line at tabs; fields keep their text, empty fields stay empty.
   subroutine split(text, fields, count)
     character(len=*), intent(in) :: text
@@ -42,21 +38,16 @@ contains
     count = 0
     start = 1
     do k = 1, len(text) + 1
-      if (k > len(text)) then
-        if (count < 6) then
-          count = count + 1
-          fields(count) = text(start:)
-        end if
-      else if (text(k:k) == achar(9)) then
-        if (count < 6) then
-          count = count + 1
-          fields(count) = text(start:k - 1)
-        end if
-        start = k + 1
+      if (k <= len(text)) then
+        if (text(k:k) /= achar(9)) cycle
       end if
+      if (count < 6) then
+        count = count + 1
+        fields(count) = text(start:k - 1)
+      end if
+      start = k + 1
     end do
   end subroutine
-
   !> Reads a case list such as "0.5:8,1.5:none"; "-" is an empty list.
   subroutine cases_of(text, out)
     character(len=*), intent(in) :: text
@@ -96,7 +87,6 @@ contains
       end if
     end do
   end subroutine
-
   !> Reads an unsigned 64 bit number into the bit pattern of an int64; only 2**63 or more needs the long form.
   function u64(text) result(v)
     character(len=*), intent(in) :: text
@@ -111,13 +101,11 @@ contains
       read(t, *) v
     end if
   end function
-
   function ieee_nan() result(x)
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
     real(c_double) :: x
     x = ieee_value(x, ieee_quiet_nan)
   end function
-
   subroutine run_row(f, narrow)
     character(len=256), intent(in) :: f(6)
     logical, intent(in) :: narrow
@@ -129,16 +117,11 @@ contains
     character(len=512) :: got
     character(len=32) :: piece
     bar = index(f(3), "|")
-    if (bar == 0) then
-      call cases_of(trim(f(3)), a)
-      call cases_of("-", b)
+    call cases_of(trim(f(3)(1:merge(bar - 1, len_trim(f(3)), bar > 0))), a)
+    if (bar > 0 .and. trim(f(1)) == "merge_histograms") then
+      call cases_of(trim(f(3)(bar + 1:)), b)
     else
-      call cases_of(f(3)(1:bar - 1), a)
-      if (trim(f(1)) == "merge_histograms") then
-        call cases_of(trim(f(3)(bar + 1:)), b)
-      else
-        call cases_of("-", b)
-      end if
+      call cases_of("-", b)
     end if
     axis = rm_axis(0, 0.0_c_double, 4.0_c_double)
     from = rm_axis(0, 0.0_c_double, 4.0_c_double)
@@ -199,5 +182,4 @@ contains
       end if
     end if
   end subroutine
-
 end program histogram

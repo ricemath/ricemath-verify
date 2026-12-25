@@ -7,7 +7,6 @@ use FindBin;
 use Math::RiceMath::Verify qw(merge_histograms histogram_total error_quantile
     merge_histograms_f32 histogram_total_f32 error_quantile_f32);
 use Test2::V0;
-
 # Given tests/data/histogram_merge.tsv, when each row runs in f64 and f32, then the result
 # equals the value column, or the error names the argument of the error column.
 my $data = File::Spec->catfile( $FindBin::Bin, qw(.. .. tests data histogram_merge.tsv) );
@@ -15,7 +14,6 @@ skip_all('the reference data is in the repository only') if !-f $data;
 open my $in, '<', $data or die "cannot open $data";
 my @lines = grep { !/\A(?:\#|function\t)/msx } map { chomp; $_ } <$in>;
 close $in or die 'cannot close';
-
 sub cases {
     my ($text) = @_;
     return [] if $text eq q{-};
@@ -27,7 +25,6 @@ sub cases {
         $text
     ];
 }
-
 my ( $rows, $errors ) = ( 0, 0 );
 for my $line (@lines) {
     my ( $name, undef, $args, $error, $value ) = split /\t/msx, $line;
@@ -64,7 +61,6 @@ for my $line (@lines) {
 }
 is( $rows,   38, 'rows' );
 is( $errors, 4,  'error rows' );
-
 # Given an unequal axis, when merge_histograms runs, then it throws InvalidInput.
 like(
     dies {
