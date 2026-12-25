@@ -2,6 +2,7 @@
 --  The output of this program is the example block of docs/ada.md; the gate compares them.
 
 with Ada.Long_Float_Text_IO;
+with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with Interfaces;
 with Ricemath_Verify.Double;
@@ -31,7 +32,7 @@ begin
    begin
    Put_Real ("abs_error", A.Value);
    Put_Real ("rel_error", R.Value);
-   Ada.Text_IO.Put_Line ("ulp_distance " & Interfaces.Unsigned_64'Image (D.Value));
+   Ada.Text_IO.Put_Line ("ulp_distance " & Ada.Strings.Fixed.Trim (Interfaces.Unsigned_64'Image (D.Value), Ada.Strings.Left));
    Ada.Text_IO.Put_Line ("class " & Name (Class (Got)));
    if Bad.Ok then
       Put_Real ("abs_error", Bad.Value);
