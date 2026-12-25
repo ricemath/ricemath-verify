@@ -4,6 +4,8 @@
 # "GATE GREEN".
 set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
+for d in "$HOME/.local/opt/gnatcheck/gate-bin" "$HOME/.alire/bin" "$HOME/.local/ada/bin"; do case ":$PATH:" in *":$d:"*) ;; *) PATH="$PATH:$d" ;; esac; done
+export PATH
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "${BASH_SOURCE[0]%/*}/.."
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
@@ -24,7 +26,7 @@ require_target() {
   fail "required Rust target $1 is not installed (rustup target add $1)"
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck eslint fpm g++ gcc gfortran go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 R Rscript ruff rustup staticcheck tsc; do
+for tool in alr c++ cargo cc clang-tidy cppcheck eslint fpm g++ gcc gfortran gnatcheck gnatformat gnatprove go gprbuild gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 R Rscript ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
@@ -717,5 +719,19 @@ if xll_ready; then
     WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_verify.xll target/xll/fixture_results.tsv tests/fixtures
   else echo "SKIPPED: wine is missing"; fi
 fi
+
+step "Ada: build with warnings as errors (ada/)"
+RICEMATH_VERIFY_OBJ="${TMPDIR:-/tmp}/ricemath-verify-ada-obj"
+export RICEMATH_VERIFY_OBJ
+(cd ada && gprbuild -P ricemath_verify.gpr -p -q -j2)
+step "Ada: gnatformat --check"
+(cd ada && gnatformat --check -P ricemath_verify.gpr)
+(cd ada && gnatformat --check --no-project --width=100 tests/src/*.ads tests/src/*.adb)
+step "Ada: gnatcheck"
+(cd ada && gnatcheck -P ricemath_verify.gpr -rules -from=gnatcheck.rules)
+step "Ada: gnatprove (SPARK units)"
+(cd ada && gnatprove -P ricemath_verify.gpr -j2 --level=1 --warnings=error)
+step "Ada: AUnit tests (alr; AUnit must be installed, a missing crate is an error)"
+(cd ada/tests && RICEMATH_FIXTURES="$PWD/../../tests/fixtures" alr --non-interactive build --release -- -j2 && RICEMATH_FIXTURES="$PWD/../../tests/fixtures" ./bin/tests_main)
 
 printf '\nGATE GREEN\n'
