@@ -392,7 +392,7 @@ Nothing is exported by default. Select names from C<@EXPORT_OK>, as in the SYNOP
 
 =item first_passing(), first_passing_f32(), min_abs(), min_abs_f32(), min_rel(), min_rel_f32(), growth_fit(), growth_fit_f32(), write_summary(), write_summary_f32(), write_markdown(), write_markdown_f32(), l2_norm()
 
-=item l2_norm_f32(), rel_l2_error(), rel_l2_error_f32(), rel_max_error(), rel_max_error_f32(), max_abs_error(), max_abs_error_f32(), l1_norm(), l1_norm_f32(), rel_l1_error(), rel_l1_error_f32(), max_ulp_distance(), max_ulp_distance_f32()
+=item l2_norm_f32(), rel_l2_error(), rel_l2_error_f32(), rel_max_error(), rel_max_error_f32(), max_abs_error(), max_abs_error_f32(), l1_norm(), l1_norm_f32(), rel_l1_error(), rel_l1_error_f32(), max_ulp_distance(), max_ulp_distance_f32(), merge_histograms(), merge_histograms_f32(), histogram_total(), histogram_total_f32(), error_quantile(), error_quantile_f32()
 
 See L</FUNCTIONS> for each call and its input limits.
 
@@ -561,6 +561,30 @@ Finds the largest integer ULP distance and its first index. C<max_ulp_distance(\
 =head2 max_ulp_distance_f32
 
 C<max_ulp_distance_f32(\@expected, \@got)>: binary32. See L</max_ulp_distance> for limits, results, and errors. Example: C<< max_ulp_distance_f32([1, 2], [1, 2 + 2**-22]) >>.
+
+=head2 merge_histograms
+
+Adds the counts of one error histogram to another. C<merge_histograms(\%axis, \@cases, \%from, \@from_cases)> builds two histograms of 4 input bins and 8 error bins. An axis is a hash ref with C<kind> (0 linear, 1 log10), C<lo> and C<hi>. A case is a hash ref with C<x> and C<ulps>. Use C<undef> for C<ulps> when there is no distance. It returns an array ref of 35 integers: 32 cells row by row, then under, over and NaN. Throws C<InvalidInput> with field C<from> when the axes are not equal. Example: C<merge_histograms({kind =E<gt> 0, lo =E<gt> 0, hi =E<gt> 4}, [], {kind =E<gt> 0, lo =E<gt> 0, hi =E<gt> 4}, [])> returns 35 zeros.
+
+=head2 merge_histograms_f32
+
+C<merge_histograms_f32(\%axis, \@cases, \%from, \@from_cases)>: the binary32 export. See L</merge_histograms> for limits, results, and errors.
+
+=head2 histogram_total
+
+Counts all entries of an error histogram. C<histogram_total(\%axis, \@cases)> takes an axis and cases as in L</merge_histograms>. It returns the total as an integer, saturated at the largest 64-bit value. Example: C<histogram_total({kind =E<gt> 0, lo =E<gt> 0, hi =E<gt> 4}, [{x =E<gt> 0.5, ulps =E<gt> 0}])> returns 1.
+
+=head2 histogram_total_f32
+
+C<histogram_total_f32(\%axis, \@cases)>: the binary32 export. See L</histogram_total>.
+
+=head2 error_quantile
+
+Finds the first error bin at a rank. C<error_quantile(\%axis, \@cases, $num, $den)> builds the histogram and takes the rank max(1, ceil($num * n / $den)). It returns the zero-based error bin, or C<undef> when the histogram has no counted case. Throws C<InvalidInput> with field C<den> for a zero denominator, and with field C<num> when C<$num> is larger than C<$den>. Example: C<error_quantile($axis, [{x =E<gt> 0.5, ulps =E<gt> 0}], 1, 1)> returns 0.
+
+=head2 error_quantile_f32
+
+C<error_quantile_f32(\%axis, \@cases, $num, $den)>: the binary32 export. See L</error_quantile>.
 
 =head2 write_summary
 
