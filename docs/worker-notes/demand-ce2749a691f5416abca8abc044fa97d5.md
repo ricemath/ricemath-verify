@@ -1,2 +1,0 @@
-- start: review finding = rustfmt diff in gate (hist_build in capi). Plan: run cargo fmt on capi, check diff, commit.
-- fixed rustfmt, clippy (unsafe split, cfg(test), cast_unsigned) in capi; fmt+clippy workspace clean; histogram_exports test passes. Committing.
