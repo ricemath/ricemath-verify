@@ -121,22 +121,22 @@ static int same_values(const XLOPER12 *v, const double *expected, size_t n) {
     for (size_t i = 0; i < n; ++i) { if (same_number(&values[i], expected[i]) == 0) { return 0; } }
     return 1;
 }
+static int matches_hist(const XLOPER12 *v, const double *expected, size_t n) {
+    if (v == NULL || v->xltype != xltypeMulti || v->val.array.rows != 1 || v->val.array.columns != 35 || n != 32) { return 0; }
+    for (size_t i = 0; i < 32; ++i) {
+        uint64_t bits = 0; memcpy(&bits, &expected[i], sizeof(bits));
+        if (same_number(&v->val.array.lparray[i], (double)bits) == 0) { return 0; }
+    }
+    return 1;
+}
 static int matches(const XLOPER12 *v, double *expected, size_t n, int status, unsigned f) {
     if (f == 4 && status == 0) {
         if (n != 2) { return 0; }
         if (expected[1] == 0) { status = RM_VERIFY_NO_VALUE; }
         else { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; n = 1; }
     }
-    if (f == 25 && status == 0 && n == 2) { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; }
-    if (f == 33 && status == 0) {
-        if (v == NULL || v->xltype != xltypeMulti || v->val.array.rows != 1 || v->val.array.columns != 35 || n != 32) { return 0; }
-        for (size_t i = 0; i < 32; ++i) {
-            uint64_t bits = 0; memcpy(&bits, &expected[i], sizeof(bits));
-            if (same_number(&v->val.array.lparray[i], (double)bits) == 0) { return 0; }
-        }
-        return 1;
-    }
-    if (f == 34 && status == 0 && n == 1) { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; }
+    if (f == 33 && status == 0) { return matches_hist(v, expected, n); }
+    if ((f == 25 && n == 2 || f == 34 && n == 1) && status == 0) { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; }
     if (v == NULL) { return 0; }
     if (status != 0) { int kind = status & 255; return v->xltype == xltypeErr && v->val.err == (kind == 1 || kind == 2 ? xlerrNum : xlerrValue); }
     return same_values(v, expected, n);
@@ -148,6 +148,9 @@ static size_t columns_of(char *line, char **fields) {
 }
 static int skip_row(HMODULE module, const char *symbol, const char *type, unsigned f) {
     return (strcmp(type, "f32") == 0 && f != 28) || GetProcAddress(module, symbol) == NULL;
+}
+static void report_diff(unsigned *differences, const char *id, unsigned f) {
+    if ((*differences)++ < 10) { fprintf(stderr, "replay difference: %s %s\n", id, replay_names[f]); }
 }
 /* Given a transcript, replay every registered f64/untyped row and validate END. */
 unsigned replay(HMODULE module, const char *path) {
@@ -169,7 +172,7 @@ unsigned replay(HMODULE module, const char *path) {
         if (row_skipped != 0) { ++skipped; continue; }
         ++count;
         if (matches(value, expected, m, (int)strtol(fields[6], NULL, 10), f) == 0) {
-            if (differences++ < 10) { fprintf(stderr, "replay difference: %s %s\n", fields[3], replay_names[f]); }
+            report_diff(&differences, fields[3], f);
         }
     }
     check(ferror(file) == 0 && ended != 0 && end_count == total && count != 0); check(fclose(file) == 0); check(differences == 0);

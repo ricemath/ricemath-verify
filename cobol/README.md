@@ -800,7 +800,7 @@ Not in this language: none
 
 **Inputs:** `RM-AXIS` and a list of `RM-HIST-CASES` for each side (`x`, ULP distance, present flag). The histogram has 4 input bins and 8 error bins.
 
-**Result:** 32 counts in `RM-HIST-OUT`, row by row.
+**Result:** 35 counts in `RM-HIST-OUT` (32 cells row by row, then under, over and NaN).
 
 **It fails when:** an axis or a case is not valid (`InvalidInput`).
 
@@ -856,7 +856,7 @@ CALL "rm_verify_error_quantile" USING
     RETURNING status-code
 ```
 
-The COBOL check (`cobol/tests/checks.cob`) tests counts, the sum of a merge and a rejected input. It does not read `tests/data/histogram_merge.tsv`: the COBOL replay reads only the result rows of the wasm fixture program.
+The COBOL replay (`cobol/tests/replay.cob`) replays every row of `tests/data/histogram_merge.tsv` through `rm_verify_merge_histograms`, `rm_verify_histogram_total` and `rm_verify_error_quantile` (and their `_f32` twins), and `cobol/tests/checks.cob` also checks counts and rejected input.
 
 ### Other calls
 

@@ -292,3 +292,35 @@
       CALL "rm_verify_x_bin" USING BY REFERENCE RM-AXIS BY VALUE len1 a(5) BY REFERENCE RM-X-BIN BY REFERENCE RM-ERROR-DETAIL RETURNING rc
     END-IF
     PERFORM out-xbin
+  WHEN 33
+    MOVE 1 TO first-slot
+    PERFORM take-hist1
+    PERFORM take-hist2
+    IF ty = "f32"
+      CALL "rm_verify_merge_histograms_f32" USING BY REFERENCE RM-AXIS RM-HIST-CASES BY VALUE len1 BY REFERENCE axis2 hcases2 BY VALUE len2 BY REFERENCE RM-HIST-OUT RM-ERROR-DETAIL RETURNING rc
+    ELSE
+      CALL "rm_verify_merge_histograms" USING BY REFERENCE RM-AXIS RM-HIST-CASES BY VALUE len1 BY REFERENCE axis2 hcases2 BY VALUE len2 BY REFERENCE RM-HIST-OUT RM-ERROR-DETAIL RETURNING rc
+    END-IF
+    PERFORM out-hist-cells
+  WHEN 34
+    MOVE 1 TO first-slot
+    PERFORM take-hist1
+    IF ty = "f32"
+      CALL "rm_verify_histogram_total_f32" USING BY REFERENCE RM-AXIS RM-HIST-CASES BY VALUE len1 BY REFERENCE u64 RM-ERROR-DETAIL RETURNING rc
+    ELSE
+      CALL "rm_verify_histogram_total" USING BY REFERENCE RM-AXIS RM-HIST-CASES BY VALUE len1 BY REFERENCE u64 RM-ERROR-DETAIL RETURNING rc
+    END-IF
+    PERFORM out-u64
+  WHEN 35
+    MOVE a(1)(1:8) TO u64-value(1:8)
+    MOVE u64-value-bits TO qnum
+    MOVE a(2)(1:8) TO u64-value(1:8)
+    MOVE u64-value-bits TO qden
+    MOVE 3 TO first-slot
+    PERFORM take-hist1
+    IF ty = "f32"
+      CALL "rm_verify_error_quantile_f32" USING BY REFERENCE RM-AXIS RM-HIST-CASES BY VALUE len1 qnum qden BY REFERENCE RM-TIER RM-ERROR-DETAIL RETURNING rc
+    ELSE
+      CALL "rm_verify_error_quantile" USING BY REFERENCE RM-AXIS RM-HIST-CASES BY VALUE len1 qnum qden BY REFERENCE RM-TIER RM-ERROR-DETAIL RETURNING rc
+    END-IF
+    PERFORM out-tier
