@@ -26,7 +26,8 @@ max_ulp_distance expected got |
 merge_histograms axis cases from_axis from_cases | histogram_total axis cases |
 error_quantile axis cases num den"""
 FUNCTIONS = {
-    row.split()[0]: tuple(row.split()[1:]) for row in _PARAMETERS.replace("\n", " ").split("|")
+    row.split()[0]: tuple(row.split()[1:])
+    for row in _PARAMETERS.replace("\n", " ").split("|")
 }
 for _name, _params in tuple(FUNCTIONS.items()):
     if not _name.startswith("parse_") or _name == "parse_table":
@@ -51,7 +52,17 @@ _EXTRA_NAMES = {
     "max_ulp_distance",
 }
 public_names = (
-    [*("AbsMaximum", "Case", "Class", "Growth", "LibraryNotFoundError", "Score", "Table")]
+    [
+        *(
+            "AbsMaximum",
+            "Case",
+            "Class",
+            "Growth",
+            "LibraryNotFoundError",
+            "Score",
+            "Table",
+        )
+    ]
     + ["Tolerance", "UlpMaximum", "VerifyError", "__version__"]
     + [error.__name__ for error in ERRORS]
     + list(FUNCTIONS)
@@ -76,7 +87,9 @@ def _tolerances(suffix: str, values: Dyn) -> tuple[Dyn, int]:
 def _score(suffix: str, value: Dyn, keep: list[Dyn]) -> Dyn:
     """Build a C score descriptor; the arrays stay alive in keep."""
     case = TYPES["Case" + suffix]
-    cases, count = _array(case, [case(k.index, k.input, k.expected, k.got) for k in value.cases])
+    cases, count = _array(
+        case, [case(k.index, k.input, k.expected, k.got) for k in value.cases]
+    )
     tiers, _ = _tolerances(suffix, value.tiers)
     pointer = c.cast(cases, c.POINTER(case))
     keep += [
@@ -93,7 +106,14 @@ def _writer(kind: Dyn, sink: Dyn) -> Dyn:
     def forward(_ctx: Dyn, data: Dyn, size: int) -> int:
         try:
             sink(c.string_at(data, size))
-        except (ArithmeticError, LookupError, OSError, TypeError, ValueError, RuntimeError):
+        except (
+            ArithmeticError,
+            LookupError,
+            OSError,
+            TypeError,
+            ValueError,
+            RuntimeError,
+        ):
             return 1
         return 0
 
@@ -113,7 +133,9 @@ def _convert(kind: Dyn, values: Dyn, suffix: str, keep: list[Dyn]) -> list[Dyn]:
         return [_score(suffix, next(values), keep)]
     if kind is c.POINTER(TYPES["Tolerance" + suffix]):
         value = next(values)
-        array, count = _tolerances(suffix, value if isinstance(value, (list, tuple)) else [value])
+        array, count = _tolerances(
+            suffix, value if isinstance(value, (list, tuple)) else [value]
+        )
         keep.append(array)
         return [array, count] if isinstance(value, (list, tuple)) else [array]
     array, count = _array(kind._type_, next(values))
@@ -143,7 +165,9 @@ def _size(path: bytes) -> int:
         return 0
 
 
-def _finish(call: Callable[..., Dyn], name: str, signature: Signature) -> Callable[..., Dyn]:
+def _finish(
+    call: Callable[..., Dyn], name: str, signature: Signature
+) -> Callable[..., Dyn]:
     """Name the wrapper and attach its signature and one-line doc."""
     call.__name__ = name
     for key, value in (
@@ -157,7 +181,9 @@ def _finish(call: Callable[..., Dyn], name: str, signature: Signature) -> Callab
 def _extra(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
     """Build a wrapper for the table, tolerance, score, report and vector functions."""
     native = getattr(LIB, "rm_verify_" + name)
-    signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params])
+    signature = Signature(
+        [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params]
+    )
     suffix, base = ("_f32" if name.endswith("_f32") else ""), name.removesuffix("_f32")
     output = native.argtypes[-2]._type_
     fixed = native.argtypes[:-2]
@@ -165,7 +191,11 @@ def _extra(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
         fixed = fixed[:2]
 
     def call(*args: Dyn, **kwargs: Dyn) -> Dyn:
-        values, inputs, keep = iter(signature.bind(*args, **kwargs).arguments.values()), [], []
+        values, inputs, keep = (
+            iter(signature.bind(*args, **kwargs).arguments.values()),
+            [],
+            [],
+        )
         for kind in fixed:
             if kind is TYPES["context"]:
                 inputs.append(None)
@@ -192,14 +222,18 @@ def _histogram(axis: Dyn, cases: Dyn) -> tuple[Dyn, Dyn, int]:
     """Copy an axis (kind, lo, hi) and cases of (x, ulps or None) into C structures."""
     kind, lo, hi = axis
     items = [(x, 0 if u is None else u, int(u is not None)) for x, u in cases]
-    array, count = _array(TYPES["HistCase"], [TYPES["HistCase"](*item) for item in items])
+    array, count = _array(
+        TYPES["HistCase"], [TYPES["HistCase"](*item) for item in items]
+    )
     return c.byref(TYPES["Axis"](kind, lo, hi)), array, count
 
 
 def _histogram_call(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
     """Build the wrapper of a histogram function: counts tuple, total, or quantile bin."""
     native = getattr(LIB, "rm_verify_" + name)
-    signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params])
+    signature = Signature(
+        [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params]
+    )
     base = name.removesuffix("_f32")
 
     def call(*args: Dyn, **kwargs: Dyn) -> Dyn:
@@ -232,7 +266,9 @@ def factory(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
     if name.removesuffix("_f32") in _EXTRA_NAMES:
         return _extra(name, params)
     native = getattr(LIB, "rm_verify_" + name.rstrip("_"))
-    signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params])
+    signature = Signature(
+        [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params]
+    )
     output = native.argtypes[-3 if "distance" in name else -2]._type_
 
     def call(*args: Dyn, **kwargs: Dyn) -> Dyn:
@@ -248,7 +284,11 @@ def factory(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
                 for item in ((ty._type_ * len(values))(*values), len(values))
             ]
         result, present, detail = output(), c.c_int32(), TYPES["Detail"]()
-        outputs = [c.byref(result), c.byref(present)] if "distance" in name else [c.byref(result)]
+        outputs = (
+            [c.byref(result), c.byref(present)]
+            if "distance" in name
+            else [c.byref(result)]
+        )
         check(native(*inputs, *outputs, c.byref(detail)), detail)
         if name.startswith("max_ulp_error"):
             return UlpMaximum(result.value, result.index)

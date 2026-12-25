@@ -573,7 +573,6 @@ fn b_max_ulp_distance<'py, T: Elem>(
 
 // ---- the Python functions ----
 
-/// Makes the f64 and f32 Python functions of one body.
 // ---- histogram ----
 
 const P_HIST: Params = &[&["axis"], &["cases"], &["len"]];
@@ -588,7 +587,10 @@ const P_MERGE: Params = &[
 const P_QUANTILE: Params = &[&["axis"], &["cases"], &["len"], &["num"], &["den"]];
 
 /// Reads an axis `(kind, lo, hi)` and a case list of `(x, ulps or None)` into a 4 by 8 histogram.
-fn hist_of(axis: &Bound<'_, PyAny>, cases: &Bound<'_, PyAny>) -> PyResult<Result<Histogram<4, 8>, Error>> {
+fn hist_of(
+    axis: &Bound<'_, PyAny>,
+    cases: &Bound<'_, PyAny>,
+) -> PyResult<Result<Histogram<4, 8>, Error>> {
     let (kind, lo, hi): (i32, f64, f64) = axis.extract()?;
     let mut list = Vec::new();
     for item in cases.try_iter()? {
@@ -662,6 +664,7 @@ fn b_error_quantile<'py, T: Elem>(
     Ok(found.into_pyobject(py)?.into_any())
 }
 
+/// Makes the f64 and f32 Python functions of one body.
 macro_rules! pair {
     ($f64:ident, $f32:ident, $body:ident, ($($p:ident),*)) => {
         #[doc = concat!("Call `", stringify!($f64), "`; raise `VerifyError` on failure.")]
@@ -794,6 +797,22 @@ fn parse_f32<'py>(py: Python<'py>, text: &Bound<'py, PyAny>) -> PyResult<Bound<'
 /// # Errors
 ///
 /// Returns the Python error when a function cannot be added.
+/// Adds the three histogram functions and their f32 forms to the module.
+fn register_histograms(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    macro_rules! add {
+        ($($f:ident),*) => { $(m.add_function(wrap_pyfunction!($f, m)?)?;)* };
+    }
+    add!(
+        merge_histograms,
+        merge_histograms_f32,
+        histogram_total,
+        histogram_total_f32,
+        error_quantile,
+        error_quantile_f32
+    );
+    Ok(())
+}
+
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     macro_rules! add {
         ($($f:ident),*) => { $(m.add_function(wrap_pyfunction!($f, m)?)?;)* };
@@ -870,13 +889,6 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         max_ulp_distance
     );
     add!(max_ulp_distance_f32);
-    add!(
-        merge_histograms,
-        merge_histograms_f32,
-        histogram_total,
-        histogram_total_f32,
-        error_quantile,
-        error_quantile_f32
-    );
+    register_histograms(m)?;
     m.add("__version__", ricemath_verify::VERSION)
 }
