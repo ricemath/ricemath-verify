@@ -459,7 +459,7 @@ def outputs(reg: Register) -> dict[str, str]:
 
 def main() -> int:
     """Run the check or the write."""
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--root", default=str(ROOT))
