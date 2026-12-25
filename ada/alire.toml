@@ -1,5 +1,5 @@
 name = "ricemath_verify"
-description = "Verification metrics for floating-point results: errors, classes, ULP distance and size"
+description = "Verification metrics: errors, classes, ULP distance and size"
 version = "0.1.2"
 licenses = "MIT OR Apache-2.0"
 authors = ["Kevin J. Rice"]

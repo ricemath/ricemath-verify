@@ -4,26 +4,31 @@ with Verify_Checks;
 package body Ricemath_Verify_Tests is
 
    procedure Error_Texts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       AUnit.Assertions.Assert (Verify_Checks.Error_Texts = 0, "error texts");
    end Error_Texts;
 
    procedure Replay_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       AUnit.Assertions.Assert (Verify_Checks.Replay_Float = 0, "replay Float");
    end Replay_Float;
 
    procedure Replay_Long_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       AUnit.Assertions.Assert (Verify_Checks.Replay_Long_Float = 0, "replay Long_Float");
    end Replay_Long_Float;
 
    procedure Edges_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       AUnit.Assertions.Assert (Verify_Checks.Edges_Float = 0, "edges Float");
    end Edges_Float;
 
    procedure Edges_Long_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       AUnit.Assertions.Assert (Verify_Checks.Edges_Long_Float = 0, "edges Long_Float");
    end Edges_Long_Float;
