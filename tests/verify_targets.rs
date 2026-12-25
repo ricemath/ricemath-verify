@@ -3,6 +3,9 @@
 use std::path::Path;
 use std::process::Command;
 
+mod tool_present;
+use tool_present::tool_present;
+
 const CRATES: [&str; 4] = ["rustfft", "oxifft", "scirs2-fft", "apollo-fft"];
 
 fn read(rel: &str) -> String {
@@ -13,6 +16,9 @@ fn read(rel: &str) -> String {
 /// Given the repository, when the gate check runs, then no manifest names a crate: exit 0.
 #[test]
 fn gate_check_passes() {
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let root = env!("CARGO_MANIFEST_DIR");
     let done = Command::new("python3")
         .args(["-I", "tools/check_fft_targets.py"])

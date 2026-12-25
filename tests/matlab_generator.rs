@@ -2,6 +2,9 @@
 
 use std::process::{Command, Output};
 
+mod tool_present;
+use tool_present::tool_present;
+
 fn generate(option: &str) -> Option<Output> {
     Command::new("python3")
         .args(["-I", "tools/matlab/gen_mex.py", option])
@@ -15,6 +18,9 @@ fn unsupported_c_exports_are_skipped_by_scalar_matlab_bindings() {
     // Given C exports with structured outputs and exact integer arguments,
     // when the scalar MATLAB generator classifies the header, then it succeeds
     // and reports those exports as skipped while retaining existing bindings.
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let (Some(bound), Some(skipped)) = (generate("--list"), generate("--list-skipped")) else {
         println!("SKIP: python3 cannot start");
         return;

@@ -4,9 +4,15 @@ use core::time::Duration;
 use std::process::Command;
 use std::time::Instant;
 
+mod tool_present;
+use tool_present::tool_present;
+
 #[test]
 fn spa_example_edges_regeneration_and_manifest() {
     let start = Instant::now();
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let Ok(output) = Command::new("python3")
         .args([
             "-I",

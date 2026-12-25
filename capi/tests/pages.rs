@@ -5,6 +5,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+mod tool_present;
+use tool_present::tool_present;
+
 const FUNCTIONS: [&str; 24] = [
     "ulp_distance",
     "ulp_size",
@@ -63,6 +66,7 @@ fn examples(text: &str) -> Vec<(String, String)> {
     found
 }
 
+#[cfg(unix)]
 fn library() -> PathBuf {
     let lib = root().join("target/release/libricemath_verify_capi.a");
     if !lib.exists() {
@@ -83,11 +87,11 @@ fn library() -> PathBuf {
     lib
 }
 
+#[cfg(unix)]
 #[test]
 fn each_c_example_prints_the_text_block_after_it() {
     // Given docs/c-api.md, when each C example is compiled and run, then its output is the block after it.
-    if Command::new("cc").arg("--version").output().is_err() {
-        eprintln!("SKIPPED: no C compiler");
+    if !tool_present("cc", "--version") {
         return;
     }
     let found = examples(&page());
