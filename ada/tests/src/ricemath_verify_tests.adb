@@ -1,4 +1,5 @@
 with AUnit.Assertions;
+with Tv_Checks;
 with Verify_Checks;
 
 package body Ricemath_Verify_Tests is
@@ -33,6 +34,30 @@ package body Ricemath_Verify_Tests is
       AUnit.Assertions.Assert (Verify_Checks.Edges_Long_Float = 0, "edges Long_Float");
    end Edges_Long_Float;
 
+   procedure Tv_Replay_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      AUnit.Assertions.Assert (Tv_Checks.Replay_Float = 0, "tolerance and vector replay, Float");
+   end Tv_Replay_Float;
+
+   procedure Tv_Replay_Long_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      AUnit.Assertions.Assert (Tv_Checks.Replay_Long_Float = 0, "tolerance and vector replay, Long_Float");
+   end Tv_Replay_Long_Float;
+
+   procedure Tv_Wrong_Inputs_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      AUnit.Assertions.Assert (Tv_Checks.Wrong_Inputs_Float = 0, "wrong inputs, tolerance and vector, Float");
+   end Tv_Wrong_Inputs_Float;
+
+   procedure Tv_Wrong_Inputs_Long_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      AUnit.Assertions.Assert (Tv_Checks.Wrong_Inputs_Long_Float = 0, "wrong inputs, tolerance and vector, Long_Float");
+   end Tv_Wrong_Inputs_Long_Float;
+
    overriding
    procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
@@ -42,6 +67,10 @@ package body Ricemath_Verify_Tests is
       Register_Routine (T, Replay_Long_Float'Access, "replay of the reference files, Long_Float");
       Register_Routine (T, Edges_Float'Access, "zero, infinity, NaN, smallest, Float");
       Register_Routine (T, Edges_Long_Float'Access, "zero, infinity, NaN, smallest, Long_Float");
+      Register_Routine (T, Tv_Replay_Float'Access, "tolerance and vector replay, Float");
+      Register_Routine (T, Tv_Replay_Long_Float'Access, "tolerance and vector replay, Long_Float");
+      Register_Routine (T, Tv_Wrong_Inputs_Float'Access, "wrong inputs, tolerance and vector, Float");
+      Register_Routine (T, Tv_Wrong_Inputs_Long_Float'Access, "wrong inputs, tolerance and vector, Long_Float");
    end Register_Tests;
 
    overriding
