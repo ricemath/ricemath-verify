@@ -112,6 +112,8 @@ Tests are plain Java main programs; compile with `--release 22 -Xlint:all -Werro
 run with `--enable-native-access=ALL-UNNAMED`, and keep full javadoc doclint clean.
 The JDK tools are required, not skipped. Keep each test under one minute.
 
+13. The Ada crate `ada/` (`ricemath_verify`, Ada 2022) has no Alire dependency in the library; AUnit is only in `ada/tests/`. An error is a value, not an exception. Ada rows edit only `ada/`, their gate steps and the named user pages; the gate builds with `-gnatwe`, runs `gnatformat --check`, `gnatcheck`, `gnatprove` and the AUnit tests, and a missing Ada tool is an error.
+
 ## 8. Where things are
 
 | Path | Content |
