@@ -13,6 +13,7 @@ formula: "ulp_distance: |ordinal(a) - ordinal(b)| with ordinal(x) = +-(bits of |
 range_note: "every bit pattern of f32 and f64; ulp_size: x finite (InvalidInput x); fixtures: +-0, subnormals, the normal edge, 1 and its neighbours, +-MAX, +-inf, quiet, signaling and payload NaNs (all pairs), random near and wide pairs"
 citations:
   - source: "IEEE Std 754-2019, binary floating-point formats and the order of values; written from the format as recalled; no source text was read"
+    work: ieee754-2019
     locator: "missing"
     read: none
 validation:

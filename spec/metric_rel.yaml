@@ -12,6 +12,7 @@ formula: "rel_error = |got - expected| / |expected|, with |got/2 - expected/2| /
 range_note: "expected and got finite for abs_error and rel_error (InvalidInput expected, then got); rel_error: expected not 0 (InvalidInput expected); NoValue for an error above MAX; fixtures: the hard values of ulp.yaml in pairs, close pairs, wide pairs, +-MAX pairs (the overflow path)"
 citations:
   - source: "IEEE Std 754-2019, classes of values and the rounding of a subtraction; written from the standard as recalled; no source text was read"
+    work: ieee754-2019
     locator: "missing"
     read: none
 validation:
