@@ -159,4 +159,160 @@ package body Hist_Checks is
       return Failures;
    end Wrong_Inputs;
 
+   function Data_Dir return String
+   is (if Ada.Environment_Variables.Exists ("RICEMATH_DATA")
+       then Ada.Environment_Variables.Value ("RICEMATH_DATA")
+       else "../../tests/data");
+
+   --  Cases "x:ulps,x:ulps" as in tests/data/histogram_merge.tsv; "-" is no case.
+   procedure Fill (H : in out Histogram; Cases : String) is
+      N : Natural := 0;
+   begin
+      if Cases = "-" then
+         return;
+      end if;
+      loop
+         N := N + 1;
+         declare
+            Pair : constant String := Item (Cases, ',', N);
+            X    : constant String := Item (Pair, ':', 1);
+            D    : constant String := Item (Pair, ':', 2);
+         begin
+            exit when Pair = "";
+            Add
+              (H,
+               (if X = "nan" then Real ("0x7ff8000000000000") else Long_Float'Value (X)),
+               (if D = "none"
+                then (Has_Value => False)
+                else (Has_Value => True, Value => Unsigned_64'Value (D))));
+         end;
+      end loop;
+   end Fill;
+
+   function Counts (H : Histogram) return String is
+      Text : String (1 .. 4096);
+      Last : Natural := 0;
+
+      procedure Put (V : Unsigned_64) is
+         S : constant String := (if Last = 0 then "" else ",") & Trim (Unsigned_64'Image (V));
+      begin
+         Text (Last + 1 .. Last + S'Length) := S;
+         Last := Last + S'Length;
+      end Put;
+   begin
+      for I in 0 .. 3 loop
+         for J in 0 .. 7 loop
+            Put (Cell (H, I, J));
+         end loop;
+      end loop;
+      Put (H.Under);
+      Put (H.Over);
+      Put (H.Not_A_Num);
+      return Text (1 .. Last);
+   end Counts;
+
+   function Merge_Replay return Natural is
+      Rows : array (1 .. 3) of Natural := [others => 0];
+      File : Ada.Text_IO.File_Type;
+   begin
+      Failures := 0;
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Data_Dir & "/histogram_merge.tsv");
+      while not Ada.Text_IO.End_Of_File (File) loop
+         declare
+            Line  : constant String := Ada.Text_IO.Get_Line (File);
+            Fn    : constant String := Field (Line, 1);
+            Args  : constant String := Field (Line, 3);
+            Err   : constant String := Field (Line, 4);
+            Want  : constant String := Field (Line, 5);
+            A     : constant String := Item (Args, '|', 1);
+            B     : constant String := Item (Args, '|', 2);
+            Unit  : constant Axis := (Kind => Linear, Lo => 0.0, Hi => 4.0);
+            Wide  : constant Axis := (Kind => Linear, Lo => 0.0, Hi => 8.0);
+            H     : Histogram (4, 8);
+            Other : Histogram (4, 8);
+            Label : constant String := Line;
+         begin
+            if Line'Length > 0 and then Line (Line'First) /= '#' and then Fn /= "function" then
+               Check (Init (H, Unit).Ok, "init " & Label);
+               Fill (H, A);
+               if Fn = "merge_histograms" then
+                  Rows (1) := Rows (1) + 1;
+                  Check (Init (Other, (if Err = "-" then Unit else Wide)).Ok, "init " & Label);
+                  Fill (Other, B);
+                  declare
+                     R      : constant Status := Merge_Histograms (H, Other);
+                     Before : constant String := Counts (H);
+                  begin
+                     if Err /= "-" then
+                        Check (not R.Ok and then Token (R.Failure) = Err, Label & " want " & Err);
+                        declare
+                           Same : Histogram (4, 8);
+                        begin
+                           Check (Init (Same, Unit).Ok, "init " & Label);
+                           Fill (Same, A);
+                           Check (Before = Counts (Same), Label & " changed before the error");
+                        end;
+                     else
+                        Check (R.Ok and then Before = Want, Label & " want " & Want);
+                     end if;
+                  end;
+               elsif Fn = "histogram_total" then
+                  Rows (2) := Rows (2) + 1;
+                  Check (Trim (Unsigned_64'Image (Histogram_Total (H))) = Want, Label & " want " & Want);
+               elsif Fn = "error_quantile" then
+                  Rows (3) := Rows (3) + 1;
+                  declare
+                     R : constant Quantile_Result :=
+                       Error_Quantile
+                         (H,
+                          Unsigned_64'Value (Item (B, '/', 1)),
+                          Unsigned_64'Value (Item (B, '/', 2)));
+                  begin
+                     if Err /= "-" then
+                        Check (not R.Ok and then Token (R.Failure) = Err, Label & " want " & Err);
+                     else
+                        Check
+                          (R.Ok
+                           and then
+                             (if R.Present then Trim (Natural'Image (R.Index)) else "none") = Want,
+                           Label & " want " & Want);
+                     end if;
+                  end;
+               end if;
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Close (File);
+      Check (Rows = [10, 8, 20], "merge replay row counts");
+      return Failures;
+   end Merge_Replay;
+
+   function Merge_Wrong_Inputs return Natural is
+      Unit : constant Axis := (Kind => Linear, Lo => 0.0, Hi => 1.0);
+      Last : constant Distance := (Has_Value => False);
+      A, B : Histogram (2, 4);
+      C    : Histogram (3, 4);
+   begin
+      Failures := 0;
+      Check (Init (A, Unit).Ok and then Init (B, Unit).Ok and then Init (C, Unit).Ok, "init");
+      Check (Error_Quantile (A, 1, 0).Failure.Kind = Invalid_Input, "error_quantile den zero");
+      Check (not Error_Quantile (A, 2, 1).Ok, "error_quantile num above den");
+      Check (not Error_Quantile (A, 0, 1).Present, "error_quantile of no cases");
+      Check (not Merge_Histograms (A, C).Ok, "merge unequal dimensions");
+      Check (Init (B, (Kind => Linear, Lo => 0.0, Hi => 2.0)).Ok, "init");
+      Check (not Merge_Histograms (A, B).Ok, "merge unequal axes");
+      Check (Init (B, Unit).Ok, "init");
+      A.Cells (1, 1) := Unsigned_64'Last - 1;
+      A.Under := 1;
+      Add (B, 0.1, (Has_Value => True, Value => 0));
+      Add (B, 0.1, (Has_Value => True, Value => 0));
+      Add (B, 0.1, (Has_Value => True, Value => 0));
+      B.Under := Unsigned_64'Last;
+      Check (Merge_Histograms (A, B).Ok, "merge saturating");
+      Check (Cell (A, 0, 0) = Unsigned_64'Last and then A.Under = Unsigned_64'Last, "merge saturates");
+      Check (Histogram_Total (A) = Unsigned_64'Last, "total saturates");
+      Check (Last.Has_Value = False, "no distance");
+      return Failures;
+   end Merge_Wrong_Inputs;
+
 end Hist_Checks;
