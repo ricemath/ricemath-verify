@@ -50,11 +50,15 @@ static int unpack_hist_row(const double *src, size_t max_len, double *dst, size_
     *out_len = 3 + 3 * count; *consumed = 4 + 3 * count; return 1;
 }
 static const XLOPER12 *invoke_hist(HMODULE module, unsigned f, const double *a, size_t n, int *skipped) {
-    static double h0[1048576]; static double h1[1048576];
-    static XLOPER12 cells0[1048576]; static XLOPER12 cells1[1048576];
-    static XLOPER12 left; static XLOPER12 right;
-    size_t n0 = 0; size_t n1 = 0; size_t c0 = 0; size_t c1 = 0;
+    static double h0[1048576];
+    static XLOPER12 cells0[1048576];
+    static XLOPER12 left;
+    size_t n0 = 0; size_t c0 = 0;
     if (f == 33) {
+        static double h1[1048576];
+        static XLOPER12 cells1[1048576];
+        static XLOPER12 right;
+        size_t n1 = 0; size_t c1 = 0;
         int r0 = unpack_hist_row(a, n, h0, &n0, &c0);
         int r1 = r0 == 1 ? unpack_hist_row(a + c0, n - c0, h1, &n1, &c1) : r0;
         if (r1 == 0) { *skipped = 1; return NULL; }
