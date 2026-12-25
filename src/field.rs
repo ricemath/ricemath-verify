@@ -68,6 +68,11 @@ use crate::float::Float;
 /// ```
 /// assert_eq!(ricemath_verify::field::parse_f64("1.25"), Ok(1.25));
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/field.md#parse_f64`.
+/// - Source: none; the method section states the definition.
 pub fn parse_f64(text: &str) -> Result<f64, Error> {
     text.parse()
         .map_err(|_| invalid("text", "invalid f64 text"))
@@ -83,6 +88,10 @@ pub fn parse_f64(text: &str) -> Result<f64, Error> {
 ///
 /// # Errors
 /// Returns `InvalidInput` (name `text`) when core refuses the text.
+///
+/// # References
+///
+/// - Same as `parse_f64`; see its References.
 pub fn parse_f32(text: &str) -> Result<f32, Error> {
     text.parse()
         .map_err(|_| invalid("text", "invalid f32 text"))
@@ -112,6 +121,11 @@ pub enum Expect<'a> {
 ///
 /// # Errors
 /// Returns `InvalidInput` (name `text`) for unknown or malformed tokens.
+///
+/// # References
+///
+/// - Method: `docs/methods/field.md#parse_expect`.
+/// - Source: none; the method section states the definition.
 pub fn parse_expect(text: &str) -> Result<Expect<'_>, Error> {
     match text {
         "-" => return Ok(Expect::Value),
@@ -159,6 +173,11 @@ impl<'a> Iterator for List<'a> {
 /// # Errors
 /// Returns `InvalidInput` (name `separator`) for any other separator, then
 /// `InvalidInput` (name `text`) when any item is empty.
+///
+/// # References
+///
+/// - Method: `docs/methods/field.md#list`.
+/// - Source: none; the method section states the definition.
 pub fn list(text: &str, separator: char) -> Result<List<'_>, Error> {
     if separator != ',' && separator != ';' {
         return Err(invalid("separator", "must be comma or semicolon"));
@@ -203,6 +222,12 @@ impl core::fmt::Write for Buffer {
 ///
 /// # Errors
 /// Propagates an error from the output writer.
+///
+/// # References
+///
+/// - Method: `docs/methods/field.md#write_repr_f64`.
+/// - Source: none; the method section states the algorithm.
+/// - Gap: no source was read for the shortest-digit rule; the digits come from the Rust standard library.
 pub fn write_repr_f64<W: core::fmt::Write>(w: &mut W, x: f64) -> core::fmt::Result {
     write_repr(w, x)
 }
@@ -228,6 +253,11 @@ pub fn write_repr_f64<W: core::fmt::Write>(w: &mut W, x: f64) -> core::fmt::Resu
 /// assert_eq!(text, "0.1");
 /// # Ok::<(), core::fmt::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Same as `write_repr_f64`; see its References.
+/// - Gap: same as `write_repr_f64`, which is a gap.
 pub fn write_repr_f32<W: core::fmt::Write>(w: &mut W, x: f32) -> core::fmt::Result {
     write_repr(w, x)
 }

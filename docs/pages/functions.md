@@ -91,7 +91,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The result counts how many floats lie between `a` and `b`. The code maps each bit pattern to a position on one ordered line of floats, so equal neighbours differ by 1. This is the idea of [unit in the last place](https://en.wikipedia.org/wiki/Unit_in_the_last_place) distance. The two zeros give 0.
 
-**How it fits:** [`ulp_size`](#ulp_size) gives the size of one step, while [`ulp_error`](#ulp_error) gives a fractional count when the exact answer is not a float. [`Tolerance::ulps`](#toleranceulps) and [`check`](#check) use the whole-number distance to decide a pass.
+**How it fits:** [`ulp_size`](#ulp_size) gives the size of one step, while [`ulp_error`](#ulp_error) gives a fractional count when the exact answer is not a float. [`Tolerance::ulps`](#toleranceulps) and [`check`](#check) use the whole-number distance to decide a pass. **Sources:** gap, only a paid standard; closed by the owner's decision of 2026-12-25. Method: `docs/methods/ulp.md#ulp_distance`. All sources: [bibliography](bibliography.md).
 
 ### ulp_size
 
@@ -107,7 +107,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The step grows with the size of the number: floats near 1 are closer together than floats near 1000. The step is always a power of two, so the code builds it from the exponent bits. The sign is ignored, and at 0 the step is the smallest positive float.
 
-**How it fits:** [`ulp_distance`](#ulp_distance) counts these steps between two floats. [`ulp_error`](#ulp_error) divides by this step to give a fractional error.
+**How it fits:** [`ulp_distance`](#ulp_distance) counts these steps between two floats. [`ulp_error`](#ulp_error) divides by this step to give a fractional error. **Sources:** gap, only a paid standard; closed by the owner's decision of 2026-12-25. Method: `docs/methods/ulp.md#ulp_size`. All sources: [bibliography](bibliography.md).
 
 ### ulp_error
 
@@ -123,7 +123,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The result is the plain distance divided by one step, so it can have a fraction such as 0.25. Use it when the exact answer, the oracle, lies between two floats and a whole-number count would hide part of a step. The step is taken at the oracle, and it is a power of two. The oracle must fit in the type of `got`.
 
-**How it fits:** [`ulp_distance`](#ulp_distance) is the whole-number choice when both values are floats. [`ulp_size`](#ulp_size) gives the step that this function divides by.
+**How it fits:** [`ulp_distance`](#ulp_distance) is the whole-number choice when both values are floats. [`ulp_size`](#ulp_size) gives the step that this function divides by. **Sources:** complete. Method: `docs/methods/fractional.md#ulp_error`. All sources: [bibliography](bibliography.md).
 
 ## Single values and tolerance
 
@@ -141,7 +141,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The nine results keep each sign apart, and they keep the two zeros apart. The code reads the sign, exponent and fraction fields of the [IEEE 754](https://en.wikipedia.org/wiki/IEEE_754) bit pattern directly. A subnormal number is a very small number that has less precision than a normal one.
 
-**How it fits:** [`class_match`](#class_match) compares the classes of two values. [`check`](#check) uses that comparison when a value is NaN or infinite.
+**How it fits:** [`class_match`](#class_match) compares the classes of two values. [`check`](#check) uses that comparison when a value is NaN or infinite. **Sources:** gap, only a paid standard; closed by the owner's decision of 2026-12-25. Method: `docs/methods/metric.md#class`. All sources: [bibliography](bibliography.md).
 
 ### class_match
 
@@ -157,7 +157,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function is for answers where a distance has no meaning. A NaN matches only a NaN, and an infinity matches only the same infinity. Two zeros match only when they have the same sign, and two finite nonzero values always match, whatever their size. The size of the difference is not measured here.
 
-**How it fits:** [`class`](#class) gives the class of one value. [`check`](#check) calls this function for NaN and infinity, and [`abs_error`](#abs_error) or [`ulp_distance`](#ulp_distance) measure the gap for finite values.
+**How it fits:** [`class`](#class) gives the class of one value. [`check`](#check) calls this function for NaN and infinity, and [`abs_error`](#abs_error) or [`ulp_distance`](#ulp_distance) measure the gap for finite values. **Sources:** gap, only a paid standard; closed by the owner's decision of 2026-12-25. Method: `docs/methods/metric.md#class_match`. All sources: [bibliography](bibliography.md).
 
 ### abs_error
 
@@ -173,7 +173,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The result is the plain distance between the two values, in the units of the values. The subtraction is rounded once. An absolute error is simple, but it does not show if the gap is large or small next to the answer.
 
-**How it fits:** [`rel_error`](#rel_error) gives the same error as a share of the expected value. [`max_abs_error`](#max_abs_error) does this for a whole list, and [`Score::add`](#scoreadd) keeps the largest one.
+**How it fits:** [`rel_error`](#rel_error) gives the same error as a share of the expected value. [`max_abs_error`](#max_abs_error) does this for a whole list, and [`Score::add`](#scoreadd) keeps the largest one. **Sources:** gap, only a paid standard; closed by the owner's decision of 2026-12-25. Method: `docs/methods/metric.md#abs_error`. All sources: [bibliography](bibliography.md).
 
 ### rel_error
 
@@ -189,7 +189,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The result is the [relative error](https://en.wikipedia.org/wiki/Approximation_error): the absolute error divided by the size of the expected value. A relative error of 0.01 means that the got value is 1% off. The code halves both values first when the difference would overflow. The expected value cannot be 0, because the division has no result there.
 
-**How it fits:** [`abs_error`](#abs_error) gives the plain distance, and it works when the expected value is 0. [`Tolerance::abs_rel`](#toleranceabs_rel) puts both kinds of limit into one tolerance.
+**How it fits:** [`abs_error`](#abs_error) gives the plain distance, and it works when the expected value is 0. [`Tolerance::abs_rel`](#toleranceabs_rel) puts both kinds of limit into one tolerance. **Sources:** gap, only a paid standard; closed by the owner's decision of 2026-12-25. Method: `docs/methods/metric.md#rel_error`. All sources: [bibliography](bibliography.md).
 
 ### Tolerance::abs_rel
 
@@ -205,7 +205,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** A value passes when its absolute error is at most `abs + rel * |expected|`. The absolute part lets an answer near 0 pass with a small error. The relative part lets a large answer have a large error. Both limits must be finite and 0 or more.
 
-**How it fits:** [`Tolerance::ulps`](#toleranceulps) is the choice when you want to count float steps. Pass the result to [`check`](#check) for one case, or put several in a list for [`first_passing`](#first_passing) and [`Score::new`](#scorenew).
+**How it fits:** [`Tolerance::ulps`](#toleranceulps) is the choice when you want to count float steps. Pass the result to [`check`](#check) for one case, or put several in a list for [`first_passing`](#first_passing) and [`Score::new`](#scorenew). **Sources:** complete. Method: `docs/methods/tolerance.md#toleranceabs_rel`. All sources: [bibliography](bibliography.md).
 
 ### Tolerance::ulps
 
@@ -221,7 +221,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The tolerance stores one whole number. A case passes when the [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) distance is at most `n`. A value of 0 accepts only equal numbers, and larger values accept more. The ULP rule follows the float scale, so it is as strict near 1 as it is near 1000.
 
-**How it fits:** [`Tolerance::abs_rel`](#toleranceabs_rel) is the choice for a plain error limit. [`check`](#check) applies the stored limit, and [`ulp_distance`](#ulp_distance) gives the distance that it compares.
+**How it fits:** [`Tolerance::abs_rel`](#toleranceabs_rel) is the choice for a plain error limit. [`check`](#check) applies the stored limit, and [`ulp_distance`](#ulp_distance) gives the distance that it compares. **Sources:** complete. Method: `docs/methods/tolerance.md#toleranceulps`. All sources: [bibliography](bibliography.md).
 
 ### check
 
@@ -237,7 +237,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** This function is the pass or fail test of one case. For finite values it compares the error with the limit of the tolerance, using the ULP distance or the absolute and relative rule. For NaN and infinity a distance has no meaning, so it asks if the two values have the same class.
 
-**How it fits:** [`first_passing`](#first_passing) calls this function for each tier of a list. [`Score::add`](#scoreadd) does the check for you, so you need a separate call only to test one value alone. [`class_match`](#class_match) handles the special values.
+**How it fits:** [`first_passing`](#first_passing) calls this function for each tier of a list. [`Score::add`](#scoreadd) does the check for you, so you need a separate call only to test one value alone. [`class_match`](#class_match) handles the special values. **Sources:** complete. Method: `docs/methods/tolerance.md#check`. All sources: [bibliography](bibliography.md).
 
 ### first_passing
 
@@ -253,7 +253,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The tiers go from strict to loose, so the position of the first pass tells you how good the result is. Position 0 means that the strictest limit passed. The function stops at the first pass and does not test later tiers. It gives `None` when every tier fails.
 
-**How it fits:** [`check`](#check) is the test of a single tier. [`Score::add`](#scoreadd) uses this function and counts the case in the tier that it finds.
+**How it fits:** [`check`](#check) is the test of a single tier. [`Score::add`](#scoreadd) uses this function and counts the case in the tier that it finds. **Sources:** complete. Method: `docs/methods/tolerance.md#first_passing`. All sources: [bibliography](bibliography.md).
 
 ## Lists of numbers
 
@@ -271,7 +271,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The result is the [Euclidean norm](https://en.wikipedia.org/wiki/Norm_(mathematics)): the square root of the sum of the squares. It is the length of the list as an arrow in space. Dividing by the largest value first keeps the squares from overflowing.
 
-**How it fits:** [`rel_l2_error`](#rel_l2_error) divides one of these norms by another. [`max_abs_error`](#max_abs_error) and [`rel_max_error`](#rel_max_error) look at single values and not at the whole length.
+**How it fits:** [`rel_l2_error`](#rel_l2_error) divides one of these norms by another. [`max_abs_error`](#max_abs_error) and [`rel_max_error`](#rel_max_error) look at single values and not at the whole length. **Sources:** gap, next part. All sources: [bibliography](bibliography.md).
 
 ### rel_l2_error
 
@@ -287,7 +287,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The result is the length of the error list divided by the length of the right answers. It is a relative error for the whole list, so one small error in a large value counts less than the same error in a small value. This measure suits results like a [Fourier transform](https://en.wikipedia.org/wiki/Fourier_transform), where all values count together. Right answers that are all 0 fail, because the division has no result.
 
-**How it fits:** [`l2_norm`](#l2_norm) gives each length. [`rel_max_error`](#rel_max_error) is the choice when you want the worst single value, and [`rel_error`](#rel_error) is the same idea for one number.
+**How it fits:** [`l2_norm`](#l2_norm) gives each length. [`rel_max_error`](#rel_max_error) is the choice when you want the worst single value, and [`rel_error`](#rel_error) is the same idea for one number. **Sources:** gap, next part. All sources: [bibliography](bibliography.md).
 
 ### rel_max_error
 
@@ -303,7 +303,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The result is the largest single error divided by the largest right answer. It uses one scale for all values, so a small value that is far off does not give a huge number. It shows the worst case of the list. Right answers that are all 0 fail, because the division has no result.
 
-**How it fits:** [`rel_l2_error`](#rel_l2_error) measures the whole list together. [`max_abs_error`](#max_abs_error) also tells you where the worst error is, and it accepts right answers that are all 0.
+**How it fits:** [`rel_l2_error`](#rel_l2_error) measures the whole list together. [`max_abs_error`](#max_abs_error) also tells you where the worst error is, and it accepts right answers that are all 0. **Sources:** gap, next part. All sources: [bibliography](bibliography.md).
 
 ### max_abs_error
 
@@ -319,7 +319,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function goes through the lists once and keeps the largest difference. It also keeps the first position where that difference occurs, so you can find the worst value. Unlike the relative functions, it accepts right answers that are all 0.
 
-**How it fits:** [`abs_error`](#abs_error) is the same measure for one pair. [`rel_max_error`](#rel_max_error) divides the largest error by the largest right answer, and [`Score::max_abs`](#scoremax_abs) keeps the largest error over many cases.
+**How it fits:** [`abs_error`](#abs_error) is the same measure for one pair. [`rel_max_error`](#rel_max_error) divides the largest error by the largest right answer, and [`Score::max_abs`](#scoremax_abs) keeps the largest error over many cases. **Sources:** gap, next part. All sources: [bibliography](bibliography.md).
 
 ## Histograms
 
@@ -337,7 +337,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function is a [histogram](https://en.wikipedia.org/wiki/Histogram) rule for the input scale. On a linear axis each bin has the same width. On a logarithmic axis each bin covers the same range of powers of 10, which suits inputs of many sizes. The value `hi` goes in the last bin, so the top edge is not lost.
 
-**How it fits:** [`error_bin`](#error_bin) does the same for the error size. [`Histogram::add`](#histogramadd) calls both and counts the case in the matching cell.
+**How it fits:** [`error_bin`](#error_bin) does the same for the error size. [`Histogram::add`](#histogramadd) calls both and counts the case in the matching cell. **Sources:** complete. Method: `docs/methods/histogram.md#x_bin`. All sources: [bibliography](bibliography.md).
 
 ### error_bin
 
@@ -353,7 +353,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The group number is the number of bits in the ULP distance, with an upper limit. So the groups hold distances 0, 1, 2 to 3, 4 to 7, and so on, and each group covers twice as many distances as the one before. This is a [logarithmic scale](https://en.wikipedia.org/wiki/Logarithmic_scale) of the error. A case with no distance goes in the last group.
 
-**How it fits:** [`x_bin`](#x_bin) sorts the input value. [`Histogram::add`](#histogramadd) calls this function with the distance from [`ulp_distance`](#ulp_distance).
+**How it fits:** [`x_bin`](#x_bin) sorts the input value. [`Histogram::add`](#histogramadd) calls this function with the distance from [`ulp_distance`](#ulp_distance). **Sources:** complete. Method: `docs/methods/histogram.md#error_bin`. All sources: [bibliography](bibliography.md).
 
 ### Histogram::new
 
@@ -369,7 +369,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The histogram is a grid with one row for each input bin and one column for each error bin. The sizes come from the type, so the grid has a fixed size. All counts, and the `under`, `over` and `nan` counts, start at 0.
 
-**How it fits:** Make the histogram here, then pass it to [`Score::new`](#scorenew) or count into it with [`Histogram::add`](#histogramadd). Read it back with [`Histogram::cell`](#histogramcell).
+**How it fits:** Make the histogram here, then pass it to [`Score::new`](#scorenew) or count into it with [`Histogram::add`](#histogramadd). Read it back with [`Histogram::cell`](#histogramcell). **Sources:** complete. Method: `docs/methods/histogram.md#histogramnew`. All sources: [bibliography](bibliography.md).
 
 ### Histogram::add
 
@@ -385,7 +385,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function finds the input bin and the error bin, then adds 1 to that cell. An input outside the axis goes to the `under`, `over` or `nan` count instead. A count stops at the largest `u64` number and does not wrap around.
 
-**How it fits:** [`x_bin`](#x_bin) and [`error_bin`](#error_bin) do the sorting. [`Score::add`](#scoreadd) calls this function for each case, so you call it yourself only when you use a histogram alone. Read the counts with [`Histogram::cell`](#histogramcell).
+**How it fits:** [`x_bin`](#x_bin) and [`error_bin`](#error_bin) do the sorting. [`Score::add`](#scoreadd) calls this function for each case, so you call it yourself only when you use a histogram alone. Read the counts with [`Histogram::cell`](#histogramcell). **Sources:** complete. Method: `docs/methods/histogram.md#histogramadd`. All sources: [bibliography](bibliography.md).
 
 ### Histogram::axis
 
@@ -401,7 +401,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function gives back the axis that you chose when you made the histogram. A report needs it to show the edges of each input bin. It does not change the histogram.
 
-**How it fits:** [`Histogram::new`](#histogramnew) takes the axis. [`x_bin`](#x_bin) uses the same axis to place a value in a bin.
+**How it fits:** [`Histogram::new`](#histogramnew) takes the axis. [`x_bin`](#x_bin) uses the same axis to place a value in a bin. **Sources:** complete. Method: `docs/methods/histogram.md#histogram-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Histogram::cell
 
@@ -417,7 +417,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function reads one count from the grid. The index `i` is the input bin and `j` is the error bin. An index outside the grid gives 0, so a loop that goes too far does not fail.
 
-**How it fits:** [`Histogram::add`](#histogramadd) fills the cells. [`Histogram::under`](#histogramunder), [`Histogram::over`](#histogramover) and [`Histogram::nan`](#histogramnan) give the counts that are outside the grid.
+**How it fits:** [`Histogram::add`](#histogramadd) fills the cells. [`Histogram::under`](#histogramunder), [`Histogram::over`](#histogramover) and [`Histogram::nan`](#histogramnan) give the counts that are outside the grid. **Sources:** complete. Method: `docs/methods/histogram.md#histogram-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Histogram::under
 
@@ -433,7 +433,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** This count holds the cases whose input is below the lower edge `lo` of the axis. These cases are not in the grid, so add this count when you want the total.
 
-**How it fits:** [`Histogram::over`](#histogramover) counts the inputs above the axis, and [`Histogram::nan`](#histogramnan) counts the NaN inputs. [`Histogram::cell`](#histogramcell) reads the cells inside the grid.
+**How it fits:** [`Histogram::over`](#histogramover) counts the inputs above the axis, and [`Histogram::nan`](#histogramnan) counts the NaN inputs. [`Histogram::cell`](#histogramcell) reads the cells inside the grid. **Sources:** complete. Method: `docs/methods/histogram.md#histogram-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Histogram::over
 
@@ -449,7 +449,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** This count holds the cases whose input is above the upper edge `hi` of the axis. The value `hi` itself is in the last bin and is not counted here.
 
-**How it fits:** [`Histogram::under`](#histogramunder) counts the inputs below the axis, and [`Histogram::nan`](#histogramnan) counts the NaN inputs. [`Histogram::add`](#histogramadd) fills this count.
+**How it fits:** [`Histogram::under`](#histogramunder) counts the inputs below the axis, and [`Histogram::nan`](#histogramnan) counts the NaN inputs. [`Histogram::add`](#histogramadd) fills this count. **Sources:** complete. Method: `docs/methods/histogram.md#histogram-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Histogram::nan
 
@@ -465,7 +465,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** This count holds the cases whose input is [NaN](https://en.wikipedia.org/wiki/NaN). A NaN is not below or above the axis, so it has its own count and it is not in the grid.
 
-**How it fits:** [`Histogram::under`](#histogramunder) and [`Histogram::over`](#histogramover) count the inputs that are outside the axis. [`x_bin`](#x_bin) gives `Nan` for the same case.
+**How it fits:** [`Histogram::under`](#histogramunder) and [`Histogram::over`](#histogramover) count the inputs that are outside the axis. [`x_bin`](#x_bin) gives `Nan` for the same case. **Sources:** complete. Method: `docs/methods/histogram.md#histogram-accessors`. All sources: [bibliography](bibliography.md).
 
 ## Scores and reports
 
@@ -483,7 +483,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** A score holds the tiers that you chose, the counts of passes and fails, the worst errors and one histogram. The tiers go from strict to loose, because a case counts in the first tier that accepts it. All counts start at 0, so you can add cases one by one.
 
-**How it fits:** Build the tiers with [`Tolerance::abs_rel`](#toleranceabs_rel) or [`Tolerance::ulps`](#toleranceulps), and the histogram with [`Histogram::new`](#histogramnew). Then call [`Score::add`](#scoreadd) for each case.
+**How it fits:** Build the tiers with [`Tolerance::abs_rel`](#toleranceabs_rel) or [`Tolerance::ulps`](#toleranceulps), and the histogram with [`Histogram::new`](#histogramnew). Then call [`Score::add`](#scoreadd) for each case. **Sources:** complete. Method: `docs/methods/score.md#scorenew`. All sources: [bibliography](bibliography.md).
 
 ### Score::add
 
@@ -499,7 +499,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function runs the whole check of one case. It finds the first passing tier, measures the ULP distance and the absolute error, and places the case in the histogram. A case whose check gives an error is counted as unscored, and it does not stop the run. For a tie in the worst error, the first case is kept.
 
-**How it fits:** [`first_passing`](#first_passing), [`ulp_distance`](#ulp_distance) and [`abs_error`](#abs_error) do the measuring. When the cases are done, write the result with [`write_summary`](#write_summary) or [`write_markdown`](#write_markdown).
+**How it fits:** [`first_passing`](#first_passing), [`ulp_distance`](#ulp_distance) and [`abs_error`](#abs_error) do the measuring. When the cases are done, write the result with [`write_summary`](#write_summary) or [`write_markdown`](#write_markdown). **Sources:** complete. Method: `docs/methods/score.md#scoreadd`. All sources: [bibliography](bibliography.md).
 
 ### Score::cases
 
@@ -515,7 +515,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The count holds every case that you added, whatever the result. It is the total that the passed, failed and unscored counts relate to.
 
-**How it fits:** [`Score::add`](#scoreadd) raises this count. [`Score::passed`](#scorepassed), [`Score::failed`](#scorefailed) and [`Score::unscored`](#scoreunscored) split the cases by result.
+**How it fits:** [`Score::add`](#scoreadd) raises this count. [`Score::passed`](#scorepassed), [`Score::failed`](#scorefailed) and [`Score::unscored`](#scoreunscored) split the cases by result. **Sources:** complete. Method: `docs/methods/score.md#score-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Score::passed
 
@@ -531,7 +531,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** A case counts in the first tier that accepts it, so the tiers do not count the same case twice. Many passes in a strict tier mean that the results are accurate. The sum over all tiers is the number of passes.
 
-**How it fits:** [`first_passing`](#first_passing) chooses the tier. [`Score::failed`](#scorefailed) counts the cases that no tier accepted, and [`Score::tiers`](#scoretiers) gives the limits of each tier.
+**How it fits:** [`first_passing`](#first_passing) chooses the tier. [`Score::failed`](#scorefailed) counts the cases that no tier accepted, and [`Score::tiers`](#scoretiers) gives the limits of each tier. **Sources:** complete. Method: `docs/methods/score.md#score-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Score::failed
 
@@ -547,7 +547,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** A failed case has a verdict, but no tier accepted it. It is not the same as an unscored case, which has no verdict.
 
-**How it fits:** [`Score::passed`](#scorepassed) counts the passes. [`Score::unscored`](#scoreunscored) counts the cases without a verdict, and [`Score::class_mismatches`](#scoreclass_mismatches) counts the wrong kinds of number.
+**How it fits:** [`Score::passed`](#scorepassed) counts the passes. [`Score::unscored`](#scoreunscored) counts the cases without a verdict, and [`Score::class_mismatches`](#scoreclass_mismatches) counts the wrong kinds of number. **Sources:** complete. Method: `docs/methods/score.md#score-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Score::class_mismatches
 
@@ -563,7 +563,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** A mismatch happens when the expected and got values are of different kinds, for example a NaN where a finite number was right. Such a case has no useful distance, so it is a separate count.
 
-**How it fits:** [`class_match`](#class_match) makes this test. [`Score::add`](#scoreadd) updates the count, and [`Score::failed`](#scorefailed) counts the cases that failed.
+**How it fits:** [`class_match`](#class_match) makes this test. [`Score::add`](#scoreadd) updates the count, and [`Score::failed`](#scorefailed) counts the cases that failed. **Sources:** complete. Method: `docs/methods/score.md#score-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Score::unscored
 
@@ -579,7 +579,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** An unscored case is one where a check gave an error, so the score has no pass or fail for it. Look at this count to find cases that the score did not test.
 
-**How it fits:** [`Score::add`](#scoreadd) raises this count. [`Score::failed`](#scorefailed) counts the cases that did get a verdict and failed.
+**How it fits:** [`Score::add`](#scoreadd) raises this count. [`Score::failed`](#scorefailed) counts the cases that did get a verdict and failed. **Sources:** complete. Method: `docs/methods/score.md#score-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Score::max_ulps
 
@@ -595,7 +595,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function gives the worst [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) distance of all the cases, with the number of the case that you gave to `Score::add`. For a tie the first case is kept. It gives `None` when no case had a distance.
 
-**How it fits:** [`Score::max_abs`](#scoremax_abs) is the same for the plain error. [`ulp_distance`](#ulp_distance) gives the distance of one case.
+**How it fits:** [`Score::max_abs`](#scoremax_abs) is the same for the plain error. [`ulp_distance`](#ulp_distance) gives the distance of one case. **Sources:** complete. Method: `docs/methods/score.md#score-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Score::max_abs
 
@@ -611,7 +611,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function gives the worst plain error of all the cases, with the number of the case. For a tie the first case is kept. It gives `None` when no case had an error.
 
-**How it fits:** [`Score::max_ulps`](#scoremax_ulps) is the same for the ULP distance. [`abs_error`](#abs_error) gives the error of one case, and [`max_abs_error`](#max_abs_error) does this for a list.
+**How it fits:** [`Score::max_ulps`](#scoremax_ulps) is the same for the ULP distance. [`abs_error`](#abs_error) gives the error of one case, and [`max_abs_error`](#max_abs_error) does this for a list. **Sources:** complete. Method: `docs/methods/score.md#score-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Score::tiers
 
@@ -627,7 +627,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function gives back the list that you gave to the score. A report needs it to label each tier with its limit.
 
-**How it fits:** [`Score::new`](#scorenew) takes the list. [`Score::passed`](#scorepassed) gives the count for one tier.
+**How it fits:** [`Score::new`](#scorenew) takes the list. [`Score::passed`](#scorepassed) gives the count for one tier. **Sources:** complete. Method: `docs/methods/score.md#score-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Score::histogram
 
@@ -643,7 +643,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function gives the histogram that the score filled. You can read it but not change it. Use it for your own report when the standard reports are not what you need.
 
-**How it fits:** [`Histogram::cell`](#histogramcell) reads the cells of the result. [`Score::add`](#scoreadd) fills the histogram, and [`Histogram::axis`](#histogramaxis) gives its axis.
+**How it fits:** [`Histogram::cell`](#histogramcell) reads the cells of the result. [`Score::add`](#scoreadd) fills the histogram, and [`Histogram::axis`](#histogramaxis) gives its axis. **Sources:** complete. Method: `docs/methods/score.md#score-accessors`. All sources: [bibliography](bibliography.md).
 
 ### write_summary
 
@@ -659,7 +659,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The line has the counts, the worst errors and the histogram, with `;` between the parts. The order is fixed, so a program can read the line with a simple split.
 
-**How it fits:** [`write_markdown`](#write_markdown) writes the same score as a table for a person. The numbers come from the score of [`Score::new`](#scorenew) and [`Score::add`](#scoreadd).
+**How it fits:** [`write_markdown`](#write_markdown) writes the same score as a table for a person. The numbers come from the score of [`Score::new`](#scorenew) and [`Score::add`](#scoreadd). **Sources:** complete. Method: `docs/methods/score.md#write_summary`. All sources: [bibliography](bibliography.md).
 
 ### write_markdown
 
@@ -675,7 +675,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function writes a [Markdown](https://en.wikipedia.org/wiki/Markdown) table with one row for each measure. The title names the table, and each tier has its own row. You can place the text in a report page without more work.
 
-**How it fits:** [`write_summary`](#write_summary) writes the same score as one line for a program. The numbers come from [`Score::passed`](#scorepassed), [`Score::failed`](#scorefailed), [`Score::max_ulps`](#scoremax_ulps) and the other score functions.
+**How it fits:** [`write_summary`](#write_summary) writes the same score as one line for a program. The numbers come from [`Score::passed`](#scorepassed), [`Score::failed`](#scorefailed), [`Score::max_ulps`](#scoremax_ulps) and the other score functions. **Sources:** complete. Method: `docs/methods/report.md#write_markdown`. All sources: [bibliography](bibliography.md).
 
 ## Reading test data
 
@@ -693,7 +693,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The text has header lines that start with `#`, then one line of column names, then one record on each line. The function checks every line. The table points into the text and does not copy it, so the text must stay alive while you use the table.
 
-**How it fits:** Get the text with [`read_file`](#read_file) or write it yourself. Then go through the table with [`Table::records`](#tablerecords), read fields with [`Record::get`](#recordget), and read numbers with [`parse_f64`](#parse_f64).
+**How it fits:** Get the text with [`read_file`](#read_file) or write it yourself. Then go through the table with [`Table::records`](#tablerecords), read fields with [`Record::get`](#recordget), and read numbers with [`parse_f64`](#parse_f64). **Sources:** complete. Method: `docs/methods/table.md#parse_table`. All sources: [bibliography](bibliography.md).
 
 ### read_file
 
@@ -709,7 +709,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function is a thin step over the Rust standard library. It exists only in the build with the `std` feature. The result is the whole file as one text.
 
-**How it fits:** Pass the text to [`parse_table`](#parse_table).
+**How it fits:** Pass the text to [`parse_table`](#parse_table). **Sources:** complete. Method: `docs/methods/table.md#read_file`. All sources: [bibliography](bibliography.md).
 
 ### Table::header_lines
 
@@ -725,7 +725,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The count holds the lines at the top of the text that start with `#`. These lines are notes, for example where the data came from. The count can be 0.
 
-**How it fits:** [`Table::header`](#tableheader) gives the lines themselves. [`parse_table`](#parse_table) finds the count when it reads the text.
+**How it fits:** [`Table::header`](#tableheader) gives the lines themselves. [`parse_table`](#parse_table) finds the count when it reads the text. **Sources:** complete. Method: `docs/methods/table.md#table-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Table::header
 
@@ -741,7 +741,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The lines come in the order of the text, and each keeps its `#` mark. A header can say where the data came from or how it was made. The function reads the text again and does not copy it.
 
-**How it fits:** [`Table::header_lines`](#tableheader_lines) gives how many lines there are. [`Table::column_name`](#tablecolumn_name) reads the names on the line after the header.
+**How it fits:** [`Table::header_lines`](#tableheader_lines) gives how many lines there are. [`Table::column_name`](#tablecolumn_name) reads the names on the line after the header. **Sources:** complete. Method: `docs/methods/table.md#table-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Table::column_count
 
@@ -757,7 +757,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** Every record has this many fields. The count is at least 1. The function counts the names on the column line.
 
-**How it fits:** [`Table::column_name`](#tablecolumn_name) gives each name. [`Record::field`](#recordfield) reads a field up to this count.
+**How it fits:** [`Table::column_name`](#tablecolumn_name) gives each name. [`Record::field`](#recordfield) reads a field up to this count. **Sources:** complete. Method: `docs/methods/table.md#table-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Table::column
 
@@ -773,7 +773,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function looks for the name on the column line and gives its position. The first column has position 0. The position works with [`Record::field`](#recordfield).
 
-**How it fits:** [`Table::column_name`](#tablecolumn_name) does the reverse and gives the name for a position. [`Record::get`](#recordget) calls this function so that you can read by name.
+**How it fits:** [`Table::column_name`](#tablecolumn_name) does the reverse and gives the name for a position. [`Record::get`](#recordget) calls this function so that you can read by name. **Sources:** complete. Method: `docs/methods/table.md#table-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Table::column_name
 
@@ -789,7 +789,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function gives the name at one position of the column line. It gives `None` when the position is outside the table, so a loop that goes too far does not fail.
 
-**How it fits:** [`Table::column`](#tablecolumn) does the reverse and gives the position for a name. [`Table::column_count`](#tablecolumn_count) gives the number of names.
+**How it fits:** [`Table::column`](#tablecolumn) does the reverse and gives the position for a name. [`Table::column_count`](#tablecolumn_count) gives the number of names. **Sources:** complete. Method: `docs/methods/table.md#table-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Table::record_count
 
@@ -805,7 +805,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The count is the number of records. It does not include the header, the column line or the comments. It can be 0, for a table with no cases.
 
-**How it fits:** [`Table::records`](#tablerecords) gives the records themselves. [`Score::cases`](#scorecases) is a similar count of the cases that you scored.
+**How it fits:** [`Table::records`](#tablerecords) gives the records themselves. [`Score::cases`](#scorecases) is a similar count of the cases that you scored. **Sources:** complete. Method: `docs/methods/table.md#table-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Table::records
 
@@ -821,7 +821,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** Each record is one line of data, in the order of the text. The function skips comment lines that start with `#` after the column line. A record keeps its line number, so a message can point to the line.
 
-**How it fits:** [`Table::record_count`](#tablerecord_count) says how many there are. Read the fields of each record with [`Record::field`](#recordfield) or [`Record::get`](#recordget), and the line number with [`Record::line`](#recordline).
+**How it fits:** [`Table::record_count`](#tablerecord_count) says how many there are. Read the fields of each record with [`Record::field`](#recordfield) or [`Record::get`](#recordget), and the line number with [`Record::line`](#recordline). **Sources:** complete. Method: `docs/methods/table.md#table-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Record::line
 
@@ -837,7 +837,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The number counts from the first line of the text, which is line 1. Header and comment lines count too. So the number matches what a text editor shows.
 
-**How it fits:** Use it in a message about a bad field from [`Record::get`](#recordget). [`Table::records`](#tablerecords) gives the records that have a line number.
+**How it fits:** Use it in a message about a bad field from [`Record::get`](#recordget). [`Table::records`](#tablerecords) gives the records that have a line number. **Sources:** complete. Method: `docs/methods/table.md#record-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Record::field
 
@@ -853,7 +853,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function splits the line at the tab characters and gives the field at the position. A field can be empty, so an empty text is not the same as `None`. A position outside the record gives `None`.
 
-**How it fits:** [`Record::get`](#recordget) reads a field by the column name. [`Table::column`](#tablecolumn) gives the position of a name.
+**How it fits:** [`Record::get`](#recordget) reads a field by the column name. [`Table::column`](#tablecolumn) gives the position of a name. **Sources:** complete. Method: `docs/methods/table.md#record-accessors`. All sources: [bibliography](bibliography.md).
 
 ### Record::get
 
@@ -869,7 +869,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function is the easy way to read a field, because your code names the column and not its position. It gives `None` when no column has the name. The field is still text, so parse it to get a number.
 
-**How it fits:** It calls [`Table::column`](#tablecolumn) and then [`Record::field`](#recordfield). Use [`parse_f64`](#parse_f64) or [`parse_f32`](#parse_f32) for a number, and [`parse_expect`](#parse_expect) for an error word.
+**How it fits:** It calls [`Table::column`](#tablecolumn) and then [`Record::field`](#recordfield). Use [`parse_f64`](#parse_f64) or [`parse_f32`](#parse_f32) for a number, and [`parse_expect`](#parse_expect) for an error word. **Sources:** complete. Method: `docs/methods/table.md#record-accessors`. All sources: [bibliography](bibliography.md).
 
 ### parse_f64
 
@@ -885,7 +885,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function gives the nearest 64-bit float to the decimal text. A number that is too large gives infinity, and the words `inf` and `nan` are allowed. It uses the number reader of the Rust standard library.
 
-**How it fits:** [`parse_f32`](#parse_f32) is the same for 32 bits. [`Record::get`](#recordget) gives the field text, and [`write_repr_f64`](#write_repr_f64) writes a float back as text.
+**How it fits:** [`parse_f32`](#parse_f32) is the same for 32 bits. [`Record::get`](#recordget) gives the field text, and [`write_repr_f64`](#write_repr_f64) writes a float back as text. **Sources:** complete. Method: `docs/methods/field.md#parse_f64`. All sources: [bibliography](bibliography.md).
 
 ### parse_f32
 
@@ -901,7 +901,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function gives the nearest 32-bit float to the decimal text. The text goes straight to the 32-bit type, so there is no rounding to 64 bits first. A number that is too large gives infinity.
 
-**How it fits:** [`parse_f64`](#parse_f64) is the same for 64 bits, and it accepts the same forms. [`Record::get`](#recordget) gives the field text.
+**How it fits:** [`parse_f64`](#parse_f64) is the same for 64 bits, and it accepts the same forms. [`Record::get`](#recordget) gives the field text. **Sources:** complete. All sources: [bibliography](bibliography.md).
 
 ### parse_expect
 
@@ -917,7 +917,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** A test may need an error and not a value. The function reads the word that names the kind of error, for example `NoValue`, or `InvalidInput:x` with the name of the input. The word `-` means no error.
 
-**How it fits:** Take the word from a field with [`Record::get`](#recordget). [`parse_f64`](#parse_f64) reads a number from a field instead.
+**How it fits:** Take the word from a field with [`Record::get`](#recordget). [`parse_f64`](#parse_f64) reads a number from a field instead. **Sources:** complete. Method: `docs/methods/field.md#parse_expect`. All sources: [bibliography](bibliography.md).
 
 ### list
 
@@ -933,7 +933,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** A table field is one text, but a test input can be a list. The function splits the text at the separator and gives each item as text. The text `-` is the empty list.
 
-**How it fits:** [`Record::get`](#recordget) gives the field to split. Parse each item with [`parse_f64`](#parse_f64) or [`parse_f32`](#parse_f32).
+**How it fits:** [`Record::get`](#recordget) gives the field to split. Parse each item with [`parse_f64`](#parse_f64) or [`parse_f32`](#parse_f32). **Sources:** complete. Method: `docs/methods/field.md#list`. All sources: [bibliography](bibliography.md).
 
 ### write_repr_f64
 
@@ -949,7 +949,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function writes the shortest digits that give the same `f64` back when read again. It follows the form of the Python `repr`. So `0.1` is written as `0.1` and not as a long string of digits.
 
-**How it fits:** [`parse_f64`](#parse_f64) reads the text back to the same float. [`write_summary`](#write_summary) and [`write_markdown`](#write_markdown) also write numbers as text.
+**How it fits:** [`parse_f64`](#parse_f64) reads the text back to the same float. [`write_summary`](#write_summary) and [`write_markdown`](#write_markdown) also write numbers as text. **Sources:** gap, no source was read for the shortest-digit rule; the digits come from the Rust standard library. Method: `docs/methods/field.md#write_repr_f64`. All sources: [bibliography](bibliography.md).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

@@ -91,6 +91,11 @@ impl<T: Float> Tolerance<T> {
     ///
     /// [`Error::InvalidInput`] with name `abs`, then `rel`, for a bound that is
     /// nonfinite or below zero.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/tolerance.md#toleranceabs_rel`.
+    /// - Source: none; the method section states the definition.
     pub fn abs_rel(abs: T, rel: T) -> Result<Self, Error> {
         if !abs.is_finite() || abs < T::ZERO {
             return Err(invalid("abs", "must be finite and not below 0"));
@@ -106,6 +111,11 @@ impl<T: Float> Tolerance<T> {
     /// # Errors
     ///
     /// This constructor cannot fail.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/tolerance.md#toleranceulps`.
+    /// - Source: none; the method section states the definition.
     #[must_use]
     pub const fn ulps(n: u64) -> Self {
         Self::Ulps(n)
@@ -138,6 +148,11 @@ impl<T: Float> Tolerance<T> {
 /// assert_eq!(check(&tolerance, 1.0, 1.5), Ok(false));
 /// # Ok::<(), ricemath_verify::Error>(())
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/tolerance.md#check`.
+/// - Source: none; the method section states the definition.
 pub fn check<T: Float>(tolerance: &Tolerance<T>, expected: T, got: T) -> Result<bool, Error> {
     if let Tolerance::AbsRel { abs, rel } = *tolerance {
         Tolerance::abs_rel(abs, rel)?;
@@ -171,6 +186,11 @@ pub fn check<T: Float>(tolerance: &Tolerance<T>, expected: T, got: T) -> Result<
 ///
 /// [`Error::InvalidInput`] with name `tiers` for an empty list. Otherwise the
 /// first error from [`check`] is returned immediately.
+///
+/// # References
+///
+/// - Method: `docs/methods/tolerance.md#first_passing`.
+/// - Source: none; the method section states the definition.
 pub fn first_passing<T: Float>(
     tiers: &[Tolerance<T>],
     expected: T,
@@ -206,6 +226,11 @@ pub fn first_passing<T: Float>(
 /// use ricemath_verify::tolerance::min_abs;
 /// assert_eq!(min_abs(1.0_f64, 1.25), Ok(0.25));
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/tolerance.md#min_abs`.
+/// - Source: none; the method section states the definition.
 pub fn min_abs<T: Float>(expected: T, got: T) -> Result<T, Error> {
     finite_input("expected", expected)?;
     finite_input("got", got)?;
@@ -233,6 +258,11 @@ pub fn min_abs<T: Float>(expected: T, got: T) -> Result<T, Error> {
 /// use ricemath_verify::tolerance::min_rel;
 /// assert_eq!(min_rel(2.0_f64, 3.0), Ok(0.5));
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/tolerance.md#min_rel`.
+/// - Source: none; the method section states the definition.
 pub fn min_rel<T: Float>(expected: T, got: T) -> Result<T, Error> {
     finite_input("expected", expected)?;
     finite_input("got", got)?;

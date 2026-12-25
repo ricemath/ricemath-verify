@@ -60,6 +60,11 @@ use crate::float::Float;
 /// assert_eq!(ulp_error(1.0, 1.0_f64 + f64::EPSILON), Ok(1.0));
 /// assert_eq!(ulp_error(1.0 + f64::from(f32::EPSILON) / 4.0, 1.0_f32), Ok(0.25));
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/fractional.md#ulp_error`.
+/// - Source: none; the method section states the definition.
 pub fn ulp_error<T: Float>(oracle: f64, got: T) -> Result<f64, Error> {
     let (oracle, got, u) = checked_spacing(oracle, got)?;
     finite_value(Float::abs(got - oracle) / u)
@@ -88,6 +93,11 @@ pub fn ulp_error<T: Float>(oracle: f64, got: T) -> Result<f64, Error> {
 /// assert_eq!(signed_ulp_error(1.0, 1.0_f64 - f64::EPSILON / 2.0), Ok(-0.5));
 /// assert_eq!(signed_ulp_error(1.0, 1.0_f64 + f64::EPSILON), Ok(1.0));
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/fractional.md#signed_ulp_error`.
+/// - Source: none; the method section states the definition.
 pub fn signed_ulp_error<T: Float>(oracle: f64, got: T) -> Result<f64, Error> {
     let (oracle, got, u) = checked_spacing(oracle, got)?;
     finite_value((got - oracle) / u)
@@ -113,6 +123,11 @@ pub fn signed_ulp_error<T: Float>(oracle: f64, got: T) -> Result<f64, Error> {
 /// use ricemath_verify::fractional::max_ulp_error;
 /// assert_eq!(max_ulp_error(&[1.0, 1.0], &[1.0_f64, 1.0 + f64::EPSILON]), Ok((1.0, 1)));
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/fractional.md#max_ulp_error`.
+/// - Source: none; the method section states the definition.
 pub fn max_ulp_error<T: Float>(oracle: &[f64], got: &[T]) -> Result<(f64, usize), Error> {
     if oracle.is_empty() {
         return Err(invalid("oracle", "must not be empty"));
