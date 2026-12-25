@@ -289,7 +289,6 @@ package body Hist_Checks is
 
    function Merge_Wrong_Inputs return Natural is
       Unit : constant Axis := (Kind => Linear, Lo => 0.0, Hi => 1.0);
-      Last : constant Distance := (Has_Value => False);
       A, B : Histogram (2, 4);
       C    : Histogram (3, 4);
    begin
@@ -311,7 +310,6 @@ package body Hist_Checks is
       Check (Merge_Histograms (A, B).Ok, "merge saturating");
       Check (Cell (A, 0, 0) = Unsigned_64'Last and then A.Under = Unsigned_64'Last, "merge saturates");
       Check (Histogram_Total (A) = Unsigned_64'Last, "total saturates");
-      Check (Last.Has_Value = False, "no distance");
       return Failures;
    end Merge_Wrong_Inputs;
 
