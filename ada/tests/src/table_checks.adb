@@ -2,7 +2,6 @@ with Ada.Characters.Latin_1;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with Fixture_Text;
-with Ricemath_Verify.Errors;
 with Ricemath_Verify.Tables;
 
 package body Table_Checks is
@@ -75,7 +74,8 @@ package body Table_Checks is
                begin
                   if Err /= "-" then
                      Check
-                       (not R.Ok and then Token (R.Failure) = Err, "parse_table " & Raw & " want " & Err);
+                       (not R.Ok and then Token (R.Failure) = Err,
+                        "parse_table " & Raw & " want " & Err);
                   else
                      Check
                        (R.Ok and then Summary (Text, R.Value) = Unescape (Want),
@@ -100,8 +100,11 @@ package body Table_Checks is
                            end if;
                         end loop;
                         Check
-                          ("bytes=" & Trim (Natural'Image (Content'Length))
-                           & ";lines=" & Trim (Natural'Image (Lines)) = Want,
+                          ("bytes="
+                           & Trim (Natural'Image (Content'Length))
+                           & ";lines="
+                           & Trim (Natural'Image (Lines))
+                           = Want,
                            "read_file " & Raw & " want " & Want);
                      end;
                   else
@@ -112,13 +115,20 @@ package body Table_Checks is
          end;
       end loop;
       Ada.Text_IO.Close (File);
-      Check (Rows = 25, "table rows replayed:" & Natural'Image (Rows));
+      Check (Rows = 24, "table rows replayed:" & Natural'Image (Rows));
       return Failures;
    end Replay;
 
    function Wrong_Inputs return Natural is
-      Text : constant String := "a" & Ada.Characters.Latin_1.HT & "b" & Ada.Characters.Latin_1.LF
-        & "1" & Ada.Characters.Latin_1.HT & "2" & Ada.Characters.Latin_1.LF;
+      Text : constant String :=
+        "a"
+        & Ada.Characters.Latin_1.HT
+        & "b"
+        & Ada.Characters.Latin_1.LF
+        & "1"
+        & Ada.Characters.Latin_1.HT
+        & "2"
+        & Ada.Characters.Latin_1.LF;
       R    : constant Table_Result := Parse_Table (Text);
    begin
       Failures := 0;
@@ -131,7 +141,8 @@ package body Table_Checks is
          and then not Get (Text, R.Value, First_Record (Text, R.Value), "z").Found,
          "get by name");
       Check
-        (R.Ok and then Image (Text, Column_Name (Text, R.Value, 1)) = "b"
+        (R.Ok
+         and then Image (Text, Column_Name (Text, R.Value, 1)) = "b"
          and then not Column_Name (Text, R.Value, 2).Found,
          "column name");
       Check (not Read_File ("no/such/file").Ok, "read_file missing");

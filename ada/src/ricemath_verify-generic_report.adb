@@ -13,7 +13,8 @@ package body Ricemath_Verify.Generic_Report is
    LF : constant Character := Ada.Characters.Latin_1.LF;
 
    function Image (N : Interfaces.Unsigned_64) return String
-   is (Ada.Strings.Fixed.Trim (Interfaces.Unsigned_64'Image (N), Ada.Strings.Both));
+   is (Ada.Strings.Fixed.Trim
+         (Interfaces.Unsigned_64'Image (N), Ada.Strings.Both));
 
    function Image (N : Natural) return String
    is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Both));
@@ -43,7 +44,11 @@ package body Ricemath_Verify.Generic_Report is
                & Image (I)
                & ": "
                & (if Tier.Kind = T.Abs_Rel
-                  then "abs " & Repr (Tier.Abs_Bound) & " + rel " & Repr (Tier.Rel_Bound)
+                  then
+                    "abs "
+                    & Repr (Tier.Abs_Bound)
+                    & " + rel "
+                    & Repr (Tier.Rel_Bound)
                   else Image (Tier.Count) & " ULP")
                & " | "
                & Image (Item.Passed (I))
@@ -56,13 +61,18 @@ package body Ricemath_Verify.Generic_Report is
       Line
         ("| largest ULP distance | "
          & (if Item.Has_Max_Ulps
-            then Image (Item.Max_Ulps) & " (case " & Image (Item.Max_Ulps_Case) & ")"
+            then
+              Image (Item.Max_Ulps)
+              & " (case "
+              & Image (Item.Max_Ulps_Case)
+              & ")"
             else "-")
          & " |");
       Line
         ("| largest absolute error | "
          & (if Item.Has_Max_Abs
-            then Repr (Item.Max_Abs) & " (case " & Image (Item.Max_Abs_Case) & ")"
+            then
+              Repr (Item.Max_Abs) & " (case " & Image (Item.Max_Abs_Case) & ")"
             else "-")
          & " |");
       Line ("");
@@ -79,10 +89,12 @@ package body Ricemath_Verify.Generic_Report is
       end;
       for I in 0 .. Item.X - 1 loop
          declare
-            Row : Unbounded_String := To_Unbounded_String ("| " & Image (I) & " |");
+            Row : Unbounded_String :=
+              To_Unbounded_String ("| " & Image (I) & " |");
          begin
             for J in 0 .. Item.Y - 1 loop
-               Append (Row, " " & Image (Histograms.Cell (Item.Hist, I, J)) & " |");
+               Append
+                 (Row, " " & Image (Histograms.Cell (Item.Hist, I, J)) & " |");
             end loop;
             Line (To_String (Row));
          end;

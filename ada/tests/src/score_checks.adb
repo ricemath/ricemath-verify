@@ -60,25 +60,25 @@ package body Score_Checks is
 
       procedure Row (Line : String) is
          Is_Markdown : constant Boolean := Field (Line, 1) = "write_markdown";
-         Whole : constant String := Field (Line, 3);
-         Title : constant String := (if Is_Markdown then Item (Whole, '|', 1) else "");
-         Args  : constant String :=
+         Whole       : constant String := Field (Line, 3);
+         Title       : constant String := (if Is_Markdown then Item (Whole, '|', 1) else "");
+         Args        : constant String :=
            (if Is_Markdown then Whole (Whole'First + Title'Length + 1 .. Whole'Last) else Whole);
-         Want  : constant String := Unescape (Field (Line, 5));
-         Label : constant String := Field (Line, 1) & " " & Type_Name & " " & Args;
-         Tiers : constant T.Tier_Array (1 .. 3) :=
+         Want        : constant String := Unescape (Field (Line, 5));
+         Label       : constant String := Field (Line, 1) & " " & Type_Name & " " & Args;
+         Tiers       : constant T.Tier_Array (1 .. 3) :=
            [Tier (Item (Item (Args, '|', 1), ',', 1)),
             Tier (Item (Item (Args, '|', 1), ',', 2)),
             Tier (Item (Item (Args, '|', 1), ',', 3))];
-         Where : constant String := Item (Args, '|', 2);
-         Cases : constant String := Item (Args, '|', 3);
-         A     : constant Axis :=
+         Where       : constant String := Item (Args, '|', 2);
+         Cases       : constant String := Item (Args, '|', 3);
+         A           : constant Axis :=
            (Kind => (if Item (Where, ',', 1) = "log10" then Log10 else Linear),
             Lo   => Ricemath_Verify.Bit_Conv.From_Bits (Hex (Item (Where, ',', 2))),
             Hi   => Ricemath_Verify.Bit_Conv.From_Bits (Hex (Item (Where, ',', 3))));
-         H     : Histogram (4, 8);
-         Sc    : S.Score (3, 4, 8);
-         Ok    : Boolean;
+         H           : Histogram (4, 8);
+         Sc          : S.Score (3, 4, 8);
+         Ok          : Boolean;
       begin
          Rows := Rows + 1;
          Ok := Init (H, A).Ok;
@@ -118,7 +118,8 @@ package body Score_Checks is
          begin
             if Line'Length > 0
               and then Line (Line'First) /= '#'
-              and then (Field (Line, 1) = "write_summary" or else Field (Line, 1) = "write_markdown")
+              and then (Field (Line, 1) = "write_summary"
+                        or else Field (Line, 1) = "write_markdown")
               and then Field (Line, 2) = Type_Name
             then
                Row (Line);
@@ -126,7 +127,8 @@ package body Score_Checks is
          end;
       end loop;
       Ada.Text_IO.Close (File);
-      Check (Rows = 16, Type_Name & " write_summary and write_markdown rows:" & Natural'Image (Rows));
+      Check
+        (Rows = 16, Type_Name & " write_summary and write_markdown rows:" & Natural'Image (Rows));
       return Failures;
    end Replay;
 

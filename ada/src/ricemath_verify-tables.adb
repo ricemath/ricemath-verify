@@ -10,7 +10,9 @@ package body Ricemath_Verify.Tables is
 
    --  The line that starts at Start: its place without the line feed and without one carriage
    --  return, and the place after the line feed. Start must not be after the end of the text.
-   procedure Next_Line (Text : String; Start : Integer; First, Last, After : out Integer) is
+   procedure Next_Line
+     (Text : String; Start : Integer; First, Last, After : out Integer)
+   is
       I : Integer := Start;
    begin
       while I <= Text'Last and then Text (I) /= Ada.Characters.Latin_1.LF loop
@@ -42,7 +44,9 @@ package body Ricemath_Verify.Tables is
       return N;
    end Fields_In;
 
-   function Field_Slice (Text : String; First, Last : Integer; Index : Natural) return Slice is
+   function Field_Slice
+     (Text : String; First, Last : Integer; Index : Natural) return Slice
+   is
       Start : Integer := First;
       Seen  : Natural := 0;
    begin
@@ -73,7 +77,8 @@ package body Ricemath_Verify.Tables is
          if Pos > Text'Last then
             return
               (Ok      => False,
-               Failure => Format_Failure (Line_Number + 1, "missing column line"));
+               Failure =>
+                 Format_Failure (Line_Number + 1, "missing column line"));
          end if;
          Next_Line (Text, Pos, First, Last, After);
          Line_Number := Line_Number + 1;
@@ -91,18 +96,24 @@ package body Ricemath_Verify.Tables is
          begin
             if Name.Last < Name.First then
                return
-                  (Ok      => False,
-                   Failure => Format_Failure (Line_Number, "empty or repeated column name"));
+                 (Ok      => False,
+                  Failure =>
+                    Format_Failure
+                      (Line_Number, "empty or repeated column name"));
             end if;
             for Prior in 0 .. Index - 1 loop
                declare
-                  Other : constant Slice := Field_Slice (Text, First, Last, Prior);
+                  Other : constant Slice :=
+                    Field_Slice (Text, First, Last, Prior);
                begin
-                  if Text (Other.First .. Other.Last) = Text (Name.First .. Name.Last) then
+                  if Text (Other.First .. Other.Last)
+                    = Text (Name.First .. Name.Last)
+                  then
                      return
                        (Ok      => False,
                         Failure =>
-                          Format_Failure (Line_Number, "empty or repeated column name"));
+                          Format_Failure
+                            (Line_Number, "empty or repeated column name"));
                   end if;
                end;
             end loop;
@@ -113,11 +124,14 @@ package body Ricemath_Verify.Tables is
          Line_Number := Line_Number + 1;
          Pos := After;
          if not Is_Comment (Text, First, Last) then
-            if Last < First or else Fields_In (Text, First, Last) /= Result.Width then
+            if Last < First
+              or else Fields_In (Text, First, Last) /= Result.Width
+            then
                return
                  (Ok      => False,
                   Failure =>
-                    Format_Failure (Line_Number, "empty record or wrong field count"));
+                    Format_Failure
+                      (Line_Number, "empty record or wrong field count"));
             end if;
             Result.Count := Result.Count + 1;
          end if;
@@ -131,11 +145,13 @@ package body Ricemath_Verify.Tables is
    function Column_Count (T : Table) return Natural
    is (T.Width);
 
-   function Column (Text : String; T : Table; Name : String) return Column_Result is
+   function Column
+     (Text : String; T : Table; Name : String) return Column_Result is
    begin
       for Index in 0 .. T.Width - 1 loop
          declare
-            S : constant Slice := Field_Slice (Text, T.Columns_First, T.Columns_Last, Index);
+            S : constant Slice :=
+              Field_Slice (Text, T.Columns_First, T.Columns_Last, Index);
          begin
             if Text (S.First .. S.Last) = Name then
                return (Found => True, Index => Index);
@@ -145,14 +161,17 @@ package body Ricemath_Verify.Tables is
       return (Found => False);
    end Column;
 
-   function Column_Name (Text : String; T : Table; Index : Natural) return Slice
+   function Column_Name
+     (Text : String; T : Table; Index : Natural) return Slice
    is (Field_Slice (Text, T.Columns_First, T.Columns_Last, Index));
 
    function Record_Count (T : Table) return Natural
    is (T.Count);
 
    --  The first record that is not a comment, from the line Line of the place Start.
-   function Record_From (Text : String; Start : Integer; Line : Natural) return Table_Record is
+   function Record_From
+     (Text : String; Start : Integer; Line : Natural) return Table_Record
+   is
       Pos         : Integer := Start;
       Line_Number : Natural := Line;
       First       : Integer;
@@ -164,7 +183,11 @@ package body Ricemath_Verify.Tables is
          Line_Number := Line_Number + 1;
          Pos := After;
          if not Is_Comment (Text, First, Last) then
-            return (Line => Line_Number, First => First, Last => Last, Next_Start => After);
+            return
+              (Line       => Line_Number,
+               First      => First,
+               Last       => Last,
+               Next_Start => After);
          end if;
       end loop;
       return (Line => 0, First => 1, Last => 0, Next_Start => Text'Last + 1);
@@ -173,13 +196,21 @@ package body Ricemath_Verify.Tables is
    function First_Record (Text : String; T : Table) return Table_Record
    is (Record_From (Text, T.Body_Start, T.Column_Line));
 
-   function Next_Record (Text : String; Previous : Table_Record) return Table_Record
-   is (if Previous.Line = 0 then Previous else Record_From (Text, Previous.Next_Start, Previous.Line));
+   function Next_Record
+     (Text : String; Previous : Table_Record) return Table_Record
+   is (if Previous.Line = 0
+       then Previous
+       else Record_From (Text, Previous.Next_Start, Previous.Line));
 
-   function Field (Text : String; R : Table_Record; Index : Natural) return Slice
-   is (if R.Line = 0 then (Found => False) else Field_Slice (Text, R.First, R.Last, Index));
+   function Field
+     (Text : String; R : Table_Record; Index : Natural) return Slice
+   is (if R.Line = 0
+       then (Found => False)
+       else Field_Slice (Text, R.First, R.Last, Index));
 
-   function Get (Text : String; T : Table; R : Table_Record; Name : String) return Slice is
+   function Get
+     (Text : String; T : Table; R : Table_Record; Name : String) return Slice
+   is
       C : constant Column_Result := Column (Text, T, Name);
    begin
       return (if C.Found then Field (Text, R, C.Index) else (Found => False));
@@ -255,7 +286,8 @@ package body Ricemath_Verify.Tables is
    begin
       Open (File, In_File, Path);
       declare
-         Size : constant Natural := Natural (Ada.Streams.Stream_IO.Size (File));
+         Size : constant Natural :=
+           Natural (Ada.Streams.Stream_IO.Size (File));
          Data : String (1 .. Size);
       begin
          String'Read (Stream (File), Data);
@@ -263,7 +295,8 @@ package body Ricemath_Verify.Tables is
          if not Is_Utf_8 (Data) then
             return
               (Ok      => False,
-               Failure => (Kind => Io, Io_Reason => To_Text ("the file is not UTF-8")));
+               Failure =>
+                 (Kind => Io, Io_Reason => To_Text ("the file is not UTF-8")));
          end if;
          return (Ok => True, Content => To_Unbounded_String (Data));
       end;
@@ -275,7 +308,9 @@ package body Ricemath_Verify.Tables is
          end if;
          return
            (Ok      => False,
-            Failure => (Kind => Io, Io_Reason => To_Text ("the file could not be read")));
+            Failure =>
+              (Kind      => Io,
+               Io_Reason => To_Text ("the file could not be read")));
    end Read_File;
 
 end Ricemath_Verify.Tables;

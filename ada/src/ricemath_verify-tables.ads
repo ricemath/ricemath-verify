@@ -67,19 +67,24 @@ package Ricemath_Verify.Tables is
       end case;
    end record;
 
-   function Column (Text : String; T : Table; Name : String) return Column_Result;
+   function Column
+     (Text : String; T : Table; Name : String) return Column_Result;
 
-   function Column_Name (Text : String; T : Table; Index : Natural) return Slice;
+   function Column_Name
+     (Text : String; T : Table; Index : Natural) return Slice;
 
    function Record_Count (T : Table) return Natural;
 
    --  The first record, and the record after Previous; Line is 0 after the last.
    function First_Record (Text : String; T : Table) return Table_Record;
-   function Next_Record (Text : String; Previous : Table_Record) return Table_Record;
+   function Next_Record
+     (Text : String; Previous : Table_Record) return Table_Record;
 
-   function Field (Text : String; R : Table_Record; Index : Natural) return Slice;
+   function Field
+     (Text : String; R : Table_Record; Index : Natural) return Slice;
 
-   function Get (Text : String; T : Table; R : Table_Record; Name : String) return Slice;
+   function Get
+     (Text : String; T : Table; R : Table_Record; Name : String) return Slice;
 
    function Image (Text : String; S : Slice) return String
    is (if S.Found then Text (S.First .. S.Last) else "");
