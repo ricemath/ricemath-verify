@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check that user-facing text has no internal planning words.
 
 Reads the user pages, the citation fields of spec/ and the doc comments of src/.
@@ -72,7 +71,7 @@ def page_files():
 
 def citation_lines(text):
     """Yield the lines of a spec file that hold a citation field."""
-    pattern = re.compile(r"^\s*(?:-\s+)?(?:%s):" % "|".join(CITATION_KEYS))
+    pattern = re.compile(r"^\s*(?:-\s+)?(?:" + "|".join(CITATION_KEYS) + r"):")
     return [line if pattern.match(line) else "" for line in text.splitlines()]
 
 
@@ -116,7 +115,8 @@ def self_test():
 
     if failures:
         for text, should_fail in failures:
-            print("self-test: expected %s for: %s" % ("fail" if should_fail else "pass", text))
+            expected = "fail" if should_fail else "pass"
+            print(f"self-test: expected {expected} for: {text}")
         return 1
     print("self-test: ok")
     return 0
@@ -127,9 +127,9 @@ def main(argv):
         return self_test()
     hits = check_repository()
     for rel, number, reason, text in hits:
-        print("%s:%d: %s: %s" % (rel, number, reason, text))
+        print(f"{rel}:{number}: {reason}: {text}")
     if hits:
-        print("check_user_text: %d line(s) with internal text" % len(hits))
+        print(f"check_user_text: {len(hits)} line(s) with internal text")
         return 1
     print("check_user_text: ok")
     return 0
