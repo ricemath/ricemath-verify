@@ -16,6 +16,143 @@ package body Ricemath_Verify.Fields is
    function Is_Digit (C : Character) return Boolean
    is (C in '0' .. '9');
 
+   --  A natural number in limbs of nine decimal digits, least significant first.
+   Limb_Base : constant Unsigned_64 := 1_000_000_000;
+   Max_Limbs : constant := 256;
+
+   type Limb_Array is array (0 .. Max_Limbs - 1) of Unsigned_64;
+
+   type Big is record
+      Used  : Positive := 1;
+      Limbs : Limb_Array := [others => 0];
+   end record;
+
+   procedure Multiply (B : in out Big; Factor : Unsigned_64) is
+      Carry : Unsigned_64 := 0;
+      Cell  : Unsigned_64;
+   begin
+      for I in 0 .. B.Used - 1 loop
+         Cell := B.Limbs (I) * Factor + Carry;
+         B.Limbs (I) := Cell mod Limb_Base;
+         Carry := Cell / Limb_Base;
+      end loop;
+      while Carry > 0 loop
+         B.Limbs (B.Used) := Carry mod Limb_Base;
+         Carry := Carry / Limb_Base;
+         B.Used := B.Used + 1;
+      end loop;
+   end Multiply;
+
+   function Decimal_Digits (B : Big) return String is
+      Text : String (1 .. 9 * Max_Limbs);
+      Last : Natural := 0;
+   begin
+      for I in reverse 0 .. B.Used - 1 loop
+         declare
+            Part : String (1 .. 9);
+            Rest : Unsigned_64 := B.Limbs (I);
+         begin
+            for K in reverse Part'Range loop
+               Part (K) := Character'Val (Character'Pos ('0') + Natural (Rest mod 10));
+               Rest := Rest / 10;
+            end loop;
+            Text (Last + 1 .. Last + 9) := Part;
+            Last := Last + 9;
+         end;
+      end loop;
+      declare
+         First : Positive := 1;
+      begin
+         while First < Last and then Text (First) = '0' loop
+            First := First + 1;
+         end loop;
+         return Text (First .. Last);
+      end;
+   end Decimal_Digits;
+
+   procedure Add_Small (B : in out Big; Value : Unsigned_64) is
+      Carry : Unsigned_64 := Value;
+      I     : Natural := 0;
+   begin
+      while Carry > 0 loop
+         if I >= B.Used then
+            B.Limbs (I) := 0;
+            B.Used := B.Used + 1;
+         end if;
+         Carry := Carry + B.Limbs (I);
+         B.Limbs (I) := Carry mod Limb_Base;
+         Carry := Carry / Limb_Base;
+         I := I + 1;
+      end loop;
+   end Add_Small;
+
+   --  Multiplies by Base ** N, where Base is 2 or 10.
+   procedure Multiply_Power (B : in out Big; Base : Unsigned_64; N : Natural) is
+      Chunk     : constant Natural := (if Base = 2 then 29 else 9);
+      Remaining : Natural := N;
+   begin
+      while Remaining > 0 loop
+         declare
+            Step   : constant Natural := Natural'Min (Remaining, Chunk);
+            Factor : Unsigned_64 := 1;
+         begin
+            for K in 1 .. Step loop
+               Factor := Factor * Base;
+            end loop;
+            Multiply (B, Factor);
+            Remaining := Remaining - Step;
+         end;
+      end loop;
+   end Multiply_Power;
+
+   function From_Unsigned (Value : Unsigned_64) return Big is
+      B : Big;
+   begin
+      B.Limbs (0) := Value mod Limb_Base;
+      B.Limbs (1) := (Value / Limb_Base) mod Limb_Base;
+      B.Limbs (2) := Value / Limb_Base / Limb_Base;
+      B.Used := 3;
+      while B.Used > 1 and then B.Limbs (B.Used - 1) = 0 loop
+         B.Used := B.Used - 1;
+      end loop;
+      return B;
+   end From_Unsigned;
+
+   function From_Digits (Text : String) return Big is
+      B : Big;
+      I : Natural := Text'First;
+   begin
+      while I <= Text'Last loop
+         declare
+            Length : constant Natural := Natural'Min (9, Text'Last - I + 1);
+            Chunk  : Unsigned_64 := 0;
+         begin
+            for K in I .. I + Length - 1 loop
+               Chunk := Chunk * 10 + Unsigned_64 (Character'Pos (Text (K)) - Character'Pos ('0'));
+            end loop;
+            Multiply_Power (B, 10, Length);
+            Add_Small (B, Chunk);
+            I := I + Length;
+         end;
+      end loop;
+      return B;
+   end From_Digits;
+
+   --  -1, 0 or 1 as Left is less than, equal to or greater than Right.
+   function Compare (Left, Right : Big) return Integer is
+   begin
+      if Left.Used /= Right.Used then
+         return (if Left.Used < Right.Used then -1 else 1);
+      end if;
+      for I in reverse 0 .. Left.Used - 1 loop
+         if Left.Limbs (I) /= Right.Limbs (I) then
+            return (if Left.Limbs (I) < Right.Limbs (I) then -1 else 1);
+         end if;
+      end loop;
+      return 0;
+   end Compare;
+
+
    ----------------------------------------------------------------------------------------------
    --  Parsing of decimal text
    ----------------------------------------------------------------------------------------------
@@ -319,59 +456,6 @@ package body Ricemath_Verify.Fields is
    --  The shortest text of a binary64
    ----------------------------------------------------------------------------------------------
 
-   --  A natural number in limbs of nine decimal digits, least significant first.
-   Limb_Base : constant Unsigned_64 := 1_000_000_000;
-   Max_Limbs : constant := 128;
-
-   type Limb_Array is array (0 .. Max_Limbs - 1) of Unsigned_64;
-
-   type Big is record
-      Used  : Positive := 1;
-      Limbs : Limb_Array := [others => 0];
-   end record;
-
-   procedure Multiply (B : in out Big; Factor : Unsigned_64) is
-      Carry : Unsigned_64 := 0;
-      Cell  : Unsigned_64;
-   begin
-      for I in 0 .. B.Used - 1 loop
-         Cell := B.Limbs (I) * Factor + Carry;
-         B.Limbs (I) := Cell mod Limb_Base;
-         Carry := Cell / Limb_Base;
-      end loop;
-      while Carry > 0 loop
-         B.Limbs (B.Used) := Carry mod Limb_Base;
-         Carry := Carry / Limb_Base;
-         B.Used := B.Used + 1;
-      end loop;
-   end Multiply;
-
-   function Decimal_Digits (B : Big) return String is
-      Text : String (1 .. 9 * Max_Limbs);
-      Last : Natural := 0;
-   begin
-      for I in reverse 0 .. B.Used - 1 loop
-         declare
-            Part : String (1 .. 9);
-            Rest : Unsigned_64 := B.Limbs (I);
-         begin
-            for K in reverse Part'Range loop
-               Part (K) := Character'Val (Character'Pos ('0') + Natural (Rest mod 10));
-               Rest := Rest / 10;
-            end loop;
-            Text (Last + 1 .. Last + 9) := Part;
-            Last := Last + 9;
-         end;
-      end loop;
-      declare
-         First : Positive := 1;
-      begin
-         while First < Last and then Text (First) = '0' loop
-            First := First + 1;
-         end loop;
-         return Text (First .. Last);
-      end;
-   end Decimal_Digits;
 
    --  The digits P of the number rounded to P digits (half to even), and the exponent shift.
    procedure Round_To
