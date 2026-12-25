@@ -286,6 +286,8 @@ functions = page.split(b'\n## Numbers and ULPs\n', 1)[1]
 # The second child adds More detail and How it fits; drop them to compare the original facts.
 import re
 functions = re.sub(rb'\n\n\*\*(More detail|How it fits):\*\* [^\n]*', b'', functions)
+# The histogram functions are new sections; drop them too.
+functions = re.sub(rb'### merge_histograms\n.*?(?=### Score::new\n)', b'', functions, flags=re.S)
 assert sha256(functions).hexdigest() == '3be61fbb0e0e2a10e9c59e7d3a39e0f687179f56da9753814c52cb55542b60dc'
 print('Existing function sections match the original source page byte for byte')
 ",
