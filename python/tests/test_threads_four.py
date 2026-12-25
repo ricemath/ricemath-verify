@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given fixture rows, four threads match one thread, and the import keeps the GIL off."""
 
