@@ -1,0 +1,16 @@
+name = "ricemath_verify_tests"
+description = "AUnit tests of ricemath_verify"
+version = "0.1.2"
+licenses = "MIT OR Apache-2.0"
+authors = ["Kevin J. Rice"]
+maintainers = ["Kevin J. Rice"]
+maintainers-logins = []
+
+executables = ["tests_main"]
+
+[[depends-on]]
+aunit = "*"
+ricemath_verify = "*"
+
+[[pins]]
+ricemath_verify = { path = ".." }

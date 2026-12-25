@@ -11,7 +11,7 @@ project Ricemath_Verify is
 
    package Compiler is
       for Default_Switches ("Ada") use
-        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnaty", "-gnato", "-g", "-O1");
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnato", "-g", "-O1");
    end Compiler;
 
    package Check is
