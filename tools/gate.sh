@@ -733,5 +733,13 @@ step "Ada: gnatprove (SPARK units)"
 (cd ada && gnatprove -P ricemath_verify.gpr -j2 --level=1 --warnings=error)
 step "Ada: AUnit tests (alr; AUnit must be installed, a missing crate is an error)"
 (cd ada/tests && RICEMATH_FIXTURES="$PWD/../../tests/fixtures" alr --non-interactive build --release -- -j2 && RICEMATH_FIXTURES="$PWD/../../tests/fixtures" ./bin/tests_main)
+step "Ada: example output equals the example block of docs/ada.md"
+ADA_EX_OBJ="${TMPDIR:-/tmp}/ricemath-verify-ada-example"
+(cd ada/examples && RICEMATH_VERIFY_OBJ="$ADA_EX_OBJ" gprbuild -P ricemath_example.gpr -q -j2)
+ADA_EX_TMP=$(mktemp -d)
+"$ADA_EX_OBJ/example/ricemath_example" > "$ADA_EX_TMP/actual"
+awk '/^<!-- ada-example-output -->$/{f=1;next} f&&/^```text$/{g=1;next} g&&/^```$/{exit} g{print}' docs/ada.md > "$ADA_EX_TMP/expected"
+diff -u "$ADA_EX_TMP/expected" "$ADA_EX_TMP/actual" || fail "Ada example output differs from docs/ada.md"
+rm -rf "$ADA_EX_TMP"
 
 printf '\nGATE GREEN\n'
