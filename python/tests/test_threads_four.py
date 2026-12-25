@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given fixture rows, four threads return the same bits as one thread, and the import keeps the GIL off."""
 

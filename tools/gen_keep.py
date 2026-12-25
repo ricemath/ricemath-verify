@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Make python/pyo3/src/keep.rs from the C header, or check that the file is current.
 
