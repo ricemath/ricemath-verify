@@ -1,4 +1,5 @@
 //! The histogram exports against the reference data of `tests/data/histogram_merge.tsv`.
+#![cfg(test)]
 use ricemath_verify_capi::{
     RmVerifyAxis, RmVerifyErrorDetail, RmVerifyHistCase, RmVerifyTier, rm_verify_error_quantile,
     rm_verify_histogram_total, rm_verify_merge_histograms,
@@ -31,7 +32,7 @@ fn axis(hi: f64) -> RmVerifyAxis {
 
 fn name(d: &RmVerifyErrorDetail) -> String {
     let end = d.field.iter().position(|&b| b == 0).unwrap();
-    String::from_utf8(d.field[..end].iter().map(|&b| b as u8).collect()).unwrap()
+    String::from_utf8(d.field[..end].iter().map(|&b| b.cast_unsigned()).collect()).unwrap()
 }
 
 // Given each reference row, when the export runs, then value or error token matches.
