@@ -11,7 +11,7 @@ fixture: exact.tsv write_markdown
 formula: "the line layout of the module doc; floats in the Python repr form of field::write_repr_f64"
 range_note: "the score rows of score.yaml with a title"
 citations:
-  - source: "The report of the verify shelf (ricemathplan domains/verify-scoreboard.md); plan file of this project"
+  - source: "The report of the verify shelf"
     locator: "domains/verify-scoreboard.md section What"
     read: direct
 validation:

@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Check that user-facing text has no internal planning words.
+
+Reads the user pages, the citation fields of spec/ and the doc comments of src/.
+Fails, with file and line, on:
+  - "plan row" or "plan rows";
+  - a task name: VERIFY- followed by at least three more words in capitals;
+  - "Row " or "task " before a word that starts with VERIFY-.
+
+Run: python3 -I tools/check_user_text.py          (check the repository)
+     python3 -I tools/check_user_text.py --self-test
+"""
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# Work notes in docs/ that no page links to. Each entry is a path relative to the root and a reason.
+# The list is empty: every file under docs/ that the check reads is a page.
+WORK_NOTES: dict[str, str] = {}
+
+# Directories that are never read (real COBOL names live there).
+EXCLUDED_DIRS = {"cobol"}
+
+CITATION_KEYS = ("source", "via", "read", "locator", "note")
+
+PLAN_ROW = re.compile(r"\bplan rows?\b", re.IGNORECASE)
+TASK_NAME = re.compile(r"\bVERIFY(?:-[A-Z0-9]+){3,}\b")
+TASK_REF = re.compile(r"\b(?:Row|Task|task|row)\s+`?VERIFY-")
+
+PATTERNS = (
+    (PLAN_ROW, "plan row"),
+    (TASK_NAME, "task name"),
+    (TASK_REF, "task reference"),
+)
+
+
+def find_hits(path_label, lines):
+    """Return (label, line number, reason, text) for each bad line."""
+    hits = []
+    for number, line in enumerate(lines, start=1):
+        for pattern, reason in PATTERNS:
+            if pattern.search(line):
+                hits.append((path_label, number, reason, line.strip()))
+                break
+    return hits
+
+
+def markdown_lines(text):
+    """Yield the lines of a Markdown text that are not inside a fenced code block."""
+    in_code = False
+    out = []
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            in_code = not in_code
+            out.append("")
+            continue
+        out.append("" if in_code else line)
+    return out
+
+
+def page_files():
+    files = [ROOT / "README.md", ROOT / "CHANGELOG.md"]
+    files += [p for p in ROOT.glob("*/README.md") if p.parent.name not in EXCLUDED_DIRS]
+    files += list((ROOT / "docs").glob("*.md"))
+    for sub in ("pages", "guide", "validation"):
+        files += [p for p in (ROOT / "docs" / sub).rglob("*") if p.is_file()]
+    return sorted(p for p in files if p.is_file() and str(p.relative_to(ROOT)) not in WORK_NOTES)
+
+
+def citation_lines(text):
+    """Yield the lines of a spec file that hold a citation field."""
+    pattern = re.compile(r"^\s*(?:-\s+)?(?:%s):" % "|".join(CITATION_KEYS))
+    return [line if pattern.match(line) else "" for line in text.splitlines()]
+
+
+def doc_comment_lines(text):
+    """Yield the lines of a Rust source that are doc comments."""
+    return [line if re.match(r"^\s*//[!/]", line) else "" for line in text.splitlines()]
+
+
+def check_repository():
+    hits = []
+    for path in page_files():
+        rel = str(path.relative_to(ROOT))
+        text = path.read_text(encoding="utf-8")
+        lines = markdown_lines(text) if path.suffix == ".md" else text.splitlines()
+        hits += find_hits(rel, lines)
+    for path in sorted((ROOT / "spec").glob("*.yaml")):
+        rel = str(path.relative_to(ROOT))
+        hits += find_hits(rel, citation_lines(path.read_text(encoding="utf-8")))
+    for path in sorted((ROOT / "src").rglob("*.rs")):
+        rel = str(path.relative_to(ROOT))
+        hits += find_hits(rel, doc_comment_lines(path.read_text(encoding="utf-8")))
+    return hits
+
+
+def self_test():
+    failures = []
+
+    def expect(text, should_fail):
+        found = find_hits("selftest", [text])
+        if bool(found) != should_fail:
+            failures.append((text, should_fail))
+
+    expect("see the plan row for this", True)
+    expect("the plan rows are listed", True)
+    expect("implemented by VERIFY-ERROR-GROWTH-FIT", True)
+    expect("Row `VERIFY-ERROR-GROWTH-FIT` writes it", True)
+    expect("task VERIFY-X71-V2-REPORTS-SPECIAL-FUNCTIONS-RS-2 builds it", True)
+    expect("the RM-ADD-OK check passes", False)
+    expect("The specification is in spec/score_growth.yaml.", False)
+    expect("VERIFY-ONLY-TWO here", False)
+
+    if failures:
+        for text, should_fail in failures:
+            print("self-test: expected %s for: %s" % ("fail" if should_fail else "pass", text))
+        return 1
+    print("self-test: ok")
+    return 0
+
+
+def main(argv):
+    if "--self-test" in argv:
+        return self_test()
+    hits = check_repository()
+    for rel, number, reason, text in hits:
+        print("%s:%d: %s: %s" % (rel, number, reason, text))
+    if hits:
+        print("check_user_text: %d line(s) with internal text" % len(hits))
+        return 1
+    print("check_user_text: ok")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

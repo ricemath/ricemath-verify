@@ -12,7 +12,7 @@ fixture: exact.tsv check
 formula: "AbsRel: (got - expected).abs() <= abs + rel * expected.abs() in the type (one rounding per operation); Ulps(n): ulp_distance <= n; a NaN or infinite value: class_match; expected 0 with abs 0 and rel > 0: InvalidInput expected (typed rule)"
 range_note: "abs and rel finite and not below 0 (InvalidInput abs, rel); tiers not empty (InvalidInput tiers); fixtures: 9 tolerances (absolute, relative, mixed, exact, huge, 0 to 2^63 ULP) on cases at, below and above the bound, signed zeros, NaN, infinities, MAX; 5 invalid tolerances; 5 tier lists"
 citations:
-  - source: "The tolerance model of ricemathplan 03-quality-and-testing (accuracy metrics) and P00 spectral-testkit (tolerance models); plan files of this project, written from the plan text"
+  - source: "The tolerance model (accuracy metrics; tolerance models of the spectral testkit)"
     locator: "03-quality-and-testing.md section Accuracy metrics; projects/P00-spectral-testkit.md section Scope"
     read: direct
 validation:

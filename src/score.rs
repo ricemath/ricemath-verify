@@ -2,7 +2,7 @@
 //! cases, the class mismatches, the largest errors with their case index, and the
 //! error-versus-input histogram. No allocation.
 //! [`growth_fit`] summarizes error growth over sizes with a least-squares log2 fit
-//! (row `VERIFY-ERROR-GROWTH-FIT`, `spec/score_growth.yaml`, `tests/growth.rs`).
+//! The specification is in `spec/score_growth.yaml` and the tests are in `tests/growth.rs`.
 //!
 //! Status: implemented (row `SCORE-ACCUMULATOR`; test file `tests/score.rs`). It uses the
 //! modules `tolerance` and `histogram`.
