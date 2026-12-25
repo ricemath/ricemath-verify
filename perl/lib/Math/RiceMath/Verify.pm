@@ -133,6 +133,13 @@ my @TABLE = (
     [   'max_ulp_distance', 'max_ulp_distance', [qw(expected got)], [qw(Tarr Tarr)],
         'distmax',          \@BOTH
     ],
+    [   'merge_histograms', 'merge_histograms', [qw(axis cases from from_cases)],
+        [qw(axis hcases axis hcases)], 'counts', \@BOTH
+    ],
+    [ 'histogram_total', 'histogram_total', [qw(axis cases)], [qw(axis hcases)], 'u64', \@BOTH ],
+    [   'error_quantile', 'error_quantile', [qw(axis cases num den)],
+        [qw(axis hcases U U)], 'tier', \@BOTH
+    ],
 );
 my %OUT = (
     sint32   => [ ['sint32*'], sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ],
@@ -149,6 +156,13 @@ my %OUT = (
         sub { { value => $_[0][0]->value, index => $_[0][0]->index } },
     ],
 );
+$OUT{u64}    = [ ['uint64*'], sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ];
+# 35 counts: 32 cells row by row, then under, over and NaN.
+$OUT{counts} = [
+    ['opaque'],
+    sub { [ \( my $v = "\0" x 280 ) ] },
+    sub { [ unpack 'Q35', ${ $_[0][0] } ] },
+];
 $OUT{count} = [ ['size_t*'], sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ];
 
 for my $precision (qw(double float)) {
@@ -206,7 +220,14 @@ sub _score {
 
 sub _lower {
     my ( $kind, $precision, $value, $keep ) = @_;
-    return $value if $kind eq 'T' || $kind eq 'D';
+    return $value if $kind eq 'T' || $kind eq 'D' || $kind eq 'U';
+    return _buffer( pack( 'l x4 d d', @{$value}{qw(kind lo hi)} ), $keep ) if $kind eq 'axis';
+    if ( $kind eq 'hcases' ) {
+        my $bytes = join q{}, map {
+            pack 'd Q l x4', $_->{x}, $_->{ulps} // 0, defined $_->{ulps} ? 1 : 0
+        } @{$value};
+        return ( _buffer( $bytes, $keep ), scalar @{$value} );
+    }
     return _buffer( ${ _score( $precision, $value, $keep ) }, $keep ) if $kind eq 'score';
     if ( $kind eq 'tolerance' || $kind eq 'tiers' ) {
         my @tiers = $kind eq 'tiers' ? @{$value} : ($value);
@@ -249,8 +270,9 @@ sub _ctypes {
     my ( $types, $out, $precision ) = @_;
     my @c = map {
               $_ eq 'writer'                        ? ( '(opaque,opaque,size_t)->sint32', 'opaque' )
-            : $_ eq 'tolerance' || $_ eq 'score'    ? ('opaque')
-            : $_ =~ /\A(?:text|tiers|[TD]arr)\z/msx ? ( 'opaque', 'size_t' )
+            : $_ eq 'tolerance' || $_ eq 'score' || $_ eq 'axis' ? ('opaque')
+            : $_ eq 'U'                             ? ('uint64')
+            : $_ =~ /\A(?:text|tiers|hcases|[TD]arr)\z/msx ? ( 'opaque', 'size_t' )
             : ( $_ eq 'T' ? $precision : 'double' )
     } @{$types};
     for my $type ( @{ $OUT{$out}[0] } ) {
