@@ -56,11 +56,11 @@ IEEE, IEEE Standard for Floating-Point Arithmetic (IEEE Std 754-2019) (2019), ki
 | `first_passing` | definition | `docs/methods/tolerance.md#first_passing` | complete |
 | `growth_fit` | derived | `docs/methods/score.md#growth_fit` | complete |
 | `histogram_total` | definition | `docs/methods/histogram.md#histogram_total` | complete |
-| `l1_norm` |  |  | gap: next part |
-| `l2_norm` |  |  | gap: next part |
+| `l1_norm` | definition | `docs/methods/vector.md#l1_norm` | complete |
+| `l2_norm` | definition | `docs/methods/vector.md#l2_norm` | complete |
 | `list` | definition | `docs/methods/field.md#list` | complete |
-| `max_abs_error` |  |  | gap: next part |
-| `max_ulp_distance` |  |  | gap: next part |
+| `max_abs_error` | definition | `docs/methods/vector.md#max_abs_error` | complete |
+| `max_ulp_distance` | definition | `docs/methods/vector.md#max_ulp_distance` | complete |
 | `max_ulp_error` | definition | `docs/methods/fractional.md#max_ulp_error` | complete |
 | `merge_histograms` | definition | `docs/methods/histogram.md#merge_histograms` | complete |
 | `min_abs` | definition | `docs/methods/tolerance.md#min_abs` | complete |
@@ -71,9 +71,9 @@ IEEE, IEEE Standard for Floating-Point Arithmetic (IEEE Std 754-2019) (2019), ki
 | `parse_table` | definition | `docs/methods/table.md#parse_table` | complete |
 | `read_file` | definition | `docs/methods/table.md#read_file` | complete |
 | `rel_error` | published | `docs/methods/metric.md#rel_error` | gap: only a paid standard; closed by the owner's decision of 2026-12-25 |
-| `rel_l1_error` |  |  | gap: next part |
-| `rel_l2_error` |  |  | gap: next part |
-| `rel_max_error` |  |  | gap: next part |
+| `rel_l1_error` | definition | `docs/methods/vector.md#rel_l1_error` | complete |
+| `rel_l2_error` | definition | `docs/methods/vector.md#rel_l2_error` | complete |
+| `rel_max_error` | definition | `docs/methods/vector.md#rel_max_error` | complete |
 | `signed_ulp_error` | definition | `docs/methods/fractional.md#signed_ulp_error` | complete |
 | `ulp_distance` | published | `docs/methods/ulp.md#ulp_distance` | gap: only a paid standard; closed by the owner's decision of 2026-12-25 |
 | `ulp_error` | definition | `docs/methods/fractional.md#ulp_error` | complete |

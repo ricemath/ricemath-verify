@@ -271,7 +271,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The result is the [Euclidean norm](https://en.wikipedia.org/wiki/Norm_(mathematics)): the square root of the sum of the squares. It is the length of the list as an arrow in space. Dividing by the largest value first keeps the squares from overflowing.
 
-**How it fits:** [`rel_l2_error`](#rel_l2_error) divides one of these norms by another. [`max_abs_error`](#max_abs_error) and [`rel_max_error`](#rel_max_error) look at single values and not at the whole length. **Sources:** gap, next part. All sources: [bibliography](bibliography.md).
+**How it fits:** [`rel_l2_error`](#rel_l2_error) divides one of these norms by another. [`max_abs_error`](#max_abs_error) and [`rel_max_error`](#rel_max_error) look at single values and not at the whole length. **Sources:** complete. Method: `docs/methods/vector.md#l2_norm`. All sources: [bibliography](bibliography.md).
 
 ### rel_l2_error
 
@@ -287,7 +287,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The result is the length of the error list divided by the length of the right answers. It is a relative error for the whole list, so one small error in a large value counts less than the same error in a small value. This measure suits results like a [Fourier transform](https://en.wikipedia.org/wiki/Fourier_transform), where all values count together. Right answers that are all 0 fail, because the division has no result.
 
-**How it fits:** [`l2_norm`](#l2_norm) gives each length. [`rel_max_error`](#rel_max_error) is the choice when you want the worst single value, and [`rel_error`](#rel_error) is the same idea for one number. **Sources:** gap, next part. All sources: [bibliography](bibliography.md).
+**How it fits:** [`l2_norm`](#l2_norm) gives each length. [`rel_max_error`](#rel_max_error) is the choice when you want the worst single value, and [`rel_error`](#rel_error) is the same idea for one number. **Sources:** complete. Method: `docs/methods/vector.md#rel_l2_error`. All sources: [bibliography](bibliography.md).
 
 ### rel_max_error
 
@@ -303,7 +303,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The result is the largest single error divided by the largest right answer. It uses one scale for all values, so a small value that is far off does not give a huge number. It shows the worst case of the list. Right answers that are all 0 fail, because the division has no result.
 
-**How it fits:** [`rel_l2_error`](#rel_l2_error) measures the whole list together. [`max_abs_error`](#max_abs_error) also tells you where the worst error is, and it accepts right answers that are all 0. **Sources:** gap, next part. All sources: [bibliography](bibliography.md).
+**How it fits:** [`rel_l2_error`](#rel_l2_error) measures the whole list together. [`max_abs_error`](#max_abs_error) also tells you where the worst error is, and it accepts right answers that are all 0. **Sources:** complete. Method: `docs/methods/vector.md#rel_max_error`. All sources: [bibliography](bibliography.md).
 
 ### max_abs_error
 
@@ -319,7 +319,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **More detail:** The function goes through the lists once and keeps the largest difference. It also keeps the first position where that difference occurs, so you can find the worst value. Unlike the relative functions, it accepts right answers that are all 0.
 
-**How it fits:** [`abs_error`](#abs_error) is the same measure for one pair. [`rel_max_error`](#rel_max_error) divides the largest error by the largest right answer, and [`Score::max_abs`](#scoremax_abs) keeps the largest error over many cases. **Sources:** gap, next part. All sources: [bibliography](bibliography.md).
+**How it fits:** [`abs_error`](#abs_error) is the same measure for one pair. [`rel_max_error`](#rel_max_error) divides the largest error by the largest right answer, and [`Score::max_abs`](#scoremax_abs) keeps the largest error over many cases. **Sources:** complete. Method: `docs/methods/vector.md#max_abs_error`. All sources: [bibliography](bibliography.md).
 
 ## Histograms
 

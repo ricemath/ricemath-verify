@@ -177,3 +177,33 @@ refs = [{ work = "ieee754-2019", locator = "missing", read = "none", role = "see
 kind = "published"
 method = "docs/methods/ulp.md#ulp_size"
 refs = [{ work = "ieee754-2019", locator = "missing", read = "none", role = "see-also" }]
+
+# ---- vector
+["l2_norm"]
+kind = "definition"
+method = "docs/methods/vector.md#l2_norm"
+
+["rel_l2_error"]
+kind = "definition"
+method = "docs/methods/vector.md#rel_l2_error"
+
+["rel_max_error"]
+kind = "definition"
+method = "docs/methods/vector.md#rel_max_error"
+
+["max_abs_error"]
+kind = "definition"
+method = "docs/methods/vector.md#max_abs_error"
+
+["l1_norm"]
+kind = "definition"
+method = "docs/methods/vector.md#l1_norm"
+
+["rel_l1_error"]
+kind = "definition"
+method = "docs/methods/vector.md#rel_l1_error"
+
+["max_ulp_distance"]
+kind = "definition"
+method = "docs/methods/vector.md#max_ulp_distance"
+note = "The maximum and the first index are the definition here. The distance of one pair is `ulp_distance`, which stays in the gap list."
