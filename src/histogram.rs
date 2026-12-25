@@ -2,7 +2,7 @@
 //! map. Merge histograms on equal axes, total all counts with saturation, or find
 //! a quantile of the error bins (excluding inputs outside the axis).
 //!
-//! Status: implemented (row `ERROR-HISTOGRAM`). Design point G8 of `PLAN.md`.
+//! Design point G8 of `PLAN.md`.
 //!
 //! Items (design point G8 of `PLAN.md`):
 //!

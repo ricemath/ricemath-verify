@@ -3,8 +3,7 @@
 //!
 //! The tolerance model: `abs + rel * |expected|`, or a bound in ULP, and ordered tiers.
 //!
-//! Status: implemented. Row `TOLERANCE-MODEL` writes this module and its test file
-//! `tests/tolerance.rs`, and sets `status: implemented` in `spec/tolerance.yaml`. The rules below define the implementation.
+//! The tests are in `tests/tolerance.rs`, and the specification is in `spec/tolerance.yaml`. The rules below define the implementation.
 //!
 //! Items to write (keep the signatures exactly; the spec file holds the rules, the citations
 //! and the routes; design point G6 of `PLAN.md`):

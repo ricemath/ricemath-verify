@@ -65,6 +65,10 @@ step "npm workflow: tag npm-v* publishes from environment npm, manual run is a d
 python3 -I tools/check_npm_workflow.py --self-test
 python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
 
+step "user text: no plan row, no task name, no task reference in pages, citations or doc comments"
+python3 -I tools/check_user_text.py --self-test
+python3 -I tools/check_user_text.py
+
 step "action pins: no pin of the nonexistent pypi-publish commit, sha is 40 hex"
 python3 -I tools/check_action_pins.py
 python3 -I tools/check_action_pins.py --self-test

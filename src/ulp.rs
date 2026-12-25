@@ -1,7 +1,7 @@
 //! ULP measures from the bit patterns: the distance in units in the last place between two
 //! values, and the size of one unit in the last place of a value.
 //!
-//! Status: implemented (seed). Design point G4 (`PLAN.md`). Both functions work on the bit
+//! Design point G4 (`PLAN.md`). Both functions work on the bit
 //! pattern only, so they are exact and the same on every platform.
 //!
 //! The ordered line: the values of a type, from the largest negative finite value to the

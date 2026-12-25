@@ -1,8 +1,7 @@
 //! A reader for the tab-separated fixture files of the ricemath crates: header lines, the
 //! column line and the records, with no allocation; a file reader with the feature `std`.
 //!
-//! Status: implemented. Row `FIXTURE-TABLE-READER` writes this module and its test file
-//! `tests/table.rs`, and sets `status: implemented` in `spec/table.yaml`.
+//! The tests are in `tests/table.rs`, and the specification is in `spec/table.yaml`.
 //!
 //! Items to write (keep the signatures exactly; design point G7 of `PLAN.md`):
 //!

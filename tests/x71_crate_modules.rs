@@ -17,8 +17,8 @@ fn lib_rs_declares_steam_and_solar() {
 fn new_module_files_hold_only_a_module_doc() {
     for name in ["steam", "solar"] {
         let text = read(&format!("src/{name}.rs"));
-        assert!(text.contains("x71-v2-reports-special-functions.md"));
-        assert!(text.contains("VERIFY-X71-V2-REPORTS-SPECIAL-FUNCTIONS-RS-2"));
+        assert!(text.contains("This module is empty on purpose"));
+        assert!(text.contains("The functions are not written yet."));
         for line in text.lines() {
             assert!(line.starts_with("//!"), "{name}: non-doc line {line:?}");
         }
