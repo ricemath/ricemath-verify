@@ -24,3 +24,5 @@ internal unsafe struct NativeExpect { public int Kind; public byte* Name; public
 internal unsafe struct NativeScore { public Tolerance T0; public Tolerance T1; public Tolerance T2; public int Axis; public double Lo; public double Hi; public Case* Cases; public nuint Len; }
 [StructLayout(LayoutKind.Sequential)]
 internal unsafe struct NativeScoreF32 { public ToleranceF32 T0; public ToleranceF32 T1; public ToleranceF32 T2; public int Axis; public double Lo; public double Hi; public CaseF32* Cases; public nuint Len; }
+[StructLayout(LayoutKind.Sequential)]
+internal struct NativeHistCase { public double X; public ulong Ulps; public int Present; }

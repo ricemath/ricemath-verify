@@ -13,6 +13,9 @@ internal static unsafe partial class Native
     [LibraryImport(Lib, EntryPoint = "rm_verify_write_repr_f32")] internal static partial int WriteReprF32(delegate* unmanaged[Cdecl]<nint, byte*, nuint, int> w, nint ctx, float x, out nuint n, ref Detail d);
     [LibraryImport(Lib, EntryPoint = "rm_verify_x_bin")] internal static partial int XBin(in Axis axis, nuint bins, double x, out XBinResult o, ref Detail d);
     [LibraryImport(Lib, EntryPoint = "rm_verify_error_bin")] internal static partial int ErrorBin(nuint bins, ulong ulps, int present, out nuint o, ref Detail d);
+    [LibraryImport(Lib, EntryPoint = "rm_verify_merge_histograms")] internal static partial int MergeHistograms(in Axis axis, ReadOnlySpan<NativeHistCase> cases, nuint len, in Axis from, ReadOnlySpan<NativeHistCase> fromCases, nuint fromLen, ulong* o, ref Detail d);
+    [LibraryImport(Lib, EntryPoint = "rm_verify_histogram_total")] internal static partial int HistogramTotal(in Axis axis, ReadOnlySpan<NativeHistCase> cases, nuint len, out ulong o, ref Detail d);
+    [LibraryImport(Lib, EntryPoint = "rm_verify_error_quantile")] internal static partial int ErrorQuantile(in Axis axis, ReadOnlySpan<NativeHistCase> cases, nuint len, ulong num, ulong den, out NativeTier o, ref Detail d);
     [LibraryImport(Lib, EntryPoint = "rm_verify_parse_table")] internal static partial int ParseTable(byte* text, nuint len, out Table o, ref Detail d);
     [LibraryImport(Lib, EntryPoint = "rm_verify_read_file")] internal static partial int ReadFile(byte* path, nuint len, byte* buffer, nuint capacity, out nuint n, ref Detail d);
     [LibraryImport(Lib, EntryPoint = "rm_verify_version")] internal static partial nint Version();

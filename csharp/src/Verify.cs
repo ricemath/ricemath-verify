@@ -63,6 +63,24 @@ public static unsafe partial class Verify
     public static XBinResult XBin(Axis axis, long bins, double x) { var d = new Detail(); Fail.Check(Native.XBin(in axis, (nuint)bins, x, out XBinResult o, ref d), ref d); return o; }
     /// <summary>Finds the error bin of an ULP distance (null for no distance).</summary>
     public static long ErrorBin(long bins, ulong? ulps) { var d = new Detail(); Fail.Check(Native.ErrorBin((nuint)bins, ulps ?? 0, ulps.HasValue ? 1 : 0, out nuint o, ref d), ref d); return (long)o; }
+    static NativeHistCase[] Native4(ReadOnlySpan<HistCase> cases)
+    {
+        var r = new NativeHistCase[cases.Length];
+        for (int i = 0; i < r.Length; i++) r[i] = new NativeHistCase { X = cases[i].X, Ulps = cases[i].Ulps ?? 0, Present = cases[i].Ulps.HasValue ? 1 : 0 };
+        return r;
+    }
+    /// <summary>Builds two 4 by 8 histograms, adds the second into the first and returns 35 counts: 32 cells row by row, then under, over and NaN.</summary>
+    public static ulong[] MergeHistograms(Axis axis, ReadOnlySpan<HistCase> cases, Axis from, ReadOnlySpan<HistCase> fromCases)
+    {
+        var d = new Detail(); var a = Native4(cases); var b = Native4(fromCases); var o = new ulong[35];
+        int rc;
+        fixed (ulong* p = o) rc = Native.MergeHistograms(in axis, Nz<NativeHistCase>(a), (nuint)a.Length, in from, Nz<NativeHistCase>(b), (nuint)b.Length, p, ref d);
+        Fail.Check(rc, ref d); return o;
+    }
+    /// <summary>Builds a 4 by 8 histogram and returns the saturating total of all counts.</summary>
+    public static ulong HistogramTotal(Axis axis, ReadOnlySpan<HistCase> cases) { var d = new Detail(); var a = Native4(cases); Fail.Check(Native.HistogramTotal(in axis, Nz<NativeHistCase>(a), (nuint)a.Length, out ulong o, ref d), ref d); return o; }
+    /// <summary>Builds a 4 by 8 histogram and returns the first error bin at rank max(1, ceil(num * n / den)), or null.</summary>
+    public static long? ErrorQuantile(Axis axis, ReadOnlySpan<HistCase> cases, ulong num, ulong den) { var d = new Detail(); var a = Native4(cases); Fail.Check(Native.ErrorQuantile(in axis, Nz<NativeHistCase>(a), (nuint)a.Length, num, den, out NativeTier o, ref d), ref d); return o.Present != 0 ? o.Value : null; }
     /// <summary>Checks a text table and counts its columns, header and records.</summary>
     public static Table ParseTable(string text)
     {
