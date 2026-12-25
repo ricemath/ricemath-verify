@@ -116,7 +116,8 @@ package body Hist_Checks is
                      Check (not R.Ok and then Token (R.Failure) = Err, Label & " want " & Err);
                   else
                      Check
-                       (R.Ok and then Trim (Natural'Image (R.Index)) = Want, Label & " want " & Want);
+                       (R.Ok and then Trim (Natural'Image (R.Index)) = Want,
+                        Label & " want " & Want);
                   end if;
                end;
             end if;
@@ -151,7 +152,7 @@ package body Hist_Checks is
       Add (H, 0.75, None);
       Add (H, -1.0, None);
       Add (H, 2.0, None);
-      Add (H, Long_Float'Last * 2.0, None);
+      Add (H, Real ("0x7ff0000000000000"), None);
       Check (Cell (H, 0, 0) = 1 and then Cell (H, 0, 1) = 1, "add cells");
       Check (Cell (H, 1, 3) = 1 and then Cell (H, 5, 5) = 0, "add last bin, outside cell");
       Check (H.Under = 1 and then H.Over = 2, "add under and over");

@@ -1,4 +1,5 @@
 with AUnit.Assertions;
+with Hist_Checks;
 with Tv_Checks;
 with Verify_Checks;
 
@@ -61,6 +62,18 @@ package body Ricemath_Verify_Tests is
         (Tv_Checks.Wrong_Inputs_Long_Float = 0, "wrong inputs, tolerance and vector, Long_Float");
    end Tv_Wrong_Inputs_Long_Float;
 
+   procedure Hist_Replay (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      AUnit.Assertions.Assert (Hist_Checks.Replay = 0, "histogram replay of the reference file");
+   end Hist_Replay;
+
+   procedure Hist_Wrong_Inputs (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      AUnit.Assertions.Assert (Hist_Checks.Wrong_Inputs = 0, "histogram wrong inputs and counts");
+   end Hist_Wrong_Inputs;
+
    overriding
    procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
@@ -76,6 +89,8 @@ package body Ricemath_Verify_Tests is
         (T, Tv_Wrong_Inputs_Float'Access, "wrong inputs, tolerance and vector, Float");
       Register_Routine
         (T, Tv_Wrong_Inputs_Long_Float'Access, "wrong inputs, tolerance and vector, Long_Float");
+      Register_Routine (T, Hist_Replay'Access, "histogram replay of the reference file");
+      Register_Routine (T, Hist_Wrong_Inputs'Access, "histogram wrong inputs and counts");
    end Register_Tests;
 
    overriding

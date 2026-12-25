@@ -57,17 +57,21 @@ package Ricemath_Verify.Histograms is
 
    subtype Distance is Ricemath_Verify.Double.Distance_Result;
 
-   function X_Bin (A : Axis; Bins : Natural; X : Long_Float) return X_Bin_Result;
+   function X_Bin
+     (A : Axis; Bins : Natural; X : Long_Float) return X_Bin_Result;
 
    --  The bin of an error: Ulps without a value goes to the last bin.
-   function Error_Bin (Bins : Natural; Ulps : Distance) return Error_Bin_Result;
+   function Error_Bin
+     (Bins : Natural; Ulps : Distance) return Error_Bin_Result;
 
-   type Cell_Array is array (Natural range <>, Natural range <>) of Interfaces.Unsigned_64;
+   type Cell_Array is
+     array (Natural range <>, Natural range <>) of Interfaces.Unsigned_64;
 
-   --  A histogram of X columns and Y error bins. Init sets the axis and clears the counts.
+   --  A histogram of X columns and Y error bins. Cells counts from 1; Cell counts from 0.
+   --  Init sets the axis and clears the counts.
    type Histogram (X, Y : Positive) is record
       Where     : Axis;
-      Cells     : Cell_Array (0 .. X - 1, 0 .. Y - 1) := [others => [others => 0]];
+      Cells     : Cell_Array (1 .. X, 1 .. Y) := [others => [others => 0]];
       Under     : Interfaces.Unsigned_64 := 0;
       Over      : Interfaces.Unsigned_64 := 0;
       Not_A_Num : Interfaces.Unsigned_64 := 0;
