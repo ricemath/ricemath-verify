@@ -36,7 +36,7 @@ PATTERNS = (
 )
 
 
-def find_hits(path_label, lines):
+def find_hits(path_label: str, lines: list[str]) -> list[tuple[str, int, str, str]]:
     """Return (label, line number, reason, text) for each bad line."""
     hits = []
     for number, line in enumerate(lines, start=1):
@@ -47,8 +47,8 @@ def find_hits(path_label, lines):
     return hits
 
 
-def markdown_lines(text):
-    """Yield the lines of a Markdown text that are not inside a fenced code block."""
+def markdown_lines(text: str) -> list[str]:
+    """Return the lines of a Markdown text that are not inside a fenced code block."""
     in_code = False
     out = []
     for line in text.splitlines():
@@ -60,7 +60,8 @@ def markdown_lines(text):
     return out
 
 
-def page_files():
+def page_files() -> list[Path]:
+    """Return the user pages that the check reads."""
     files = [ROOT / "README.md", ROOT / "CHANGELOG.md"]
     files += [p for p in ROOT.glob("*/README.md") if p.parent.name not in EXCLUDED_DIRS]
     files += list((ROOT / "docs").glob("*.md"))
@@ -71,18 +72,19 @@ def page_files():
     )
 
 
-def citation_lines(text):
-    """Yield the lines of a spec file that hold a citation field."""
+def citation_lines(text: str) -> list[str]:
+    """Return the lines of a spec file that hold a citation field, others blank."""
     pattern = re.compile(r"^\s*(?:-\s+)?(?:" + "|".join(CITATION_KEYS) + r"):")
     return [line if pattern.match(line) else "" for line in text.splitlines()]
 
 
-def doc_comment_lines(text):
-    """Yield the lines of a Rust source that are doc comments."""
+def doc_comment_lines(text: str) -> list[str]:
+    """Return the lines of a Rust source that are doc comments, others blank."""
     return [line if re.match(r"^\s*//[!/]", line) else "" for line in text.splitlines()]
 
 
-def check_repository():
+def check_repository() -> list[tuple[str, int, str, str]]:
+    """Check every file that the user reads and return the bad lines."""
     hits = []
     for path in page_files():
         rel = str(path.relative_to(ROOT))
@@ -98,22 +100,25 @@ def check_repository():
     return hits
 
 
-def self_test():
-    failures = []
+def self_test() -> int:
+    """Check that the patterns fail on internal text and pass on ordinary text."""
+    failures: list[tuple[str, bool]] = []
 
-    def expect(text, should_fail):
+    def expect(text: str, *, should_fail: bool) -> None:
         found = find_hits("selftest", [text])
         if bool(found) != should_fail:
             failures.append((text, should_fail))
 
-    expect("see the plan row for this", True)
-    expect("the plan rows are listed", True)
-    expect("implemented by VERIFY-ERROR-GROWTH-FIT", True)
-    expect("Row `VERIFY-ERROR-GROWTH-FIT` writes it", True)
-    expect("task VERIFY-X71-V2-REPORTS-SPECIAL-FUNCTIONS-RS-2 builds it", True)
-    expect("the RM-ADD-OK check passes", False)
-    expect("The specification is in spec/score_growth.yaml.", False)
-    expect("VERIFY-ONLY-TWO here", False)
+    expect("see the plan row for this", should_fail=True)
+    expect("the plan rows are listed", should_fail=True)
+    expect("implemented by VERIFY-ERROR-GROWTH-FIT", should_fail=True)
+    expect("Row `VERIFY-ERROR-GROWTH-FIT` writes it", should_fail=True)
+    expect(
+        "task VERIFY-X71-V2-REPORTS-SPECIAL-FUNCTIONS-RS-2 builds it", should_fail=True
+    )
+    expect("the RM-ADD-OK check passes", should_fail=False)
+    expect("The specification is in spec/score_growth.yaml.", should_fail=False)
+    expect("VERIFY-ONLY-TWO here", should_fail=False)
 
     if failures:
         for text, should_fail in failures:
@@ -124,7 +129,8 @@ def self_test():
     return 0
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Run the self-test or check the repository and return the exit code."""
     if "--self-test" in argv:
         return self_test()
     hits = check_repository()
