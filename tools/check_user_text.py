@@ -66,7 +66,9 @@ def page_files():
     files += list((ROOT / "docs").glob("*.md"))
     for sub in ("pages", "guide", "validation"):
         files += [p for p in (ROOT / "docs" / sub).rglob("*") if p.is_file()]
-    return sorted(p for p in files if p.is_file() and str(p.relative_to(ROOT)) not in WORK_NOTES)
+    return sorted(
+        p for p in files if p.is_file() and str(p.relative_to(ROOT)) not in WORK_NOTES
+    )
 
 
 def citation_lines(text):
