@@ -107,7 +107,7 @@ def check_jobs(jobs: Jobs, errors: list[str]) -> None:
 def check_extra_job(name: str, lines: list[str], errors: list[str]) -> None:
     """Check that every artifact of a job that publish does not read is named extra-*."""
     text = "\n".join(lines)
-    names = re.findall(r"^\s+name: (\S+)\s*$", text, ML)
+    names = re.findall(r"^\s+name: (\S.*?)\s*$", text, ML)
     uploads = [n for n in names if n.startswith(("extra-", "wheels-"))]
     if not uploads or any(not n.startswith("extra-") for n in uploads):
         errors.append(f"every artifact of job {name} must be named extra-*")
