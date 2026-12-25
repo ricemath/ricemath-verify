@@ -83,4 +83,29 @@ package Ricemath_Verify.Histograms is
 
    function Cell (H : Histogram; I, J : Natural) return Interfaces.Unsigned_64;
 
+   --  Adds the counts of From to Into, each saturating at 2**64 - 1. An unequal axis or unequal
+   --  dimensions gives Invalid_Input named "from", and Into does not change.
+   function Merge_Histograms
+     (Into : in out Histogram; From : Histogram) return Status;
+
+   --  The saturating sum of the cells and the under, over and NaN counts.
+   function Histogram_Total (H : Histogram) return Interfaces.Unsigned_64;
+
+   type Quantile_Result (Ok : Boolean := False) is record
+      case Ok is
+         when True =>
+            Present : Boolean := False;
+            Index   : Natural := 0;
+
+         when False =>
+            Failure : Error;
+      end case;
+   end record;
+
+   --  The first error bin (counted from 0) that holds max (1, ceil (Num * N / Den)) cases of the
+   --  cells; Present is False when no bin does. Den = 0 gives Invalid_Input named "den"; Num > Den
+   --  gives Invalid_Input named "num".
+   function Error_Quantile
+     (H : Histogram; Num, Den : Interfaces.Unsigned_64) return Quantile_Result;
+
 end Ricemath_Verify.Histograms;

@@ -116,6 +116,18 @@ Each function is in the package `Ricemath_Verify.Double` for `Long_Float` (IEEE 
 
 **In plain words:** Tells you the error as a share of the expected value. Use it when a small error is only important next to a small answer.
 
+### merge_histograms
+
+**In plain words:** Adds the counts of one error histogram to another. Use it to join the results of two runs.
+
+### histogram_total
+
+**In plain words:** Tells you how many cases a histogram holds, in all cells and in the `under`, `over` and `nan` counts.
+
+### error_quantile
+
+**In plain words:** Tells you the first error group at a given share of the cases. Use it to say that half, or 99 in 100, of the cases are in group 3 or lower.
+
 Not in this language: check, error_bin, first_passing, l2_norm, list, max_abs_error, parse_expect, parse_f32, parse_f64, parse_table, read_file, rel_l2_error, rel_max_error, write_markdown, write_repr_f64, write_summary, x_bin
 
 ## Release notes
