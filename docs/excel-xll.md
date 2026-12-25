@@ -165,6 +165,14 @@ The compile-time size checks pin 64-bit pointers, two-byte UTF-16 code units,
 These checks catch layout drift in the supported x64 interface; they do not
 claim compatibility with 32-bit Excel or another platform.
 
+## Open work: histogram functions
+
+`merge_histograms`, `histogram_total` and `error_quantile` have no XLL function.
+Each one takes an axis and a list of cases with three fields (input, ULP
+distance, flag). A worksheet range with this layout and a test against
+`tests/data/histogram_merge.tsv` are not built. This is open work, not a limit
+of Excel.
+
 ## Lint and tests
 
 The XLL gate uses C11, optimization `-O2`, and these gcc warning flags:
