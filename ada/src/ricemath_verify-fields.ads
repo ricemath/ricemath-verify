@@ -74,7 +74,8 @@ package Ricemath_Verify.Fields is
    function List (Text : String; Separator : Character) return List_Result;
 
    --  The item N (from 1) of a list that List accepted; empty when N is out of range.
-   function List_Item (Text : String; Separator : Character; N : Positive) return String;
+   function List_Item
+     (Text : String; Separator : Character; N : Positive) return String;
 
    --  The text of a binary64 as in Python repr: the shortest text that reads back to X.
    function Write_Repr_F64 (X : Long_Float) return String;

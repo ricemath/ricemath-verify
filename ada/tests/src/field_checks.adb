@@ -56,10 +56,9 @@ package body Field_Checks is
                   else
                      Check
                        (R.Ok
-                        and then
-                          (if Want = "nan"
-                           then R.Value /= R.Value
-                           else Ricemath_Verify.Bit_Conv.To_Bits (R.Value) = Hex (Want)),
+                        and then (if Want = "nan"
+                                  then R.Value /= R.Value
+                                  else Ricemath_Verify.Bit_Conv.To_Bits (R.Value) = Hex (Want)),
                         Label & " want " & Want);
                   end if;
                end;
@@ -73,10 +72,9 @@ package body Field_Checks is
                   else
                      Check
                        (R.Ok
-                        and then
-                          (if Want = "nan"
-                           then R.Value /= R.Value
-                           else Ricemath_Verify.Bit_Conv.To_Bits (R.Value) = Hex (Want)),
+                        and then (if Want = "nan"
+                                  then R.Value /= R.Value
+                                  else Ricemath_Verify.Bit_Conv.To_Bits (R.Value) = Hex (Want)),
                         Label & " want " & Want);
                   end if;
                end;
@@ -107,7 +105,8 @@ package body Field_Checks is
                           To_Unbounded_String (Trim (Natural'Image (R.Count)) & ":");
                      begin
                         for I in 1 .. R.Count loop
-                           Append (Joined, (if I > 1 then "|" else "") & List_Item (Text, Separator, I));
+                           Append
+                             (Joined, (if I > 1 then "|" else "") & List_Item (Text, Separator, I));
                         end loop;
                         Check (To_String (Joined) = Want, Label & " want " & Want);
                      end;
@@ -141,12 +140,15 @@ package body Field_Checks is
         (Message (Parse_F32 ("a").Failure) = "invalid input text: invalid f32 text",
          "parse_f32 text of the error");
       Check (not Parse_F32 (" 1").Ok, "parse_f32 blank");
-      Check (Parse_F32 ("1e39").Ok and then Parse_F32 ("1e39").Value > Float'Last, "parse_f32 over");
+      Check
+        (Parse_F32 ("1e39").Ok and then Parse_F32 ("1e39").Value > Float'Last, "parse_f32 over");
       Check (not Parse_Expect ("value").Ok, "parse_expect word");
       Check (not Parse_Expect ("Format:0").Ok, "parse_expect line 0");
       Check (not List ("a,,b", ',').Ok, "list empty item");
       Check (not List ("a b", ' ').Ok, "list separator");
-      Check (Write_Repr_F64 (0.5) = "0.5" and then Write_Repr_F64 (-0.0) = "-0.0", "repr half and zero");
+      Check
+        (Write_Repr_F64 (0.5) = "0.5" and then Write_Repr_F64 (-0.0) = "-0.0",
+         "repr half and zero");
       Check
         (Write_Repr_F64 (1.0E16) = "1e+16" and then Write_Repr_F64 (100.0) = "100.0",
          "repr exponent form");

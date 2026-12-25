@@ -53,7 +53,8 @@ package body Ricemath_Verify.Fields is
             Rest : Unsigned_64 := B.Limbs (I);
          begin
             for K in reverse Part'Range loop
-               Part (K) := Character'Val (Character'Pos ('0') + Natural (Rest mod 10));
+               Part (K) :=
+                 Character'Val (Character'Pos ('0') + Natural (Rest mod 10));
                Rest := Rest / 10;
             end loop;
             Text (Last + 1 .. Last + 9) := Part;
@@ -87,7 +88,8 @@ package body Ricemath_Verify.Fields is
    end Add_Small;
 
    --  Multiplies by Base ** N, where Base is 2 or 10.
-   procedure Multiply_Power (B : in out Big; Base : Unsigned_64; N : Natural) is
+   procedure Multiply_Power (B : in out Big; Base : Unsigned_64; N : Natural)
+   is
       Chunk     : constant Natural := (if Base = 2 then 29 else 9);
       Remaining : Natural := N;
    begin
@@ -128,7 +130,11 @@ package body Ricemath_Verify.Fields is
             Chunk  : Unsigned_64 := 0;
          begin
             for K in I .. I + Length - 1 loop
-               Chunk := Chunk * 10 + Unsigned_64 (Character'Pos (Text (K)) - Character'Pos ('0'));
+               Chunk :=
+                 Chunk
+                 * 10
+                 + Unsigned_64
+                     (Character'Pos (Text (K)) - Character'Pos ('0'));
             end loop;
             Multiply_Power (B, 10, Length);
             Add_Small (B, Chunk);
@@ -152,7 +158,6 @@ package body Ricemath_Verify.Fields is
       return 0;
    end Compare;
 
-
    ----------------------------------------------------------------------------------------------
    --  Parsing of decimal text
    ----------------------------------------------------------------------------------------------
@@ -160,15 +165,15 @@ package body Ricemath_Verify.Fields is
    type Scan_Kind is (Bad, Zero, Infinite, Not_A_Number, Finite);
 
    type Scanned is record
-      Kind     : Scan_Kind := Bad;
-      Negative : Boolean := False;
+      Kind        : Scan_Kind := Bad;
+      Negative    : Boolean := False;
       --  The text D.DDDE<n> of a Finite value, and the exponent n of its first digit.
-      Literal  : Ada.Strings.Unbounded.Unbounded_String;
-      Sci_Exp  : Integer := 0;
+      Literal     : Ada.Strings.Unbounded.Unbounded_String;
+      Sci_Exp     : Integer := 0;
       --  The digits of the number without leading and trailing zeros, and the exponent q with
       --  value = digits * 10 ** q.
       Digits_Text : Ada.Strings.Unbounded.Unbounded_String;
-      Dec_Exp  : Integer := 0;
+      Dec_Exp     : Integer := 0;
    end record;
 
    function Scan (Text : String) return Scanned is
@@ -184,7 +189,8 @@ package body Ricemath_Verify.Fields is
          return Result;
       end if;
       declare
-         Lower : constant String := Ada.Characters.Handling.To_Lower (Text (I .. Last));
+         Lower : constant String :=
+           Ada.Characters.Handling.To_Lower (Text (I .. Last));
       begin
          if Lower = "inf" or else Lower = "infinity" then
             Result.Kind := Infinite;
@@ -195,11 +201,11 @@ package body Ricemath_Verify.Fields is
          end if;
       end;
       declare
-         Int_First  : constant Integer := I;
-         Int_Last   : Integer;
-         Frac_First : Integer;
-         Frac_Last  : Integer;
-         Exponent   : Integer := 0;
+         Int_First    : constant Integer := I;
+         Int_Last     : Integer;
+         Frac_First   : Integer;
+         Frac_Last    : Integer;
+         Exponent     : Integer := 0;
          Exp_Negative : Boolean := False;
       begin
          while I <= Last and then Is_Digit (Text (I)) loop
@@ -230,7 +236,10 @@ package body Ricemath_Verify.Fields is
             end if;
             while I <= Last and then Is_Digit (Text (I)) loop
                if Exponent < 100_000 then
-                  Exponent := Exponent * 10 + (Character'Pos (Text (I)) - Character'Pos ('0'));
+                  Exponent :=
+                    Exponent
+                    * 10
+                    + (Character'Pos (Text (I)) - Character'Pos ('0'));
                end if;
                I := I + 1;
             end loop;
@@ -248,7 +257,8 @@ package body Ricemath_Verify.Fields is
             Lead    : Natural := 0;
             Stop    : Natural := Whole'Last;
          begin
-            while Lead < Whole'Length and then Whole (Whole'First + Lead) = '0' loop
+            while Lead < Whole'Length and then Whole (Whole'First + Lead) = '0'
+            loop
                Lead := Lead + 1;
             end loop;
             if Lead = Whole'Length then
@@ -259,7 +269,8 @@ package body Ricemath_Verify.Fields is
                Stop := Stop - 1;
             end loop;
             declare
-               Digits_Text : constant String := Whole (Whole'First + Lead .. Stop);
+               Digits_Text : constant String :=
+                 Whole (Whole'First + Lead .. Stop);
                Rest        : constant String :=
                  (if Digits_Text'Length > 1
                   then Digits_Text (Digits_Text'First + 1 .. Digits_Text'Last)
@@ -267,11 +278,16 @@ package body Ricemath_Verify.Fields is
             begin
                Result.Sci_Exp := Int_Len - 1 - Lead + Exponent;
                Result.Kind := Finite;
-               Result.Digits_Text := Ada.Strings.Unbounded.To_Unbounded_String (Digits_Text);
+               Result.Digits_Text :=
+                 Ada.Strings.Unbounded.To_Unbounded_String (Digits_Text);
                Result.Dec_Exp := Result.Sci_Exp - (Digits_Text'Length - 1);
                Result.Literal :=
                  Ada.Strings.Unbounded.To_Unbounded_String
-                   (Digits_Text (Digits_Text'First) & "." & Rest & "E" & Image (Result.Sci_Exp));
+                   (Digits_Text (Digits_Text'First)
+                    & "."
+                    & Rest
+                    & "E"
+                    & Image (Result.Sci_Exp));
                return Result;
             end;
          end;
@@ -282,7 +298,8 @@ package body Ricemath_Verify.Fields is
    Inf_Bits       : constant Unsigned_64 := 16#7FF0_0000_0000_0000#;
    Sign_Bit       : constant Unsigned_64 := 16#8000_0000_0000_0000#;
 
-   function With_Sign (Bits : Unsigned_64; Negative : Boolean) return Long_Float
+   function With_Sign
+     (Bits : Unsigned_64; Negative : Boolean) return Long_Float
    is (Bit_Conv.From_Bits (if Negative then Bits or Sign_Bit else Bits));
 
    --  A number M * 2 ** E of a binary format with P bits of precision.
@@ -292,7 +309,8 @@ package body Ricemath_Verify.Fields is
    end record;
 
    --  The compare of the decimal D * 10 ** Q with Num * 2 ** Exp2.
-   function Compare_Decimal (D : Big; Q : Integer; Num : Unsigned_64; Exp2 : Integer) return Integer
+   function Compare_Decimal
+     (D : Big; Q : Integer; Num : Unsigned_64; Exp2 : Integer) return Integer
    is
       Left  : Big := D;
       Right : Big := From_Unsigned (Num);
@@ -326,7 +344,8 @@ package body Ricemath_Verify.Fields is
          Moved := False;
          --  Up: the middle between the candidate and the next number.
          declare
-            At_Top : constant Boolean := Cand.M = Full - 1 and then Cand.E = E_Max;
+            At_Top : constant Boolean :=
+              Cand.M = Full - 1 and then Cand.E = E_Max;
             Order  : constant Integer :=
               Compare_Decimal (D, Q, 2 * Cand.M + 1, Cand.E - 1);
          begin
@@ -346,7 +365,8 @@ package body Ricemath_Verify.Fields is
          --  Down: the middle between the previous number and the candidate.
          if not Moved and then Cand.M > 0 then
             declare
-               Edge  : constant Boolean := Cand.M = Hidden and then Cand.E > E_Min;
+               Edge  : constant Boolean :=
+                 Cand.M = Hidden and then Cand.E > E_Min;
                Order : constant Integer :=
                  (if Edge
                   then Compare_Decimal (D, Q, 4 * Cand.M - 1, Cand.E - 2)
@@ -375,7 +395,8 @@ package body Ricemath_Verify.Fields is
       return
         (if Field = 0
          then (M => Frac, E => -1074)
-         else (M => Frac + 16#10_0000_0000_0000#, E => Integer (Field) - 1075));
+         else
+           (M => Frac + 16#10_0000_0000_0000#, E => Integer (Field) - 1075));
    end Decode_64;
 
    function Decode_32 (Value : Float) return Quantity is
@@ -385,10 +406,18 @@ package body Ricemath_Verify.Fields is
          return (M => 0, E => -149);
       elsif Field <= 0 then
          --  A subnormal: a multiple of 2 ** -149.
-         return (M => Unsigned_64 (Long_Float'Rounding (Long_Float (abs Value) * 2.0 ** 149)), E => -149);
+         return
+           (M =>
+              Unsigned_64
+                (Long_Float'Rounding (Long_Float (abs Value) * 2.0**149)),
+            E => -149);
       else
          return
-           (M => Unsigned_64 (Long_Float'Rounding (Long_Float (abs Value) * 2.0 ** (24 - Float'Exponent (abs Value)))),
+           (M =>
+              Unsigned_64
+                (Long_Float'Rounding
+                   (Long_Float (abs Value)
+                    * 2.0**(24 - Float'Exponent (abs Value)))),
             E => Float'Exponent (abs Value) - 24);
       end if;
    end Decode_32;
@@ -410,16 +439,16 @@ package body Ricemath_Verify.Fields is
    function Convert (S : Scanned) return Long_Float is
    begin
       case S.Kind is
-         when Bad | Zero    =>
+         when Bad | Zero   =>
             return With_Sign (0, S.Negative);
 
-         when Infinite      =>
+         when Infinite     =>
             return With_Sign (Inf_Bits, S.Negative);
 
-         when Not_A_Number  =>
+         when Not_A_Number =>
             return With_Sign (Quiet_Nan_Bits, S.Negative);
 
-         when Finite        =>
+         when Finite       =>
             if S.Sci_Exp > 309 then
                return With_Sign (Inf_Bits, S.Negative);
             elsif S.Sci_Exp < -325 then
@@ -431,7 +460,9 @@ package body Ricemath_Verify.Fields is
                Infinite : Boolean;
             begin
                begin
-                  Guess := Long_Float'Value (Ada.Strings.Unbounded.To_String (S.Literal));
+                  Guess :=
+                    Long_Float'Value
+                      (Ada.Strings.Unbounded.To_String (S.Literal));
                exception
                   when Constraint_Error =>
                      Guess := Long_Float'Last;
@@ -440,7 +471,14 @@ package body Ricemath_Verify.Fields is
                   Guess := Long_Float'Last;
                end if;
                Round_Exact
-                 (Digits_Big (S), S.Dec_Exp, 53, -1074, 971, Decode_64 (Guess), Result, Infinite);
+                 (Digits_Big (S),
+                  S.Dec_Exp,
+                  53,
+                  -1074,
+                  971,
+                  Decode_64 (Guess),
+                  Result,
+                  Infinite);
                return
                  (if Infinite
                   then With_Sign (Inf_Bits, S.Negative)
@@ -467,19 +505,20 @@ package body Ricemath_Verify.Fields is
       is (Ok => True, Value => (if S.Negative then -Value else Value));
    begin
       case S.Kind is
-         when Bad           =>
-            return (Ok => False, Failure => Invalid ("text", "invalid f32 text"));
+         when Bad          =>
+            return
+              (Ok => False, Failure => Invalid ("text", "invalid f32 text"));
 
-         when Zero          =>
+         when Zero         =>
             return Signed (0.0);
 
-         when Infinite      =>
+         when Infinite     =>
             return Signed (Infinity);
 
-         when Not_A_Number  =>
+         when Not_A_Number =>
             return Signed (Quiet);
 
-         when Finite        =>
+         when Finite       =>
             if S.Sci_Exp > 39 then
                return Signed (Infinity);
             elsif S.Sci_Exp < -47 then
@@ -487,18 +526,30 @@ package body Ricemath_Verify.Fields is
             end if;
             declare
                Wide     : constant Long_Float :=
-                 Long_Float'Value (Ada.Strings.Unbounded.To_String (S.Literal));
+                 Long_Float'Value
+                   (Ada.Strings.Unbounded.To_String (S.Literal));
                Guess    : constant Float :=
                  (if Wide >= 3.4E38 then Float'Last else Float (Wide));
                Result   : Quantity;
                Infinite : Boolean;
             begin
                Round_Exact
-                 (Digits_Big (S), S.Dec_Exp, 24, -149, 104, Decode_32 (Guess), Result, Infinite);
+                 (Digits_Big (S),
+                  S.Dec_Exp,
+                  24,
+                  -149,
+                  104,
+                  Decode_32 (Guess),
+                  Result,
+                  Infinite);
                if Infinite then
                   return Signed (Infinity);
                end if;
-               return Signed (Float (Long_Float (Result.M) * Long_Float'Scaling (1.0, Result.E)));
+               return
+                 Signed
+                   (Float
+                      (Long_Float (Result.M)
+                       * Long_Float'Scaling (1.0, Result.E)));
             end;
       end case;
    end Parse_F32;
@@ -513,7 +564,8 @@ package body Ricemath_Verify.Fields is
 
    function Parse_Expect (Text : String) return Expect_Result is
       Invalid_Token : constant Expect_Result :=
-        (Ok => False, Failure => Invalid ("text", "invalid expectation token"));
+        (Ok      => False,
+         Failure => Invalid ("text", "invalid expectation token"));
    begin
       if Text = "-" then
          return (Ok => True, Item => (Kind => Value));
@@ -537,7 +589,9 @@ package body Ricemath_Verify.Fields is
                   return Invalid_Token;
                end if;
             end loop;
-            return (Ok => True, Item => (Kind => Invalid_Input, Name => To_Text (Name)));
+            return
+              (Ok   => True,
+               Item => (Kind => Invalid_Input, Name => To_Text (Name)));
          end;
       elsif Starts_With (Text, "Format:") then
          declare
@@ -556,7 +610,9 @@ package body Ricemath_Verify.Fields is
                   return Invalid_Token;
                end if;
             end loop;
-            return (Ok => True, Item => (Kind => Format, Line => Unsigned_64'Value (Line)));
+            return
+              (Ok   => True,
+               Item => (Kind => Format, Line => Unsigned_64'Value (Line)));
          end;
       end if;
       return Invalid_Token;
@@ -569,7 +625,8 @@ package body Ricemath_Verify.Fields is
    begin
       if Separator /= ',' and then Separator /= ';' then
          return
-           (Ok => False, Failure => Invalid ("separator", "must be comma or semicolon"));
+           (Ok      => False,
+            Failure => Invalid ("separator", "must be comma or semicolon"));
       elsif Text = "-" then
          return (Ok => True, Count => 0);
       end if;
@@ -583,12 +640,16 @@ package body Ricemath_Verify.Fields is
          end if;
       end loop;
       if Empty or else Run = 0 then
-         return (Ok => False, Failure => Invalid ("text", "list items must not be empty"));
+         return
+           (Ok      => False,
+            Failure => Invalid ("text", "list items must not be empty"));
       end if;
       return (Ok => True, Count => N);
    end List;
 
-   function List_Item (Text : String; Separator : Character; N : Positive) return String is
+   function List_Item
+     (Text : String; Separator : Character; N : Positive) return String
+   is
       Start : Integer := Text'First;
       Seen  : Positive := 1;
    begin
@@ -611,7 +672,6 @@ package body Ricemath_Verify.Fields is
    --  The shortest text of a binary64
    ----------------------------------------------------------------------------------------------
 
-
    --  The digits P of the number rounded to P digits (half to even), and the exponent shift.
    procedure Round_To
      (Exact : String; P : Positive; Result : out String; Carried : out Boolean)
@@ -625,7 +685,8 @@ package body Ricemath_Verify.Fields is
       else
          Cut := Exact (Exact'First .. Exact'First + P - 1);
          declare
-            Rest   : constant String := Exact (Exact'First + P .. Exact'Last);
+            Rest           : constant String :=
+              Exact (Exact'First + P .. Exact'Last);
             Others_Nonzero : Boolean := False;
          begin
             for K in Rest'First + 1 .. Rest'Last loop
@@ -636,7 +697,10 @@ package body Ricemath_Verify.Fields is
             if Rest (Rest'First) > '5' then
                Up := True;
             elsif Rest (Rest'First) = '5' then
-               Up := Others_Nonzero or else (Character'Pos (Cut (P)) - Character'Pos ('0')) mod 2 = 1;
+               Up :=
+                 Others_Nonzero
+                 or else (Character'Pos (Cut (P)) - Character'Pos ('0')) mod 2
+                         = 1;
             end if;
          end;
       end if;
@@ -667,16 +731,19 @@ package body Ricemath_Verify.Fields is
       Fraction : constant Unsigned_64 := Bits and 16#F_FFFF_FFFF_FFFF#;
    begin
       if Field = 16#7FF# then
-         return (if Fraction /= 0 then "nan" elsif Negative then "-inf" else "inf");
+         return
+           (if Fraction /= 0 then "nan" elsif Negative then "-inf" else "inf");
       elsif Field = 0 and then Fraction = 0 then
          return Sign & "0.0";
       end if;
       declare
-         Mantissa : constant Unsigned_64 :=
+         Mantissa  : constant Unsigned_64 :=
            (if Field = 0 then Fraction else Fraction + 16#10_0000_0000_0000#);
-         Exponent : constant Integer := (if Field = 0 then 1 else Integer (Field)) - 1075;
-         Value    : Big;
-         Shift    : constant Natural := (if Exponent < 0 then -Exponent else 0);
+         Exponent  : constant Integer :=
+           (if Field = 0 then 1 else Integer (Field)) - 1075;
+         Value     : Big;
+         Shift     : constant Natural :=
+           (if Exponent < 0 then -Exponent else 0);
          Remaining : Integer := abs Exponent;
       begin
          Value.Limbs (0) := Mantissa mod Limb_Base;
@@ -684,7 +751,8 @@ package body Ricemath_Verify.Fields is
          Value.Used := 2;
          while Remaining > 0 loop
             declare
-               Step : constant Natural := Natural'Min (Remaining, (if Exponent < 0 then 13 else 29));
+               Step   : constant Natural :=
+                 Natural'Min (Remaining, (if Exponent < 0 then 13 else 29));
                Factor : Unsigned_64 := 1;
             begin
                for K in 1 .. Step loop
@@ -707,9 +775,14 @@ package body Ricemath_Verify.Fields is
                begin
                   Round_To (Exact, P, Cut, Carried);
                   declare
-                     Ex   : constant Integer := Top + (if Carried then 1 else 0);
+                     Ex   : constant Integer :=
+                       Top + (if Carried then 1 else 0);
                      Text : constant String :=
-                       Cut (1) & "." & (if P > 1 then Cut (2 .. P) else "0") & "E" & Image (Ex);
+                       Cut (1)
+                       & "."
+                       & (if P > 1 then Cut (2 .. P) else "0")
+                       & "E"
+                       & Image (Ex);
                      Back : constant F64_Result := Parse_F64 (Text);
                   begin
                      if (Back.Ok and then Back.Value = Mag) or else P = 17 then
@@ -740,15 +813,20 @@ package body Ricemath_Verify.Fields is
                                  return Sign & "0." & Zeros (-Ex - 1) & Dg;
                               end if;
                               declare
-                                 Digits_Of_Exp : constant String := Image (abs Ex);
+                                 Digits_Of_Exp : constant String :=
+                                   Image (abs Ex);
                               begin
                                  return
                                    Sign
                                    & Dg (1)
-                                   & (if Dg'Length > 1 then "." & Dg (2 .. Dg'Last) else "")
+                                   & (if Dg'Length > 1
+                                      then "." & Dg (2 .. Dg'Last)
+                                      else "")
                                    & "e"
                                    & (if Ex < 0 then "-" else "+")
-                                   & (if Digits_Of_Exp'Length < 2 then "0" else "")
+                                   & (if Digits_Of_Exp'Length < 2
+                                      then "0"
+                                      else "")
                                    & Digits_Of_Exp;
                               end;
                            end;
