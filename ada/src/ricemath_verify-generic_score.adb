@@ -65,7 +65,8 @@ package body Ricemath_Verify.Generic_Score is
       if not First.Ok then
          S.Unscored := Saturating_Add (S.Unscored);
       elsif First.Found then
-         S.Passed (First.Index + 1) := Saturating_Add (S.Passed (First.Index + 1));
+         S.Passed (First.Index + 1) :=
+           Saturating_Add (S.Passed (First.Index + 1));
       else
          S.Failed := Saturating_Add (S.Failed);
       end if;
@@ -131,7 +132,11 @@ package body Ricemath_Verify.Generic_Score is
       Append
         (Text,
          (if S.Has_Max_Abs
-          then "0x" & Hex (V.To_Bits (S.Max_Abs), Width) & "@" & Image (S.Max_Abs_Case)
+          then
+            "0x"
+            & Hex (V.To_Bits (S.Max_Abs), Width)
+            & "@"
+            & Image (S.Max_Abs_Case)
           else "-"));
       Append (Text, ";cells=");
       Separator := Null_Unbounded_String;
@@ -143,7 +148,12 @@ package body Ricemath_Verify.Generic_Score is
                if Count > 0 then
                   Append
                     (Text,
-                     Separator & Image (I) & ":" & Image (J) & ":" & Image (Count));
+                     Separator
+                     & Image (I)
+                     & ":"
+                     & Image (J)
+                     & ":"
+                     & Image (Count));
                   Separator := To_Unbounded_String (",");
                end if;
             end;

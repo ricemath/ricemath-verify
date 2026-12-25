@@ -152,20 +152,18 @@ package body Score_Checks is
       Failures := 0;
       Check (Init (H, Unit).Ok, "histogram");
       Check
-        (not Init
-               (Sc,
-                [Tolerance'(Kind => Abs_Rel, Abs_Bound => -1.0, Rel_Bound => 0.0)],
-                H).Ok,
+        (not Init (Sc, [Tolerance'(Kind => Abs_Rel, Abs_Bound => -1.0, Rel_Bound => 0.0)], H).Ok,
          "score with a negative bound");
       Check (Init (Sc, [Ulps_Tier (0)], H).Ok, "score");
       Add (Sc, 3, 0.5, 1.0, 1.0);
       Add (Sc, 4, 0.5, 1.0, 2.0);
       Add (Sc, 5, 0.5, 1.0, Long_Float'Last);
       Check (Sc.Cases = 3 and then Sc.Passed (1) = 1 and then Sc.Failed = 2, "counts");
-      Check (Sc.Has_Max_Ulps and then Sc.Max_Ulps_Case = 5, "largest ULP distance is the first largest");
       Check
-        (Write_Summary (Sc)'Length > 0
-         and then Write_Summary (Sc) (1 .. 8) = "cases=3;",
+        (Sc.Has_Max_Ulps and then Sc.Max_Ulps_Case = 5,
+         "largest ULP distance is the first largest");
+      Check
+        (Write_Summary (Sc)'Length > 0 and then Write_Summary (Sc) (1 .. 8) = "cases=3;",
          "summary text");
       return Failures;
    end Wrong_Inputs;

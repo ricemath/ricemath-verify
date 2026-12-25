@@ -84,7 +84,8 @@ package body Ricemath_Verify_Tests is
    procedure Score_Replay_Long_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      AUnit.Assertions.Assert (Score_Checks.Replay_Long_Float = 0, "score summary replay, Long_Float");
+      AUnit.Assertions.Assert
+        (Score_Checks.Replay_Long_Float = 0, "score summary replay, Long_Float");
    end Score_Replay_Long_Float;
 
    procedure Score_Wrong_Inputs (T : in out AUnit.Test_Cases.Test_Case'Class) is

@@ -6,4 +6,6 @@ with Ricemath_Verify.Double_Tolerance;
 
 package Ricemath_Verify.Double_Score is new
   Ricemath_Verify.Generic_Score
-    (Real => Long_Float, V => Ricemath_Verify.Double, T => Ricemath_Verify.Double_Tolerance);
+    (Real => Long_Float,
+     V    => Ricemath_Verify.Double,
+     T    => Ricemath_Verify.Double_Tolerance);
