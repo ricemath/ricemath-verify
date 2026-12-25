@@ -4,3 +4,4 @@
 - Also fix the review finding (looks like `rustfmt` failure in `capi/` from `tools/gate.sh`).
 - Will run focused gate steps and tests for every modified component, commit after each step, and verify all acceptance criteria.
 - 2026-12-25T16:53:06Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-a7d5ef0100994a5ba701cb18cad7ae13.md.
+- 2026-12-25T16:54:06Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-a7d5ef0100994a5ba701cb18cad7ae13.md.
