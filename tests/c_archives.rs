@@ -112,6 +112,7 @@ fn given_docs_when_read_then_archive_table_lists_normal_archive_first() {
     assert!(section.contains("ld-linux-x86-64.so.2 --help"));
 }
 
+#[cfg(unix)]
 #[test]
 fn given_cpu_program_when_run_then_baseline_is_present_and_unknown_fails() {
     // Given tests/c-archives/cpu.rs, when it is built and run, then baseline exits 0 and an

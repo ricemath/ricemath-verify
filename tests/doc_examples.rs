@@ -243,6 +243,7 @@ fn library_rlib(deps: &[std::path::PathBuf]) -> std::path::PathBuf {
     best.expect("no compiled library found").1
 }
 
+#[cfg(unix)]
 #[test]
 fn readme_examples_run_and_print_the_block_after_them() {
     if !tool_present("cc", "--version") {
