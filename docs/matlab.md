@@ -110,6 +110,9 @@ Each function is `ricemath.verify.<name>`. Click a name to go to its section.
 | [`max_abs_error`](#max_abs_error) | `ricemath.verify.max_abs_error(expected, got)` |
 | [`rel_l1_error`](#rel_l1_error) | `ricemath.verify.rel_l1_error(expected, got)` |
 | [`max_ulp_distance`](#max_ulp_distance) | `ricemath.verify.max_ulp_distance(expected, got)` |
+| [`merge_histograms`](#merge_histograms) | `ricemath.verify.merge_histograms(axis, cases, from, from_cases)` |
+| [`histogram_total`](#histogram_total) | `ricemath.verify.histogram_total(axis, cases)` |
+| [`error_quantile`](#error_quantile) | `ricemath.verify.error_quantile(axis, cases, num, den)` |
 | [`version`](#version) | `ricemath.verify.version()` |
 | [`error_kind`](#error_kind) | `ricemath.verify.error_kind(code)` |
 | [`error_kind_name`](#error_kind_name) | `ricemath.verify.error_kind_name(code)` |
@@ -798,6 +801,93 @@ fprintf('%d %d\n', r.value, r.index);
 
 ```text
 1125899906842624 1
+```
+
+### `merge_histograms`
+
+- **In plain words:** Add the counts of a second error histogram to the first.
+
+- **Call:** `ricemath.verify.merge_histograms(axis, cases, from, from_cases)`
+- **Inputs:**
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `axis` | struct | none | `kind` (0 linear, 1 log10), `lo`, `hi` | finite bounds; a `single` field selects the `_f32` export. |
+| `cases` | struct array | none | fields `x` (double), `ulps` (uint64), `present` (0 or 1; 0 means no distance) | any length, may be empty. |
+| `from` | struct | none | axis of the second histogram | equal to `axis`. |
+| `from_cases` | struct array | none | cases of the second histogram | any length, may be empty. |
+
+- **Result:** uint64 row of 35 counts: 32 cells row by row, then under, over, NaN.
+- **Errors:** `ricemath:verify:invalid_input` with field `from` when the axes are not equal. Use the same axis.
+- **Method:** It builds the 4 by 8 histogram in the C library.
+
+**Example:**
+
+```matlab
+axis = struct('kind', 0, 'lo', 0, 'hi', 4);
+cases = struct('x', 0.5, 'ulps', uint64(0), 'present', 1);
+r = ricemath.verify.merge_histograms(axis, cases, axis, cases);
+fprintf('%d\n', r(1));
+```
+
+```text
+2
+```
+
+### `histogram_total`
+
+- **In plain words:** Count all cases of an error histogram.
+
+- **Call:** `ricemath.verify.histogram_total(axis, cases)`
+- **Inputs:**
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `axis` | struct | none | `kind` (0 linear, 1 log10), `lo`, `hi` | finite bounds; a `single` field selects the `_f32` export. |
+| `cases` | struct array | none | fields `x` (double), `ulps` (uint64), `present` (0 or 1; 0 means no distance) | any length, may be empty. |
+
+- **Result:** uint64 scalar, saturated at the largest 64-bit value.
+- **Errors:** `ricemath:verify:invalid_input` when the axis is not valid. Fix the bounds.
+- **Method:** It builds the 4 by 8 histogram in the C library.
+
+**Example:**
+
+```matlab
+axis = struct('kind', 0, 'lo', 0, 'hi', 4);
+cases = struct('x', 0.5, 'ulps', uint64(0), 'present', 1);
+fprintf('%d\n', ricemath.verify.histogram_total(axis, cases));
+```
+
+```text
+1
+```
+
+### `error_quantile`
+
+- **In plain words:** Find the first error bin at a rank.
+
+- **Call:** `ricemath.verify.error_quantile(axis, cases, num, den)`
+- **Inputs:**
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `axis` | struct | none | `kind` (0 linear, 1 log10), `lo`, `hi` | finite bounds; a `single` field selects the `_f32` export. |
+| `cases` | struct array | none | fields `x` (double), `ulps` (uint64), `present` (0 or 1; 0 means no distance) | any length, may be empty. |
+| `num` | double scalar | none | numerator of the quantile | whole number, not more than `den`; below 2^53 (a MATLAB double cannot hold more bits). |
+| `den` | double scalar | none | denominator of the quantile | whole number above zero; below 2^53. |
+
+- **Result:** struct: `value` (uint64, zero-based error bin) and `present` (int32; 0 means no case is counted).
+- **Errors:** `ricemath:verify:invalid_input` with field `den` when it is zero, and with field `num` when it is more than `den`.
+- **Method:** It builds the 4 by 8 histogram in the C library.
+
+**Example:**
+
+```matlab
+axis = struct('kind', 0, 'lo', 0, 'hi', 4);
+cases = struct('x', 0.5, 'ulps', uint64(0), 'present', 1);
+r = ricemath.verify.error_quantile(axis, cases, 1, 1);
+fprintf('%d %d\n', r.value, r.present);
+```
+
+```text
+0 1
 ```
 
 ### `version`

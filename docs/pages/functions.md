@@ -481,7 +481,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **Method:** it adds the counts cell by cell with a saturating sum.
 
-**How it fits:** [`Histogram::add`](#histogramadd) fills each histogram. [`histogram_total`](#histogram_total) counts the result. The C library, Java, C# and Fortran call it with a 4 by 8 histogram that they build from a list of cases. Python, Perl, MATLAB and R have it through the C library; COBOL and Excel (XLL) do not have it, see their pages.
+**How it fits:** [`Histogram::add`](#histogramadd) fills each histogram. [`histogram_total`](#histogram_total) counts the result. The C library, Java, C# and Fortran call it with a 4 by 8 histogram that they build from a list of cases. Perl, MATLAB and R have it too. Python, COBOL and Excel (XLL) do not have it yet: their pages name the reason.
 
 ### histogram_total
 
@@ -503,7 +503,7 @@ The usual order is: read the cases, make a tolerance, add each case to a score, 
 
 **Inputs:** `histogram`: the histogram. `num` and `den`: the share `num / den`, two whole numbers.
 
-**Result:** the number of the first error group at rank `max(1, ceil(num * n / den))`, where `n` is the count of cases that have an error group. It is `None` when there is no such case.
+**Result:** the number of the first error group at rank `max(1, ceil(num * n / den))`, where `n` is the sum of the cells (the `under`, `over` and `nan` counts are not in it). It is `None` when `n` is 0 or the counts of all groups do not reach the rank.
 
 **It fails when:** `den` is 0 (`InvalidInput`, name `den`) or `num` is more than `den` (`InvalidInput`, name `num`).
 
