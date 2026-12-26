@@ -294,7 +294,9 @@ fn readme_examples_run_and_print_the_block_after_them() {
     let (arch, os) = (std::env::consts::ARCH, std::env::consts::OS);
     if !rustc_builds_for(&version, arch, os).unwrap_or_else(|e| panic!("{e}")) {
         let (host_arch, host_os) = host_arch_and_os(&version).unwrap_or_else(|e| panic!("{e}"));
-        println!("skipped: rustc builds for {host_arch} {host_os}; this program runs on {arch} {os}");
+        println!(
+            "skipped: rustc builds for {host_arch} {host_os}; this program runs on {arch} {os}"
+        );
         return;
     }
     // Given each README example block, when it is compiled and run, then its output is the text block after it.
