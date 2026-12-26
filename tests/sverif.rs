@@ -614,7 +614,10 @@ fn d3_8_f32_loss() {
     // 3e38 - (-3e38) is above f32::MAX but far below f64::MAX
     assert!(is_no_value(abs_error(3.0e38_f32, -3.0e38_f32)));
     assert_eq!(abs_error(3.0e38_f64, -3.0e38_f64), Ok(6.0e38));
-    assert!(is_no_value(rel_error(3.0e38_f32, -3.0e38_f32)) || rel_error(3.0e38_f32, -3.0e38_f32).is_ok());
+    assert!(
+        is_no_value(rel_error(3.0e38_f32, -3.0e38_f32))
+            || rel_error(3.0e38_f32, -3.0e38_f32).is_ok()
+    );
     assert_eq!(rel_error(3.0e38_f64, -3.0e38_f64), Ok(2.0));
 }
 
@@ -633,14 +636,20 @@ fn d3_9_d3_10_check_inputs() {
     let none: [Tolerance<f64>; 0] = [];
     assert_eq!(name_of(first_passing(&none, 1.0, 1.0)), Some("tiers"));
     // D3.10
-    let rel_only = Tolerance::AbsRel { abs: 0.0, rel: 1e-3 };
+    let rel_only = Tolerance::AbsRel {
+        abs: 0.0,
+        rel: 1e-3,
+    };
     assert_eq!(name_of(check(&rel_only, 0.0, 0.0)), Some("expected"));
     assert_eq!(name_of(check(&rel_only, 0.0, 1.0)), Some("expected"));
     let n = f64::NAN;
     assert_eq!(check(&rel_only, n, n), Ok(true));
     assert_eq!(check(&rel_only, n, 1.0), Ok(false));
     assert_eq!(check(&rel_only, f64::INFINITY, f64::INFINITY), Ok(true));
-    assert_eq!(check(&rel_only, f64::INFINITY, f64::NEG_INFINITY), Ok(false));
+    assert_eq!(
+        check(&rel_only, f64::INFINITY, f64::NEG_INFINITY),
+        Ok(false)
+    );
 }
 
 #[test]
@@ -660,7 +669,10 @@ fn d3_11_tier_edges_abs_rel_and_2_pow_63() {
     assert_eq!(check(&t, -1.0, 4.0), Ok(true));
     assert_eq!(check(&t, -1.0, up(4.0)), Ok(false));
     assert_eq!(check(&t, -1.0, down(4.0)), Ok(true));
-    assert_eq!(check(&Tolerance::<f64>::ulps(u64::MAX), -f64::MAX, f64::MAX), Ok(true));
+    assert_eq!(
+        check(&Tolerance::<f64>::ulps(u64::MAX), -f64::MAX, f64::MAX),
+        Ok(true)
+    );
 }
 
 #[test]
@@ -683,11 +695,19 @@ fn text_check<T: Float>(parse: fn(&str) -> Result<T, Error>) {
     assert!(parse("-0").is_ok_and(|x| x == T::ZERO && neg(x)));
     assert!(parse("+1.5").is_ok_and(|x| x.to_f64() == 1.5));
     assert!(parse("-1.5").is_ok_and(|x| x.to_f64() == -1.5));
-    for text in ["inf", "Inf", "INF", "infinity", "Infinity", "INFINITY", "+inf"] {
-        assert!(parse(text).is_ok_and(|x| x.to_f64() == f64::INFINITY), "{text}");
+    for text in [
+        "inf", "Inf", "INF", "infinity", "Infinity", "INFINITY", "+inf",
+    ] {
+        assert!(
+            parse(text).is_ok_and(|x| x.to_f64() == f64::INFINITY),
+            "{text}"
+        );
     }
     for text in ["-inf", "-Infinity"] {
-        assert!(parse(text).is_ok_and(|x| x.to_f64() == f64::NEG_INFINITY), "{text}");
+        assert!(
+            parse(text).is_ok_and(|x| x.to_f64() == f64::NEG_INFINITY),
+            "{text}"
+        );
     }
     for text in ["nan", "NaN", "NAN", "-nan"] {
         assert!(parse(text).is_ok_and(Float::is_nan), "{text}");
@@ -718,13 +738,34 @@ fn d3_18_table_edges() {
     assert_eq!(t.record_count(), 2);
     assert_eq!(t.column_name(1), Some("b"));
     assert_eq!(t.records().last().and_then(|r| r.field(1)), Some("4"));
-    assert!(matches!(parse_table(""), Err(Error::Format { line: 1, .. })));
-    assert!(matches!(parse_table("# h\n# i\n"), Err(Error::Format { line: 3, .. })));
-    assert!(matches!(parse_table("a\t\n"), Err(Error::Format { line: 1, .. })));
-    assert!(matches!(parse_table("a\ta\n"), Err(Error::Format { line: 1, .. })));
-    assert!(matches!(parse_table("a\tb\n1\n"), Err(Error::Format { line: 2, .. })));
-    assert!(matches!(parse_table("a\tb\n1\t2\n1\t2\t3\n"), Err(Error::Format { line: 3, .. })));
-    assert!(matches!(parse_table("a\tb\n\n"), Err(Error::Format { line: 2, .. })));
+    assert!(matches!(
+        parse_table(""),
+        Err(Error::Format { line: 1, .. })
+    ));
+    assert!(matches!(
+        parse_table("# h\n# i\n"),
+        Err(Error::Format { line: 3, .. })
+    ));
+    assert!(matches!(
+        parse_table("a\t\n"),
+        Err(Error::Format { line: 1, .. })
+    ));
+    assert!(matches!(
+        parse_table("a\ta\n"),
+        Err(Error::Format { line: 1, .. })
+    ));
+    assert!(matches!(
+        parse_table("a\tb\n1\n"),
+        Err(Error::Format { line: 2, .. })
+    ));
+    assert!(matches!(
+        parse_table("a\tb\n1\t2\n1\t2\t3\n"),
+        Err(Error::Format { line: 3, .. })
+    ));
+    assert!(matches!(
+        parse_table("a\tb\n\n"),
+        Err(Error::Format { line: 2, .. })
+    ));
     let t = ok(parse_table("# c\na\tb\n\t\n"));
     assert_eq!(t.records().next().and_then(|r| r.field(0)), Some(""));
     assert_eq!(t.header().next(), Some("# c"));
@@ -741,7 +782,12 @@ fn d3_19_read_file() {
     assert!(std::fs::write(&bad, [0xff_u8, 0xfe, b'\n']).is_ok());
     let r = read_file(&bad);
     assert!(std::fs::remove_file(&bad).is_ok());
-    assert!(matches!(r, Err(Error::Io { reason: "the file is not UTF-8" })));
+    assert!(matches!(
+        r,
+        Err(Error::Io {
+            reason: "the file is not UTF-8"
+        })
+    ));
 }
 
 fn vector_inputs<T: Float>() {
@@ -756,7 +802,8 @@ fn vector_inputs<T: Float>() {
     assert_eq!(name_of(l1_norm(&e)), Some("x"));
     assert_eq!(name_of(l2_norm(&[nan])), Some("x"));
     assert_eq!(name_of(l1_norm(&[T::ONE, inf])), Some("x"));
-    let pairs: [fn(&[T], &[T]) -> Result<T, Error>; 3] = [rel_l2_error, rel_max_error, rel_l1_error];
+    let pairs: [fn(&[T], &[T]) -> Result<T, Error>; 3] =
+        [rel_l2_error, rel_max_error, rel_l1_error];
     for f in pairs {
         assert_eq!(name_of(f(&e, &e)), Some("expected"));
         assert_eq!(name_of(f(&[nan], &one)), Some("expected"));
@@ -766,9 +813,15 @@ fn vector_inputs<T: Float>() {
         assert_eq!(name_of(f(&one, &e)), Some("got"));
         assert_eq!(name_of(f(&[nan], &[nan])), Some("expected"));
         // D3.21 and the rule that `expected` is not all 0
-        assert_eq!(name_of(f(&[T::ZERO, -T::ZERO], &[T::ONE, T::ONE])), Some("expected"));
+        assert_eq!(
+            name_of(f(&[T::ZERO, -T::ZERO], &[T::ONE, T::ONE])),
+            Some("expected")
+        );
         // D4.15
-        assert_eq!(f(&[T::ONE, T::TWO], &[T::ONE, T::TWO]).map(Float::to_bits_u64), Ok(0));
+        assert_eq!(
+            f(&[T::ONE, T::TWO], &[T::ONE, T::TWO]).map(Float::to_bits_u64),
+            Ok(0)
+        );
     }
     assert!(name_of(max_abs_error(&e, &e)).is_some());
     assert!(name_of(max_abs_error(&one, &[nan])).is_some());
@@ -780,7 +833,10 @@ fn vector_inputs<T: Float>() {
     assert!(is_no_value(l1_norm(&[T::MAX, T::MAX])));
     let tiny = T::MIN_POSITIVE;
     assert!(is_no_value(rel_l1_error(&[tiny], &[T::MAX])));
-    assert_eq!(max_ulp_distance(&[T::ZERO, T::ONE], &[-T::ZERO, T::ONE]), Ok((0, 0)));
+    assert_eq!(
+        max_ulp_distance(&[T::ZERO, T::ONE], &[-T::ZERO, T::ONE]),
+        Ok((0, 0))
+    );
 }
 
 #[test]
@@ -814,22 +870,48 @@ fn d3_24_d3_25_fractional_inputs() {
 fn d3_26_growth_fit_order() {
     use ricemath_verify::score::growth_fit;
     assert_eq!(name_of(growth_fit(&[1.0_f64], &[1.0])), Some("sizes"));
-    assert_eq!(name_of(growth_fit(&[1.0_f64, 0.0], &[1.0, 1.0])), Some("sizes"));
-    assert_eq!(name_of(growth_fit(&[1.0_f64, f64::NAN], &[1.0, 1.0])), Some("sizes"));
-    assert_eq!(name_of(growth_fit(&[1.0_f64, -2.0], &[1.0, 1.0])), Some("sizes"));
+    assert_eq!(
+        name_of(growth_fit(&[1.0_f64, 0.0], &[1.0, 1.0])),
+        Some("sizes")
+    );
+    assert_eq!(
+        name_of(growth_fit(&[1.0_f64, f64::NAN], &[1.0, 1.0])),
+        Some("sizes")
+    );
+    assert_eq!(
+        name_of(growth_fit(&[1.0_f64, -2.0], &[1.0, 1.0])),
+        Some("sizes")
+    );
     assert_eq!(name_of(growth_fit(&[1.0_f64, 2.0], &[1.0])), Some("errors"));
-    assert_eq!(name_of(growth_fit(&[1.0_f64, 2.0], &[1.0, 0.0])), Some("errors"));
-    assert_eq!(name_of(growth_fit(&[1.0_f64, 2.0], &[1.0, f64::INFINITY])), Some("errors"));
-    assert_eq!(name_of(growth_fit(&[3.0_f64, 3.0], &[1.0, 2.0])), Some("sizes"));
+    assert_eq!(
+        name_of(growth_fit(&[1.0_f64, 2.0], &[1.0, 0.0])),
+        Some("errors")
+    );
+    assert_eq!(
+        name_of(growth_fit(&[1.0_f64, 2.0], &[1.0, f64::INFINITY])),
+        Some("errors")
+    );
+    assert_eq!(
+        name_of(growth_fit(&[3.0_f64, 3.0], &[1.0, 2.0])),
+        Some("sizes")
+    );
     // errors are checked before the sizes are all equal
-    assert_eq!(name_of(growth_fit(&[3.0_f64, 3.0], &[1.0, -2.0])), Some("errors"));
+    assert_eq!(
+        name_of(growth_fit(&[3.0_f64, 3.0], &[1.0, -2.0])),
+        Some("errors")
+    );
     assert_eq!(name_of(growth_fit(&[0.0_f64], &[-1.0])), Some("sizes"));
 }
 
 fn chain<T: Float>(start: T, steps: u64) {
     let mut x = start;
     for k in 0..=steps {
-        assert_eq!(ulp_distance(start, x), Some(k), "{k} steps from {:#x}", start.to_bits_u64());
+        assert_eq!(
+            ulp_distance(start, x),
+            Some(k),
+            "{k} steps from {:#x}",
+            start.to_bits_u64()
+        );
         assert_eq!(ulp_distance(x, start), Some(k));
         x = up(x);
     }
@@ -859,7 +941,12 @@ fn steps_and_sizes<T: Float>() {
         }
         let a = x.abs();
         let step = up(a).to_f64() - a.to_f64();
-        assert_eq!(ulp_size(x).map(Float::to_f64), Ok(step), "{:#x}", x.to_bits_u64());
+        assert_eq!(
+            ulp_size(x).map(Float::to_f64),
+            Ok(step),
+            "{:#x}",
+            x.to_bits_u64()
+        );
     }
     // D8.7 and D8.8
     for base in [T::ZERO, T::ONE, -T::ONE, T::from_f64(3.75), -tiny] {
@@ -878,7 +965,10 @@ fn steps_and_sizes<T: Float>() {
         let a = T::from_bits_u64(next() & (u64::MAX >> (64 - T::BITS)));
         let b = T::from_bits_u64(next() & (u64::MAX >> (64 - T::BITS)));
         if a.is_finite() && b.is_finite() {
-            assert_eq!(ulp_distance(a, b), u64::try_from((key(a) - key(b)).abs()).ok());
+            assert_eq!(
+                ulp_distance(a, b),
+                u64::try_from((key(a) - key(b)).abs()).ok()
+            );
         }
     }
 }
@@ -922,18 +1012,61 @@ fn scale_and_monotone<T: Float>() {
         }
         // D4.9
         let ma = ok(min_abs(e, g));
-        assert_eq!(check(&Tolerance::AbsRel { abs: ma, rel: T::ZERO }, e, g), Ok(true));
+        assert_eq!(
+            check(
+                &Tolerance::AbsRel {
+                    abs: ma,
+                    rel: T::ZERO
+                },
+                e,
+                g
+            ),
+            Ok(true)
+        );
         if ma > T::ZERO {
-            assert_eq!(check(&Tolerance::AbsRel { abs: down(ma), rel: T::ZERO }, e, g), Ok(false));
+            assert_eq!(
+                check(
+                    &Tolerance::AbsRel {
+                        abs: down(ma),
+                        rel: T::ZERO
+                    },
+                    e,
+                    g
+                ),
+                Ok(false)
+            );
         }
         let mr = ok(ricemath_verify::tolerance::min_rel(e, g));
-        assert_eq!(check(&Tolerance::AbsRel { abs: T::ZERO, rel: mr }, e, g), Ok(true));
+        assert_eq!(
+            check(
+                &Tolerance::AbsRel {
+                    abs: T::ZERO,
+                    rel: mr
+                },
+                e,
+                g
+            ),
+            Ok(true)
+        );
         if mr > T::ZERO {
-            assert_eq!(check(&Tolerance::AbsRel { abs: T::ZERO, rel: down(mr) }, e, g), Ok(false));
+            assert_eq!(
+                check(
+                    &Tolerance::AbsRel {
+                        abs: T::ZERO,
+                        rel: down(mr)
+                    },
+                    e,
+                    g
+                ),
+                Ok(false)
+            );
         }
     }
     assert_eq!(ok(min_abs(T::ONE, T::ONE)).to_bits_u64(), 0);
-    assert_eq!(ok(ricemath_verify::tolerance::min_rel(T::ONE, T::ONE)).to_bits_u64(), 0);
+    assert_eq!(
+        ok(ricemath_verify::tolerance::min_rel(T::ONE, T::ONE)).to_bits_u64(),
+        0
+    );
     assert_eq!(ok(min_abs(-T::ONE, -T::ONE)).to_bits_u64(), 0);
 }
 
@@ -948,7 +1081,10 @@ fn d4_10_to_d4_12_d8_5_d8_6_histograms() {
     use ricemath_verify::histogram::{
         Axis, Histogram, XBin, error_bin, error_quantile, histogram_total, merge_histograms, x_bin,
     };
-    for axis in [Axis::Linear { lo: -3.0, hi: 5.0 }, Axis::Log10 { lo: 1e-3, hi: 1e5 }] {
+    for axis in [
+        Axis::Linear { lo: -3.0, hi: 5.0 },
+        Axis::Log10 { lo: 1e-3, hi: 1e5 },
+    ] {
         let (a, b) = match axis {
             Axis::Linear { lo, hi } | Axis::Log10 { lo, hi } => (lo, hi),
         };
@@ -993,14 +1129,23 @@ fn d4_10_to_d4_12_d8_5_d8_6_histograms() {
     let mut abc2 = a.clone();
     ok(merge_histograms(&mut abc2, &bc));
     assert_eq!(abc1, abc2);
-    assert_eq!(histogram_total(&ab), histogram_total(&a) + histogram_total(&b));
+    assert_eq!(
+        histogram_total(&ab),
+        histogram_total(&a) + histogram_total(&b)
+    );
     assert_eq!(histogram_total(&a), 50);
     // quantiles: monotone in num/den; the ends are the first and last non-empty error bin
     let inside: Vec<usize> = (0..8)
         .filter(|&j| (0..4).any(|i| abc1.cell(i, j) > 0))
         .collect();
-    assert_eq!(error_quantile(&abc1, 1, 1).ok().flatten(), inside.last().copied());
-    assert_eq!(error_quantile(&abc1, 0, 7).ok().flatten(), inside.first().copied());
+    assert_eq!(
+        error_quantile(&abc1, 1, 1).ok().flatten(),
+        inside.last().copied()
+    );
+    assert_eq!(
+        error_quantile(&abc1, 0, 7).ok().flatten(),
+        inside.first().copied()
+    );
     let mut prev = 0usize;
     for num in 0..=100u64 {
         let q = error_quantile(&abc1, num, 100).ok().flatten().unwrap_or(0);
@@ -1129,7 +1274,11 @@ fn d8_1_f32_round_trip() {
         if x.is_finite() {
             let mut text = String::new();
             assert!(write_repr_f32(&mut text, x).is_ok());
-            assert_eq!(parse_f32(&text).map(f32::to_bits), Ok(x.to_bits()), "{text}");
+            assert_eq!(
+                parse_f32(&text).map(f32::to_bits),
+                Ok(x.to_bits()),
+                "{text}"
+            );
         }
     }
 }
@@ -1139,7 +1288,11 @@ fn d8_4_score_conservation() {
     use ricemath_verify::histogram::{Axis, Histogram, histogram_total};
     use ricemath_verify::score::Score;
     let hist = ok(Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 4.0 }));
-    let tiers = [Tolerance::<f64>::ulps(0), Tolerance::ulps(2), Tolerance::ulps(100)];
+    let tiers = [
+        Tolerance::<f64>::ulps(0),
+        Tolerance::ulps(2),
+        Tolerance::ulps(100),
+    ];
     let mut s = ok(Score::<f64, 3, 4, 8>::new(tiers, hist));
     let mut next = stream(71);
     let n = 400u64;
@@ -1168,12 +1321,21 @@ fn d8_4_score_conservation() {
 
 #[test]
 fn d8_11_d8_12_d8_13_vector_identities_and_class_match() {
-    use ricemath_verify::vector::{max_abs_error, max_ulp_distance};
     use ricemath_verify::fractional::max_ulp_error;
+    use ricemath_verify::vector::{max_abs_error, max_ulp_distance};
     let mut next = stream(81);
     for _ in 0..100 {
         let v: Vec<f64> = (0..7).map(|_| unit::<f64>(next())).collect();
-        let w: Vec<f64> = v.iter().map(|&x| if next() % 3 == 0 { x } else { f64::from_bits(x.to_bits() + next() % 9) }).collect();
+        let w: Vec<f64> = v
+            .iter()
+            .map(|&x| {
+                if next() % 3 == 0 {
+                    x
+                } else {
+                    f64::from_bits(x.to_bits() + next() % 9)
+                }
+            })
+            .collect();
         let mut best = (0.0_f64, 0usize);
         let mut best_u = (0u64, 0usize);
         for (i, (a, b)) in v.iter().zip(&w).enumerate() {
@@ -1192,7 +1354,16 @@ fn d8_11_d8_12_d8_13_vector_identities_and_class_match() {
         assert_eq!(m, best_u.0 as f64);
         assert_eq!(idx, best_u.1);
     }
-    for bits in [0u64, 1, 0x8000_0000_0000_0000, 0x7ff0_0000_0000_0000, 0xfff0_0000_0000_0000, 0x7ff8_0000_0000_0001, 0xfff8_0000_0000_0000, 0x3ff0_0000_0000_0000] {
+    for bits in [
+        0u64,
+        1,
+        0x8000_0000_0000_0000,
+        0x7ff0_0000_0000_0000,
+        0xfff0_0000_0000_0000,
+        0x7ff8_0000_0000_0001,
+        0xfff8_0000_0000_0000,
+        0x3ff0_0000_0000_0000,
+    ] {
         let x = f64::from_bits(bits);
         assert!(class_match(x, x), "{bits:#x}");
         let y = f32::from_bits((bits >> 32) as u32);
