@@ -169,6 +169,14 @@ pub fn l2_norm<T: Float>(x: &[T]) -> Result<T, Error> {
 /// [`Error::NoValue`] when a difference, a norm or the quotient is not a finite value of the
 /// type.
 ///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::vector::rel_l2_error;
+/// assert_eq!(rel_l2_error(&[3.0_f64, 4.0], &[3.0, 4.0]), Ok(0.0));
+/// assert!(rel_l2_error(&[0.0_f64], &[1.0]).is_err());
+/// ```
+///
 /// # References
 ///
 /// - Method: `docs/methods/vector.md#rel_l2_error`.
@@ -195,6 +203,14 @@ pub fn rel_l2_error<T: Float>(expected: &[T], got: &[T]) -> Result<T, Error> {
 ///
 /// [`Error::InvalidInput`] (name `expected` or `got`) when an input rule fails;
 /// [`Error::NoValue`] when a difference or the quotient is not a finite value of the type.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::vector::rel_max_error;
+/// assert_eq!(rel_max_error(&[3.0_f64, 4.0], &[3.0, 4.0]), Ok(0.0));
+/// assert!(rel_max_error(&[0.0_f64], &[1.0]).is_err());
+/// ```
 ///
 /// # References
 ///
