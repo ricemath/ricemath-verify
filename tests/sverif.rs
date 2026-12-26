@@ -25,8 +25,9 @@ struct Fresh {
 }
 
 fn fresh_rows() -> Vec<Fresh> {
-    let text = std::fs::read_to_string(common::repo_path("tests/sverif/generated/fresh_points.tsv"))
-        .unwrap_or_default();
+    let text =
+        std::fs::read_to_string(common::repo_path("tests/sverif/generated/fresh_points.tsv"))
+            .unwrap_or_default();
     text.lines()
         .filter(|l| !l.starts_with('#') && !l.starts_with("function"))
         .map(|l| {
@@ -50,32 +51,47 @@ fn within<T: Float>(row: &Fresh, y: f64) -> Option<String> {
     let o: f64 = row.value.parse().unwrap_or(f64::NAN);
     let bound = 4.0 * (T::EPSILON.to_f64() * o.abs() + T::MIN_POSITIVE.to_f64());
     if (y - o).abs() > bound {
-        return Some(format!("{} {} {}: want {o:e}, got {y:e}", row.function, row.ty, row.args));
+        return Some(format!(
+            "{} {} {}: want {o:e}, got {y:e}",
+            row.function, row.ty, row.args
+        ));
     }
     let x = row.upstream.as_ref()?.parse::<f64>().ok()?;
     ((y - x).abs() > bound + (x - o).abs()).then(|| {
-        format!("{} {} {}: upstream {x:e}, got {y:e}", row.function, row.ty, row.args)
+        format!(
+            "{} {} {}: upstream {x:e}, got {y:e}",
+            row.function, row.ty, row.args
+        )
     })
 }
 
 fn replay<T: Float>() -> (usize, Vec<String>) {
     let mut failed = Vec::new();
     let mut n = 0;
-    for row in fresh_rows().iter().filter(|r| r.ty == common::type_name::<T>()) {
+    for row in fresh_rows()
+        .iter()
+        .filter(|r| r.ty == common::type_name::<T>())
+    {
         n += 1;
         let a = common::floats::<T>(&row.args);
         let got: Result<f64, Error> = match row.function.as_str() {
             "ulp_distance" => {
                 let text = ulp_distance(a[0], a[1]).map_or("none".to_string(), |d| d.to_string());
                 if text != row.value {
-                    failed.push(format!("ulp_distance {}: want {}, got {text}", row.args, row.value));
+                    failed.push(format!(
+                        "ulp_distance {}: want {}, got {text}",
+                        row.args, row.value
+                    ));
                 }
                 continue;
             }
             "ulp_size" => {
                 let text = ulp_size(a[0]).map(common::hex);
                 if text.as_deref().ok() != Some(row.value.as_str()) {
-                    failed.push(format!("ulp_size {}: want {}, got {text:?}", row.args, row.value));
+                    failed.push(format!(
+                        "ulp_size {}: want {}, got {text:?}",
+                        row.args, row.value
+                    ));
                 }
                 continue;
             }
@@ -95,7 +111,10 @@ fn replay<T: Float>() -> (usize, Vec<String>) {
                 }
             }
             (None, Ok(y)) => failed.extend(within::<T>(row, y)),
-            (want, got) => failed.push(format!("{} {}: want {want:?}, got {got:?}", row.function, row.args)),
+            (want, got) => failed.push(format!(
+                "{} {}: want {want:?}, got {got:?}",
+                row.function, row.args
+            )),
         }
     }
     (n, failed)
@@ -155,17 +174,35 @@ fn edges<T: Float>() {
     assert_eq!(ulp_distance(inf, inf), Some(0));
     // D3.4
     let tiny = T::from_bits_u64(1);
-    assert_eq!(ulp_size(T::ZERO).map(common::hex).ok(), Some(common::hex(tiny)));
-    assert_eq!(ulp_size(T::MIN_POSITIVE).map(common::hex).ok(), Some(common::hex(tiny)));
+    assert_eq!(
+        ulp_size(T::ZERO).map(common::hex).ok(),
+        Some(common::hex(tiny))
+    );
+    assert_eq!(
+        ulp_size(T::MIN_POSITIVE).map(common::hex).ok(),
+        Some(common::hex(tiny))
+    );
     assert!(ulp_size(max).is_ok_and(Float::is_finite));
     // D3.5, D3.7
-    assert!(matches!(abs_error(nan, T::ONE), Err(Error::InvalidInput { name: "expected", .. })));
-    assert!(matches!(abs_error(T::ONE, inf), Err(Error::InvalidInput { name: "got", .. })));
+    assert!(matches!(
+        abs_error(nan, T::ONE),
+        Err(Error::InvalidInput {
+            name: "expected",
+            ..
+        })
+    ));
+    assert!(matches!(
+        abs_error(T::ONE, inf),
+        Err(Error::InvalidInput { name: "got", .. })
+    ));
     assert!(matches!(abs_error(max, -max), Err(Error::NoValue { .. })));
     // D3.6
     assert!(matches!(
         rel_error(T::ZERO, T::ONE),
-        Err(Error::InvalidInput { name: "expected", .. })
+        Err(Error::InvalidInput {
+            name: "expected",
+            ..
+        })
     ));
     // D8.13
     assert!(class_match(nan, nan));
@@ -191,7 +228,9 @@ fn properties<T: Float>() {
     // A fixed linear congruential draw of bit patterns: no file, no random crate.
     let mut s: u64 = 0x2545_F491_4F6C_DD1D;
     let mut next = || {
-        s = s.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        s = s
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         s >> 32
     };
     let mask = if T::BITS == 64 { u64::MAX } else { 0xFFFF_FFFF };
@@ -246,12 +285,30 @@ fn properties_f32() {
 #[test]
 fn vector_edges() {
     // D3.20, D3.21, D3.22
-    assert!(matches!(l2_norm::<f64>(&[]), Err(Error::InvalidInput { .. })));
-    assert!(matches!(l2_norm(&[1.0, f64::NAN]), Err(Error::InvalidInput { .. })));
-    assert!(matches!(rel_l2_error(&[0.0, 0.0], &[1.0, 1.0]), Err(Error::InvalidInput { .. })));
-    assert!(matches!(rel_l2_error(&[1.0], &[1.0, 2.0]), Err(Error::InvalidInput { .. })));
-    assert!(matches!(l2_norm(&[f64::MAX, f64::MAX]), Err(Error::NoValue { .. })));
-    assert!(matches!(l2_norm(&[f32::MAX, f32::MAX]), Err(Error::NoValue { .. })));
+    assert!(matches!(
+        l2_norm::<f64>(&[]),
+        Err(Error::InvalidInput { .. })
+    ));
+    assert!(matches!(
+        l2_norm(&[1.0, f64::NAN]),
+        Err(Error::InvalidInput { .. })
+    ));
+    assert!(matches!(
+        rel_l2_error(&[0.0, 0.0], &[1.0, 1.0]),
+        Err(Error::InvalidInput { .. })
+    ));
+    assert!(matches!(
+        rel_l2_error(&[1.0], &[1.0, 2.0]),
+        Err(Error::InvalidInput { .. })
+    ));
+    assert!(matches!(
+        l2_norm(&[f64::MAX, f64::MAX]),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(matches!(
+        l2_norm(&[f32::MAX, f32::MAX]),
+        Err(Error::NoValue { .. })
+    ));
     let big = l2_norm(&[1e300_f64, 1e300]).unwrap_or(f64::NAN);
     assert!((big / (1e300 * 2f64.sqrt()) - 1.0).abs() < 1e-15);
     let sub = l2_norm(&[f64::from_bits(3), f64::from_bits(4)]).unwrap_or(f64::NAN);

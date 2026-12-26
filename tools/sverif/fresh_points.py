@@ -9,26 +9,49 @@ crate and no reference value is typed by hand.
 from __future__ import annotations
 
 import argparse
-import datetime
+import datetime as dt
 import importlib
-import random
 import sys
-from fractions import Fraction
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from fractions import Fraction
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
 fo = importlib.import_module("formulas")
 
 
-RNG = random.Random(20261226)  # fixed seed: the draw is repeatable
+class Draw:
+    """A repeatable 64-bit linear congruential generator (a fixed seed, no random module)."""
+
+    def __init__(self, seed: int) -> None:
+        """Set the state."""
+        self.state = seed
+
+    def getrandbits(self, n: int) -> int:
+        """Return n random bits."""
+        self.state = (self.state * 6364136223846793005 + 1442695040888963407) % (1 << 64)
+        return (
+            (self.state >> (64 - n))
+            if n <= 32
+            else (self.getrandbits(32) << (n - 32)) | self.getrandbits(n - 32)
+        )
+
+    def randint(self, lo: int, hi: int) -> int:
+        """Return an integer in [lo, hi]."""
+        return lo + self.getrandbits(40) % (hi - lo + 1)
+
+
+RNG = Draw(20261226)
 
 
 def fixture_keys() -> set[tuple[str, str, str]]:
     """Return (function, type, args) of every row of the fixture files, to exclude them."""
     keys: set[tuple[str, str, str]] = set()
-    for name in ("exact.tsv", "values.tsv"):
-        for line in (ROOT / "tests" / "fixtures" / name).read_text().splitlines():
+    for path in sorted((ROOT / "tests" / "fixtures").glob("*.tsv")):
+        for line in path.read_text().splitlines():
             parts = line.split("\t")
             if line.startswith("#") or len(parts) < 3 or parts[0] == "function":
                 continue
@@ -124,7 +147,8 @@ def main() -> None:
     seen = fixture_keys()
     rows: list[tuple[str, str, str, str, str, str]] = []
 
-    def add(fn: str, t: fo.Kind, args: str, err: str, value: str, x: str) -> None:
+    def add(fn: str, t: fo.Kind, args: str, out: tuple[str, str, str]) -> None:
+        err, value, x = out
         if (fn, t.name, args) in seen:
             return
         seen.add((fn, t.name, args))
@@ -136,20 +160,20 @@ def main() -> None:
             a, b = fo.from_bits(ab, t), fo.from_bits(bb, t)
             args = f"{hb(ab, t)},{hb(bb, t)}"
             d = fo.ulp_distance_typed(a, b, t)
-            add("ulp_distance", t, args, "-", "none" if d is None else str(d), "-")
+            add("ulp_distance", t, args, ("-", "none" if d is None else str(d), "-"))
             err, v = fo.abs_error_o(a, b, t)
             x = "-"
             if npt is not None and not err:
                 x = fl(abs(npt(fo.native(b)) - npt(fo.native(a))))
-            add("abs_error", t, args, err or "-", "-" if v is None else fl(fo.native(v)), x)
+            add("abs_error", t, args, (err or "-", "-" if v is None else fl(fo.native(v)), x))
             err, q = fo.rel_error_exact(a, b)
             x = "-"
             if npt is not None and not err:
                 with np.errstate(all="ignore"):
                     x = fl(abs(npt(fo.native(b)) - npt(fo.native(a))) / abs(npt(fo.native(a))))
-            add("rel_error", t, args, err or "-", "-" if q is None else fl(q), x)
+            add("rel_error", t, args, (err or "-", "-" if q is None else fl(q), x))
             err, u = fo.ulp_error_exact(a, b, t)
-            add("ulp_error", t, args, err or "-", "-" if u is None else fl(u), "-")
+            add("ulp_error", t, args, (err or "-", "-" if u is None else fl(u), "-"))
         for sb in singles(t):
             s = fo.from_bits(sb, t)
             size = fo.ulp_size_o(s, t)
@@ -158,15 +182,15 @@ def main() -> None:
                 if npt is None
                 else hb(fo.bits_of_float(float(np.spacing(npt(fo.native(s)))), t), t)
             )
-            add("ulp_size", t, hb(sb, t), "-", hb(fo.to_bits(size, t), t), x)
+            add("ulp_size", t, hb(sb, t), ("-", hb(fo.to_bits(size, t), t), x))
         for vec in vectors(t):
             vals = [fo.from_bits(b, t) for b in vec]
             exact = mp.sqrt(
                 mp.mpf(sum(v.mag * v.mag for v in vals).numerator)
                 / mp.mpf(sum(v.mag * v.mag for v in vals).denominator)
             )
-            add("l2_norm", t, ",".join(hb(b, t) for b in vec), "-", mp.nstr(exact, 17), "-")
-    date = datetime.date.today().isoformat()
+            add("l2_norm", t, ",".join(hb(b, t) for b in vec), ("-", mp.nstr(exact, 17), "-"))
+    date = dt.datetime.now(tz=dt.UTC).date().isoformat()
     head = (
         f"# generator: tools/sverif/fresh_points.py {date} mpmath {mp.__version__} "
         f"upstream {np_version}\n"
