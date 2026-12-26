@@ -1,3 +1,4 @@
 Plan: read report F2/F3, add doc examples to src/*.rs and SKIPPED tests in tests/sverif.rs, run gate.
 doc examples: inserting via /tmp/ins.py before References; then tests in tests/sverif.rs
 - 2026-12-26T23:53:22Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: docs/worker-notes/demand-107b48ff1fec4923a9cace76378fd9fd.md, src/field.rs, src/histogram.rs, src/table.rs, src/tolerance.rs, src/vector.rs.
+- 2026-12-26T23:54:23Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-107b48ff1fec4923a9cace76378fd9fd.md, src/field.rs, src/histogram.rs, src/table.rs, src/tolerance.rs, src/vector.rs.
