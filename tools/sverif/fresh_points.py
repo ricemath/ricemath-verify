@@ -13,14 +13,15 @@ import datetime as dt
 import importlib
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from fractions import Fraction
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
-fo = importlib.import_module("formulas")
+fo: Any = importlib.import_module("formulas")
+Kind = Any
 
 
 class Draw:
@@ -59,7 +60,7 @@ def fixture_keys() -> set[tuple[str, str, str]]:
     return keys
 
 
-def rand_bits(t: fo.Kind, lo_exp: int, hi_exp: int) -> int:
+def rand_bits(t: Kind, lo_exp: int, hi_exp: int) -> int:
     """Return the bits of a random finite normal value with exponent in [lo_exp, hi_exp]."""
     e = RNG.randint(max(lo_exp, t.emin), min(hi_exp, t.emax))
     frac = RNG.getrandbits(t.p - 1)
@@ -68,14 +69,14 @@ def rand_bits(t: fo.Kind, lo_exp: int, hi_exp: int) -> int:
     return sign | field << (t.p - 1) | frac
 
 
-def step(bits: int, n: int, t: fo.Kind) -> int:
+def step(bits: int, n: int, t: Kind) -> int:
     """Return the bits n steps up the magnitude of a finite value (stays finite)."""
     mag = (bits & ((1 << (t.bits - 1)) - 1)) + n
     top = (((1 << (t.bits - t.p)) - 1) << (t.p - 1)) - 1
     return (bits & (1 << (t.bits - 1))) | min(max(mag, 0), top)
 
 
-def hb(bits: int, t: fo.Kind) -> str:
+def hb(bits: int, t: Kind) -> str:
     """Return the fixture text of a bit pattern."""
     return fo.hexbits(bits, t)
 
@@ -85,20 +86,24 @@ def fl(x: Fraction | float) -> str:
     return f"{float(x):.17g}"
 
 
-def pairs(t: fo.Kind) -> list[tuple[int, int]]:
+def pairs(t: Kind) -> list[tuple[int, int]]:
     """Return fresh pairs: main range, near the ends, each side of the regime changes."""
     top = (((1 << (t.bits - t.p)) - 1) << (t.p - 1)) - 1
     tiny_edge = 1 << (t.p - 1)
     out = [(rand_bits(t, -10, 10), rand_bits(t, -10, 10)) for _ in range(2)]
     a = rand_bits(t, -3, 3)
     out.append((a, step(a, RNG.randint(2, 40), t)))
-    out.append((top - RNG.randint(2, 9), top - RNG.randint(0, 1)))
-    out.append((tiny_edge - RNG.randint(2, 9), tiny_edge + RNG.randint(1, 9)))
+    out.extend(
+        (
+            (top - RNG.randint(2, 9), top - RNG.randint(0, 1)),
+            (tiny_edge - RNG.randint(2, 9), tiny_edge + RNG.randint(1, 9)),
+        )
+    )
     out.append((top, top | (1 << (t.bits - 1))))
     return out
 
 
-def singles(t: fo.Kind) -> list[int]:
+def singles(t: Kind) -> list[int]:
     """Return fresh single values: main range, range ends and each side of the subnormal edge."""
     top = (((1 << (t.bits - t.p)) - 1) << (t.p - 1)) - 1
     tiny_edge = 1 << (t.p - 1)
@@ -112,7 +117,7 @@ def singles(t: fo.Kind) -> list[int]:
     ]
 
 
-def vectors(t: fo.Kind) -> list[list[int]]:
+def vectors(t: Kind) -> list[list[int]]:
     """Return fresh vectors for the l2 norm: main range, large entries, subnormal entries."""
     top = (((1 << (t.bits - t.p)) - 1) << (t.p - 1)) - 1
     return [
@@ -123,7 +128,7 @@ def vectors(t: fo.Kind) -> list[list[int]]:
     ]
 
 
-def upstream_numpy(path: str | None) -> tuple[object, str]:
+def upstream_numpy(path: str | None) -> tuple[Any, str]:
     """Return numpy imported from the given source path, and its version ('none' if absent)."""
     if not path:
         return None, "none"
@@ -142,12 +147,12 @@ def main() -> None:
     ap.add_argument("--out", default=str(ROOT / "tests/sverif/generated/fresh_points.tsv"))
     ns = ap.parse_args()
     mp = importlib.import_module("mpmath")
+    np: Any
     np, np_version = upstream_numpy(ns.upstream_src)
-    mp.mp.dps = 60
     seen = fixture_keys()
     rows: list[tuple[str, str, str, str, str, str]] = []
 
-    def add(fn: str, t: fo.Kind, args: str, out: tuple[str, str, str]) -> None:
+    def add(fn: str, t: Kind, args: str, out: tuple[str, str, str]) -> None:
         err, value, x = out
         if (fn, t.name, args) in seen:
             return
@@ -185,11 +190,11 @@ def main() -> None:
             add("ulp_size", t, hb(sb, t), ("-", hb(fo.to_bits(size, t), t), x))
         for vec in vectors(t):
             vals = [fo.from_bits(b, t) for b in vec]
-            exact = mp.sqrt(
-                mp.mpf(sum(v.mag * v.mag for v in vals).numerator)
-                / mp.mpf(sum(v.mag * v.mag for v in vals).denominator)
-            )
-            add("l2_norm", t, ",".join(hb(b, t) for b in vec), ("-", mp.nstr(exact, 17), "-"))
+            total = sum(v.mag * v.mag for v in vals)
+            with mp.workdps(60):
+                exact = mp.sqrt(mp.mpf(total.numerator) / mp.mpf(total.denominator))
+                text = mp.nstr(exact, 17)
+            add("l2_norm", t, ",".join(hb(b, t) for b in vec), ("-", text, "-"))
     date = dt.datetime.now(tz=dt.UTC).date().isoformat()
     head = (
         f"# generator: tools/sverif/fresh_points.py {date} mpmath {mp.__version__} "
