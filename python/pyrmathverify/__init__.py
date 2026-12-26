@@ -1,10 +1,9 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Accuracy scoring: the pyo3 module when it is present, else ctypes over the C library.
 
-The pyo3 module pyrmathverify._native_pyo3 has the same public names, signatures, f64 and f32
-forms and error classes as the ctypes layer. Without it, the ctypes layer (Python 3.10+)
-loads the C library; set RICEMATH_VERIFY_LIB to override the repository target/release
-library. The ctypes layer also binds the field decoders, representation writers
+The pyo3 module pyrmathverify._native_pyo3 provides compiled scoring functions.
+Without it, the ctypes layer (Python 3.11+) loads the C library; set RICEMATH_VERIFY_LIB
+to override the repository target/release library. The ctypes layer also binds the field decoders, representation writers
 and input and error bin functions exported by C.
 """
 

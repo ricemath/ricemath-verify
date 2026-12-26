@@ -1,7 +1,7 @@
 //! SVERIF-2 checks: the replay of the fresh oracle points of
 //! `tests/sverif/generated/fresh_points.tsv` and the tests of the statements of
-//! `docs/sverif/dod.md` that had no test before. An ignored test names a finding of
-//! `docs/sverif/report.md`.
+//! `docs/sverif/dod.md` that had no test before, including the ctypes function
+//! inventory and field bindings noted in `docs/sverif/report.md`.
 
 mod common;
 
