@@ -90,7 +90,8 @@ def test_field_and_bin_fixtures() -> None:
             equal(got_error, error)
             if error == "-":
                 equal(got_value, unescape(value))
-    equal(all(counts.values()), True)
+    if not all(counts.values()):
+        pytest.fail("missing fixture function rows")
 
 
 def test_repr_writer_failure() -> None:
