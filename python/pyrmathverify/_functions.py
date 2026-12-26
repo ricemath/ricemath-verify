@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, TypeAlias
 
 from ._errors import ERRORS, check
+from ._fields import FIELD_NAMES, field_call
 from ._native import LIB, TYPES
 from ._types import AbsMaximum, Class, Growth, Table, UlpMaximum
 
@@ -24,12 +25,13 @@ l2_norm x | rel_l2_error expected got | rel_max_error expected got |
 max_abs_error expected got | l1_norm x | rel_l1_error expected got |
 max_ulp_distance expected got |
 merge_histograms axis cases from_axis from_cases | histogram_total axis cases |
-error_quantile axis cases num den"""
+error_quantile axis cases num den | x_bin axis bins x | error_bin bins ulps |
+parse_expect text | list text separator | write_repr_f64 w x | write_repr_f32 w x"""
 FUNCTIONS = {
     row.split()[0]: tuple(row.split()[1:]) for row in _PARAMETERS.replace("\n", " ").split("|")
 }
 for _name, _params in tuple(FUNCTIONS.items()):
-    if not _name.startswith("parse_") or _name == "parse_table":
+    if _name not in {"parse_f64", "parse_f32", "write_repr_f64", "write_repr_f32"}:
         FUNCTIONS[_name.rstrip("_") + "_f32"] = _params
 
 _EXTRA_NAMES = {
@@ -246,6 +248,8 @@ def _histogram_call(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
 
 def factory(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
     """Build a signature-aware wrapper from the public table and typed C prototype."""
+    if name in FIELD_NAMES:
+        return field_call(name, params, _finish, _writer)
     if name.removesuffix("_f32") in _HISTOGRAMS:
         return _histogram_call(name, params)
     if name.removesuffix("_f32") in _EXTRA_NAMES:

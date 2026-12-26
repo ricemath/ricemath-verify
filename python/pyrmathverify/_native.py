@@ -11,7 +11,7 @@ from ._types import LibraryNotFoundError
 
 _SCALARS = "i:int32 u:uint32 q:uint64 n:size_t d:double f:float"
 TYPES = {key: getattr(c, "c_" + value) for key, value in (s.split(":") for s in _SCALARS.split())}
-TYPES.update(a=c.c_char * 32, b=c.c_char * 128)
+TYPES.update(a=c.c_char * 32, b=c.c_char * 128, u8=c.c_uint8)
 _STRUCTS = """
 Detail code:i set:u expected:q found:q index:q expected_value:d found_value:d field:a reason:b
 Maximum value:d index:n | Tier value:n present:i | DistanceMaximum value:q index:n
@@ -19,6 +19,7 @@ Table columns:n header:n records:n | Tolerance@ kind:i abs:F rel:F ulps:q
 Growth@ exponent:F intercept:F | AbsMaximum@ value:F index:n
 Case@ index:n input:d expected:F got:F
 Axis kind:i lo:d hi:d | HistCase x:d ulps:q present:i
+Text data:*u8 len:n | Expect kind:i name:Text line:n | XBin kind:i index:n
 Score@ tiers:Tolerance@[3] axis:i lo:d hi:d cases:*Case@ len:n"""
 _ROWS: list[list[str]] = [
     row.strip().split(" ", 1) for row in _STRUCTS.strip().replace("\n", "|").split("|")
@@ -58,13 +59,19 @@ write_markdown writer context text n *Score@ *n | l2_norm *F n *F | l1_norm *F n
 rel_l2_error *F n *F n *F | rel_max_error *F n *F n *F | max_abs_error *F n *F n *AbsMaximum@ |
 rel_l1_error *F n *F n *F | max_ulp_distance *F n *F n *DistanceMaximum |
 merge_histograms *Axis *HistCase n *Axis *HistCase n *q | histogram_total *Axis *HistCase n *q |
-error_quantile *Axis *HistCase n q q *Tier"""
+error_quantile *Axis *HistCase n q q *Tier |
+parse_expect text n *Expect | list text n u *Text n *n |
+x_bin *Axis n d *XBin | error_bin n q i *n"""
 PROTOTYPES = {}
 for _row in _ABI.replace("\n", " ").split("|"):
     _name, _schema = _row.strip().split(" ", 1)
     for _scalar, _suffix in (("d", ""), ("f", "_f32")):
         _export = "parse_f32" if _name == "parse_f64" and _suffix else _name + _suffix
         PROTOTYPES[_export] = _schema.replace("F", _scalar).replace("@", _suffix) + " *Detail -> i"
+PROTOTYPES.update(
+    write_repr_f64="writer context d *n *Detail -> i",
+    write_repr_f32="writer context f *n *Detail -> i",
+)
 PROTOTYPES.update(error_kind="i -> i", error_kind_name="i -> text", version=" -> text")
 
 
