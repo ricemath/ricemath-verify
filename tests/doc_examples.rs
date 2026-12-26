@@ -243,10 +243,63 @@ fn library_rlib(deps: &[std::path::PathBuf]) -> std::path::PathBuf {
     best.expect("no compiled library found").1
 }
 
+/// Reads the processor and the system of the host from the text of `rustc -vV`.
+#[cfg(unix)]
+fn host_arch_and_os(version: &str) -> Result<(String, String), String> {
+    let host = version
+        .lines()
+        .find_map(|line| line.strip_prefix("host:"))
+        .ok_or_else(|| "rustc -vV has no host line".to_string())?
+        .trim();
+    let mut parts = host.split('-');
+    let arch = parts.next().unwrap_or_default();
+    let os = parts
+        .nth(1)
+        .ok_or_else(|| format!("host {host} has no system part"))?;
+    let os = if os == "darwin" { "macos" } else { os };
+    Ok((arch.to_string(), os.to_string()))
+}
+
+/// Says whether rustc builds for the processor `arch` and the system `os` of the running program.
+#[cfg(unix)]
+fn rustc_builds_for(version: &str, arch: &str, os: &str) -> Result<bool, String> {
+    let (host_arch, host_os) = host_arch_and_os(version)?;
+    Ok(host_arch == arch && host_os == os)
+}
+
+#[cfg(unix)]
+#[test]
+fn rustc_host_must_match_the_running_program() {
+    let version = "rustc 1.0.0\nhost: x86_64-unknown-linux-gnu\nrelease: 1.0.0\n";
+    assert_eq!(rustc_builds_for(version, "x86_64", "linux"), Ok(true));
+    assert_eq!(rustc_builds_for(version, "aarch64", "linux"), Ok(false));
+    assert_eq!(rustc_builds_for(version, "x86_64", "macos"), Ok(false));
+    let apple = "host: aarch64-apple-darwin\n";
+    assert_eq!(rustc_builds_for(apple, "aarch64", "macos"), Ok(true));
+    assert!(rustc_builds_for("rustc 1.0.0\nrelease: 1.0.0\n", "x86_64", "linux").is_err());
+}
+
+/// Says whether `rustc` builds for this program's system; prints one line and says no when it does not.
+#[cfg(unix)]
+fn rustc_builds_for_this_system() -> bool {
+    let host = std::process::Command::new("rustc")
+        .arg("-vV")
+        .output()
+        .unwrap();
+    let version = String::from_utf8_lossy(&host.stdout);
+    let (arch, os) = (std::env::consts::ARCH, std::env::consts::OS);
+    if rustc_builds_for(&version, arch, os).unwrap_or_else(|e| panic!("{e}")) {
+        return true;
+    }
+    let (host_arch, host_os) = host_arch_and_os(&version).unwrap_or_else(|e| panic!("{e}"));
+    println!("skipped: rustc builds for {host_arch} {host_os}; this program runs on {arch} {os}");
+    false
+}
+
 #[cfg(unix)]
 #[test]
 fn readme_examples_run_and_print_the_block_after_them() {
-    if !tool_present("cc", "--version") {
+    if !tool_present("cc", "--version") || !rustc_builds_for_this_system() {
         return;
     }
     // Given each README example block, when it is compiled and run, then its output is the text block after it.
