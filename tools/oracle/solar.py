@@ -3,7 +3,7 @@
 Read directly: sections 3.1-3.15, Tables A4.2/A4.3 and Appendix A.5.
 Stated uncertainty: +/-0.0003 degrees, years -2000 to 6000 (Abstract).
 Only the report's equations and numerical tables are used, not its C software.
-Source: docs/sources/nrel-spa-34302.pdf; publicly available US DOE report;
+Source: https://docs.nlr.gov/docs/fy08osti/34302.pdf; publicly available US DOE report;
 its NOTICE provides no explicit software licence grant. No software copied.
 """
 

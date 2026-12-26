@@ -93,7 +93,7 @@ S1: Reda and Andreas, *Solar Position Algorithm for Solar Radiation
 Applications*, NREL/TP-560-34302, January 2008. Citation `read: via`,
 `via: tools/oracle/solar.py`; locators recorded there: sections 3.1-3.15,
 Tables A4.2 and A4.3, Appendix A.5, and Abstract for range and uncertainty.
-The source copy is `docs/sources/nrel-spa-34302.pdf`, listed in `PROVENANCE.md`.
+The source is `https://docs.nlr.gov/docs/fy08osti/34302.pdf`, listed in `PROVENANCE.md`.
 The oracle states that the report NOTICE gives no explicit software licence
 grant. It uses the report equations and numerical tables; it copies no C
 software. This licence note is not a claim that a public Rust API was built.
