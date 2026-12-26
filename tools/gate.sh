@@ -197,6 +197,8 @@ if packed.returncode != 0:
 crates = sorted((root / "target" / "package").glob("ricemath-verify-*.crate"))
 if len(crates) != 1:
     sys.exit(f"package test: need exactly one .crate file, found {len(crates)}")
+# A test binary keeps the folder of its build (CARGO_MANIFEST_DIR): a build from an old folder must not be reused.
+shutil.rmtree(target, ignore_errors=True)
 work = Path(tempfile.mkdtemp(prefix="package-test-"))
 try:
     with tarfile.open(crates[0]) as tar:
