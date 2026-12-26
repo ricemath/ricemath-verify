@@ -128,7 +128,7 @@ def vectors(t: Kind) -> list[list[int]]:
     ]
 
 
-def upstream_numpy(path: str | None) -> tuple[Any, str]:
+def upstream_numpy(path: str | None) -> tuple[Any, str]:  # numpy module or None
     """Return numpy imported from the given source path, and its version ('none' if absent)."""
     if not path:
         return None, "none"
@@ -147,8 +147,8 @@ def main() -> None:
     ap.add_argument("--out", default=str(ROOT / "tests/sverif/generated/fresh_points.tsv"))
     ns = ap.parse_args()
     mp = importlib.import_module("mpmath")
-    np: Any
-    np, np_version = upstream_numpy(ns.upstream_src)
+    np_mod, np_version = upstream_numpy(ns.upstream_src)
+    np: Any = np_mod
     seen = fixture_keys()
     rows: list[tuple[str, str, str, str, str, str]] = []
 
@@ -174,7 +174,7 @@ def main() -> None:
             err, q = fo.rel_error_exact(a, b)
             x = "-"
             if npt is not None and not err:
-                with np.errstate(all="ignore"):
+                with getattr(np, "errstate")(all="ignore"):
                     x = fl(abs(npt(fo.native(b)) - npt(fo.native(a))) / abs(npt(fo.native(a))))
             add("rel_error", t, args, (err or "-", "-" if q is None else fl(q), x))
             err, u = fo.ulp_error_exact(a, b, t)
@@ -185,7 +185,7 @@ def main() -> None:
             x = (
                 "-"
                 if npt is None
-                else hb(fo.bits_of_float(float(np.spacing(npt(fo.native(s)))), t), t)
+                else hb(fo.bits_of_float(float(getattr(np, "spacing")(npt(fo.native(s)))), t), t)
             )
             add("ulp_size", t, hb(sb, t), ("-", hb(fo.to_bits(size, t), t), x))
         for vec in vectors(t):
