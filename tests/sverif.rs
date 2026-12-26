@@ -509,6 +509,10 @@ fn python_ctypes_lists_every_function() {
 
 // ---- Checks of the statements that the first SVERIF-2 row marked SKIPPED (finding F2) ----
 
+fn small(n: u64) -> f64 {
+    f64::from(u32::try_from(n).unwrap_or(u32::MAX))
+}
+
 fn ok<V, E: core::fmt::Display>(r: Result<V, E>) -> V {
     match r {
         Ok(v) => v,
@@ -553,15 +557,15 @@ fn unit<T: Float>(w: u64) -> T {
     T::from_bits_u64((exponent << frac_bits) | (w & ((1u64 << frac_bits) - 1)))
 }
 
-fn name_of<V>(r: Result<V, Error>) -> Option<&'static str> {
-    match r {
+fn name_of<V>(r: &Result<V, Error>) -> Option<&'static str> {
+    match *r {
         Err(Error::InvalidInput { name, .. }) => Some(name),
         _ => None,
     }
 }
 
-fn is_no_value<V>(r: Result<V, Error>) -> bool {
-    matches!(r, Err(Error::NoValue { .. }))
+fn is_no_value<V>(r: &Result<V, Error>) -> bool {
+    matches!(*r, Err(Error::NoValue { .. }))
 }
 
 fn ulp_size_edges<T: Float>() {
@@ -574,9 +578,9 @@ fn ulp_size_edges<T: Float>() {
     assert!(ulp_size(T::MAX).is_ok_and(Float::is_finite));
     let nan = T::from_f64(f64::NAN);
     let inf = T::from_f64(f64::INFINITY);
-    assert_eq!(name_of(ulp_size(nan)), Some("x"));
-    assert_eq!(name_of(ulp_size(inf)), Some("x"));
-    assert_eq!(name_of(ulp_size(-inf)), Some("x"));
+    assert_eq!(name_of(&ulp_size(nan)), Some("x"));
+    assert_eq!(name_of(&ulp_size(inf)), Some("x"));
+    assert_eq!(name_of(&ulp_size(-inf)), Some("x"));
 }
 
 #[test]
@@ -589,18 +593,18 @@ fn error_names<T: Float>() {
     let nan = T::from_f64(f64::NAN);
     let inf = T::from_f64(f64::INFINITY);
     for bad in [nan, inf, -inf] {
-        assert_eq!(name_of(abs_error(bad, T::ONE)), Some("expected"));
-        assert_eq!(name_of(abs_error(T::ONE, bad)), Some("got"));
-        assert_eq!(name_of(abs_error(bad, nan)), Some("expected"));
-        assert_eq!(name_of(rel_error(bad, T::ONE)), Some("expected"));
-        assert_eq!(name_of(rel_error(T::ONE, bad)), Some("got"));
-        assert_eq!(name_of(rel_error(bad, nan)), Some("expected"));
+        assert_eq!(name_of(&abs_error(bad, T::ONE)), Some("expected"));
+        assert_eq!(name_of(&abs_error(T::ONE, bad)), Some("got"));
+        assert_eq!(name_of(&abs_error(bad, nan)), Some("expected"));
+        assert_eq!(name_of(&rel_error(bad, T::ONE)), Some("expected"));
+        assert_eq!(name_of(&rel_error(T::ONE, bad)), Some("got"));
+        assert_eq!(name_of(&rel_error(bad, nan)), Some("expected"));
     }
     // D3.6
-    assert_eq!(name_of(rel_error(T::ZERO, T::ONE)), Some("expected"));
-    assert_eq!(name_of(rel_error(-T::ZERO, T::ONE)), Some("expected"));
+    assert_eq!(name_of(&rel_error(T::ZERO, T::ONE)), Some("expected"));
+    assert_eq!(name_of(&rel_error(-T::ZERO, T::ONE)), Some("expected"));
     let r = rel_error(T::MAX, -T::MAX);
-    assert!(r.is_ok_and(Float::is_finite) || is_no_value(r));
+    assert!(r.is_ok_and(Float::is_finite) || is_no_value(&r));
 }
 
 #[test]
@@ -612,10 +616,10 @@ fn d3_5_d3_6_error_names_and_zero_expected() {
 #[test]
 fn d3_8_f32_loss() {
     // 3e38 - (-3e38) is above f32::MAX but far below f64::MAX
-    assert!(is_no_value(abs_error(3.0e38_f32, -3.0e38_f32)));
+    assert!(is_no_value(&abs_error(3.0e38_f32, -3.0e38_f32)));
     assert_eq!(abs_error(3.0e38_f64, -3.0e38_f64), Ok(6.0e38));
     assert!(
-        is_no_value(rel_error(3.0e38_f32, -3.0e38_f32))
+        is_no_value(&rel_error(3.0e38_f32, -3.0e38_f32))
             || rel_error(3.0e38_f32, -3.0e38_f32).is_ok()
     );
     assert_eq!(rel_error(3.0e38_f64, -3.0e38_f64), Ok(2.0));
@@ -627,21 +631,21 @@ fn d3_9_d3_10_check_inputs() {
     let bad = [f64::NAN, f64::INFINITY, -1.0];
     for b in bad {
         let t = Tolerance::AbsRel { abs: b, rel: 0.0 };
-        assert_eq!(name_of(check(&t, 1.0, 1.0)), Some("abs"));
+        assert_eq!(name_of(&check(&t, 1.0, 1.0)), Some("abs"));
         let t = Tolerance::AbsRel { abs: b, rel: b };
-        assert_eq!(name_of(check(&t, 1.0, 1.0)), Some("abs"));
+        assert_eq!(name_of(&check(&t, 1.0, 1.0)), Some("abs"));
         let t = Tolerance::AbsRel { abs: 0.0, rel: b };
-        assert_eq!(name_of(check(&t, 1.0, 1.0)), Some("rel"));
+        assert_eq!(name_of(&check(&t, 1.0, 1.0)), Some("rel"));
     }
     let none: [Tolerance<f64>; 0] = [];
-    assert_eq!(name_of(first_passing(&none, 1.0, 1.0)), Some("tiers"));
+    assert_eq!(name_of(&first_passing(&none, 1.0, 1.0)), Some("tiers"));
     // D3.10
     let rel_only = Tolerance::AbsRel {
         abs: 0.0,
         rel: 1e-3,
     };
-    assert_eq!(name_of(check(&rel_only, 0.0, 0.0)), Some("expected"));
-    assert_eq!(name_of(check(&rel_only, 0.0, 1.0)), Some("expected"));
+    assert_eq!(name_of(&check(&rel_only, 0.0, 0.0)), Some("expected"));
+    assert_eq!(name_of(&check(&rel_only, 0.0, 1.0)), Some("expected"));
     let n = f64::NAN;
     assert_eq!(check(&rel_only, n, n), Ok(true));
     assert_eq!(check(&rel_only, n, 1.0), Ok(false));
@@ -693,8 +697,8 @@ fn text_check<T: Float>(parse: fn(&str) -> Result<T, Error>) {
     let neg = |x: T| x.is_sign_negative();
     assert_eq!(parse("+0").map(Float::to_bits_u64), Ok(0));
     assert!(parse("-0").is_ok_and(|x| x == T::ZERO && neg(x)));
-    assert!(parse("+1.5").is_ok_and(|x| x.to_f64() == 1.5));
-    assert!(parse("-1.5").is_ok_and(|x| x.to_f64() == -1.5));
+    assert!(parse("+1.5").is_ok_and(|x| x.to_f64().to_bits() == 1.5_f64.to_bits()));
+    assert!(parse("-1.5").is_ok_and(|x| x.to_f64().to_bits() == (-1.5_f64).to_bits()));
     for text in [
         "inf", "Inf", "INF", "infinity", "Infinity", "INFINITY", "+inf",
     ] {
@@ -712,10 +716,10 @@ fn text_check<T: Float>(parse: fn(&str) -> Result<T, Error>) {
     for text in ["nan", "NaN", "NAN", "-nan"] {
         assert!(parse(text).is_ok_and(Float::is_nan), "{text}");
     }
-    assert_eq!(name_of(parse("")), Some("text"));
-    assert_eq!(name_of(parse(" 1")), Some("text"));
-    assert_eq!(name_of(parse("1e")), Some("text"));
-    assert_eq!(name_of(parse("0x10")), Some("text"));
+    assert_eq!(name_of(&parse("")), Some("text"));
+    assert_eq!(name_of(&parse(" 1")), Some("text"));
+    assert_eq!(name_of(&parse("1e")), Some("text"));
+    assert_eq!(name_of(&parse("0x10")), Some("text"));
 }
 
 #[test]
@@ -790,31 +794,30 @@ fn d3_19_read_file() {
     ));
 }
 
+type Pair<T> = fn(&[T], &[T]) -> Result<T, Error>;
+
 fn vector_inputs<T: Float>() {
-    use ricemath_verify::vector::{
-        l1_norm, max_abs_error, max_ulp_distance, rel_l1_error, rel_l2_error, rel_max_error,
-    };
+    use ricemath_verify::vector::{l1_norm, rel_l1_error, rel_l2_error, rel_max_error};
     let nan = T::from_f64(f64::NAN);
     let inf = T::from_f64(f64::INFINITY);
     let one = [T::ONE];
     let e: [T; 0] = [];
-    assert_eq!(name_of(l2_norm(&e)), Some("x"));
-    assert_eq!(name_of(l1_norm(&e)), Some("x"));
-    assert_eq!(name_of(l2_norm(&[nan])), Some("x"));
-    assert_eq!(name_of(l1_norm(&[T::ONE, inf])), Some("x"));
-    let pairs: [fn(&[T], &[T]) -> Result<T, Error>; 3] =
-        [rel_l2_error, rel_max_error, rel_l1_error];
+    assert_eq!(name_of(&l2_norm(&e)), Some("x"));
+    assert_eq!(name_of(&l1_norm(&e)), Some("x"));
+    assert_eq!(name_of(&l2_norm(&[nan])), Some("x"));
+    assert_eq!(name_of(&l1_norm(&[T::ONE, inf])), Some("x"));
+    let pairs: [Pair<T>; 3] = [rel_l2_error, rel_max_error, rel_l1_error];
     for f in pairs {
-        assert_eq!(name_of(f(&e, &e)), Some("expected"));
-        assert_eq!(name_of(f(&[nan], &one)), Some("expected"));
-        assert_eq!(name_of(f(&[inf], &one)), Some("expected"));
-        assert_eq!(name_of(f(&one, &[nan])), Some("got"));
-        assert_eq!(name_of(f(&one, &[T::ONE, T::ONE])), Some("got"));
-        assert_eq!(name_of(f(&one, &e)), Some("got"));
-        assert_eq!(name_of(f(&[nan], &[nan])), Some("expected"));
+        assert_eq!(name_of(&f(&e, &e)), Some("expected"));
+        assert_eq!(name_of(&f(&[nan], &one)), Some("expected"));
+        assert_eq!(name_of(&f(&[inf], &one)), Some("expected"));
+        assert_eq!(name_of(&f(&one, &[nan])), Some("got"));
+        assert_eq!(name_of(&f(&one, &[T::ONE, T::ONE])), Some("got"));
+        assert_eq!(name_of(&f(&one, &e)), Some("got"));
+        assert_eq!(name_of(&f(&[nan], &[nan])), Some("expected"));
         // D3.21 and the rule that `expected` is not all 0
         assert_eq!(
-            name_of(f(&[T::ZERO, -T::ZERO], &[T::ONE, T::ONE])),
+            name_of(&f(&[T::ZERO, -T::ZERO], &[T::ONE, T::ONE])),
             Some("expected")
         );
         // D4.15
@@ -823,16 +826,24 @@ fn vector_inputs<T: Float>() {
             Ok(0)
         );
     }
-    assert!(name_of(max_abs_error(&e, &e)).is_some());
-    assert!(name_of(max_abs_error(&one, &[nan])).is_some());
-    assert!(name_of(max_abs_error(&one, &[T::ONE, T::ONE])).is_some());
-    assert!(name_of(max_ulp_distance(&e, &e)).is_some());
-    assert!(name_of(max_ulp_distance(&[nan], &one)).is_some());
-    assert!(name_of(max_ulp_distance(&one, &[T::ONE, T::ONE])).is_some());
+    vector_inputs_more::<T>();
+}
+
+fn vector_inputs_more<T: Float>() {
+    use ricemath_verify::vector::{l1_norm, max_abs_error, max_ulp_distance, rel_l1_error};
+    let nan = T::from_f64(f64::NAN);
+    let one = [T::ONE];
+    let e: [T; 0] = [];
+    assert!(name_of(&max_abs_error(&e, &e)).is_some());
+    assert!(name_of(&max_abs_error(&one, &[nan])).is_some());
+    assert!(name_of(&max_abs_error(&one, &[T::ONE, T::ONE])).is_some());
+    assert!(name_of(&max_ulp_distance(&e, &e)).is_some());
+    assert!(name_of(&max_ulp_distance(&[nan], &one)).is_some());
+    assert!(name_of(&max_ulp_distance(&one, &[T::ONE, T::ONE])).is_some());
     // D3.23
-    assert!(is_no_value(l1_norm(&[T::MAX, T::MAX])));
+    assert!(is_no_value(&l1_norm(&[T::MAX, T::MAX])));
     let tiny = T::MIN_POSITIVE;
-    assert!(is_no_value(rel_l1_error(&[tiny], &[T::MAX])));
+    assert!(is_no_value(&rel_l1_error(&[tiny], &[T::MAX])));
     assert_eq!(
         max_ulp_distance(&[T::ZERO, T::ONE], &[-T::ZERO, T::ONE]),
         Ok((0, 0))
@@ -851,56 +862,65 @@ fn d3_24_d3_25_fractional_inputs() {
     let nan = f64::NAN;
     let inf = f64::INFINITY;
     for bad in [nan, inf, -inf] {
-        assert_eq!(name_of(ulp_error(bad, 1.0_f64)), Some("oracle"));
-        assert_eq!(name_of(ulp_error(1.0, bad)), Some("got"));
-        assert_eq!(name_of(ulp_error(bad, bad)), Some("oracle"));
-        assert_eq!(name_of(signed_ulp_error(bad, 1.0_f64)), Some("oracle"));
-        assert_eq!(name_of(signed_ulp_error(1.0, bad)), Some("got"));
-        assert_eq!(name_of(max_ulp_error(&[bad], &[1.0_f64])), Some("oracle"));
-        assert_eq!(name_of(max_ulp_error(&[1.0], &[bad])), Some("got"));
+        assert_eq!(name_of(&ulp_error(bad, 1.0_f64)), Some("oracle"));
+        assert_eq!(name_of(&ulp_error(1.0, bad)), Some("got"));
+        assert_eq!(name_of(&ulp_error(bad, bad)), Some("oracle"));
+        assert_eq!(name_of(&signed_ulp_error(bad, 1.0_f64)), Some("oracle"));
+        assert_eq!(name_of(&signed_ulp_error(1.0, bad)), Some("got"));
+        assert_eq!(name_of(&max_ulp_error(&[bad], &[1.0_f64])), Some("oracle"));
+        assert_eq!(name_of(&max_ulp_error(&[1.0], &[bad])), Some("got"));
     }
     let none: [f64; 0] = [];
-    assert_eq!(name_of(max_ulp_error(&none, &none)), Some("oracle"));
-    assert_eq!(name_of(max_ulp_error(&none, &[1.0_f64])), Some("oracle"));
-    assert_eq!(name_of(max_ulp_error(&[1.0], &[1.0_f64, 2.0])), Some("got"));
-    assert_eq!(name_of(max_ulp_error(&[1.0, 2.0], &[1.0_f64])), Some("got"));
+    assert_eq!(name_of(&max_ulp_error(&none, &none)), Some("oracle"));
+    assert_eq!(name_of(&max_ulp_error(&none, &[1.0_f64])), Some("oracle"));
+    assert_eq!(
+        name_of(&max_ulp_error(&[1.0], &[1.0_f64, 2.0])),
+        Some("got")
+    );
+    assert_eq!(
+        name_of(&max_ulp_error(&[1.0, 2.0], &[1.0_f64])),
+        Some("got")
+    );
 }
 
 #[test]
 fn d3_26_growth_fit_order() {
     use ricemath_verify::score::growth_fit;
-    assert_eq!(name_of(growth_fit(&[1.0_f64], &[1.0])), Some("sizes"));
+    assert_eq!(name_of(&growth_fit(&[1.0_f64], &[1.0])), Some("sizes"));
     assert_eq!(
-        name_of(growth_fit(&[1.0_f64, 0.0], &[1.0, 1.0])),
+        name_of(&growth_fit(&[1.0_f64, 0.0], &[1.0, 1.0])),
         Some("sizes")
     );
     assert_eq!(
-        name_of(growth_fit(&[1.0_f64, f64::NAN], &[1.0, 1.0])),
+        name_of(&growth_fit(&[1.0_f64, f64::NAN], &[1.0, 1.0])),
         Some("sizes")
     );
     assert_eq!(
-        name_of(growth_fit(&[1.0_f64, -2.0], &[1.0, 1.0])),
+        name_of(&growth_fit(&[1.0_f64, -2.0], &[1.0, 1.0])),
         Some("sizes")
     );
-    assert_eq!(name_of(growth_fit(&[1.0_f64, 2.0], &[1.0])), Some("errors"));
     assert_eq!(
-        name_of(growth_fit(&[1.0_f64, 2.0], &[1.0, 0.0])),
+        name_of(&growth_fit(&[1.0_f64, 2.0], &[1.0])),
         Some("errors")
     );
     assert_eq!(
-        name_of(growth_fit(&[1.0_f64, 2.0], &[1.0, f64::INFINITY])),
+        name_of(&growth_fit(&[1.0_f64, 2.0], &[1.0, 0.0])),
         Some("errors")
     );
     assert_eq!(
-        name_of(growth_fit(&[3.0_f64, 3.0], &[1.0, 2.0])),
+        name_of(&growth_fit(&[1.0_f64, 2.0], &[1.0, f64::INFINITY])),
+        Some("errors")
+    );
+    assert_eq!(
+        name_of(&growth_fit(&[3.0_f64, 3.0], &[1.0, 2.0])),
         Some("sizes")
     );
     // errors are checked before the sizes are all equal
     assert_eq!(
-        name_of(growth_fit(&[3.0_f64, 3.0], &[1.0, -2.0])),
+        name_of(&growth_fit(&[3.0_f64, 3.0], &[1.0, -2.0])),
         Some("errors")
     );
-    assert_eq!(name_of(growth_fit(&[0.0_f64], &[-1.0])), Some("sizes"));
+    assert_eq!(name_of(&growth_fit(&[0.0_f64], &[-1.0])), Some("sizes"));
 }
 
 fn chain<T: Float>(start: T, steps: u64) {
@@ -989,7 +1009,20 @@ fn scale_and_monotone<T: Float>() {
         for k in [-8, -1, 1, 8] {
             assert_eq!(rel_error(e.ldexp(k), g.ldexp(k)), want, "k {k}");
         }
-        // D4.8
+        monotone(e, g);
+        min_checks(e, g);
+    }
+    assert_eq!(ok(min_abs(T::ONE, T::ONE)).to_bits_u64(), 0);
+    assert_eq!(
+        ok(ricemath_verify::tolerance::min_rel(T::ONE, T::ONE)).to_bits_u64(),
+        0
+    );
+    assert_eq!(ok(min_abs(-T::ONE, -T::ONE)).to_bits_u64(), 0);
+}
+
+/// D4.8
+fn monotone<T: Float>(e: T, g: T) {
+    {
         let mut seen = false;
         for n in 0..40u64 {
             let p = check(&Tolerance::<T>::ulps(n), e, g) == Ok(true);
@@ -1010,7 +1043,12 @@ fn scale_and_monotone<T: Float>() {
             assert!(!seen || p, "rel not monotone at {k}");
             seen |= p;
         }
-        // D4.9
+    }
+}
+
+/// D4.9
+fn min_checks<T: Float>(e: T, g: T) {
+    {
         let ma = ok(min_abs(e, g));
         assert_eq!(
             check(
@@ -1062,12 +1100,6 @@ fn scale_and_monotone<T: Float>() {
             );
         }
     }
-    assert_eq!(ok(min_abs(T::ONE, T::ONE)).to_bits_u64(), 0);
-    assert_eq!(
-        ok(ricemath_verify::tolerance::min_rel(T::ONE, T::ONE)).to_bits_u64(),
-        0
-    );
-    assert_eq!(ok(min_abs(-T::ONE, -T::ONE)).to_bits_u64(), 0);
 }
 
 #[test]
@@ -1110,7 +1142,7 @@ fn d4_10_to_d4_12_d8_5_d8_6_histograms() {
         let mut h = ok(Histogram::<4, 8>::new(axis));
         let mut next = stream(seed);
         for _ in 0..50 {
-            let x = (next() % 6000) as f64 / 1000.0 - 1.0;
+            let x = small(next() % 6000) / 1000.0 - 1.0;
             let d = next() % 40;
             h.add(x, if d == 39 { None } else { Some(d) });
         }
@@ -1296,20 +1328,19 @@ fn d8_4_score_conservation() {
     let mut s = ok(Score::<f64, 3, 4, 8>::new(tiers, hist));
     let mut next = stream(71);
     let n = 400u64;
-    for i in 0..n {
-        let e = (next() % 5000) as f64 / 1000.0 - 0.5;
+    for i in 0..400usize {
+        let e = small(next() % 5000) / 1000.0 - 0.5;
         let w = next() % 10;
         let g = match w {
             0 => f64::NAN,
             1 => f64::INFINITY,
-            2 => e,
             3 => up(e),
             4 => f64::from_bits(e.to_bits() + 50),
             5 => f64::from_bits(e.to_bits() + 5000),
             _ => e,
         };
         let ex = if w == 8 { f64::NAN } else { e };
-        s.add(i as usize, e, ex, g);
+        s.add(i, e, ex, g);
     }
     assert_eq!(s.cases(), n);
     let passed: u64 = (0..3).map(|t| s.passed(t)).sum();
@@ -1351,7 +1382,7 @@ fn d8_11_d8_12_d8_13_vector_identities_and_class_match() {
         assert_eq!(max_abs_error(&v, &w), Ok(best));
         assert_eq!(max_ulp_distance(&v, &w), Ok(best_u));
         let (m, idx) = ok(max_ulp_error(&v, &w));
-        assert_eq!(m, best_u.0 as f64);
+        assert_eq!(m, small(best_u.0));
         assert_eq!(idx, best_u.1);
     }
     for bits in [
