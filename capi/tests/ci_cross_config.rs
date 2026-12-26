@@ -18,7 +18,11 @@ fn table<'a>(toml: &'a str, name: &str) -> Option<Vec<&'a str>> {
     let header = format!("[target.{name}]");
     let mut lines = toml.lines();
     lines.find(|l| l.trim() == header)?;
-    Some(lines.take_while(|l| !l.trim_start().starts_with('[')).collect())
+    Some(
+        lines
+            .take_while(|l| !l.trim_start().starts_with('['))
+            .collect(),
+    )
 }
 
 /// True when the table of `name` has `runner = "native"`.
@@ -43,18 +47,29 @@ fn s390x_and_powerpc64le_are_native() {
 fn every_emulated_target_has_a_table() {
     for name in TARGETS {
         assert!(table(CROSS, name).is_some(), "{name} has no table");
-        assert!(emulated_job(CI).contains(name), "{name} is not in the emulated job");
+        assert!(
+            emulated_job(CI).contains(name),
+            "{name} is not in the emulated job"
+        );
     }
 }
 
 #[test]
 fn emulated_job_sets_cross_config() {
     let job = emulated_job(CI);
-    assert!(job.contains("CROSS_CONFIG"), "emulated job does not set CROSS_CONFIG");
+    assert!(
+        job.contains("CROSS_CONFIG"),
+        "emulated job does not set CROSS_CONFIG"
+    );
     assert!(job.contains("$GITHUB_WORKSPACE/.github/cross.toml"));
-    let install = job.find("Install QEMU handlers and cross").expect("install step");
+    let install = job
+        .find("Install QEMU handlers and cross")
+        .expect("install step");
     let cross = job.find("cross test").expect("cross test step");
-    assert!(install < cross, "QEMU handlers must be installed before cross test");
+    assert!(
+        install < cross,
+        "QEMU handlers must be installed before cross test"
+    );
 }
 
 #[test]
