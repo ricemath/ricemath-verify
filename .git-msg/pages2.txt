@@ -1,5 +1,0 @@
-VERIFY-PAGES-2-RUST: skip the read_file README example without feature std
-
-The gate runs cargo test --no-default-features, where read_file does not exist.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

@@ -176,6 +176,66 @@ if size > LIMIT:
 print(f"crates.io package: {len(paths)} files, archive {size} bytes")
 PY
 
+step "crates.io package: tests run from the unpacked package with no python3, node or git"
+python3 -I - <<'PY'
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+from pathlib import Path
+
+root = Path.cwd()
+target = root / "target" / "package-test"
+packed = subprocess.run(
+    ["cargo", "package", "--no-verify", "--allow-dirty", "--offline"], capture_output=True, text=True, check=False
+)
+if packed.returncode != 0:
+    sys.exit(f"package test: cargo package failed: {packed.stderr.strip()}")
+crates = sorted((root / "target" / "package").glob("ricemath-verify-*.crate"))
+if len(crates) != 1:
+    sys.exit(f"package test: need exactly one .crate file, found {len(crates)}")
+# A test binary keeps the folder of its build (CARGO_MANIFEST_DIR): a build from an old folder must not be reused.
+shutil.rmtree(target, ignore_errors=True)
+work = Path(tempfile.mkdtemp(prefix="package-test-"))
+try:
+    with tarfile.open(crates[0]) as tar:
+        tar.extractall(work, filter="data")
+    unpacked = [d for d in work.iterdir() if d.name.startswith("ricemath-verify-")]
+    if len(unpacked) != 1:
+        sys.exit("package test: the .crate file has no single folder")
+    bin_dir = work / "bin"
+    bin_dir.mkdir()
+    for tool in ("cargo", "rustc", "cc", "gcc", "ld", "as", "ar"):
+        found = shutil.which(tool)
+        if found:
+            (bin_dir / tool).symlink_to(found)
+    for tool in ("python3", "node", "git"):
+        stub = bin_dir / tool
+        stub.write_text(f"#!/bin/sh\necho '{tool} is not available in the package test' >&2\nexit 127\n")
+        stub.chmod(0o755)
+    env = dict(os.environ, PATH=str(bin_dir), CARGO_TARGET_DIR=str(target))
+    if "CARGO_HOME" not in env:
+        env["CARGO_HOME"] = str(Path.home() / ".cargo")
+    if "RUSTUP_HOME" not in env and (Path.home() / ".rustup").is_dir():
+        env["RUSTUP_HOME"] = str(Path.home() / ".rustup")
+    env["HOME"] = str(Path.home())
+    run = subprocess.run(["cargo", "test", "--offline"], cwd=unpacked[0], env=env, capture_output=True, text=True, check=False)
+    if run.returncode != 0:
+        print(run.stdout)
+        print(run.stderr)
+        sys.exit("package test: cargo test failed in the unpacked package")
+    counts = [int(n) for n in re.findall(r"test result: ok\. (\d+) passed", run.stdout)]
+    total = sum(counts)
+    print(f"package test: {total} tests passed in {crates[0].name}")
+    if total == 0:
+        sys.exit("package test: no test ran")
+finally:
+    shutil.rmtree(work, ignore_errors=True)
+PY
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
