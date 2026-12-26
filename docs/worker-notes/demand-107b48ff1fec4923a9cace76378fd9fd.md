@@ -4,3 +4,4 @@ doc examples: inserting via /tmp/ins.py before References; then tests in tests/s
 - 2026-12-26T23:54:23Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-107b48ff1fec4923a9cace76378fd9fd.md, src/field.rs, src/histogram.rs, src/table.rs, src/tolerance.rs, src/vector.rs.
 writing tests appended to tests/sverif.rs (SKIPPED statements)
 tests written, 1 test fixed (my wrong expectation); next gate + report update
+clippy clean; updating report then gate
