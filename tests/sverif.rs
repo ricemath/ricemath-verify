@@ -434,6 +434,15 @@ fn check_tier_edges() {
     ));
 }
 
+/// A writer that always fails.
+struct Failing;
+
+impl core::fmt::Write for Failing {
+    fn write_str(&mut self, _: &str) -> core::fmt::Result {
+        Err(core::fmt::Error)
+    }
+}
+
 #[test]
 fn text_edges() {
     use ricemath_verify::field::{parse_expect, parse_f32, parse_f64, write_repr_f64};
@@ -450,12 +459,6 @@ fn text_edges() {
     assert!(parse_expect("InvalidInput:x").is_ok());
     assert!(parse_expect("bogus").is_err());
     // D3.28: a writer that fails gives its own error back
-    struct Failing;
-    impl core::fmt::Write for Failing {
-        fn write_str(&mut self, _: &str) -> core::fmt::Result {
-            Err(core::fmt::Error)
-        }
-    }
     assert!(write_repr_f64(&mut Failing, 1.5).is_err());
     // D8.1 on drawn bit patterns
     let mut s = 0x9E37_79B9_7F4A_7C15_u64;
