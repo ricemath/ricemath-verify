@@ -13,8 +13,11 @@ include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
     "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
     "/CITATION.cff", "/Cargo.toml",
-    # Left out: tests that check repository files, not the crate (docs/release-checklist-0.1.md).
+    # Left out: tests that read a file outside the package or start another program (python3, node,
+    # git, a compiler), with the support files that only these tests use (docs/release-checklist-0.1.md).
     "!/tests/doc_examples.rs", "!/tests/lint_standard.rs", "!/tests/matlab_generator.rs",
+    "!/tests/c_archives.rs", "!/tests/c-archives/**", "!/tests/docs_overview.rs",
+    "!/tests/solar_oracle.rs", "!/tests/verify_targets.rs", "!/tests/wheels_manylinux.rs",
 ]
 
 [lib]
