@@ -101,10 +101,10 @@ fn replay<T: Float>() -> (usize, Vec<String>) {
             "l2_norm" => l2_norm(&a).map(Float::to_f64),
             other => panic!("unknown function {other}"),
         };
-        let tolerance = if row.function == "ulp_error" { 1 } else { 0 };
+        let is_ulp_error = row.function == "ulp_error";
         match (&row.error, got) {
             (Some(want), Err(e)) if common::token(&e) == *want => {}
-            (None, Ok(y)) if tolerance == 1 => {
+            (None, Ok(y)) if is_ulp_error => {
                 let o: f64 = row.value.parse().unwrap_or(f64::NAN);
                 if (y - o).abs() > 4.0 * (f64::EPSILON * o.abs() + f64::MIN_POSITIVE) {
                     failed.push(format!("ulp_error {}: want {o:e}, got {y:e}", row.args));
@@ -183,6 +183,12 @@ fn edges<T: Float>() {
         Some(common::hex(tiny))
     );
     assert!(ulp_size(max).is_ok_and(Float::is_finite));
+}
+
+fn error_edges<T: Float>() {
+    let max = T::MAX;
+    let nan = T::from_f64(f64::NAN);
+    let inf = T::from_f64(f64::INFINITY);
     // D3.5, D3.7
     assert!(matches!(
         abs_error(nan, T::ONE),
@@ -204,6 +210,10 @@ fn edges<T: Float>() {
             ..
         })
     ));
+}
+
+fn identity_edges<T: Float>() {
+    let nan = T::from_f64(f64::NAN);
     // D8.13
     assert!(class_match(nan, nan));
     assert!(!class_match(T::ZERO, -T::ZERO));
@@ -217,11 +227,15 @@ fn edges<T: Float>() {
 #[test]
 fn edges_f64() {
     edges::<f64>();
+    error_edges::<f64>();
+    identity_edges::<f64>();
 }
 
 #[test]
 fn edges_f32() {
     edges::<f32>();
+    error_edges::<f32>();
+    identity_edges::<f32>();
 }
 
 fn properties<T: Float>() {
