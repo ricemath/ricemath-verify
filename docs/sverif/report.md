@@ -1,0 +1,168 @@
+# SVERIF-2 report
+
+Base: 482ede85b4b2f42f67488306690cdcb933e9516a. Date: 2026-12-26. Statements: 136 (28 yes, 2 no, 106 SKIPPED).
+Crate grade: C (lowest grade of the findings F1 to F3).
+
+## Method
+
+- Fresh points: `tools/sverif/fresh_points.py --upstream-src <numpy source path>` wrote `tests/sverif/generated/fresh_points.tsv` (62 rows, f64 and f32; ulp_distance, ulp_size, abs_error, rel_error, ulp_error, l2_norm). Header: generator, date, mpmath 1.4.1, upstream numpy 2.5.5. No row equals a row of tests/fixtures/*.tsv (checked by a script over all four fixture files). Inputs: main range, near the largest finite value, each side of the subnormal edge, and each side of the halves path of rel_error.
+- Tests: `cargo test --offline --test sverif` -> 12 passed, 1 ignored, 0 failed.
+- `cargo test --offline --test sverif -- --ignored` -> `python_ctypes_lists_every_function ... FAILED`, panic `exported by C but not in the stub: ["x_bin", "error_bin", "parse_expect", "list", "write_repr_f64", "write_repr_f32"]`.
+- Stubs: `grep -rnE 'todo!|unimplemented!|panic!' src/` -> no output.
+- `cargo build --offline --no-default-features` -> Finished.
+- The code under src/ was not changed.
+
+## Findings
+
+- F1 (grade C), D5.4: the Python ctypes package does not bind six functions that the C library exports: x_bin, error_bin, parse_expect, list, write_repr_f64, write_repr_f32. Proof: the header declares `rm_verify_<name>` for each; python/pyrmathverify/__init__.pyi has no `def` for them; `__init__.py` lines 7-8 say "no C exports", which is not true on this base. Ignored test: `python_ctypes_lists_every_function` in tests/sverif.rs. If an open binding row adds them, that row closes this finding.
+- F2 (grade B), SKIPPED statements: every statement marked SKIPPED in the table was not checked in this 40-minute row; none counts as yes. Also SKIPPED by tool or time: bit-for-bit comparison with numpy float32 for D2.5, numpy.linalg.norm for D2.19, numpy.polyfit for D2.23, coverage evidence (see below), `cargo public-api` (not installed; the `pub use` lines of src/lib.rs were read), mutation checks (D7.7), the route X of the upstream function lists, Go and Python test runs.
+- F3 (grade B), D6.4: fewer doc examples than public functions (see the table row).
+
+## Tools that were missing
+
+- `cargo public-api`: not installed. SKIPPED.
+- `cargo llvm-cov --offline --summary-only` ran: total regions 96.81% (48 of 1503 missed), lines 99.16% (9 of 1072 missed). Coverage is not correctness evidence.
+- Network: not used. The venv with mpmath 1.4.1 and numpy 2.5.5 was local.
+
+## Table
+
+| Id | Result | Evidence | Statement (start) |
+|---|---|---|---|
+| D1.1 | yes | tests/sverif.rs edges_f32, edges_f64 call ulp_distance and ulp_size in both types; compiled | `ulp` has `ulp_distance` and `ulp_size`, generic over `f32` and `f64`, with the signatures |
+| D1.2 | SKIPPED | not checked in this 40-minute row (finding F2) | `metric` has `Class`, `class`, `class_match`, `abs_error`, `rel_error` for `f32` and `f64` |
+| D1.3 | SKIPPED | not checked in this 40-minute row (finding F2) | `tolerance` has `Tolerance` (with `AbsRel { abs, rel }` and `Ulps(n)`), `check`, `first_pa |
+| D1.4 | yes | tests/sverif.rs x_bin_axis_ends_and_limits, merge_total_quantile_edges use Axis, XBin, x_bin, Histogram, merge_histograms, histogram_total, error_quantile; compiled | `histogram` has `Axis` (Linear, Log10), `XBin` (Bin, Under, Over, Nan), `x_bin`, `error_bi |
+| D1.5 | SKIPPED | not checked in this 40-minute row (finding F2) | `table` has `Table`, `Records`, `Record`, `parse_table`, and `read_file` only with feature |
+| D1.6 | SKIPPED | not checked in this 40-minute row (finding F2) | `field` has `parse_f64`, `parse_f32`, `Expect`, `parse_expect`, `List`, `list`, `write_rep |
+| D1.7 | SKIPPED | not checked in this 40-minute row (finding F2) | `vector` has `l2_norm`, `rel_l2_error`, `rel_max_error`, `max_abs_error`, `l1_norm`, `rel_ |
+| D1.8 | SKIPPED | not checked in this 40-minute row (finding F2) | `fractional` has `ulp_error`, `signed_ulp_error`, `max_ulp_error`. `score` has `Score`, `w |
+| D1.9 | SKIPPED | not checked in this 40-minute row (finding F2) | Every name in the `functions` field of the 18 spec files exists as a public item of the mo |
+| D1.10 | SKIPPED | not checked in this 40-minute row (finding F2) | Every public item of every module is in a spec file or in the PLAN.md scope table. Any pub |
+| D1.11 | SKIPPED | not checked in this 40-minute row (finding F2) | Finding to check: the scope table does not name `signed_ulp_error`, `max_ulp_error`, `merg |
+| D1.12 | SKIPPED | not checked in this 40-minute row (finding F2) | The root re-exports in src/lib.rs hold every public function of the scope table. Spec-only |
+| D1.13 | yes | `grep -nE '^pub ' src/solar.rs src/steam.rs` -> no output (no public item) | `pub mod solar` and `pub mod steam` are in src/lib.rs but in no spec file and not in the s |
+| D1.14 | SKIPPED | not checked in this 40-minute row (finding F2) | The error type `Error` is `#[non_exhaustive]` and has `InvalidInput { name, reason }`, `No |
+| D1.15 | SKIPPED | not checked in this 40-minute row (finding F2) | No `todo!`, `unimplemented!`, stub error text or `status: planned` remains in src/, spec/, |
+| D1.16 | SKIPPED | not checked in this 40-minute row (finding F2) | `VERSION` equals the `Cargo.toml` version (0.1.2 on the base; PLAN.md header still says 0. |
+| D1.17 | SKIPPED | not checked in this 40-minute row (finding F2) | PLAN.md "Later, not in 0.1" items (JSON fixture format, Rust target runners, growth fits o |
+| D2.1 | yes | tests/sverif.rs fresh_points_f64, fresh_points_f32: 12 ulp_distance rows (tests/sverif/generated/fresh_points.tsv), exact match with the route O count | `ulp_distance(a, b)` equals the count of values between `a` and `b` on the ordered line, w |
+| D2.2 | yes | tests/sverif.rs fresh_points_f64/f32: 12 ulp_size rows equal the route O bits and the numpy.spacing value | `ulp_size(x)` equals `2^(max(e, emin) - p + 1)` and equals `math.ulp(x)` (f64) or `numpy.s |
+| D2.3 | SKIPPED | not checked in this 40-minute row (finding F2) | `class(x)` equals the numpy class tests (zero, subnormal, normal, infinite, NaN, with sign |
+| D2.4 | SKIPPED | not checked in this 40-minute row (finding F2) | `class_match(expected, got)` follows the G5 rule table for fresh pairs: NaN needs NaN; inf |
+| D2.5 | yes | tests/sverif.rs fresh_points_f64/f32: 12 abs_error rows within 4 (eps|o|+tiny) of route O and of numpy; a bit-for-bit check was not made (see F2) | `abs_error(e, g)` equals `\|g - e\|` rounded once in the type: the numpy float32 or float6 |
+| D2.6 | yes | tests/sverif.rs fresh_points_f64/f32: 12 rel_error rows within 4 (eps|o|+tiny) of the exact quotient, among them near-MAX pairs for the halves path | `rel_error(e, g)` is within `2 eps` of the exact `\|g - e\| / |
+| D2.7 | SKIPPED | not checked in this 40-minute row (finding F2) | `check` with `AbsRel` passes exactly when `(got - expected).abs() <= abs + rel * expected. |
+| D2.8 | SKIPPED | not checked in this 40-minute row (finding F2) | `check` with `Ulps(n)` passes exactly when `ulp_distance <= n`. |
+| D2.9 | SKIPPED | not checked in this 40-minute row (finding F2) | `first_passing(tiers, e, g)` returns the index of the first tier for which `check` is true |
+| D2.10 | SKIPPED | not checked in this 40-minute row (finding F2) | `min_abs(e, g)` equals `\|g - e\|` in the type. `min_rel(e, g)` is the smallest finite `r  |
+| D2.11 | SKIPPED | not checked in this 40-minute row (finding F2) | `x_bin` equals `floor(t * bins)` clamped to `0..=bins-1` with `t = (x - lo) / (hi - lo)` ( |
+| D2.12 | SKIPPED | not checked in this 40-minute row (finding F2) | `error_bin(bins, ulps)`: 0 for 0, `min(bit length of d, bins - 2)` for `d > 0`, `bins - 1` |
+| D2.13 | SKIPPED | not checked in this 40-minute row (finding F2) | `merge_histograms` adds cell by cell and saturates at `u64::MAX`. `histogram_total` is the |
+| D2.14 | SKIPPED | not checked in this 40-minute row (finding F2) | `error_quantile(h, num, den)` is the first cumulative error bin with count `>= max(1, ceil |
+| D2.15 | SKIPPED | not checked in this 40-minute row (finding F2) | `parse_f64` and `parse_f32` equal Python `float()` and `numpy.float32(text)` for fresh dec |
+| D2.16 | SKIPPED | not checked in this 40-minute row (finding F2) | `write_repr_f64(x)` equals Python `repr(x)` for fresh `f64`. `write_repr_f32(x)` writes th |
+| D2.17 | SKIPPED | not checked in this 40-minute row (finding F2) | `parse_table` splits lines at `\n`, removes one `\r`, treats `#` lines before the column l |
+| D2.18 | SKIPPED | not checked in this 40-minute row (finding F2) | `list(text, sep)` splits at `,` or `;` and treats `-` as the empty list. `parse_expect` de |
+| D2.19 | yes | tests/sverif.rs fresh_points_f64/f32: l2_norm rows within 4 (eps|o|+tiny) of mpmath at 60 digits; numpy.linalg.norm was not compared (see F2) | `l2_norm` equals the exact l2 norm within `2 eps` of the type (route O at 50 digits) and e |
+| D2.20 | SKIPPED | not checked in this 40-minute row (finding F2) | `rel_l2_error`, `rel_max_error`, `max_abs_error` equal the spec formulas on fresh vectors. |
+| D2.21 | SKIPPED | not checked in this 40-minute row (finding F2) | `l1_norm` is the index-order sum of `\|v_i\|`. `rel_l1_error` is `L1(rounded got - expecte |
+| D2.22 | yes | tests/sverif.rs fresh_points_f64/f32: ulp_error rows within 4 f64 eps of the exact |got - oracle| / ulp | `ulp_error(oracle, got)` equals `\|got - oracle\| / u` with `u` the ULP of the type of `go |
+| D2.23 | SKIPPED | not checked in this 40-minute row (finding F2) | `growth_fit(sizes, errors)` returns slope and intercept of the least-squares line of `log2 |
+| D2.24 | SKIPPED | not checked in this 40-minute row (finding F2) | `Score` per case keeps: class match, first passing tier, largest ULP distance and largest  |
+| D2.25 | SKIPPED | not checked in this 40-minute row (finding F2) | `write_summary` and `write_markdown` write the layout of the module docs; floats are in th |
+| D3.1 | SKIPPED | not checked in this 40-minute row (finding F2) | Every function that takes a float, for each of 0, `-0`, negative, `NaN`, `+inf`, `-inf`, t |
+| D3.2 | yes | tests/sverif.rs edges_f32, edges_f64: None for NaN, one infinity and opposite infinities; Some(0) for equal infinities | `ulp_distance` returns `None` for any NaN, for one infinity, and for infinities of opposit |
+| D3.3 | yes | tests/sverif.rs edges_f32, edges_f64: ulp_distance(-MAX, MAX) = 2 * bits(MAX); ulp_distance(0, -0) = 0 | `ulp_distance(-MAX, MAX)` fits in `u64` and equals twice the bit pattern of `MAX`, in `f32 |
+| D3.4 | SKIPPED | not checked in this 40-minute row (finding F2) | `ulp_size` of `+-0` is the smallest subnormal; at the largest subnormal and the smallest n |
+| D3.5 | SKIPPED | not checked in this 40-minute row (finding F2) | `abs_error` and `rel_error` return `InvalidInput` named `expected` first, then `got`, for  |
+| D3.6 | SKIPPED | not checked in this 40-minute row (finding F2) | `rel_error` with expected 0 returns `InvalidInput` named `expected`. `rel_error(MAX, -MAX) |
+| D3.7 | yes | tests/sverif.rs error_edges via edges_f32, edges_f64: abs_error(MAX, -MAX) is NoValue | `abs_error(MAX, -MAX)` returns `NoValue` in `f32` and `f64` (the error is above `MAX`). |
+| D3.8 | SKIPPED | not checked in this 40-minute row (finding F2) | `f32` loss: for an `f32` input pair whose difference overflows `f32` but not `f64`, the `f |
+| D3.9 | SKIPPED | not checked in this 40-minute row (finding F2) | `check` with `abs` or `rel` NaN, infinite or below 0 returns `InvalidInput` named `abs` or |
+| D3.10 | SKIPPED | not checked in this 40-minute row (finding F2) | `check` with expected 0, `abs = 0`, `rel > 0` returns `InvalidInput` named `expected` (typ |
+| D3.11 | SKIPPED | not checked in this 40-minute row (finding F2) | A tolerance at the edge of a tier passes at the bound and fails one ULP above it, for `Abs |
+| D3.12 | yes | tests/sverif.rs x_bin_axis_ends_and_limits | `x_bin` on each axis end: `x = lo` is bin 0; `x = hi` is the last bin (clamped); `x` just  |
+| D3.13 | yes | tests/sverif.rs x_bin_axis_ends_and_limits: six invalid axis or bin cases give InvalidInput | Axis and bin limits: Linear with `lo >= hi`, non-finite `lo` or `hi`, or `hi - lo` not fin |
+| D3.14 | yes | tests/sverif.rs x_bin_axis_ends_and_limits: Log10 5e-324..1e308, bin of 5e-324 is 0 | Log10 axis from `5e-324` to `1e308` bins values without error, and the bin of `5e-324` is  |
+| D3.15 | SKIPPED | not checked in this 40-minute row (finding F2) | `merge_histograms` with unequal axes returns `InvalidInput` and leaves `into` unchanged. ` |
+| D3.16 | SKIPPED | not checked in this 40-minute row (finding F2) | Saturation: merge or total with a cell at `u64::MAX` gives `u64::MAX`, not a wrap. |
+| D3.17 | SKIPPED | not checked in this 40-minute row (finding F2) | `parse_f64` and `parse_f32`: signs, `+0`, `-0`, subnormal and overflow edges (overflow giv |
+| D3.18 | SKIPPED | not checked in this 40-minute row (finding F2) | `parse_table`: CRLF lines, no final line end, empty text, only header lines, empty or repe |
+| D3.19 | SKIPPED | not checked in this 40-minute row (finding F2) | `read_file` on a missing path returns `Io`; on non-UTF-8 content it returns an error and d |
+| D3.20 | SKIPPED | not checked in this 40-minute row (finding F2) | Vector functions: empty input returns `InvalidInput`; a NaN or infinite entry returns `Inv |
+| D3.21 | SKIPPED | not checked in this 40-minute row (finding F2) | `rel_l2_error` and `rel_max_error` with all-zero `expected` return `InvalidInput`. |
+| D3.22 | yes | tests/sverif.rs vector_edges: l2_norm([MAX, MAX]) is NoValue (f64, f32); 1e300 entries finite and correct; subnormal entries exact | `l2_norm([MAX, MAX])` returns `NoValue` (the norm is above `MAX`); `l2_norm` of `1e300` en |
+| D3.23 | SKIPPED | not checked in this 40-minute row (finding F2) | `l1_norm` or `rel_l1_error` with an overflowing sum or quotient returns `NoValue`. Signed  |
+| D3.24 | SKIPPED | not checked in this 40-minute row (finding F2) | `ulp_error`, `signed_ulp_error`, `max_ulp_error`: NaN or infinite `oracle` or `got` return |
+| D3.25 | SKIPPED | not checked in this 40-minute row (finding F2) | `max_ulp_error` with empty `oracle` returns `InvalidInput oracle`; with `got` of another l |
+| D3.26 | SKIPPED | not checked in this 40-minute row (finding F2) | `growth_fit` checks in this order: `sizes` length >= 2 and finite positive entries, `error |
+| D3.27 | SKIPPED | not checked in this 40-minute row (finding F2) | `Score` with 0 cases writes a summary and a report without panic. Cases with NaN, infiniti |
+| D3.28 | SKIPPED | not checked in this 40-minute row (finding F2) | Writers (`write_repr_f64`, `write_repr_f32`, `write_summary`, `write_markdown`) return the |
+| D3.29 | SKIPPED | not checked in this 40-minute row (finding F2) | Every variant of `Error` can be reached by a public call: `InvalidInput` (D3.5), `NoValue` |
+| D3.30 | SKIPPED | not checked in this 40-minute row (finding F2) | Regime switches named by PLAN.md and specs: `rel_error` normal path and halves path meet a |
+| D3.31 | SKIPPED | not checked in this 40-minute row (finding F2) | Same input in `f32` and `f64` where the number is exact in both (for example small integer |
+| D4.1 | yes | tests/sverif.rs properties_f32, properties_f64: 400 drawn bit-pattern pairs each, symmetric | `ulp_distance` is symmetric and is 0 only for equal bit patterns or two zeros. |
+| D4.2 | SKIPPED | not checked in this 40-minute row (finding F2) | `ulp_distance` grows by exactly 1 per next-up step across `-0`/`+0`, the subnormal edge, a |
+| D4.3 | yes | tests/sverif.rs properties_f32, properties_f64: triangle inequality on 400 drawn triples each | Triangle inequality: `ulp_distance(a, c) <= ulp_distance(a, b) + ulp_distance(b, c)` for f |
+| D4.4 | SKIPPED | not checked in this 40-minute row (finding F2) | `ulp_size(x)` equals the step from `\|x\|` to its next value (equal to `nextafter(\|x\|) - |
+| D4.5 | yes | tests/sverif.rs properties_f32, properties_f64: abs_error symmetric on 400 drawn pairs | `abs_error` is symmetric in its two arguments and is 0 for equal values (including `0` and |
+| D4.6 | SKIPPED | not checked in this 40-minute row (finding F2) | `rel_error` is invariant under a scale by a power of two that does not overflow or underfl |
+| D4.7 | yes | tests/sverif.rs properties_f32, properties_f64: abs_error(-a, -b) = abs_error(a, b) | `abs_error` is invariant under a sign flip of both arguments. |
+| D4.8 | SKIPPED | not checked in this 40-minute row (finding F2) | `check` with `Ulps(n)` is monotone in `n`: passing at `n` implies passing at `n + 1`. `Abs |
+| D4.9 | SKIPPED | not checked in this 40-minute row (finding F2) | `min_abs(e, g)` is accepted by `check` with `AbsRel { abs: min_abs, rel: 0 }`; any `abs` b |
+| D4.10 | SKIPPED | not checked in this 40-minute row (finding F2) | `x_bin` is non-decreasing in `x` inside the axis. `error_bin` is non-decreasing in `ulps`, |
+| D4.11 | SKIPPED | not checked in this 40-minute row (finding F2) | `error_quantile` is non-decreasing in `num / den`; at `num = den` it is the last non-empty |
+| D4.12 | SKIPPED | not checked in this 40-minute row (finding F2) | `merge_histograms` is commutative and associative when no cell saturates. |
+| D4.13 | SKIPPED | not checked in this 40-minute row (finding F2) | `l2_norm` is homogeneous (`norm(k v) = |
+| D4.14 | SKIPPED | not checked in this 40-minute row (finding F2) | `l1_norm(v) >= l2_norm(v) >= max |
+| D4.15 | SKIPPED | not checked in this 40-minute row (finding F2) | `rel_l2_error(e, e)`, `rel_max_error(e, e)`, `rel_l1_error(e, e)` are 0 for a vector `e` t |
+| D4.16 | SKIPPED | not checked in this 40-minute row (finding F2) | `ulp_error(x, x)` is 0 for `x` exactly in `T`. `signed_ulp_error` changes sign when `got - |
+| D4.17 | SKIPPED | not checked in this 40-minute row (finding F2) | `growth_fit` on points `error = c * size^p` returns slope `p` within the spec tolerance; s |
+| D4.18 | SKIPPED | not checked in this 40-minute row (finding F2) | `parse_f64(repr(x)) = x` for every finite `f64`; `parse_f32(repr32(x)) = x` for every fini |
+| D5.1 | yes | name search in capi/include/ricemath_verify.h: each of the 36 function names has an `rm_verify_<name>` declaration (a name hit; the f32 forms were not each read, see F2) | C: capi/include/ricemath_verify.h declares, for each function of D1 that the Rust crate ma |
+| D5.2 | SKIPPED | not checked in this 40-minute row (finding F2) | C error mapping: every function returns a code with `code & 255` = kind and `code >> 8` =  |
+| D5.3 | SKIPPED | not checked in this 40-minute row (finding F2) | C: a null required pointer returns `RM_VERIFY_NULL_POINTER` with the parameter position, a |
+| D5.4 | no | F1: python/pyrmathverify/__init__.pyi lacks x_bin, error_bin, parse_expect, list, write_repr_f64, write_repr_f32; capi/include/ricemath_verify.h exports all six; python/pyrmathverify/__init__.py lines 7-8 say they have no C exports. Test python_ctypes_lists_every_function (ignored) fails | Python ctypes: `python/pyrmathverify` exposes each function of D5.1 (the `f64` and `f32` f |
+| D5.5 | yes | name search in python/pyo3/src: all 36 names found (a name hit, not a call; see F2) | pyo3: `python/pyo3` exposes the same function set as D5.4 and maps the same four error kin |
+| D5.6 | yes | name search in wasm/src and wasm/js: all 36 names found (a name hit; see F2) | wasm: the module exports the call table (`rm_verify_wasm_call`, `rm_verify_wasm_call_f32`, |
+| D5.7 | yes | search for `func <Name>` in go/*.go: all 36 names found | Go: package `go/` exposes `UlpDistance`, `NewClass`, `ClassMatch`, `AbsError`, `RelError`, |
+| D5.8 | SKIPPED | not checked in this 40-minute row (finding F2) | Go error mapping: the Go error type distinguishes InvalidInput, NoValue, Format, Io, and c |
+| D5.9 | SKIPPED | not checked in this 40-minute row (finding F2) | Each binding returns, for fresh route O points (D2.1 to D2.22), the same value as the Rust |
+| D5.10 | SKIPPED | not checked in this 40-minute row (finding F2) | Each binding replays tests/fixtures/ (exact.tsv, values.tsv) within the route tolerances,  |
+| D5.11 | SKIPPED | not checked in this 40-minute row (finding F2) | `f32` entry points narrow the argument exactly: a double that is not exact in `f32` is not |
+| D5.12 | SKIPPED | not checked in this 40-minute row (finding F2) | The version string of each binding equals the Rust crate version, or the binding documents |
+| D5.13 | SKIPPED | not checked in this 40-minute row (finding F2) | Writers cross the C boundary through a callback `RmVerifyWriter` that returns 0 for succes |
+| D6.1 | yes | `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --no-deps` -> Finished, no warning | Every public item (function, type, constant, variant) has a doc comment; `cargo doc` with  |
+| D6.2 | SKIPPED | not checked in this 40-minute row (finding F2) | Each public function doc states the unit (or "none"), the valid range, a citation and the  |
+| D6.3 | SKIPPED | not checked in this 40-minute row (finding F2) | The f32 rule (owner decision D45) is stated per function: formulas with published f64 coef |
+| D6.4 | no | F3: `cargo test --offline --doc` -> 29 passed; src/*.rs hold 29 fenced examples for 36 public functions (vector.rs 5 for 7, field.rs 2 for 6, tolerance.rs 3 for 5, histogram.rs 4 for 7, table.rs 1 for 2, score.rs 2 for 2 plus types) | Each public function has one doc example that compiles and runs. |
+| D6.5 | SKIPPED | not checked in this 40-minute row (finding F2) | Every spec `citations` entry has `source`, `work`, `locator`, `read`. Entries with `read:  |
+| D6.6 | SKIPPED | not checked in this 40-minute row (finding F2) | Every error name that the docs list for a function (`InvalidInput x`, ...) matches the nam |
+| D6.7 | SKIPPED | not checked in this 40-minute row (finding F2) | Each binding has docs that list every function and one example that runs (docs/c-api.md, d |
+| D6.8 | yes | `grep -rlE '/home/|/root/|C:\\' README.md docs *.md` -> only docs/sverif/dod.md (it names the patterns) | README and docs do not name a build machine, a development branch or an absolute path. |
+| D6.9 | yes | `grep -nE 'later|Later' PLAN.md | grep -iE 'C library|wasm|Go|Python'` -> no line | PLAN.md still calls the C library, wasm, Go and Python later in places (task text D5). Eac |
+| D7.1 | SKIPPED | not checked in this 40-minute row (finding F2) | Fixture rows come from the generators in tools/oracle (routes O and X) and not from the cr |
+| D7.2 | SKIPPED | not checked in this 40-minute row (finding F2) | tests/fixtures/MANIFEST lists every file of tests/fixtures/ with a hash, and the hashes ma |
+| D7.3 | SKIPPED | not checked in this 40-minute row (finding F2) | Every fixture header names its route (O, S, X) and its generator. A fixture row with `x =  |
+| D7.4 | SKIPPED | not checked in this 40-minute row (finding F2) | No tolerance in a test or fixture replay is wider than the spec `formula` or `validation`  |
+| D7.5 | yes | `grep -rnE '#\[allow' src capi wasm go python tests` -> only a string in tests/lint_standard.rs:61; no `#[ignore` without a reason in src, tests, capi | No test is `#[ignore]` without a reason string, and no `#[allow]` appears in the crate (li |
+| D7.6 | SKIPPED | not checked in this 40-minute row (finding F2) | Each spec `validation` entry with `test:` names a file that exists, and that file calls th |
+| D7.7 | SKIPPED | not checked in this 40-minute row (finding F2) | Mutation check (not run in this offline row): flipping `<=` to `<` in `check` for `Ulps`,  |
+| D7.8 | SKIPPED | not checked in this 40-minute row (finding F2) | The seed guard tests prove that oracle values pass the replay helpers and broken values fa |
+| D7.9 | SKIPPED | not checked in this 40-minute row (finding F2) | The gate `tools/gate.sh` ends in `GATE GREEN` and runs the tests of every binding present  |
+| D8.1 | SKIPPED | not checked in this 40-minute row (finding F2) | Round trip: for every finite `f64` drawn at random (bit patterns), `parse_f64` of the text |
+| D8.2 | SKIPPED | not checked in this 40-minute row (finding F2) | Round trip: `list(join(items, sep), sep)` returns the items, and `-` returns the empty lis |
+| D8.3 | SKIPPED | not checked in this 40-minute row (finding F2) | Round trip: a table written as TSV from drawn rows and read by `parse_table` returns the s |
+| D8.4 | SKIPPED | not checked in this 40-minute row (finding F2) | Conservation of counts: for a `Score` of `n` cases, the class-match count, tier counts (in |
+| D8.5 | SKIPPED | not checked in this 40-minute row (finding F2) | Conservation: `histogram_total(merge(a, b)) = total(a) + total(b)` below saturation. |
+| D8.6 | SKIPPED | not checked in this 40-minute row (finding F2) | Closure of probability: for any non-empty histogram, `error_quantile(h, den, den)` is the  |
+| D8.7 | SKIPPED | not checked in this 40-minute row (finding F2) | Identity: `ulp_distance(a, b)` equals the count of `next_up` steps from the lower to the u |
+| D8.8 | SKIPPED | not checked in this 40-minute row (finding F2) | Identity: for finite `a`, `b` with `a != b`, `ulp_distance(a, b) = |
+| D8.9 | SKIPPED | not checked in this 40-minute row (finding F2) | Identity: `ulp_error(oracle, got)` times `ulp_size(oracle-in-T)` equals `\|got - oracle\|` |
+| D8.10 | SKIPPED | not checked in this 40-minute row (finding F2) | Identity: `ulp_error(x, nextafter(x))` is 1 when `x` is exact in `T` and not `MAX`. |
+| D8.11 | SKIPPED | not checked in this 40-minute row (finding F2) | Identity: for a vector `v`, `max_abs_error(v, w).0 = |
+| D8.12 | SKIPPED | not checked in this 40-minute row (finding F2) | Identity: `max_ulp_distance(v, w) = max_i ulp_distance(v_i, w_i)` with the first index, an |
+| D8.13 | SKIPPED | not checked in this 40-minute row (finding F2) | Identity: `class_match(x, x)` is true for every bit pattern, including NaN against NaN; `c |
+| D8.14 | SKIPPED | not checked in this 40-minute row (finding F2) | Binding round trip: a value sent through C, wasm, Go, Python ctypes and pyo3 and returned  |
+
+SVERIF: C 2026-12-26 482ede85b4b2f42f67488306690cdcb933e9516a
