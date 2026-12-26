@@ -174,7 +174,7 @@ def main() -> None:
             err, q = fo.rel_error_exact(a, b)
             x = "-"
             if npt is not None and not err:
-                with getattr(np, "errstate")(all="ignore"):
+                with np.errstate(all="ignore"):
                     x = fl(abs(npt(fo.native(b)) - npt(fo.native(a))) / abs(npt(fo.native(a))))
             add("rel_error", t, args, (err or "-", "-" if q is None else fl(q), x))
             err, u = fo.ulp_error_exact(a, b, t)
@@ -185,7 +185,7 @@ def main() -> None:
             x = (
                 "-"
                 if npt is None
-                else hb(fo.bits_of_float(float(getattr(np, "spacing")(npt(fo.native(s)))), t), t)
+                else hb(fo.bits_of_float(float(np.spacing(npt(fo.native(s)))), t), t)
             )
             add("ulp_size", t, hb(sb, t), ("-", hb(fo.to_bits(size, t), t), x))
         for vec in vectors(t):
