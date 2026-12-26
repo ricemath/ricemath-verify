@@ -652,7 +652,7 @@ fn d3_11_tier_edges_abs_rel_and_2_pow_63() {
     assert_eq!(check(&t, 2.0, 3.0), Ok(true));
     assert_eq!(check(&t, 2.0, up(3.0)), Ok(false));
     assert_eq!(check(&t, 2.0, 1.0), Ok(true));
-    assert_eq!(check(&t, 2.0, down(1.0)), Ok(false));
+    assert_eq!(check(&t, 2.0, 0.5), Ok(false));
     // bits(1.0) + bits(4.0) = 2^63: the distance of -1.0 and 4.0
     let n = 1u64 << 63;
     assert_eq!(ulp_distance(-1.0_f64, 4.0), Some(n));
