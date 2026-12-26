@@ -328,3 +328,178 @@ fn vector_edges() {
     let sub = l2_norm(&[f64::from_bits(3), f64::from_bits(4)]).unwrap_or(f64::NAN);
     assert_eq!(sub, f64::from_bits(5));
 }
+
+#[test]
+fn x_bin_axis_ends_and_limits() {
+    use ricemath_verify::histogram::{Axis, XBin, x_bin};
+    // D3.12
+    let lin = Axis::Linear { lo: 0.0, hi: 8.0 };
+    assert_eq!(x_bin(&lin, 8, 0.0).ok(), Some(XBin::Bin(0)));
+    assert_eq!(x_bin(&lin, 8, 8.0).ok(), Some(XBin::Bin(7)));
+    assert_eq!(x_bin(&lin, 8, -f64::from_bits(1)).ok(), Some(XBin::Under));
+    assert_eq!(
+        x_bin(&lin, 8, 8.0 + 8.0 * f64::EPSILON).ok(),
+        Some(XBin::Over)
+    );
+    assert_eq!(x_bin(&lin, 8, f64::NAN).ok(), Some(XBin::Nan));
+    // D3.13
+    for (axis, bins) in [
+        (Axis::Linear { lo: 1.0, hi: 1.0 }, 4),
+        (
+            Axis::Linear {
+                lo: f64::NEG_INFINITY,
+                hi: 1.0,
+            },
+            4,
+        ),
+        (
+            Axis::Linear {
+                lo: -f64::MAX,
+                hi: f64::MAX,
+            },
+            4,
+        ),
+        (Axis::Log10 { lo: 0.0, hi: 1.0 }, 4),
+        (Axis::Linear { lo: 0.0, hi: 1.0 }, 0),
+        (Axis::Linear { lo: 0.0, hi: 1.0 }, 65537),
+    ] {
+        assert!(
+            matches!(x_bin(&axis, bins, 0.5), Err(Error::InvalidInput { .. })),
+            "{axis:?} {bins}"
+        );
+    }
+    // D3.14
+    let log = Axis::Log10 {
+        lo: 5e-324,
+        hi: 1e308,
+    };
+    assert_eq!(x_bin(&log, 64, 5e-324).ok(), Some(XBin::Bin(0)));
+}
+
+#[test]
+fn merge_total_quantile_edges() {
+    use ricemath_verify::histogram::{
+        Axis, Histogram, error_quantile, histogram_total, merge_histograms,
+    };
+    let axis = Axis::Linear { lo: 0.0, hi: 4.0 };
+    let mut a = Histogram::<4, 8>::new(axis).unwrap_or_else(|e| panic!("{e}"));
+    let mut b = Histogram::<4, 8>::new(axis).unwrap_or_else(|e| panic!("{e}"));
+    a.add(1.0, Some(0));
+    b.add(1.0, Some(3));
+    b.add(2.5, None);
+    assert!(merge_histograms(&mut a, &b).is_ok());
+    assert_eq!(histogram_total(&a), 3);
+    // D3.15: den = 0 first, then num > den
+    assert!(matches!(
+        error_quantile(&a, 5, 0),
+        Err(Error::InvalidInput { name: "den", .. })
+    ));
+    assert!(matches!(
+        error_quantile(&a, 2, 1),
+        Err(Error::InvalidInput { name: "num", .. })
+    ));
+    // D8.6: the last cumulative bin holds the whole count
+    assert_eq!(error_quantile(&a, 1, 1).ok(), Some(Some(7)));
+    // unequal axes leave `into` unchanged
+    let other =
+        Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 5.0 }).unwrap_or_else(|e| panic!("{e}"));
+    assert!(matches!(
+        merge_histograms(&mut a, &other),
+        Err(Error::InvalidInput { .. })
+    ));
+    assert_eq!(histogram_total(&a), 3);
+}
+
+#[test]
+fn check_tier_edges() {
+    // D3.11: a tier passes at its bound and fails one ULP above, for Ulps(n)
+    for n in [0u64, 1, 2] {
+        let e = 1.0_f64;
+        let at = f64::from_bits(e.to_bits() + n);
+        let above = f64::from_bits(e.to_bits() + n + 1);
+        assert_eq!(check(&Tolerance::<f64>::ulps(n), e, at).ok(), Some(true));
+        assert_eq!(
+            check(&Tolerance::<f64>::ulps(n), e, above).ok(),
+            Some(false)
+        );
+    }
+    // D3.9: abs and rel are checked in that order
+    assert!(matches!(
+        Tolerance::<f64>::abs_rel(f64::NAN, -1.0),
+        Err(Error::InvalidInput { name: "abs", .. })
+    ));
+    assert!(matches!(
+        Tolerance::<f64>::abs_rel(0.0, -1.0),
+        Err(Error::InvalidInput { name: "rel", .. })
+    ));
+}
+
+#[test]
+fn text_edges() {
+    use ricemath_verify::field::{parse_expect, parse_f32, parse_f64, write_repr_f64};
+    // D3.17
+    assert_eq!(parse_f64("1e999").ok(), Some(f64::INFINITY));
+    assert_eq!(
+        parse_f64("-0").map(f64::to_bits).ok(),
+        Some((-0.0_f64).to_bits())
+    );
+    assert_eq!(parse_f32("5e-324").ok(), Some(0.0_f32));
+    assert!(parse_f64("nan").is_ok_and(f64::is_nan));
+    // D2.18
+    assert!(parse_expect("NoValue").is_ok());
+    assert!(parse_expect("InvalidInput:x").is_ok());
+    assert!(parse_expect("bogus").is_err());
+    // D3.28: a writer that fails gives its own error back
+    struct Failing;
+    impl core::fmt::Write for Failing {
+        fn write_str(&mut self, _: &str) -> core::fmt::Result {
+            Err(core::fmt::Error)
+        }
+    }
+    assert!(write_repr_f64(&mut Failing, 1.5).is_err());
+    // D8.1 on drawn bit patterns
+    let mut s = 0x9E37_79B9_7F4A_7C15_u64;
+    for _ in 0..500 {
+        s = s
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        let x = f64::from_bits(s);
+        if x.is_finite() {
+            let mut text = String::new();
+            assert!(write_repr_f64(&mut text, x).is_ok());
+            assert_eq!(
+                parse_f64(&text).map(f64::to_bits).ok(),
+                Some(x.to_bits()),
+                "{text}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "SVERIF F1: the Python ctypes package does not list x_bin, error_bin, parse_expect, list, write_repr_f64, write_repr_f32"]
+fn python_ctypes_lists_every_function() {
+    let stub = std::fs::read_to_string(common::repo_path("python/pyrmathverify/__init__.pyi"))
+        .unwrap_or_default();
+    let header = std::fs::read_to_string(common::repo_path("capi/include/ricemath_verify.h"))
+        .unwrap_or_default();
+    let missing: Vec<&str> = [
+        "x_bin",
+        "error_bin",
+        "parse_expect",
+        "list",
+        "write_repr_f64",
+        "write_repr_f32",
+    ]
+    .into_iter()
+    .filter(|f| !stub.contains(&format!("def {f}(")))
+    .collect();
+    let exported: Vec<&&str> = missing
+        .iter()
+        .filter(|f| header.contains(&format!("rm_verify_{f}(")))
+        .collect();
+    assert!(
+        exported.is_empty(),
+        "exported by C but not in the stub: {exported:?}"
+    );
+}
