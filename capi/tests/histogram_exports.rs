@@ -32,7 +32,7 @@ fn axis(hi: f64) -> RmVerifyAxis {
 
 fn name(d: &RmVerifyErrorDetail) -> String {
     let end = d.field.iter().position(|&b| b == 0).unwrap();
-    String::from_utf8(d.field[..end].iter().map(|&b| b.cast_unsigned()).collect()).unwrap()
+    String::from_utf8(d.field[..end].iter().map(|&b| b.to_ne_bytes()[0]).collect()).unwrap()
 }
 
 // Given each reference row, when the export runs, then value or error token matches.
