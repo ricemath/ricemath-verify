@@ -153,13 +153,18 @@ def main() -> None:
         for sb in singles(t):
             s = fo.from_bits(sb, t)
             size = fo.ulp_size_o(s, t)
-            x = "-" if npt is None else hb(fo.bits_of_float(float(np.spacing(npt(fo.native(s)))), t), t)
+            x = (
+                "-"
+                if npt is None
+                else hb(fo.bits_of_float(float(np.spacing(npt(fo.native(s)))), t), t)
+            )
             add("ulp_size", t, hb(sb, t), "-", hb(fo.to_bits(size, t), t), x)
         for vec in vectors(t):
             vals = [fo.from_bits(b, t) for b in vec]
-            exact = mp.sqrt(mp.mpf(sum(v.mag * v.mag for v in vals).numerator) / mp.mpf(
-                sum(v.mag * v.mag for v in vals).denominator
-            ))
+            exact = mp.sqrt(
+                mp.mpf(sum(v.mag * v.mag for v in vals).numerator)
+                / mp.mpf(sum(v.mag * v.mag for v in vals).denominator)
+            )
             add("l2_norm", t, ",".join(hb(b, t) for b in vec), "-", mp.nstr(exact, 17), "-")
     date = datetime.date.today().isoformat()
     head = (
