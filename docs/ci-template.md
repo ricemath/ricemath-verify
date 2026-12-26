@@ -34,6 +34,10 @@ The shell step keeps that checker green.
 - No wasm crate: remove `LIB_WASM_PACKAGE` and the replay steps that use it in `wheels.yml`.
 - No Python package: delete `wheels.yml`.
 
+## Package test
+
+`release-ci.yml` tests the unpacked `.crate` file of `LIB_CRATE` on every system (native, Alpine, emulated). The other crates keep only their function tests.
+
 ## Fixed rules
 
 - Pin each action to a full commit id.

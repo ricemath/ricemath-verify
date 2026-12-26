@@ -4,6 +4,7 @@ This file lists what is new for a user of `ricemath-verify`, release by release.
 
 ## Unreleased
 
+- The package that a user downloads is tested as it is: the gate and the release platforms unpack the `.crate` file and run `cargo test` in it; tests that read repository files or start other programs are no longer in the package.
 - The GitHub gate (`ci.yml`) runs on pushes to `main`, `dev-*` and `release/**`, on tags and on pull requests, not on every `task/...` branch push; a newer push to the same branch cancels the older run, except for tags and `release/` branches.
 - The test of the guide examples in `tests/doc_examples.rs` compiles them only where `rustc` builds for the system that runs the test. On other systems it prints one line with both names and skips.
 - Ada: `Merge_Histograms`, `Histogram_Total` and `Error_Quantile` are in the package `Ricemath_Verify.Histograms`. They are tested against `tests/data/histogram_merge.tsv`. Go, JavaScript and Excel have these functions already.

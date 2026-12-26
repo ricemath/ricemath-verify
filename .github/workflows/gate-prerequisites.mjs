@@ -500,3 +500,24 @@ test('Given the release check job, when read, then it runs no gate and needs no 
   assert.doesNotMatch(check, /tools\/gate\.sh|gate-setup\.sh/);
   assert.match(check, /cargo test --workspace --locked --release/);
 });
+
+test('Given release-ci.yml, when read, then each job tests the unpacked package', () => {
+  const text = readFileSync(join(root, '.github/workflows/release-ci.yml'), 'utf8');
+  const job = (name, next) => text.slice(text.indexOf(`\n  ${name}:`), next ? text.indexOf(`\n  ${next}:`) : undefined);
+  const native = job('native', 'musl');
+  const musl = job('musl', 'emulated');
+  const emulated = job('emulated');
+  for (const part of [native, musl, emulated]) {
+    assert.match(part, /cargo package --no-verify --allow-dirty --locked/);
+    assert.match(part, /tar -xzf/);
+    assert.match(part, /package-test/);
+  }
+  for (const part of [native, musl]) {
+    assert.match(part, /expected exactly one \.crate file/);
+  }
+  assert.match(native, /cygpath -u/);
+  assert.match(native, /cargo test --release\)/);
+  assert.match(musl, /CARGO_TARGET_DIR:-target/);
+  assert.match(emulated, /cross test --release --target/);
+  assert.doesNotMatch(text, /cargo test --release --locked --workspace\n/);
+});
