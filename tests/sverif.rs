@@ -508,6 +508,7 @@ fn python_ctypes_lists_every_function() {
 
 #[test]
 fn python_ctypes_matches_rust_bins_and_propagates_writer_failure() {
+    use core::fmt::Write as _;
     use ricemath_verify::histogram::{Axis, XBin, error_bin, x_bin};
     use std::io::Write as _;
     use std::process::{Command, Stdio};
@@ -547,10 +548,7 @@ fn python_ctypes_matches_rust_bins_and_propagates_writer_failure() {
             Err(Error::InvalidInput { name, .. }) => (format!("InvalidInput:{name}"), "-".into()),
             Err(error) => panic!("unexpected bin error: {error:?}"),
         };
-        input.push_str(&format!(
-            "{}\t{}\t{error}\t{value}\n",
-            row.function, row.args
-        ));
+        writeln!(input, "{}\t{}\t{error}\t{value}", row.function, row.args).unwrap();
     }
     let start = std::time::Instant::now();
     let mut child = Command::new("python3")
