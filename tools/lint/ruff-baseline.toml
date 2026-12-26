@@ -1,3 +1,5 @@
 extend = "ruff.toml"
 
 [lint.extend-per-file-ignores]
+# The public C field decoder is named list; the stub must preserve that API name.
+"python/pyrmathverify/__init__.pyi" = ["A001"]

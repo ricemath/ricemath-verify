@@ -76,6 +76,11 @@ Array arguments accept sequences; text arguments accept `str` encoded as UTF-8.
 | `rel_error`, `rel_error_f32` | `rel_error`, `rel_error_f32` | `float` |
 | `ulp_distance`, `ulp_distance_f32` | `ulp_distance`, `ulp_distance_f32` | `int` or `None` |
 | `ulp_size`, `ulp_size_f32` | `ulp_size`, `ulp_size_f32` | `float` |
+| `x_bin`, `x_bin_f32` | `x_bin`, `x_bin_f32` | `(kind, index)` tuple |
+| `error_bin`, `error_bin_f32` | `error_bin`, `error_bin_f32` | error bin `int` |
+| `parse_expect`, `parse_expect_f32` | `parse_expect`, `parse_expect_f32` | `(tag, name, line)` tuple |
+| `list`, `list_f32` | `list`, `list_f32` | copied items as `tuple[str, ...]` |
+| `write_repr_f64`, `write_repr_f32` | `write_repr_f64`, `write_repr_f32` | byte count `int` |
 | `parse_f64`, `parse_f32` | `parse_f64`, `parse_f32` | `float` |
 | `ulp_error`, `ulp_error_f32` | `ulp_error`, `ulp_error_f32` | `float` |
 | `signed_ulp_error`, `signed_ulp_error_f32` | `signed_ulp_error`, `signed_ulp_error_f32` | `float` |
@@ -119,7 +124,7 @@ Array arguments accept sequences; text arguments accept `str` encoded as UTF-8.
 | `LibraryNotFoundError` | library loading | `OSError`; raised at import, without C error detail |
 
 The operation signatures are in `python/pyrmathverify/__init__.pyi` and available through
-`inspect.signature`. Writer functions take a callable `w(bytes)` and a `Score`; `write_markdown` also
+`inspect.signature`. Score writer functions take a callable `w(bytes)` and a `Score`; `write_markdown` also
 takes a title between them. They return the total byte count. A callback failure becomes a C failure
 and can leave a written prefix. Give each concurrent writer its own sink.
 
@@ -128,8 +133,16 @@ and `position` (zero-based argument position, or `None`). Numeric fields `expect
 `expected_value`, `found_value` exist only when the C detail marks them present. Errors carry no shared
 state. Python argument binding and conversion can also raise ordinary Python exceptions.
 
-The unbound Rust operations are `parse_expect`, `list`, `write_repr_f64`, `write_repr_f32`, `x_bin`,
-`error_bin`: they have no C exports.
+The ctypes layer also provides the field and bin functions above; these are not yet exposed by
+the pyo3 module. `x_bin(axis, bins, x)` accepts `(kind, lo, hi)` with axis kind 0 linear or 1 log10,
+and returns `("bin", index)`, `("under", 0)`, `("over", 0)` or `("nan", 0)`. Its f32 alias keeps
+the double precision axis and coordinate. `error_bin(bins, ulps)` takes a full-width integer distance
+or `None`. `parse_expect(text)` returns `(tag, name, line)`, with tags `Value`, `NoValue`,
+`InvalidInput`, `Format` or `Io`; inactive name and line fields are `""` and 0.
+`list(text, separator)` accepts comma or semicolon, copies UTF-8 items into a tuple, and returns
+`()` for `"-"`. Both decoders also have identical `_f32` aliases. `write_repr_f64(w, x)` and
+`write_repr_f32(w, x)` stream bytes to `w`, return the byte count and raise `IoError` if the
+callback fails. The latter formats the rounded binary32 value with its shortest digits.
 
 ## Threads
 

@@ -585,7 +585,7 @@ if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' ':!docs/plannin
   fail "old Python name prefix: rename to pyrmath"
 fi
 step "Python: ruff check and ruff format --check (python/)"
-ruff check --config tools/lint/ruff.toml --select ALL python
+ruff check --config tools/lint/ruff-baseline.toml --select ALL python
 ruff format --config tools/lint/ruff.toml --check python
 step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python

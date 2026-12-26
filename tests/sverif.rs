@@ -505,3 +505,77 @@ fn python_ctypes_lists_every_function() {
         "exported by C but not in the stub: {exported:?}"
     );
 }
+
+#[test]
+fn python_ctypes_matches_rust_bins_and_propagates_writer_failure() {
+    use ricemath_verify::histogram::{Axis, XBin, error_bin, x_bin};
+    use std::io::Write as _;
+    use std::process::{Command, Stdio};
+
+    let script = common::repo_path("python/tests/test_missing_functions.py");
+    let library = common::repo_path("target/release/libricemath_verify_capi.so");
+    if !script.is_file() || !library.is_file() {
+        println!("SKIP: Python source and built C shared library are needed");
+        return;
+    }
+    let mut input = String::new();
+    for row in common::exact_rows()
+        .into_iter()
+        .filter(|row| matches!(row.function.as_str(), "x_bin" | "error_bin"))
+    {
+        let parts: Vec<&str> = row.args.split(',').collect();
+        let result = if row.function == "x_bin" {
+            let lo = common::float::<f64>(parts[1]);
+            let hi = common::float::<f64>(parts[2]);
+            let axis = if parts[0] == "linear" {
+                Axis::Linear { lo, hi }
+            } else {
+                Axis::Log10 { lo, hi }
+            };
+            x_bin(&axis, parts[3].parse().unwrap(), common::float(parts[4])).map(|bin| match bin {
+                XBin::Bin(index) => format!("bin:{index}"),
+                XBin::Under => "under".into(),
+                XBin::Over => "over".into(),
+                XBin::Nan => "nan".into(),
+            })
+        } else {
+            let ulps = (parts[1] != "none").then(|| parts[1].parse().unwrap());
+            error_bin(parts[0].parse().unwrap(), ulps).map(|bin| bin.to_string())
+        };
+        let (error, value) = match result {
+            Ok(value) => ("-".to_string(), value),
+            Err(Error::InvalidInput { name, .. }) => (format!("InvalidInput:{name}"), "-".into()),
+            Err(error) => panic!("unexpected bin error: {error:?}"),
+        };
+        input.push_str(&format!(
+            "{}\t{}\t{error}\t{value}\n",
+            row.function, row.args
+        ));
+    }
+    let start = std::time::Instant::now();
+    let mut child = Command::new("python3")
+        .arg(script)
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .env("PYTHONPATH", common::repo_path("python"))
+        .env("PYTHONDONTWRITEBYTECODE", "1")
+        .env("RICEMATH_VERIFY_LIB", library)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start Python ctypes regression");
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(input.as_bytes())
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(start.elapsed() < core::time::Duration::from_secs(60));
+}

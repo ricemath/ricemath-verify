@@ -14,6 +14,12 @@ ROOT = Path(__file__).resolve().parents[2]
 NAMES = {"x_bin", "error_bin", "parse_expect", "list", "write_repr_f64"}
 
 
+def equal(got: object, expected: object) -> None:
+    """Fail with both observed values."""
+    if got != expected:
+        pytest.fail(f"{got!r} != {expected!r}")
+
+
 def real(text: str) -> float:
     """Decode the binary64 fixture bits."""
     return struct.unpack(">d", bytes.fromhex(text.removeprefix("0x")))[0]
@@ -66,7 +72,7 @@ def invoke(call: object, name: str, args: str) -> str:
     chunks = []
     count = call(chunks.append, real(args))
     text = b"".join(chunks)
-    assert count == len(text)
+    equal(count, len(text))
     return text.decode("utf-8")
 
 
@@ -81,35 +87,35 @@ def test_field_and_bin_fixtures() -> None:
         counts[name] += 1
         for suffix in ("", "_f32"):
             got_error, got_value = replay(name, args, suffix)
-            assert got_error == error, row
+            equal(got_error, error)
             if error == "-":
-                assert got_value == unescape(value), row
-    assert all(counts.values())
+                equal(got_value, unescape(value))
+    equal(all(counts.values()), True)
 
 
 def test_repr_writer_failure() -> None:
     """Given a failing callback, when either repr writer runs, then C raises Io."""
 
     def fail(_chunk: bytes) -> None:
-        raise OSError("sink failed")
+        raise OSError
 
     for name in ("write_repr_f64", "write_repr_f32"):
         call = factory(name, FUNCTIONS[name])
         with pytest.raises(ERRORS[3]) as caught:
             call(fail, 1.25)
-        assert (caught.value.kind, caught.value.status) == (4, 4)
+        equal((caught.value.kind, caught.value.status), (4, 4))
 
 
 def test_borrowed_unicode_and_narrow_repr() -> None:
-    """Given Unicode and binary32 values, when called, then copied text and narrow digits survive."""
+    """Given Unicode and binary32 values, when called, then copied text and narrow digits agree."""
     for suffix in ("", "_f32"):
         call = factory("list" + suffix, FUNCTIONS["list" + suffix])
-        assert call("é,水,🙂", ",") == ("é", "水", "🙂")
-        assert call("-", ";") == ()
+        equal(call("é,水,🙂", ","), ("é", "水", "🙂"))
+        equal(call("-", ";"), ())
     chunks = []
     call = factory("write_repr_f32", FUNCTIONS["write_repr_f32"])
-    assert call(chunks.append, 0.1) == len(b"".join(chunks))
-    assert b"".join(chunks) == b"0.1"
+    equal(call(chunks.append, 0.1), len(b"".join(chunks)))
+    equal(b"".join(chunks), b"0.1")
 
 
 if __name__ == "__main__":
@@ -117,8 +123,7 @@ if __name__ == "__main__":
     for row in sys.stdin:
         name, args, error, value = row.rstrip("\n").split("\t")
         for suffix in ("", "_f32"):
-            assert replay(name, args, suffix) == (error, value), row
+            equal(replay(name, args, suffix), (error, value))
     test_field_and_bin_fixtures()
     test_repr_writer_failure()
     test_borrowed_unicode_and_narrow_repr()
-    print("ctypes fixture values, Rust bin results and Io callbacks passed")

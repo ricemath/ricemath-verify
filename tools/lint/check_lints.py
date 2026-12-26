@@ -173,7 +173,8 @@ def ruff_pairs(root: Path) -> set[tuple[str, str]]:
     paths = {
         path.relative_to(root).as_posix()
         for path in files(root)
-        if path.suffix == ".py" and path.relative_to(root).parts[0] in {"tools", "tests"}
+        if path.suffix in {".py", ".pyi"}
+        and path.relative_to(root).parts[0] in {"tools", "tests", "python"}
     }
     if shutil.which("ruff") is None:
         return set()
