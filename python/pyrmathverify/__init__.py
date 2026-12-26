@@ -3,8 +3,8 @@
 
 The pyo3 module pyrmathverify._native_pyo3 provides compiled scoring functions.
 Without it, the ctypes layer (Python 3.11+) loads the C library; set RICEMATH_VERIFY_LIB
-to override the repository target/release library. The ctypes layer also binds the field decoders, representation writers
-and input and error bin functions exported by C.
+to override the repository target/release library. The ctypes layer also binds the field
+decoders, representation writers and input and error bin functions exported by C.
 """
 
 import importlib
