@@ -64,7 +64,7 @@ fn emulated_job_sets_cross_config() {
     assert!(job.contains("$GITHUB_WORKSPACE/.github/cross.toml"));
     let install = job
         .find("Install QEMU handlers and cross")
-        .expect("install step");
+        .unwrap_or(usize::MAX);
     let cross = job.find("cross test").unwrap_or(0);
     assert!(
         install < cross,
