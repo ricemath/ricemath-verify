@@ -480,7 +480,6 @@ fn text_edges() {
 }
 
 #[test]
-#[ignore = "SVERIF F1: the Python ctypes package does not list x_bin, error_bin, parse_expect, list, write_repr_f64, write_repr_f32"]
 fn python_ctypes_lists_every_function() {
     let stub = std::fs::read_to_string(common::repo_path("python/pyrmathverify/__init__.pyi"))
         .unwrap_or_default();
