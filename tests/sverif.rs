@@ -496,14 +496,11 @@ fn python_ctypes_lists_every_function() {
     .into_iter()
     .filter(|f| {
         let declared = stub.contains(&format!("def {f}("));
-        // The builtin-named list export uses an explicit typed re-export.
-        let reexported = *f == "list"
-            && stub.lines().any(|line| line == "from ._list import list_fields as list")
-            && std::fs::read_to_string(common::repo_path("python/pyrmathverify/_list.pyi"))
-                .is_ok_and(|source| {
-                    source.contains("def list_fields(text: str, separator: str) -> tuple[str, ...]:")
-                });
-        !declared && !reexported
+        // The builtin-named list export is typed through the dynamic module attribute hook.
+        let dynamic = *f == "list"
+            && stub.contains("def __getattr__(name: Literal[\"list\"]) -> _ListFunction:")
+            && stub.contains("def __call__(self, text: str, separator: str) -> tuple[str, ...]:");
+        !declared && !dynamic
     })
     .collect();
     let exported: Vec<&&str> = missing

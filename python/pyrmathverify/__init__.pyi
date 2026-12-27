@@ -2,9 +2,9 @@
 
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from typing import Literal, Never, Protocol, overload
 
 from ._errors import VerifyError as VerifyError
-from ._list import list_fields as list
 from ._types import Class as Class
 
 __version__: str
@@ -154,3 +154,12 @@ def parse_expect_f32(text: str) -> tuple[str, str, int]: ...
 def list_f32(text: str, separator: str) -> tuple[str, ...]: ...
 def write_repr_f64(w: Callable[[bytes], object], x: float) -> int: ...
 def write_repr_f32(w: Callable[[bytes], object], x: float) -> int: ...
+
+# The list export is generated at runtime; describe it without shadowing the builtin.
+class _ListFunction(Protocol):
+    def __call__(self, text: str, separator: str) -> tuple[str, ...]: ...
+
+@overload
+def __getattr__(name: Literal["list"]) -> _ListFunction: ...
+@overload
+def __getattr__(name: str) -> Never: ...
