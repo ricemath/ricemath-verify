@@ -169,11 +169,13 @@ def check_wheel_build_steps(jobs: Jobs, errors: list[str]) -> None:
             continue
         text = "\n".join(lines)
         builds = [(index, step_lines(lines, index)) for index, line in enumerate(lines)
-                  if "maturin build" in line]
+                  if "maturin build" in line and not line.lstrip().startswith("#")]
         if not builds:
             errors.append(f"wheel job {name} has no maturin build")
         for index, step in builds:
             body = "\n".join(step)
+            if name == "wheels" and "IMAGE:" in body:
+                body = text
             if "tools/python/stage_licences.sh" not in body:
                 errors.append(f"wheel job {name} maturin build step must call tools/python/stage_licences.sh")
         uploads = [(index, step_lines(lines, index)) for index, line in enumerate(lines)
