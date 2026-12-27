@@ -7,7 +7,7 @@ Crate grade: B (lowest grade of the open findings; only F2 is open after recheck
 
 Test base: f795d9965b6a76cbf14613fe1db4ccb74613f55c. `nice -n 10 cargo test --offline --locked -j 2 --test sverif`: 61 passed, 0 failed, 1 ignored (F4), 0.54 s. No-default-features: 60 passed, 0 failed, 1 ignored, 0.52 s. Fresh comparison runtime: Python 3.14.4, numpy 2.3.5. Focused clippy passed. Tests only; production code and generated points are unchanged. D2.7–D2.25 now each have a named passing Rust test. Evidence below distinguishes fresh comparisons, bundled fixture replays and direct formula/property checks; it does not assert that all original independent-route requirements were rerun. Python/numpy fresh comparisons run only in the repository; unpacked-package tests retain bundled oracle checks without external programs. F2 stays open for the remaining scope, binding, documentation and validation audits, and the exhaustive D3.1 matrix.
 
-- F4 (OPEN, grade B), D3.31: exact common input does not imply equal float outputs across types. `ulp_size(1.0_f32)` is `f32::EPSILON`, whereas `ulp_size(1.0_f64)` is `f64::EPSILON`. The ignored test names F4 and preserves the failing universal assertion. This is a statement defect, not a production defect; no implementation change is proposed.
+- F4 (OPEN, grade B), D3.31: exact common input does not imply equal float outputs across types. `ulp_size(1.0_f32)` is `f32::EPSILON`, whereas `ulp_size(1.0_f64)` is `f64::EPSILON`. The ignored test names F4 and preserves the failing universal assertion; running it explicitly with `-- --ignored --exact` fails with 1.1920928955078125e-7 versus 2.220446049250313e-16. This is a statement defect, not a production defect; no implementation change is proposed.
 
 ## Method
 

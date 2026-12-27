@@ -1409,7 +1409,6 @@ fn d8_11_d8_12_d8_13_vector_identities_and_class_match() {
     assert!(!class_match(-0.0_f64, 0.0));
 }
 
-// Each D2 entry has its own test so that the report can name precise evidence.
 fn drawn_pairs<T: Float>(mut f: impl FnMut(T, T)) {
     let mut next = stream(102);
     for _ in 0..200 {
@@ -1566,7 +1565,6 @@ fn d2_13_merge_and_saturation() {
         }
     }
     assert_eq!(histogram_total(&h), 40);
-    // Doubling reaches saturation without mutating private counters or long loops.
     for _ in 0..64 {
         let copy = h.clone();
         ok(merge_histograms(&mut h, &copy));
@@ -2084,7 +2082,6 @@ fn d3_31_all_float_results_equal_across_types() {
     assert_eq!(f64::from(ok(ulp_size(1.0_f32))), ok(ulp_size(1.0_f64)));
 }
 
-/// Fresh route X results are kept in memory; installed packages are called, never read.
 fn upstream_points() -> &'static str {
     static POINTS: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     POINTS.get_or_init(|| {
