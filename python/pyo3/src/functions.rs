@@ -51,6 +51,8 @@ trait Elem: Float + Element + Copy + Send + Sync + 'static {
     fn pick(obj: &Bound<'_, PyAny>) -> PyResult<Self>;
     /// Widens the value to a Python float.
     fn widen(self) -> f64;
+    /// Writes the shortest representation of this element type.
+    fn repr(self, sink: &mut Sink<'_>) -> core::fmt::Result;
 }
 
 impl Elem for f64 {
@@ -60,6 +62,9 @@ impl Elem for f64 {
     fn widen(self) -> f64 {
         self
     }
+    fn repr(self, sink: &mut Sink<'_>) -> core::fmt::Result {
+        ricemath_verify::field::write_repr_f64(sink, self)
+    }
 }
 
 impl Elem for f32 {
@@ -68,6 +73,9 @@ impl Elem for f32 {
     }
     fn widen(self) -> f64 {
         f64::from(self)
+    }
+    fn repr(self, sink: &mut Sink<'_>) -> core::fmt::Result {
+        ricemath_verify::field::write_repr_f32(sink, self)
     }
 }
 
@@ -664,6 +672,129 @@ fn b_error_quantile<'py, T: Elem>(
     Ok(found.into_pyobject(py)?.into_any())
 }
 
+const P_BIN: Params = &[&["axis", "lo", "hi"], &["bins"], &["x"]];
+const P_ERROR_BIN: Params = &[&["bins"], &["ulps"], &["present"]];
+const P_LIST: Params = &[&["text"], &["len"], &["separator"]];
+
+fn b_x_bin<'py>(
+    py: Python<'py>,
+    axis: &Bound<'py, PyAny>,
+    bins: &Bound<'py, PyAny>,
+    x: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let (kind, lo, hi): (i32, f64, f64) = axis.extract()?;
+    let axis = match kind {
+        0 => Axis::Linear { lo, hi },
+        1 => Axis::Log10 { lo, hi },
+        _ => {
+            return Err(fail(
+                py,
+                &Error::InvalidInput {
+                    name: "axis",
+                    reason: "unknown axis kind",
+                },
+                P_BIN,
+            ));
+        }
+    };
+    let bin = ricemath_verify::histogram::x_bin(&axis, bins.extract()?, x.extract()?)
+        .map_err(|e| fail(py, &e, P_BIN))?;
+    use ricemath_verify::histogram::XBin;
+    let result = match bin {
+        XBin::Bin(index) => ("bin", index),
+        XBin::Under => ("under", 0),
+        XBin::Over => ("over", 0),
+        XBin::Nan => ("nan", 0),
+    };
+    Ok(result.into_pyobject(py)?.into_any())
+}
+
+fn b_error_bin<'py>(
+    py: Python<'py>,
+    bins: &Bound<'py, PyAny>,
+    ulps: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let result = ricemath_verify::histogram::error_bin(bins.extract()?, ulps.extract()?)
+        .map_err(|e| fail(py, &e, P_ERROR_BIN))?;
+    Ok(result.into_pyobject(py)?.into_any())
+}
+
+fn b_parse_expect<'py>(py: Python<'py>, text: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
+    use ricemath_verify::field::Expect;
+    let source = self::text(text)?;
+    let expected =
+        ricemath_verify::field::parse_expect(&source).map_err(|e| fail(py, &e, P_TEXT))?;
+    let result = match expected {
+        Expect::Value => ("Value", "", 0),
+        Expect::NoValue => ("NoValue", "", 0),
+        Expect::InvalidInput(name) => ("InvalidInput", name, 0),
+        Expect::Format(line) => ("Format", "", line),
+        Expect::Io => ("Io", "", 0),
+    };
+    Ok(result.into_pyobject(py)?.into_any())
+}
+
+fn b_list<'py>(
+    py: Python<'py>,
+    text: &Bound<'py, PyAny>,
+    separator: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let source = self::text(text)?;
+    let separator = self::text(separator)?;
+    let mut chars = separator.chars();
+    let separator = chars
+        .next()
+        .filter(|_| chars.next().is_none())
+        .unwrap_or('\0');
+    let items =
+        ricemath_verify::field::list(&source, separator).map_err(|e| fail(py, &e, P_LIST))?;
+    Ok(pyo3::types::PyTuple::new(py, items)?.into_any())
+}
+
+fn b_repr<'py, T: Elem>(
+    py: Python<'py>,
+    w: &Bound<'py, PyAny>,
+    x: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let mut sink = Sink {
+        w: w.clone(),
+        count: 0,
+    };
+    T::pick(x)?.repr(&mut sink).map_err(|_| {
+        fail(
+            py,
+            &Error::Io {
+                reason: "the writer failed",
+            },
+            P_SUMMARY,
+        )
+    })?;
+    Ok(sink.count.into_pyobject(py)?.into_any())
+}
+
+/// Makes two aliases whose arguments retain the same precision.
+macro_rules! shared_pair {
+    ($wide:ident, $narrow:ident, $body:ident, ($($p:ident),*)) => {
+        #[doc = concat!("Call `", stringify!($wide), "`; raise `VerifyError` on failure.")]
+        #[pyfunction]
+        #[pyo3(signature = ($($p),*))]
+        fn $wide<'py>(py: Python<'py>, $($p: &Bound<'py, PyAny>),*) -> PyResult<Bound<'py, PyAny>> {
+            $body(py, $($p),*)
+        }
+        #[doc = concat!("Call `", stringify!($narrow), "`; raise `VerifyError` on failure.")]
+        #[pyfunction]
+        #[pyo3(signature = ($($p),*))]
+        fn $narrow<'py>(py: Python<'py>, $($p: &Bound<'py, PyAny>),*) -> PyResult<Bound<'py, PyAny>> {
+            $body(py, $($p),*)
+        }
+    };
+}
+
+shared_pair!(x_bin, x_bin_f32, b_x_bin, (axis, bins, x));
+shared_pair!(error_bin, error_bin_f32, b_error_bin, (bins, ulps));
+shared_pair!(parse_expect, parse_expect_f32, b_parse_expect, (text));
+shared_pair!(list, list_f32, b_list, (text, separator));
+
 /// Makes the f64 and f32 Python functions of one body.
 macro_rules! pair {
     ($f64:ident, $f32:ident, $body:ident, ($($p:ident),*)) => {
@@ -700,6 +831,7 @@ pair!(
     b_error_quantile,
     (axis, cases, num, den)
 );
+pair!(write_repr_f64, write_repr_f32, b_repr, (w, x));
 pair!(class_, class_f32, b_class, (x));
 pair!(class_match, class_match_f32, b_class_match, (expected, got));
 pair!(abs_error, abs_error_f32, b_abs_error, (expected, got));
@@ -889,6 +1021,18 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         max_ulp_distance
     );
     add!(max_ulp_distance_f32);
+    add!(
+        x_bin,
+        x_bin_f32,
+        error_bin,
+        error_bin_f32,
+        parse_expect,
+        parse_expect_f32,
+        list,
+        list_f32,
+        write_repr_f64,
+        write_repr_f32
+    );
     register_histograms(m)?;
     m.add("__version__", ricemath_verify::VERSION)
 }

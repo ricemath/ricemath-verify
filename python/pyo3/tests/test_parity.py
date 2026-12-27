@@ -17,7 +17,7 @@ from pyrmathverify._types import Case, Score, Tolerance
 
 PACKAGE = Path(__file__).resolve().parents[1]
 STUB = PACKAGE.parent / "pyrmathverify" / "__init__.pyi"
-F32_FORMS = 29
+F32_FORMS = 34
 FIELDS = ("status", "kind", "kind_name", "name", "reason", "position", "index")
 CTYPES = {name: _functions.factory(name, params) for name, params in _functions.FUNCTIONS.items()}
 TIERS = (Tolerance(1, ulps=0), Tolerance(1, ulps=4), Tolerance(0, abs=1e-3, rel=1e-3))
@@ -62,7 +62,10 @@ def test_f64_and_f32_forms_match() -> None:
     pairs = [n for n in CTYPES if n.endswith("_f32")]
     check(len(pairs) == F32_FORMS, pairs)
     for name in pairs:
-        base = "parse_f64" if name == "parse_f32" else name.removesuffix("_f32")
+        base = {"parse_f32": "parse_f64", "write_repr_f32": "write_repr_f64"}.get(
+            name,
+            name.removesuffix("_f32"),
+        )
         base = "class_" if base == "class" else base
         check(hasattr(_native_pyo3, name) and hasattr(_native_pyo3, base), name)
         check(getattr(_native_pyo3, name) is not getattr(_native_pyo3, base), name)

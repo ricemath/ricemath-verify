@@ -133,8 +133,7 @@ and `position` (zero-based argument position, or `None`). Numeric fields `expect
 `expected_value`, `found_value` exist only when the C detail marks them present. Errors carry no shared
 state. Python argument binding and conversion can also raise ordinary Python exceptions.
 
-The ctypes layer also provides the field and bin functions above; these are not yet exposed by
-the pyo3 module. `x_bin(axis, bins, x)` accepts `(kind, lo, hi)` with axis kind 0 linear or 1 log10,
+Both backends provide the field and bin functions above. `x_bin(axis, bins, x)` accepts `(kind, lo, hi)` with axis kind 0 linear or 1 log10,
 and returns `("bin", index)`, `("under", 0)`, `("over", 0)` or `("nan", 0)`. Its f32 alias keeps
 the double precision axis and coordinate. `error_bin(bins, ulps)` takes a full-width integer distance
 or `None`. `parse_expect(text)` returns `(tag, name, line)`, with tags `Value`, `NoValue`,
