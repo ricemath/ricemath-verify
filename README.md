@@ -12,7 +12,7 @@ It is for Rust programmers who test numerical code or write accuracy reports.
 - It allocates no memory. The one exception is `read_file` (feature `std`).
 - It has no unsafe code.
 - It works with `f32` and `f64`.
-- It gives the same bits on every platform. Float math that is not plain IEEE arithmetic uses `libm`.
+- It gives the same bits on every platform for numbers, zeros and infinities, and whether a result is NaN is the same on every platform. The sign and payload bits of a NaN can differ between platforms; they are not part of this claim. Float math that is not plain IEEE arithmetic uses `libm`.
 
 ## Install
 
@@ -27,7 +27,7 @@ ricemath-verify = "0.1"
 ```
 
 - Versions: the crate needs Rust 1.85 or newer (edition 2024). The newest release is 0.1.2.
-- Platforms: the crate works on each platform that Rust supports. The results are the same on all of them.
+- Platforms: the crate works on each platform that Rust supports. The results are the same on all of them, except that the sign and payload bits of a NaN can differ.
 - For `no_std`, set `default-features = false`.
 
 Import line:

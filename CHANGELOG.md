@@ -4,6 +4,8 @@ This file lists what is new for a user of `ricemath-verify`, release by release.
 
 ## Unreleased
 
+- The same-bits claim is stated with its limit: numbers, zeros and infinities have the same bits on every platform, and whether a result is NaN is the same. The sign and payload bits of a NaN can differ between platforms. Documentation only; no function or result changed.
+
 - NOTICE now carries the licence text of each crate that a compiled package contains; the gate checks it
   with `tools/third_party_notices.py --check`. libm is listed as MIT only. The wheel carries NOTICE.
 
