@@ -142,6 +142,7 @@ The JDK tools are required, not skipped. Keep each test under one minute.
 | `docs/reports/` | Reports with their results files and MANIFEST (V1: `v1-fft.md`) |
 | `tools/lint/` | Lint standard v1 |
 | `spec/` | One spec per module |
+| `kotlin/`, `php/`, `swift/`, `vb/` | Each folder has its package, its tests, its page and its own `gate.sh`; a task of one language changes only its folder and its generator in `tools/` |
 
 ## C library error details
 The last argument is caller-owned error detail; null is allowed.

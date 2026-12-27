@@ -6,17 +6,16 @@ import tempfile
 from pathlib import Path
 
 BASE = "https://github.com/ricemath/ricemath-verify/blob/main/"
-UC = "docs/pages/under-construction.md#"
 LINKS = [
     ("Rust", "README.md"), ("Go", "go/README.md"),
     ("Python", "python/README.md"), ("JavaScript and TypeScript", "wasm/js/README.md"),
     ("C", "docs/c-api.md"), ("R", "r/README.md"),
     ("Perl", "docs/perl.md"), ("Java", "java/README.md"),
-    ("Ada", "docs/ada.md"), ("Kotlin (under construction)", UC + "kotlin"),
+    ("Ada", "docs/ada.md"), ("Kotlin", "kotlin/README.md"),
     ("Fortran", "fortran/README.md"), ("MATLAB and Octave", "docs/matlab.md"),
     ("C# and .NET", "csharp/README.md"), ("Excel", "docs/excel.md"),
-    ("PHP (under construction)", UC + "php"), ("Swift (under construction)", UC + "swift"),
-    ("Visual Basic (under construction)", UC + "vb"),
+    ("PHP", "php/README.md"), ("Swift", "swift/README.md"),
+    ("Visual Basic", "vb/README.md"),
     ("COBOL", "cobol/README.md"),
 ]
 LANGUAGES = "**Languages:** " + " | ".join(f"[{n}]({BASE}{p})" for n, p in LINKS)
@@ -37,9 +36,12 @@ BANNED = [
 PAGES = [
     "README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
     "fortran/README.md", "cobol/README.md", "java/README.md", "csharp/README.md",
+    "kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md",
 ]
 FUNCTIONS = "docs/pages/functions.md"
 SPECIAL = {FUNCTIONS, "docs/pages/under-construction.md"}
+PREP = "<!-- package: in preparation -->"
+LANG_PAGES = {"kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md"}
 PLAIN = "**In plain words:**"
 
 
@@ -111,6 +113,8 @@ def check_page(
     before, _, tail = text.rpartition("\n## Technical notes")
     head = before if before and "\n## " not in tail else text
     errors += [f"{rel}: banned text {w!r}" for w in BANNED if w in head]
+    if rel in LANG_PAGES and PREP in text:
+        return
     mine = documented(text, names)
     errors += [
         f"{rel}: the In plain words paragraph of {fn} differs from functions.md"
@@ -180,6 +184,20 @@ def self_test() -> int:
         if not any("no ### header" in e for e in check(Path(tmp))):
             print("self-test failed: functions.md without a header")
             return 1
+    for rel, marked in (("kotlin/README.md", True), ("kotlin/README.md", False)):
+        with tempfile.TemporaryDirectory() as tmp:
+            make_tree(Path(tmp), good, FOOTER, "")
+            page = Path(tmp, rel)
+            page.parent.mkdir(parents=True, exist_ok=True)
+            mark = PREP + "\n\n" if marked else ""
+            page.write_text(
+                f"# x\n\n{LANGUAGES}\n\n{mark}Text.\n\n## Release notes\n\nNone.\n\n{FOOTER}\n",
+                encoding="utf-8",
+            )
+            faults = [e for e in check(Path(tmp)) if e.startswith(rel)]
+            if bool(faults) == marked:
+                print(f"self-test failed: language page, marker {marked}: {faults}")
+                return 1
     print("check_pages self-test ok")
     return 0
 
