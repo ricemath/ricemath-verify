@@ -9,6 +9,13 @@ ErrorDetail = TYPES["Detail"]
 class VerifyError(Exception):
     """A C failure with its status, position, text, and present numeric fields."""
 
+    status: int
+    kind: int
+    kind_name: str
+    name: str
+    reason: str
+    position: int | None
+
     def __init__(self, code: int, detail: ErrorDetail) -> None:
         """Copy the caller-owned detail before raising."""
         self.status, self.kind = code, LIB.rm_verify_error_kind(code)

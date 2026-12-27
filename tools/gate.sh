@@ -591,6 +591,9 @@ step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-verify-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_VERIFY_LIB="$PWD/target/release/libricemath_verify_capi.so" RICEMATH_VERIFY_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
+step "Python: pyrmathverify public names have complete types (pyright --verifytypes, 100 percent)"
+command -v pyright >/dev/null 2>&1 || fail "required tool pyright is not installed (the type completeness step is not skipped)"
+PYTHONPATH=python pyright --verifytypes pyrmathverify --ignoreexternal
 step "Python: pyo3 module pyrmathverify._native_pyo3 (python/pyo3): fmt, clippy, cargo test, build, pytest"
 cargo fmt --manifest-path python/pyo3/Cargo.toml --check
 cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3 --all-targets -- -D warnings
