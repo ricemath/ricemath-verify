@@ -1,0 +1,2 @@
+- start: read AGENTS, errors/types; fix vulture unused + pyright gaps; add gate step
+- vulture: added tools/vulture_whitelist.py (names kept public); pyright verifytypes already 100%
