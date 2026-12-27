@@ -1,7 +1,7 @@
 # SVERIF-2 report
 
-Base: 482ede85b4b2f42f67488306690cdcb933e9516a. Date: 2026-12-26. Statements: 136 (28 yes, 2 no, 106 SKIPPED).
-Crate grade: C (lowest grade of the findings F1 to F3).
+Base: 482ede85b4b2f42f67488306690cdcb933e9516a. Date: 2026-12-26. Statements: 136 (28 yes, 2 no, 106 SKIPPED). Recheck 1 (base fa6c0c057eab37c0b4c2f62d5b5d8ebc7487c87c, 2026-12-26): D5.4 and D6.4 are now yes; F1 and F3 closed; F2 open.
+Crate grade: B (lowest grade of the open findings; only F2 is open after recheck 1).
 
 ## Method
 
@@ -14,9 +14,9 @@ Crate grade: C (lowest grade of the findings F1 to F3).
 
 ## Findings
 
-- F1 (grade C), D5.4: the Python ctypes package does not bind six functions that the C library exports: x_bin, error_bin, parse_expect, list, write_repr_f64, write_repr_f32. Proof: the header declares `rm_verify_<name>` for each; python/pyrmathverify/__init__.pyi has no `def` for them; `__init__.py` lines 7-8 say "no C exports", which is not true on this base. Ignored test: `python_ctypes_lists_every_function` in tests/sverif.rs. If an open binding row adds them, that row closes this finding.
-- F2 (grade B), SKIPPED statements (SVERIF-FIX-2 added tests for D3.4 to D3.6, D3.8 to D3.11, D3.15, D3.17 to D3.21, D3.23 to D3.26, D4.2, D4.4, D4.6, D4.8 to D4.17, D8.1 to D8.13; `cargo test --offline --test sverif` -> 34 passed, 1 ignored; no new failing test, so no new finding. Not provable by a Rust test through the public API: D3.16 (a cell at `u64::MAX` cannot be built; the counts are private), D8.14, and the NoValue result of `growth_fit`. The first row text follows): every statement marked SKIPPED in the table was not checked in this 40-minute row; none counts as yes. Also SKIPPED by tool or time: bit-for-bit comparison with numpy float32 for D2.5, numpy.linalg.norm for D2.19, numpy.polyfit for D2.23, coverage evidence (see below), `cargo public-api` (not installed; the `pub use` lines of src/lib.rs were read), mutation checks (D7.7), the route X of the upstream function lists, Go and Python test runs.
-- F3 (grade B), D6.4: fewer doc examples than public functions (see the table row). Closed in SVERIF-FIX-2: examples added for every public function of vector.rs, field.rs, tolerance.rs, histogram.rs and table.rs; `cargo test --offline --doc` -> 57 passed.
+- F1 (CLOSED in recheck 1, was grade C), D5.4: the Python ctypes package does not bind six functions that the C library exports: x_bin, error_bin, parse_expect, list, write_repr_f64, write_repr_f32. Proof: the header declares `rm_verify_<name>` for each; python/pyrmathverify/__init__.pyi has no `def` for them; `__init__.py` lines 7-8 say "no C exports", which is not true on this base. Ignored test: `python_ctypes_lists_every_function` in tests/sverif.rs. If an open binding row adds them, that row closes this finding. Recheck 1: the test has no `#[ignore]` and passed: `cargo test --offline --test sverif` -> 35 passed, 0 ignored.
+- F2 (OPEN, grade B), SKIPPED statements (SVERIF-FIX-2 added tests for D3.4 to D3.6, D3.8 to D3.11, D3.15, D3.17 to D3.21, D3.23 to D3.26, D4.2, D4.4, D4.6, D4.8 to D4.17, D8.1 to D8.13; `cargo test --offline --test sverif` -> 34 passed, 1 ignored; no new failing test, so no new finding. Not provable by a Rust test through the public API: D3.16 (a cell at `u64::MAX` cannot be built; the counts are private), D8.14, and the NoValue result of `growth_fit`. The first row text follows): every statement marked SKIPPED in the table was not checked in this 40-minute row; none counts as yes. Also SKIPPED by tool or time: bit-for-bit comparison with numpy float32 for D2.5, numpy.linalg.norm for D2.19, numpy.polyfit for D2.23, coverage evidence (see below), `cargo public-api` (not installed; the `pub use` lines of src/lib.rs were read), mutation checks (D7.7), the route X of the upstream function lists, Go and Python test runs. Recheck 1: `cargo test --offline --test sverif` -> 35 passed, 0 ignored. Statements still marked SKIPPED in the table were not re-proved in this row; none counts as yes. The tools mpmath and numpy are available, but no new test was written for these statements in recheck 1.
+- F3 (CLOSED in recheck 1, was grade B), D6.4: fewer doc examples than public functions (see the table row). Closed in SVERIF-FIX-2: examples added for every public function of vector.rs, field.rs, tolerance.rs, histogram.rs and table.rs; `cargo test --offline --doc` -> 57 passed. Recheck 1: `cargo test --offline --doc` -> 57 passed.
 
 ## Tools that were missing
 
@@ -122,7 +122,7 @@ Crate grade: C (lowest grade of the findings F1 to F3).
 | D5.1 | yes | name search in capi/include/ricemath_verify.h: each of the 36 function names has an `rm_verify_<name>` declaration (a name hit; the f32 forms were not each read, see F2) | C: capi/include/ricemath_verify.h declares, for each function of D1 that the Rust crate ma |
 | D5.2 | SKIPPED | not checked in this 40-minute row (finding F2) | C error mapping: every function returns a code with `code & 255` = kind and `code >> 8` =  |
 | D5.3 | SKIPPED | not checked in this 40-minute row (finding F2) | C: a null required pointer returns `RM_VERIFY_NULL_POINTER` with the parameter position, a |
-| D5.4 | no | F1: python/pyrmathverify/__init__.pyi lacks x_bin, error_bin, parse_expect, list, write_repr_f64, write_repr_f32; capi/include/ricemath_verify.h exports all six; python/pyrmathverify/__init__.py lines 7-8 say they have no C exports. Test python_ctypes_lists_every_function (ignored) fails | Python ctypes: `python/pyrmathverify` exposes each function of D5.1 (the `f64` and `f32` f |
+| D5.4 | yes | tests/sverif.rs python_ctypes_lists_every_function; passed (not ignored) in `cargo test --offline --test sverif` -> 35 passed, 0 ignored (F1 closed) | Python ctypes: `python/pyrmathverify` exposes each function of D5.1 (the `f64` and `f32` f |
 | D5.5 | yes | name search in python/pyo3/src: all 36 names found (a name hit, not a call; see F2) | pyo3: `python/pyo3` exposes the same function set as D5.4 and maps the same four error kin |
 | D5.6 | yes | name search in wasm/src and wasm/js: all 36 names found (a name hit; see F2) | wasm: the module exports the call table (`rm_verify_wasm_call`, `rm_verify_wasm_call_f32`, |
 | D5.7 | yes | search for `func <Name>` in go/*.go: all 36 names found | Go: package `go/` exposes `UlpDistance`, `NewClass`, `ClassMatch`, `AbsError`, `RelError`, |
@@ -135,7 +135,7 @@ Crate grade: C (lowest grade of the findings F1 to F3).
 | D6.1 | yes | `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --no-deps` -> Finished, no warning | Every public item (function, type, constant, variant) has a doc comment; `cargo doc` with  |
 | D6.2 | SKIPPED | not checked in this 40-minute row (finding F2) | Each public function doc states the unit (or "none"), the valid range, a citation and the  |
 | D6.3 | SKIPPED | not checked in this 40-minute row (finding F2) | The f32 rule (owner decision D45) is stated per function: formulas with published f64 coef |
-| D6.4 | no | F3: `cargo test --offline --doc` -> 29 passed; src/*.rs hold 29 fenced examples for 36 public functions (vector.rs 5 for 7, field.rs 2 for 6, tolerance.rs 3 for 5, histogram.rs 4 for 7, table.rs 1 for 2, score.rs 2 for 2 plus types) | Each public function has one doc example that compiles and runs. |
+| D6.4 | yes | `cargo test --offline --doc` -> 57 passed, 0 failed (F3 closed) | Each public function has one doc example that compiles and runs. |
 | D6.5 | SKIPPED | not checked in this 40-minute row (finding F2) | Every spec `citations` entry has `source`, `work`, `locator`, `read`. Entries with `read:  |
 | D6.6 | SKIPPED | not checked in this 40-minute row (finding F2) | Every error name that the docs list for a function (`InvalidInput x`, ...) matches the nam |
 | D6.7 | SKIPPED | not checked in this 40-minute row (finding F2) | Each binding has docs that list every function and one example that runs (docs/c-api.md, d |
@@ -166,3 +166,5 @@ Crate grade: C (lowest grade of the findings F1 to F3).
 | D8.14 | SKIPPED | not checked in this 40-minute row (finding F2) | Binding round trip: a value sent through C, wasm, Go, Python ctypes and pyo3 and returned  |
 
 SVERIF: C 2026-12-26 482ede85b4b2f42f67488306690cdcb933e9516a
+
+SVERIF: B 2026-12-26 fa6c0c057eab37c0b4c2f62d5b5d8ebc7487c87c
