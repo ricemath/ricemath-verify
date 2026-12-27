@@ -180,14 +180,18 @@ def build_steps(lines: list[str]) -> list[tuple[int, list[str]]]:
     return builds
 
 
-def check_wheel_uploads(name: str, lines: list[str], builds: list[tuple[int, list[str]]], errors: list[str]) -> None:
+def check_wheel_uploads(
+    name: str, lines: list[str], builds: list[tuple[int, list[str]]], errors: list[str]
+) -> None:
     """Require built wheels to pass licence checks before artifact upload."""
     uploads = [
         index for index, line in enumerate(lines) if "actions/upload-artifact@" in line
     ]
-    for index in uploads:
-        if "tools/python/check_wheel_licences.py" not in "\n".join(lines[:index]):
-            errors.append(f"wheel job {name} must check wheel licences before upload")
+    errors.extend(
+        f"wheel job {name} must check wheel licences before upload"
+        for index in uploads
+        if "tools/python/check_wheel_licences.py" not in "\n".join(lines[:index])
+    )
     for build_index, _ in builds:
         checked = any(
             build_index < upload_index
@@ -208,9 +212,11 @@ def check_wheel_build_steps(jobs: Jobs, errors: list[str]) -> None:
         builds = build_steps(lines)
         if not builds:
             errors.append(f"wheel job {name} has no maturin build")
-        for _, step in builds:
-            if "tools/python/stage_licences.sh" not in "\n".join(step):
-                errors.append(f"wheel job {name} maturin build step must call tools/python/stage_licences.sh")
+        errors.extend(
+            f"wheel job {name} maturin build step must call tools/python/stage_licences.sh"
+            for _, step in builds
+            if "tools/python/stage_licences.sh" not in "\n".join(step)
+        )
         check_wheel_uploads(name, lines, builds, errors)
     sdist = next((lines for name, lines in jobs if name == "sdist"), [])
     if "tools/python/stage_licences.sh" in "\n".join(sdist):
