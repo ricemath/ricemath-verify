@@ -2137,6 +2137,13 @@ fn d2_4_class_match_truth_table() {
 // SVERIF-FIX-R3-2: statements D1.2 to D1.17, D6.2 to D6.7 and D7.1 to D7.9.
 // ---------------------------------------------------------------------------------------
 
+/// False in the unpacked crates.io package, which holds no `spec/`, `docs/`, `tools/` or
+/// `PLAN.md`; the tests that read those files do nothing there (the gate runs them in the
+/// full checkout).
+fn full_checkout() -> bool {
+    common::repo_path("tools/gate.sh").is_file()
+}
+
 fn read_repo(path: &str) -> String {
     std::fs::read_to_string(common::repo_path(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
@@ -2362,6 +2369,9 @@ fn d1_8_fractional_score_report_names() {
 
 #[test]
 fn d1_9_spec_functions_are_public_items_of_their_module() {
+    if !full_checkout() {
+        return;
+    }
     let all = specs();
     assert_eq!(all.len(), 18, "spec files: {}", all.len());
     for s in &all {
@@ -2384,6 +2394,9 @@ fn d1_9_spec_functions_are_public_items_of_their_module() {
 
 #[test]
 fn d1_10_every_public_function_is_in_a_spec() {
+    if !full_checkout() {
+        return;
+    }
     let all = specs();
     let mut seen = MODULES.to_vec();
     seen.dedup();
@@ -2420,6 +2433,9 @@ fn d1_10_every_public_function_is_in_a_spec() {
 
 #[test]
 fn d1_11_spec_only_functions_are_public_and_documented() {
+    if !full_checkout() {
+        return;
+    }
     let plan = read_repo("PLAN.md");
     let names = [
         ("fractional", "signed_ulp_error"),
@@ -2537,6 +2553,9 @@ fn d1_14_error_non_exhaustive_and_float_sealed() {
 
 #[test]
 fn d1_15_no_stub_text_and_every_spec_implemented() {
+    if !full_checkout() {
+        return;
+    }
     for dir in ["src", "capi", "wasm", "go", "python"] {
         for file in files_under(dir, &[".rs", ".go", ".py", ".pyi"]) {
             let text = read_repo(&file);
@@ -2664,6 +2683,9 @@ fn d6_2_each_function_doc_has_sections() {
 
 #[test]
 fn d6_3_f32_rule_is_stated_per_function() {
+    if !full_checkout() {
+        return;
+    }
     // Measured: functions whose doc or spec says what number type the computation uses.
     let mut gaps = Vec::new();
     for s in specs() {
@@ -2684,6 +2706,9 @@ fn d6_3_f32_rule_is_stated_per_function() {
 
 #[test]
 fn d6_5_citation_entries_have_fields() {
+    if !full_checkout() {
+        return;
+    }
     let mut gaps = Vec::new();
     let mut entries = 0;
     let mut without_work = 0;
@@ -2802,6 +2827,9 @@ fn d6_6_documented_error_names_match_behaviour() {
 
 #[test]
 fn d6_7_c_api_doc_lists_every_exported_function() {
+    if !full_checkout() {
+        return;
+    }
     // Listing only. Running the examples of each binding needs its toolchain (go, node,
     // python3); `tools/gate.sh` runs them, this test does not.
     let header = read_repo("capi/include/ricemath_verify.h");
@@ -2982,6 +3010,9 @@ fn sha256_hex(data: &[u8]) -> String {
 
 #[test]
 fn d7_1_oracle_tools_do_not_call_the_crate() {
+    if !full_checkout() {
+        return;
+    }
     let files = files_under("tools/oracle", &[".py"]);
     assert!(files.len() >= 10, "{files:?}");
     for file in files {
@@ -3007,6 +3038,9 @@ fn d7_1_oracle_tools_do_not_call_the_crate() {
 
 #[test]
 fn d7_2_fixture_manifest_hashes_match() {
+    if !full_checkout() {
+        return;
+    }
     let manifest = read_repo("tests/fixtures/MANIFEST");
     let mut listed = Vec::new();
     for l in manifest
@@ -3055,6 +3089,9 @@ fn d7_3_fixture_headers_name_route_and_generator() {
 
 #[test]
 fn d7_6_spec_validation_tests_exist_and_call_the_function() {
+    if !full_checkout() {
+        return;
+    }
     let mut checked = 0;
     for s in specs() {
         for l in s.text.lines() {
@@ -3088,6 +3125,9 @@ fn d7_8_replay_guard_has_accept_and_reject_tests() {
 
 #[test]
 fn d7_9_gate_ends_green_and_names_every_binding() {
+    if !full_checkout() {
+        return;
+    }
     let gate = read_repo("tools/gate.sh");
     assert!(gate.trim_end().ends_with("printf '\\nGATE GREEN\\n'"));
     for binding in [
