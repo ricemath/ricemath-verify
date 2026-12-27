@@ -29,5 +29,14 @@ CRITERIA:
 2. Given the statements D5.8 to D5.13, when the tests run, then each passes or is SKIPPED with a reason that names a missing tool.
 3. Given the head, when docs/sverif/report.md is read, then each of these statements is yes with evidence or SKIPPED with a reason.
 
+KEY_TAIL: SVERIF-FIX-R3-4-SPEC-CITATIONS-WORK-KEY
+TITLE: Add the work key to the spec citations (finding F5)
+SIZE: s
+DEPENDS_ON: none
+TEXT: Finding F5 of docs/sverif/report.md. 16 of the 19 citations entries in spec/*.yaml have no `work` key, and D6.5 asks for source, work, locator and read in each. Add the key to each entry from the work the entry already names. Do not change a locator or a read value.
+CRITERIA:
+1. Given spec/*.yaml, when `cargo test --offline --test sverif d6_5` runs, then every entry has a work key.
+2. Given docs/sverif/report.md, when F5 is read, then it is marked closed with the test id.
+
 ## Recheck 4 of F2 (D5 binding statements)
 - D5.2, D5.3, D5.8, D5.11, D5.12 are now yes; D5.13 is no (Go returns the writer error, not `IoError`). D5.9 and D5.10 stay SKIPPED: wasmtime and wasm-pack are not installed here. Open: probe kind 6 (panic) for D5.3; read the Python ctypes, pyo3 and wasm signatures for D5.11; probe the wasm and Python failing callbacks for D5.13.

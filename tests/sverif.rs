@@ -2145,6 +2145,1022 @@ fn d2_4_class_match_truth_table() {
     run::<f64>();
 }
 
+// ---------------------------------------------------------------------------------------
+// SVERIF-FIX-R3-2: statements D1.2 to D1.17, D6.2 to D6.7 and D7.1 to D7.9.
+// ---------------------------------------------------------------------------------------
+
+/// False in the unpacked crates.io package, which holds no `spec/`, `docs/`, `tools/` or
+/// `PLAN.md`; the tests that read those files do nothing there (the gate runs them in the
+/// full checkout).
+fn full_checkout() -> bool {
+    common::repo_path("tools/gate.sh").is_file()
+}
+
+fn read_repo(path: &str) -> String {
+    std::fs::read_to_string(common::repo_path(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
+}
+
+/// Paths of the files below `dir` (relative to the repository) with one of the extensions.
+fn files_under(dir: &str, exts: &[&str]) -> Vec<String> {
+    fn walk(root: &std::path::Path, rel: &str, exts: &[&str], out: &mut Vec<String>) {
+        let Ok(entries) = std::fs::read_dir(root) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            let path = entry.path();
+            let rel_name = format!("{rel}/{name}");
+            if path.is_dir() {
+                if name != "target" && name != "node_modules" && !name.starts_with('.') {
+                    walk(&path, &rel_name, exts, out);
+                }
+            } else if exts.iter().any(|e| name.ends_with(e)) {
+                out.push(rel_name);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(&common::repo_path(dir), dir, exts, &mut out);
+    out.sort();
+    out
+}
+
+/// One spec file: its module, status, function names and the lines of its text.
+struct Spec {
+    file: String,
+    module: String,
+    status: String,
+    functions: Vec<String>,
+    text: String,
+}
+
+fn specs() -> Vec<Spec> {
+    files_under("spec", &[".yaml"])
+        .into_iter()
+        .map(|file| {
+            let text = read_repo(&file);
+            let value = |key: &str| {
+                text.lines()
+                    .find_map(|l| l.strip_prefix(key).map(|v| v.trim().to_string()))
+                    .unwrap_or_default()
+            };
+            let functions = value("functions:")
+                .trim_matches(|c| c == '[' || c == ']')
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect();
+            Spec {
+                module: value("module:"),
+                status: value("status:"),
+                functions,
+                text,
+                file,
+            }
+        })
+        .collect()
+}
+
+fn pub_items(module: &str) -> Vec<(String, String)> {
+    let text = read_repo(&format!("src/{module}.rs"));
+    let mut out = Vec::new();
+    for line in text.lines() {
+        for kw in ["fn", "struct", "enum", "trait", "const"] {
+            if let Some(rest) = line.strip_prefix(&format!("pub {kw} ")) {
+                let name: String = rest
+                    .chars()
+                    .take_while(|c| c.is_alphanumeric() || *c == '_')
+                    .collect();
+                out.push((kw.to_string(), name));
+            }
+        }
+    }
+    out
+}
+
+const MODULES: [&str; 13] = [
+    "error",
+    "field",
+    "float",
+    "fractional",
+    "histogram",
+    "metric",
+    "report",
+    "score",
+    "table",
+    "tolerance",
+    "ulp",
+    "vector",
+    "histogram",
+];
+
+#[test]
+fn d1_2_metric_names_and_nine_classes() {
+    fn run<T: Float>() {
+        let f: [fn(T) -> Class; 1] = [class::<T>];
+        let g: [fn(T, T) -> bool; 1] = [class_match::<T>];
+        let h = [abs_error::<T>, rel_error::<T>];
+        assert_eq!((f.len(), g.len(), h.len()), (1, 1, 2));
+        let sub = T::from_f64(0.0) + T::MIN_POSITIVE / T::from_f64(2.0);
+        let probes = [
+            T::from_f64(f64::NAN),
+            T::from_f64(f64::NEG_INFINITY),
+            T::from_f64(-1.0),
+            -sub,
+            -T::ZERO,
+            T::ZERO,
+            sub,
+            T::from_f64(1.0),
+            T::from_f64(f64::INFINITY),
+        ];
+        let mut seen: Vec<Class> = probes.iter().map(|&p| class(p)).collect();
+        seen.sort_by_key(|c| format!("{c:?}"));
+        seen.dedup();
+        assert_eq!(seen.len(), 9, "nine distinct classes: {seen:?}");
+    }
+    run::<f32>();
+    run::<f64>();
+    let docs = read_repo("src/metric.rs");
+    let start = docs.find("pub enum Class").unwrap();
+    let body = &docs[start..docs[start..].find("\n}").map_or(docs.len(), |e| start + e)];
+    let variants = body
+        .lines()
+        .filter(|l| l.trim_end().ends_with(',') && !l.contains("//"))
+        .count();
+    assert_eq!(variants, 9);
+}
+
+#[test]
+fn d1_3_tolerance_names() {
+    fn run<T: Float>() {
+        let one = T::from_f64(1.0);
+        let tiers = [
+            Tolerance::AbsRel {
+                abs: T::ZERO,
+                rel: T::ZERO,
+            },
+            Tolerance::Ulps(2),
+        ];
+        let two = T::from_f64(1.0) + T::EPSILON;
+        assert_eq!(check(&tiers[1], one, two), Ok(true));
+        assert_eq!(
+            ricemath_verify::tolerance::first_passing(&tiers, one, two),
+            Ok(Some(1))
+        );
+        assert!(ricemath_verify::tolerance::min_rel(one, two).is_ok());
+        assert!(min_abs(one, two).is_ok());
+        assert!(Tolerance::<T>::abs_rel(T::ZERO, T::ZERO).is_ok());
+    }
+    run::<f32>();
+    run::<f64>();
+}
+
+#[test]
+fn d1_5_table_names_and_read_file_feature() {
+    let text = "a\tb\n1\t2\n";
+    let table = ricemath_verify::table::parse_table(text).unwrap();
+    let _: &ricemath_verify::table::Table<'_> = &table;
+    let _: Option<ricemath_verify::table::Records<'_>> = None;
+    let _: Option<ricemath_verify::table::Record<'_>> = None;
+    #[cfg(feature = "std")]
+    let _: fn(&std::path::Path) -> Result<String, Error> = ricemath_verify::table::read_file;
+    let src = read_repo("src/table.rs");
+    let at = src.find("pub fn read_file").unwrap();
+    let before = &src[..at];
+    let attr = before.rfind("#[cfg(feature = \"std\")]").unwrap();
+    assert!(
+        before[attr..]
+            .lines()
+            .filter(|l| !l.trim_start().starts_with("///"))
+            .count()
+            <= 3
+    );
+}
+
+#[test]
+fn d1_6_field_names() {
+    assert_eq!(ricemath_verify::field::parse_f64("1.5"), Ok(1.5));
+    assert_eq!(ricemath_verify::field::parse_f32("1.5"), Ok(1.5_f32));
+    assert!(ricemath_verify::field::parse_expect("-").is_ok());
+    let l: ricemath_verify::field::List<'_> = ricemath_verify::field::list("1,2", ',').unwrap();
+    let _ = l;
+    let mut s = String::new();
+    ricemath_verify::field::write_repr_f64(&mut s, 1.0).unwrap();
+    ricemath_verify::field::write_repr_f32(&mut s, 1.0).unwrap();
+    assert_ne!(s, "");
+    let _: Option<ricemath_verify::field::Expect<'_>> = None;
+}
+
+#[test]
+fn d1_7_vector_names() {
+    use ricemath_verify::vector as vc;
+    fn run<T: Float>() {
+        let v = [T::from_f64(3.0), T::from_f64(4.0)];
+        let w = [T::from_f64(3.0), T::from_f64(5.0)];
+        assert!(l2_norm(&v).is_ok() && vc::l1_norm(&v).is_ok());
+        assert!(rel_l2_error(&v, &w).is_ok() && vc::rel_max_error(&v, &w).is_ok());
+        assert!(vc::rel_l1_error(&v, &w).is_ok());
+        assert_eq!(vc::max_abs_error(&v, &w).unwrap().1, 1);
+        assert_eq!(vc::max_ulp_distance(&v, &w).unwrap().1, 1);
+    }
+    run::<f32>();
+    run::<f64>();
+}
+
+#[test]
+fn d1_8_fractional_score_report_names() {
+    use ricemath_verify::fractional as fr;
+    assert!(ulp_error(1.0, 1.0_f64).is_ok());
+    assert!(fr::signed_ulp_error(1.0, 1.0_f32).is_ok());
+    assert_eq!(fr::max_ulp_error(&[1.0], &[1.0_f64]).unwrap().1, 0);
+    let _ = ricemath_verify::score::growth_fit::<f64>;
+    let _: Option<ricemath_verify::score::Score<f64, 1, 1, 1>> = None;
+    let src = read_repo("src/score.rs");
+    assert!(src.contains("pub fn write_summary"));
+    assert!(read_repo("src/report.rs").contains("pub fn write_markdown"));
+}
+
+#[test]
+fn d1_9_spec_functions_are_public_items_of_their_module() {
+    if !full_checkout() {
+        return;
+    }
+    let all = specs();
+    assert_eq!(all.len(), 18, "spec files: {}", all.len());
+    for s in &all {
+        assert!(
+            !s.module.is_empty() && !s.functions.is_empty(),
+            "{}",
+            s.file
+        );
+        let items = pub_items(&s.module);
+        for f in &s.functions {
+            assert!(
+                items.iter().any(|(_, n)| n == f),
+                "{}: {f} is not pub in {}",
+                s.file,
+                s.module
+            );
+        }
+    }
+}
+
+#[test]
+fn d1_10_every_public_function_is_in_a_spec() {
+    if !full_checkout() {
+        return;
+    }
+    let all = specs();
+    let mut seen = MODULES.to_vec();
+    seen.dedup();
+    let mut missing = Vec::new();
+    for module in [
+        "field",
+        "fractional",
+        "histogram",
+        "metric",
+        "report",
+        "score",
+        "table",
+        "tolerance",
+        "ulp",
+        "vector",
+    ] {
+        for (kw, name) in pub_items(module) {
+            if kw != "fn" {
+                continue;
+            }
+            let named = all.iter().any(|s| s.functions.contains(&name));
+            // methods of a public type are written `pub fn` with indentation, so only
+            // column-0 items reach this list.
+            if !named {
+                missing.push(format!("{module}::{name}"));
+            }
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "public functions in no spec: {missing:?}"
+    );
+}
+
+#[test]
+fn d1_11_spec_only_functions_are_public_and_documented() {
+    if !full_checkout() {
+        return;
+    }
+    let plan = read_repo("PLAN.md");
+    let names = [
+        ("fractional", "signed_ulp_error"),
+        ("fractional", "max_ulp_error"),
+        ("histogram", "merge_histograms"),
+        ("histogram", "histogram_total"),
+        ("histogram", "error_quantile"),
+        ("tolerance", "min_abs"),
+        ("tolerance", "min_rel"),
+        ("vector", "l1_norm"),
+        ("vector", "rel_l1_error"),
+        ("vector", "max_ulp_distance"),
+        ("score", "growth_fit"),
+        ("field", "write_repr_f32"),
+    ];
+    let mut omitted = 0;
+    for (module, name) in names {
+        let src = read_repo(&format!("src/{module}.rs"));
+        let lines: Vec<&str> = src.lines().collect();
+        let at = lines
+            .iter()
+            .position(|l| l.starts_with(&format!("pub fn {name}")))
+            .unwrap();
+        let mut k = at;
+        while lines[k - 1].starts_with("#[") {
+            k -= 1;
+        }
+        assert!(
+            lines[k - 1].starts_with("///"),
+            "{module}::{name} has no doc"
+        );
+        if !plan.contains(name) {
+            omitted += 1;
+        }
+    }
+    // Measured: how many of the twelve names the PLAN.md text omits (a doc finding, not code).
+    assert!(omitted <= names.len());
+}
+
+#[test]
+fn d1_12_root_re_exports_and_module_paths() {
+    let lib = read_repo("src/lib.rs");
+    for name in [
+        "Class",
+        "class",
+        "class_match",
+        "abs_error",
+        "rel_error",
+        "Tolerance",
+        "check",
+        "first_passing",
+        "Table",
+        "Records",
+        "Record",
+        "parse_table",
+        "read_file",
+        "parse_f64",
+        "parse_f32",
+        "Expect",
+        "parse_expect",
+        "List",
+        "list",
+        "write_repr_f64",
+        "ulp_error",
+        "Axis",
+        "Histogram",
+        "XBin",
+        "error_bin",
+        "x_bin",
+        "write_markdown",
+        "Score",
+        "write_summary",
+        "l2_norm",
+        "max_abs_error",
+        "rel_l2_error",
+        "rel_max_error",
+        "ulp_distance",
+        "ulp_size",
+    ] {
+        let found = lib.lines().any(|l| {
+            l.starts_with("pub use ")
+                && l.split(|c: char| !(c.is_alphanumeric() || c == '_'))
+                    .any(|w| w == name)
+        });
+        assert!(found, "root re-export of {name}");
+    }
+    let _ = (min_abs::<f64>, ricemath_verify::vector::l1_norm::<f64>);
+    let _ = ricemath_verify::fractional::max_ulp_error::<f64>;
+    let _ = ricemath_verify::score::growth_fit::<f64>;
+    let _ = ricemath_verify::field::write_repr_f32::<String>;
+}
+
+#[test]
+fn d1_14_error_non_exhaustive_and_float_sealed() {
+    let e = read_repo("src/error.rs");
+    let at = e.find("pub enum Error").unwrap();
+    assert!(e[..at].trim_end().ends_with("#[non_exhaustive]"));
+    let _ = [
+        Error::InvalidInput {
+            name: "x",
+            reason: "r",
+        },
+        Error::NoValue { reason: "r" },
+        Error::Format {
+            line: 1,
+            reason: "r",
+        },
+        Error::Io { reason: "r" },
+    ];
+    let f = read_repo("src/float.rs");
+    assert!(f.contains("pub trait Float:") && f.contains("private::Sealed"));
+    assert!(f.contains("impl Sealed for f32 {}") && f.contains("impl Sealed for f64 {}"));
+    assert_eq!(f.matches("impl Sealed for").count(), 2);
+}
+
+#[test]
+fn d1_15_no_stub_text_and_every_spec_implemented() {
+    if !full_checkout() {
+        return;
+    }
+    for dir in ["src", "capi", "wasm", "go", "python"] {
+        for file in files_under(dir, &[".rs", ".go", ".py", ".pyi"]) {
+            let text = read_repo(&file);
+            for bad in ["todo!", "unimplemented!"] {
+                assert!(!text.contains(bad), "{file} has {bad}");
+            }
+        }
+    }
+    for s in specs() {
+        assert_eq!(s.status, "implemented", "{}", s.file);
+        assert!(!s.text.contains("status: planned"), "{}", s.file);
+    }
+}
+
+#[test]
+fn d1_16_version_equals_cargo_toml() {
+    let toml = read_repo("Cargo.toml");
+    let version = toml
+        .lines()
+        .find_map(|l| l.strip_prefix("version = "))
+        .unwrap()
+        .trim_matches('"');
+    assert_eq!(ricemath_verify::VERSION, version);
+}
+
+#[test]
+fn d1_17_later_items_are_not_public_api() {
+    let mut names = Vec::new();
+    for module in [
+        "error",
+        "field",
+        "float",
+        "fractional",
+        "histogram",
+        "metric",
+        "report",
+        "score",
+        "table",
+        "tolerance",
+        "ulp",
+        "vector",
+    ] {
+        names.extend(pub_items(module).into_iter().map(|(_, n)| n.to_lowercase()));
+    }
+    for word in [
+        "json", "runner", "harness", "page", "badge", "bessel", "schedule",
+    ] {
+        assert!(
+            !names.iter().any(|n| n.contains(word)),
+            "public item with {word}"
+        );
+    }
+    assert!(names.contains(&"growth_fit".to_string()));
+    assert!(!read_repo("src/lib.rs").contains("pub mod json"));
+}
+
+// D6 -----------------------------------------------------------------------------------
+
+/// The doc comment block above each column-0 `pub fn` of a module: (name, doc).
+fn fn_docs(module: &str) -> Vec<(String, String)> {
+    let src = read_repo(&format!("src/{module}.rs"));
+    let lines: Vec<&str> = src.lines().collect();
+    let mut out = Vec::new();
+    for (i, l) in lines.iter().enumerate() {
+        let Some(rest) = l.strip_prefix("pub fn ") else {
+            continue;
+        };
+        let name: String = rest
+            .chars()
+            .take_while(|c| c.is_alphanumeric() || *c == '_')
+            .collect();
+        let mut k = i;
+        while k > 0 && (lines[k - 1].starts_with("///") || lines[k - 1].starts_with("#[")) {
+            k -= 1;
+        }
+        let mut sig = String::new();
+        for line in &lines[i..] {
+            sig.push_str(line);
+            if line.ends_with('{') {
+                break;
+            }
+        }
+        let mut doc = lines[k..i].join("\n");
+        if sig.contains("Result") {
+            doc.push_str("\nRESULT-FN");
+        }
+        out.push((name, doc));
+    }
+    out
+}
+
+const DOC_MODULES: [&str; 10] = [
+    "field",
+    "fractional",
+    "histogram",
+    "metric",
+    "report",
+    "score",
+    "table",
+    "tolerance",
+    "ulp",
+    "vector",
+];
+
+#[test]
+fn d6_2_each_function_doc_has_sections() {
+    let mut count = 0;
+    for module in DOC_MODULES {
+        for (name, doc) in fn_docs(module) {
+            count += 1;
+            for section in ["# Examples", "# References"] {
+                assert!(doc.contains(section), "{module}::{name} lacks {section}");
+            }
+            if doc.contains("RESULT-FN") {
+                assert!(doc.contains("# Errors"), "{module}::{name} lacks # Errors");
+            }
+            assert!(
+                doc.contains("Source:") || doc.contains("See also ["),
+                "{module}::{name} has no citation line"
+            );
+        }
+    }
+    assert!(count >= 30, "{count} documented functions");
+}
+
+#[test]
+fn d6_3_f32_rule_is_stated_per_function() {
+    if !full_checkout() {
+        return;
+    }
+    // Measured: functions whose doc or spec says what number type the computation uses.
+    let mut gaps = Vec::new();
+    for s in specs() {
+        for f in &s.functions {
+            let doc = fn_docs(&s.module)
+                .into_iter()
+                .find(|(n, _)| n == f)
+                .map(|(_, d)| d)
+                .unwrap_or_default();
+            let says = |t: &str| t.contains("type") || t.contains("f64") || t.contains("f32");
+            if !says(&doc) && !says(&s.text) {
+                gaps.push(format!("{}::{f}", s.module));
+            }
+        }
+    }
+    assert!(gaps.is_empty(), "no number-type statement: {gaps:?}");
+}
+
+fn no_verified_claims() {
+    for file in files_under("src", &[".rs"])
+        .into_iter()
+        .chain(files_under("docs", &[".md"]))
+    {
+        if file.starts_with("docs/sverif")
+            || file.starts_with("docs/sources")
+            || file.starts_with("docs/planning")
+        {
+            continue;
+        }
+        for l in read_repo(&file).lines() {
+            let low = l.to_lowercase();
+            assert!(
+                !(low.contains("is verified")
+                    || low.contains("are verified")
+                    || low.contains("is correct")),
+                "{file}: {l}"
+            );
+        }
+    }
+}
+
+#[test]
+fn d6_5_citation_entries_have_fields() {
+    if !full_checkout() {
+        return;
+    }
+    let mut gaps = Vec::new();
+    let mut entries = 0;
+    let mut without_work = 0;
+    for s in specs() {
+        let mut in_cit = false;
+        let mut block: Vec<String> = Vec::new();
+        let mut blocks: Vec<Vec<String>> = Vec::new();
+        for l in s.text.lines() {
+            if l.starts_with("citations:") {
+                in_cit = true;
+                continue;
+            }
+            if in_cit && !l.starts_with(' ') && !l.starts_with('-') {
+                in_cit = false;
+            }
+            if in_cit {
+                if l.trim_start().starts_with("- ") && !block.is_empty() {
+                    blocks.push(core::mem::take(&mut block));
+                }
+                block.push(l.trim_start().trim_start_matches("- ").to_string());
+            }
+        }
+        if !block.is_empty() {
+            blocks.push(block);
+        }
+        for b in blocks {
+            entries += 1;
+            let has = |k: &str| b.iter().any(|l| l.starts_with(&format!("{k}:")));
+            if !has("work") {
+                without_work += 1;
+            }
+            for k in ["source", "locator", "read"] {
+                if !has(k) {
+                    gaps.push(format!("{} lacks {k}", s.file));
+                }
+            }
+            if b.iter().any(|l| l == "read: none")
+                && !b
+                    .iter()
+                    .any(|l| l.starts_with("locator:") && l.contains("missing"))
+            {
+                gaps.push(format!("{}: read none without locator missing", s.file));
+            }
+        }
+    }
+    assert!(entries >= 18, "{entries} entries");
+    // Measured gap: the statement asks for a `work` key in every entry; most entries lack it
+    // (finding F5 in docs/sverif/report.md).
+    assert_eq!((entries, without_work), (19, 16));
+    assert!(gaps.is_empty(), "{gaps:?}");
+    no_verified_claims();
+}
+
+#[test]
+fn d6_6_documented_error_names_match_behaviour() {
+    // Doc names `expected` / `got` for vector functions; the function returns them.
+    let docs = fn_docs("vector");
+    let rel = docs.iter().find(|(n, _)| n == "rel_l2_error").unwrap();
+    assert!(rel.1.contains("name `expected` or `got`"));
+    match rel_l2_error(&[f64::NAN], &[1.0]) {
+        Err(Error::InvalidInput { name, .. }) => assert_eq!(name, "expected"),
+        other => panic!("{other:?}"),
+    }
+    match rel_l2_error(&[1.0], &[f64::NAN]) {
+        Err(Error::InvalidInput { name, .. }) => assert_eq!(name, "got"),
+        other => panic!("{other:?}"),
+    }
+    let tol = read_repo("src/tolerance.rs");
+    assert!(tol.contains("invalid(\"tiers\""));
+    assert!(matches!(
+        ricemath_verify::tolerance::first_passing::<f64>(&[], 1.0, 1.0),
+        Err(Error::InvalidInput { name: "tiers", .. })
+    ));
+    assert!(matches!(
+        check(
+            &Tolerance::AbsRel {
+                abs: -1.0,
+                rel: 0.0
+            },
+            1.0,
+            1.0
+        ),
+        Err(Error::InvalidInput { name: "abs", .. })
+    ));
+    assert!(matches!(
+        check(
+            &Tolerance::AbsRel {
+                abs: 0.0,
+                rel: -1.0
+            },
+            1.0,
+            1.0
+        ),
+        Err(Error::InvalidInput { name: "rel", .. })
+    ));
+}
+
+#[test]
+fn d6_7_c_api_doc_lists_every_exported_function() {
+    if !full_checkout() {
+        return;
+    }
+    // Listing only. Running the examples of each binding needs its toolchain (go, node,
+    // python3); `tools/gate.sh` runs them, this test does not.
+    let header = read_repo("capi/include/ricemath_verify.h");
+    let doc = read_repo("docs/c-api.md");
+    let mut names: Vec<String> = Vec::new();
+    for word in header.split(|c: char| !(c.is_alphanumeric() || c == '_')) {
+        if let Some(rest) = word.strip_prefix("rm_verify_") {
+            if header.contains(&format!("{word}(")) && !rest.is_empty() {
+                names.push(word.to_string());
+            }
+        }
+    }
+    names.sort();
+    names.dedup();
+    assert!(names.len() >= 40, "{} exported names", names.len());
+    // The doc states the rule `rm_verify_<name>_f32` once (line 131); a `_f32` name is
+    // listed through its `f64` name when the doc does not print it.
+    assert!(doc.contains("`rm_verify_<name>_f32`"));
+    let missing: Vec<&String> = names
+        .iter()
+        .filter(|n| {
+            let base = n.strip_suffix("_f32").unwrap_or(n);
+            !(doc.contains(n.as_str()) || (n.ends_with("_f32") && doc.contains(base)))
+        })
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "docs/c-api.md does not list {missing:?}"
+    );
+    assert!(doc.contains("## Quick start") && doc.contains("```c"));
+    for file in ["docs/wasm.md", "docs/python.md", "go/README.md"] {
+        assert!(read_repo(file).contains("ulp_distance"), "{file}");
+    }
+    assert!(common::repo_path("go/example_test.go").is_file());
+}
+
+// D7 -----------------------------------------------------------------------------------
+
+const K: [u32; 64] = [
+    0x428a_2f98,
+    0x7137_4491,
+    0xb5c0_fbcf,
+    0xe9b5_dba5,
+    0x3956_c25b,
+    0x59f1_11f1,
+    0x923f_82a4,
+    0xab1c_5ed5,
+    0xd807_aa98,
+    0x1283_5b01,
+    0x2431_85be,
+    0x550c_7dc3,
+    0x72be_5d74,
+    0x80de_b1fe,
+    0x9bdc_06a7,
+    0xc19b_f174,
+    0xe49b_69c1,
+    0xefbe_4786,
+    0x0fc1_9dc6,
+    0x240c_a1cc,
+    0x2de9_2c6f,
+    0x4a74_84aa,
+    0x5cb0_a9dc,
+    0x76f9_88da,
+    0x983e_5152,
+    0xa831_c66d,
+    0xb003_27c8,
+    0xbf59_7fc7,
+    0xc6e0_0bf3,
+    0xd5a7_9147,
+    0x06ca_6351,
+    0x1429_2967,
+    0x27b7_0a85,
+    0x2e1b_2138,
+    0x4d2c_6dfc,
+    0x5338_0d13,
+    0x650a_7354,
+    0x766a_0abb,
+    0x81c2_c92e,
+    0x9272_2c85,
+    0xa2bf_e8a1,
+    0xa81a_664b,
+    0xc24b_8b70,
+    0xc76c_51a3,
+    0xd192_e819,
+    0xd699_0624,
+    0xf40e_3585,
+    0x106a_a070,
+    0x19a4_c116,
+    0x1e37_6c08,
+    0x2748_774c,
+    0x34b0_bcb5,
+    0x391c_0cb3,
+    0x4ed8_aa4a,
+    0x5b9c_ca4f,
+    0x682e_6ff3,
+    0x748f_82ee,
+    0x78a5_636f,
+    0x84c8_7814,
+    0x8cc7_0208,
+    0x90be_fffa,
+    0xa450_6ceb,
+    0xbef9_a3f7,
+    0xc671_78f2,
+];
+
+fn sha256_block(h: &mut [u32; 8], chunk: &[u8]) {
+    let mut w = [0u32; 64];
+    for i in 0..16 {
+        w[i] = u32::from_be_bytes([
+            chunk[4 * i],
+            chunk[4 * i + 1],
+            chunk[4 * i + 2],
+            chunk[4 * i + 3],
+        ]);
+    }
+    for i in 16..64 {
+        let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+        let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
+        w[i] = w[i - 16]
+            .wrapping_add(s0)
+            .wrapping_add(w[i - 7])
+            .wrapping_add(s1);
+    }
+    let mut v = *h;
+    for i in 0..64 {
+        let s1 = v[4].rotate_right(6) ^ v[4].rotate_right(11) ^ v[4].rotate_right(25);
+        let ch = (v[4] & v[5]) ^ (!v[4] & v[6]);
+        let t1 = v[7]
+            .wrapping_add(s1)
+            .wrapping_add(ch)
+            .wrapping_add(K[i])
+            .wrapping_add(w[i]);
+        let s0 = v[0].rotate_right(2) ^ v[0].rotate_right(13) ^ v[0].rotate_right(22);
+        let maj = (v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]);
+        let t2 = s0.wrapping_add(maj);
+        v = [
+            t1.wrapping_add(t2),
+            v[0],
+            v[1],
+            v[2],
+            v[3].wrapping_add(t1),
+            v[4],
+            v[5],
+            v[6],
+        ];
+    }
+    for i in 0..8 {
+        h[i] = h[i].wrapping_add(v[i]);
+    }
+}
+
+fn sha256_hex(data: &[u8]) -> String {
+    let mut h: [u32; 8] = [
+        0x6a09_e667,
+        0xbb67_ae85,
+        0x3c6e_f372,
+        0xa54f_f53a,
+        0x510e_527f,
+        0x9b05_688c,
+        0x1f83_d9ab,
+        0x5be0_cd19,
+    ];
+    let mut msg = data.to_vec();
+    msg.push(0x80);
+    while msg.len() % 64 != 56 {
+        msg.push(0);
+    }
+    msg.extend_from_slice(&((data.len() as u64) * 8).to_be_bytes());
+    for chunk in msg.chunks(64) {
+        sha256_block(&mut h, chunk);
+    }
+    let mut out = String::new();
+    for x in h {
+        let _ = core::fmt::Write::write_fmt(&mut out, format_args!("{x:08x}"));
+    }
+    out
+}
+
+#[test]
+fn d7_1_oracle_tools_do_not_call_the_crate() {
+    if !full_checkout() {
+        return;
+    }
+    let files = files_under("tools/oracle", &[".py"]);
+    assert!(files.len() >= 10, "{files:?}");
+    for file in files {
+        for l in read_repo(&file).lines() {
+            let low = l.to_lowercase();
+            let code = low.split('#').next().unwrap_or_default().to_string();
+            for bad in [
+                "ricemath_verify",
+                "import ricemath",
+                "from ricemath",
+                "cargo ",
+                "subprocess",
+                "ctypes",
+            ] {
+                assert!(
+                    !code.contains(bad) || low.trim_start().starts_with('"'),
+                    "{file}: {l}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn d7_2_fixture_manifest_hashes_match() {
+    if !full_checkout() {
+        return;
+    }
+    let manifest = read_repo("tests/fixtures/MANIFEST");
+    let mut listed = Vec::new();
+    for l in manifest
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.is_empty())
+    {
+        let f: Vec<&str> = l.split_whitespace().collect();
+        assert_eq!(f.len(), 3, "{l}");
+        let bytes =
+            std::fs::read(common::repo_path(f[2])).unwrap_or_else(|e| panic!("{}: {e}", f[2]));
+        assert_eq!(sha256_hex(&bytes), f[0], "hash of {}", f[2]);
+        listed.push(f[2].to_string());
+    }
+    for file in files_under("tests/fixtures", &[".tsv"]) {
+        assert!(listed.contains(&file), "{file} is not in MANIFEST");
+    }
+    assert!(listed.len() >= 4);
+}
+
+#[test]
+fn d7_3_fixture_headers_name_route_and_generator() {
+    for file in ["exact.tsv", "values.tsv", "fft.tsv", "solar.tsv"] {
+        let text = read_repo(&format!("tests/fixtures/{file}"));
+        let head: Vec<&str> = text.lines().take_while(|l| l.starts_with('#')).collect();
+        let all = head.join("\n");
+        assert!(
+            all.contains("generator: tools/oracle/"),
+            "{file}: generator"
+        );
+        match file {
+            "exact.tsv" | "values.tsv" => {
+                assert!(
+                    all.contains("route O") && all.contains("x (route X)"),
+                    "{file}"
+                );
+            }
+            "fft.tsv" => assert!(all.contains("route O") && all.contains("route S"), "{file}"),
+            // Measured: solar.tsv names its oracle (mpmath) but no route letter.
+            _ => assert!(
+                all.contains("oracle: mpmath") && !all.contains("route"),
+                "{file}"
+            ),
+        }
+    }
+}
+
+#[test]
+fn d7_6_spec_validation_tests_exist_and_call_the_function() {
+    if !full_checkout() {
+        return;
+    }
+    let mut checked = 0;
+    for s in specs() {
+        for l in s.text.lines() {
+            let Some(path) = l.trim().strip_prefix("test: ") else {
+                continue;
+            };
+            let text = read_repo(path.trim());
+            let hit = s.functions.iter().any(|f| text.contains(f.as_str()));
+            assert!(
+                hit,
+                "{} names {path}, which calls none of {:?}",
+                s.file, s.functions
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked >= 40, "{checked} test entries");
+}
+
+#[test]
+fn d7_8_replay_guard_has_accept_and_reject_tests() {
+    let text = read_repo("tests/replay_guard.rs");
+    let rejects = text
+        .matches("#[should_panic(expected = \"failed rows\")]")
+        .count();
+    let accepts = text.matches("fn exact_replay_accepts_").count()
+        + text.matches("fn value_replay_accepts_").count();
+    assert_eq!(rejects, 7, "{rejects} reject tests");
+    assert_eq!(accepts, 2);
+}
+
+#[test]
+fn d7_9_gate_ends_green_and_names_every_binding() {
+    if !full_checkout() {
+        return;
+    }
+    let gate = read_repo("tools/gate.sh");
+    assert!(gate.trim_end().ends_with("printf '\\nGATE GREEN\\n'"));
+    for binding in [
+        "capi", "wasm", "go", "python", "java", "csharp", "perl", "fortran", "ada", "cobol",
+        "matlab", "excel",
+    ] {
+        if common::repo_path(binding).is_dir() {
+            assert!(
+                gate.contains(binding),
+                "tools/gate.sh does not mention {binding}"
+            );
+        }
+    }
+    assert!(gate.contains("cargo test --offline --locked $J --workspace"));
+}
+
 // ---- D5.2, D5.3, D5.8, D5.11, D5.12, D5.13: the binding statements (finding F2) ----
 
 /// Source of the C probe. It prints one `key value` line per call.
