@@ -16,7 +16,9 @@
 //!
 //! The crate is `no_std` without the default feature `std` (the feature adds only the file
 //! reader of the module `table`). It allocates nothing. All float math that is not plain IEEE
-//! arithmetic goes through `libm`, so results are the same bits on every platform.
+//! arithmetic goes through `libm`, so numbers, zeros and infinities have the same bits on every
+//! platform, and whether a result is NaN is the same. The sign and payload bits of a NaN can
+//! differ between platforms; they are not part of that claim.
 //!
 //! ```
 //! use ricemath_verify::metric::{class_match, rel_error};

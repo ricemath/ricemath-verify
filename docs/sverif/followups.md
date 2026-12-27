@@ -37,3 +37,6 @@ TEXT: Finding F5 of docs/sverif/report.md. 16 of the 19 citations entries in spe
 CRITERIA:
 1. Given spec/*.yaml, when `cargo test --offline --test sverif d6_5` runs, then every entry has a work key.
 2. Given docs/sverif/report.md, when F5 is read, then it is marked closed with the test id.
+
+## Recheck 4 of F2 (D5 binding statements)
+- D5.2, D5.3, D5.8, D5.11, D5.12 are now yes; D5.13 is no (Go returns the writer error, not `IoError`). D5.9 and D5.10 stay SKIPPED: wasmtime and wasm-pack are not installed here. Open: probe kind 6 (panic) for D5.3; read the Python ctypes, pyo3 and wasm signatures for D5.11; probe the wasm and Python failing callbacks for D5.13.

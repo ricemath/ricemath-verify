@@ -2,7 +2,8 @@
 //! values, and the size of one unit in the last place of a value.
 //!
 //! Design point G4 (`PLAN.md`). Both functions work on the bit
-//! pattern only, so they are exact and the same on every platform.
+//! pattern only, so they are exact and the same on every platform. The sign and payload bits of
+//! a NaN can differ between platforms; that is not part of this claim.
 //!
 //! The ordered line: the values of a type, from the largest negative finite value to the
 //! largest finite value, in their numeric order. `+0` and `-0` are ONE point of the line (they
