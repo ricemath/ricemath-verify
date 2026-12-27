@@ -2,3 +2,4 @@
 - Chose importlib loading in the whitelist (no suppression comment); names still read so vulture counts them.
 - Next: run pyright on the file and the vulture step; commit.
 - 2026-12-27T06:27:05Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-7cb20c071a5e4ae2b9c29ea58bb785b9.md, python/pyrmathverify/_errors.py, python/pyrmathverify/_types.py, tools/gate.sh, tools/vulture_whitelist.py.
+- 2026-12-27T06:28:06Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-7cb20c071a5e4ae2b9c29ea58bb785b9.md, python/pyrmathverify/_errors.py, python/pyrmathverify/_types.py, tools/gate.sh, tools/vulture_whitelist.py.
