@@ -238,7 +238,7 @@ private fun replayAll() {
     if (count < 7000) fail("missing fixture rows $count")
     val noData = headerFunctions().map { it.first.removePrefix("rm_verify_") }.filter { b -> seen.none { b == it || b == "${it}_f32" } }
     println("Kotlin oracle replay: $count rows passed")
-    println("No replay data for: ${noData.joinToString(", ")} (the replay data has no row for these functions; not a failure)")
+    println("No replay data for: ${noData.joinToString(", ")} (reason: the replay data has no row for these functions; not a failure)")
 }
 
 fun main(args: Array<String>) {
