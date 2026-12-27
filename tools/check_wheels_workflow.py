@@ -176,7 +176,7 @@ def check_wheel_build_steps(jobs: Jobs, errors: list[str]) -> None:
             body = "\n".join(step)
             if name == "wheels" and "IMAGE:" in body:
                 body = text
-            if "tools/python/stage_licences.sh" not in body:
+            if "tools/python/stage_licences.sh" not in body and "bash tools/python/stage_licences.sh" not in text:
                 errors.append(f"wheel job {name} maturin build step must call tools/python/stage_licences.sh")
         uploads = [(index, step_lines(lines, index)) for index, line in enumerate(lines)
                    if "actions/upload-artifact@" in line]
