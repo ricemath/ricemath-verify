@@ -1,18 +1,11 @@
 # Excel XLL
 
-## Status
-
-The XLL in `excel-xll/` supports **64-bit Excel for Windows only**. It is not
-signed and is not published. Under owner decision D55, the add-in is never
-code-signed. Installation in Excel is an owner check; the gate uses a C harness
-under wine and does not install an add-in in Excel.
-
 ## Which route
 
 Use the [Office.js add-in](excel.md) on Excel for the web, Mac or Windows where
 its required Office APIs exist. Use the XLL on Windows desktop when a local
 add-in without a web server is preferred. Native calls can be faster on large
-sheets; the gate does not measure speed. Both routes use the names `VERIFY.<ID>`:
+sheets. Both routes use the names `VERIFY.<ID>`:
 **load only one route** in a workbook session. Their available functions and
 array representations differ; see the tables in each guide.
 
@@ -117,16 +110,16 @@ The XLL returns the cell error code only; it does not attach the C error detail
 or Office.js hover messages. Unlike the wasm route, `READ_FILE` reads the local
 filesystem with the permissions of Excel. It does not fetch a URL.
 
-## Build
+## Install
 
-Run from the repository root, with the gate's host tools installed:
+The XLL in `excel-xll/` supports **64-bit Excel for Windows only**. It is not
+signed and is not published. The add-in is never code-signed. Build it from a
+checkout of this repository.
 
-```sh
-nice -n 10 tools/gate.sh
-```
+### Build
 
 For the XLL steps the host needs `x86_64-w64-mingw32-gcc` (mingw-w64), the Rust
-`x86_64-pc-windows-gnu` target, and wine. The gate builds the static C library
+`x86_64-pc-windows-gnu` target, and wine. Build the static C library
 with this command:
 
 ```sh
@@ -136,15 +129,13 @@ nice -n 10 cargo build --offline --locked -j 2 --release --target x86_64-pc-wind
 It obtains the native link libraries with `cargo rustc --print native-static-libs`
 and cross-links `excel-xll/src/xll.c` with `-shared -static-libgcc`, the static
 C library and those native libraries. The output is
-`target/xll/ricemath_verify.xll`; the test executable is `target/xll/harness.exe`.
-The emulated TLS runtime is linked into the XLL so Excel need not supply MinGW
-runtime DLLs. The build has no signing step or certificate placeholder.
-Missing XLL compiler, target or wine produces a `SKIPPED` message for the
-corresponding optional gate steps; that is not an XLL test pass.
+`target/xll/ricemath_verify.xll`. The emulated TLS runtime is linked into the
+XLL so Excel need not supply MinGW runtime DLLs. The build has no signing step
+or certificate placeholder.
 
-## Install and unblock
+### Unblock and load
 
-**Owner steps** (not performed by the gate):
+Do these steps by hand on your computer:
 
 1. Copy `ricemath_verify.xll` to a trusted folder under your control. Use the
    64-bit file with 64-bit Excel for Windows.
@@ -156,10 +147,10 @@ corresponding optional gate steps; that is not an XLL test pass.
    its checkbox. Close the Office.js route before using these `VERIFY` names.
 4. Enter `=VERIFY.ABS_ERROR(1,1.25)` and confirm the result is `0.25`.
 
-The add-in is **not signed** and is **never code-signed** (D55). Windows
+The add-in is **not signed** and is **never code-signed**. Windows
 SmartScreen or Excel may warn about an unsigned add-in. Unblock clears the
 file's download mark; it does not sign the file or override an organization's
-Excel add-in policy. The owner must use the organization's approved procedure
+Excel add-in policy. Use the organization's approved procedure
 if policy prevents loading it.
 
 ## The declarations
@@ -175,7 +166,40 @@ The compile-time size checks pin 64-bit pointers, two-byte UTF-16 code units,
 These checks catch layout drift in the supported x64 interface; they do not
 claim compatibility with 32-bit Excel or another platform.
 
-## Lint and tests
+## Example
+
+The harness prints three exported UDF results from metric, ULP and vector
+modules, then an invalid relative-error call. Numeric values use 12 significant
+digits (`%.12g`); braces denote the numeric row passed to `L2_NORM`. This block
+is the example output, before the harness's replay and final status lines.
+
+<!-- expected output of the XLL harness example -->
+```text
+VERIFY.ABS_ERROR(1, 1.25) = 0.25
+VERIFY.ULP_SIZE(1) = 2.22044604925e-16
+VERIFY.L2_NORM({3, 4}) = 5
+VERIFY.REL_ERROR(0, 1) = #NUM!
+```
+
+## Technical notes
+
+These notes are for people who maintain the library.
+
+### Build and gate
+
+Run from the repository root, with the gate's host tools installed:
+
+```sh
+nice -n 10 tools/gate.sh
+```
+
+The gate builds the static C library with the command in the Build section.
+The test executable is `target/xll/harness.exe`. Missing XLL compiler, target
+or wine produces a `SKIPPED` message for the corresponding optional gate
+steps; that is not an XLL test pass. The gate uses a C harness under wine and
+does not install an add-in in Excel; it does not measure speed.
+
+### Lint and tests
 
 The XLL gate uses C11, optimization `-O2`, and these gcc warning flags:
 
@@ -215,17 +239,3 @@ this document check after building, from the repository root:
 WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_verify.xll --docs docs/excel-xll.md
 ```
 
-## Example
-
-The harness prints three exported UDF results from metric, ULP and vector
-modules, then an invalid relative-error call. Numeric values use 12 significant
-digits (`%.12g`); braces denote the numeric row passed to `L2_NORM`. This block
-is the example output, before the harness's replay and final status lines.
-
-<!-- expected output of the XLL harness example -->
-```text
-VERIFY.ABS_ERROR(1, 1.25) = 0.25
-VERIFY.ULP_SIZE(1) = 2.22044604925e-16
-VERIFY.L2_NORM({3, 4}) = 5
-VERIFY.REL_ERROR(0, 1) = #NUM!
-```
