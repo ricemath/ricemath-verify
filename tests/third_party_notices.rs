@@ -39,7 +39,7 @@ fn npm_and_c_packages_ship_notice() {
 
 #[test]
 fn wheel_carries_notice_and_gate_checks_it() {
-    assert!(read("python/pyproject.toml").contains("\"NOTICE\""));
+    assert!(read("tools/gate.sh").contains("LICENSE-APACHE NOTICE; do"));
     assert!(read(".github/workflows/wheels.yml").contains("LICENSE-APACHE NOTICE python/"));
     assert!(read("tools/gate.sh").contains("third_party_notices.py --check"));
 }
