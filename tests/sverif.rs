@@ -2240,7 +2240,7 @@ fn d1_2_metric_names_and_nine_classes() {
     fn run<T: Float>() {
         let f: [fn(T) -> Class; 1] = [class::<T>];
         let g: [fn(T, T) -> bool; 1] = [class_match::<T>];
-        let h: [fn(T, T) -> Result<T, Error>; 2] = [abs_error::<T>, rel_error::<T>];
+        let h = [abs_error::<T>, rel_error::<T>];
         assert_eq!((f.len(), g.len(), h.len()), (1, 1, 2));
         let sub = T::from_f64(0.0) + T::MIN_POSITIVE / T::from_f64(2.0);
         let probes = [
@@ -2327,16 +2327,16 @@ fn d1_6_field_names() {
     let mut s = String::new();
     ricemath_verify::field::write_repr_f64(&mut s, 1.0).unwrap();
     ricemath_verify::field::write_repr_f32(&mut s, 1.0).unwrap();
-    assert!(!s.is_empty());
+    assert_ne!(s, "");
     let _: Option<ricemath_verify::field::Expect<'_>> = None;
 }
 
 #[test]
 fn d1_7_vector_names() {
+    use ricemath_verify::vector as vc;
     fn run<T: Float>() {
         let v = [T::from_f64(3.0), T::from_f64(4.0)];
         let w = [T::from_f64(3.0), T::from_f64(5.0)];
-        use ricemath_verify::vector as vc;
         assert!(l2_norm(&v).is_ok() && vc::l1_norm(&v).is_ok());
         assert!(rel_l2_error(&v, &w).is_ok() && vc::rel_max_error(&v, &w).is_ok());
         assert!(vc::rel_l1_error(&v, &w).is_ok());
@@ -2353,9 +2353,7 @@ fn d1_8_fractional_score_report_names() {
     assert!(ulp_error(1.0, 1.0_f64).is_ok());
     assert!(fr::signed_ulp_error(1.0, 1.0_f32).is_ok());
     assert_eq!(fr::max_ulp_error(&[1.0], &[1.0_f64]).unwrap().1, 0);
-    let fit: fn(&[f64], &[f64]) -> Result<(f64, f64), Error> =
-        ricemath_verify::score::growth_fit::<f64>;
-    let _ = fit;
+    let _ = ricemath_verify::score::growth_fit::<f64>;
     let _: Option<ricemath_verify::score::Score<f64, 1, 1, 1>> = None;
     let src = read_repo("src/score.rs");
     assert!(src.contains("pub fn write_summary"));
@@ -2703,7 +2701,7 @@ fn d6_5_citation_entries_have_fields() {
             }
             if in_cit {
                 if l.trim_start().starts_with("- ") && !block.is_empty() {
-                    blocks.push(std::mem::take(&mut block));
+                    blocks.push(core::mem::take(&mut block));
                 }
                 block.push(l.trim_start().trim_start_matches("- ").to_string());
             }
@@ -2826,7 +2824,7 @@ fn d6_7_c_api_doc_lists_every_exported_function() {
         .iter()
         .filter(|n| {
             let base = n.strip_suffix("_f32").unwrap_or(n);
-            !doc.contains(n.as_str()) && !(n.ends_with("_f32") && doc.contains(base))
+            !(doc.contains(n.as_str()) || (n.ends_with("_f32") && doc.contains(base)))
         })
         .collect();
     assert!(
@@ -2842,22 +2840,129 @@ fn d6_7_c_api_doc_lists_every_exported_function() {
 
 // D7 -----------------------------------------------------------------------------------
 
+const K: [u32; 64] = [
+    0x428a_2f98,
+    0x7137_4491,
+    0xb5c0_fbcf,
+    0xe9b5_dba5,
+    0x3956_c25b,
+    0x59f1_11f1,
+    0x923f_82a4,
+    0xab1c_5ed5,
+    0xd807_aa98,
+    0x1283_5b01,
+    0x2431_85be,
+    0x550c_7dc3,
+    0x72be_5d74,
+    0x80de_b1fe,
+    0x9bdc_06a7,
+    0xc19b_f174,
+    0xe49b_69c1,
+    0xefbe_4786,
+    0x0fc1_9dc6,
+    0x240c_a1cc,
+    0x2de9_2c6f,
+    0x4a74_84aa,
+    0x5cb0_a9dc,
+    0x76f9_88da,
+    0x983e_5152,
+    0xa831_c66d,
+    0xb003_27c8,
+    0xbf59_7fc7,
+    0xc6e0_0bf3,
+    0xd5a7_9147,
+    0x06ca_6351,
+    0x1429_2967,
+    0x27b7_0a85,
+    0x2e1b_2138,
+    0x4d2c_6dfc,
+    0x5338_0d13,
+    0x650a_7354,
+    0x766a_0abb,
+    0x81c2_c92e,
+    0x9272_2c85,
+    0xa2bf_e8a1,
+    0xa81a_664b,
+    0xc24b_8b70,
+    0xc76c_51a3,
+    0xd192_e819,
+    0xd699_0624,
+    0xf40e_3585,
+    0x106a_a070,
+    0x19a4_c116,
+    0x1e37_6c08,
+    0x2748_774c,
+    0x34b0_bcb5,
+    0x391c_0cb3,
+    0x4ed8_aa4a,
+    0x5b9c_ca4f,
+    0x682e_6ff3,
+    0x748f_82ee,
+    0x78a5_636f,
+    0x84c8_7814,
+    0x8cc7_0208,
+    0x90be_fffa,
+    0xa450_6ceb,
+    0xbef9_a3f7,
+    0xc671_78f2,
+];
+
+fn sha256_block(h: &mut [u32; 8], chunk: &[u8]) {
+    let mut w = [0u32; 64];
+    for i in 0..16 {
+        w[i] = u32::from_be_bytes([
+            chunk[4 * i],
+            chunk[4 * i + 1],
+            chunk[4 * i + 2],
+            chunk[4 * i + 3],
+        ]);
+    }
+    for i in 16..64 {
+        let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+        let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
+        w[i] = w[i - 16]
+            .wrapping_add(s0)
+            .wrapping_add(w[i - 7])
+            .wrapping_add(s1);
+    }
+    let mut v = *h;
+    for i in 0..64 {
+        let s1 = v[4].rotate_right(6) ^ v[4].rotate_right(11) ^ v[4].rotate_right(25);
+        let ch = (v[4] & v[5]) ^ (!v[4] & v[6]);
+        let t1 = v[7]
+            .wrapping_add(s1)
+            .wrapping_add(ch)
+            .wrapping_add(K[i])
+            .wrapping_add(w[i]);
+        let s0 = v[0].rotate_right(2) ^ v[0].rotate_right(13) ^ v[0].rotate_right(22);
+        let maj = (v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]);
+        let t2 = s0.wrapping_add(maj);
+        v = [
+            t1.wrapping_add(t2),
+            v[0],
+            v[1],
+            v[2],
+            v[3].wrapping_add(t1),
+            v[4],
+            v[5],
+            v[6],
+        ];
+    }
+    for i in 0..8 {
+        h[i] = h[i].wrapping_add(v[i]);
+    }
+}
+
 fn sha256_hex(data: &[u8]) -> String {
-    const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
-        0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
-        0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
-        0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
-        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
-        0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
-        0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
-        0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
-        0xc67178f2,
-    ];
     let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
+        0x6a09_e667,
+        0xbb67_ae85,
+        0x3c6e_f372,
+        0xa54f_f53a,
+        0x510e_527f,
+        0x9b05_688c,
+        0x1f83_d9ab,
+        0x5be0_cd19,
     ];
     let mut msg = data.to_vec();
     msg.push(0x80);
@@ -2866,51 +2971,13 @@ fn sha256_hex(data: &[u8]) -> String {
     }
     msg.extend_from_slice(&((data.len() as u64) * 8).to_be_bytes());
     for chunk in msg.chunks(64) {
-        let mut w = [0u32; 64];
-        for i in 0..16 {
-            w[i] = u32::from_be_bytes([
-                chunk[4 * i],
-                chunk[4 * i + 1],
-                chunk[4 * i + 2],
-                chunk[4 * i + 3],
-            ]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
-        let mut v = h;
-        for i in 0..64 {
-            let s1 = v[4].rotate_right(6) ^ v[4].rotate_right(11) ^ v[4].rotate_right(25);
-            let ch = (v[4] & v[5]) ^ (!v[4] & v[6]);
-            let t1 = v[7]
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(K[i])
-                .wrapping_add(w[i]);
-            let s0 = v[0].rotate_right(2) ^ v[0].rotate_right(13) ^ v[0].rotate_right(22);
-            let maj = (v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]);
-            let t2 = s0.wrapping_add(maj);
-            v = [
-                t1.wrapping_add(t2),
-                v[0],
-                v[1],
-                v[2],
-                v[3].wrapping_add(t1),
-                v[4],
-                v[5],
-                v[6],
-            ];
-        }
-        for i in 0..8 {
-            h[i] = h[i].wrapping_add(v[i]);
-        }
+        sha256_block(&mut h, chunk);
     }
-    h.iter().map(|x| format!("{x:08x}")).collect()
+    let mut out = String::new();
+    for x in h {
+        let _ = core::fmt::Write::write_fmt(&mut out, format_args!("{x:08x}"));
+    }
+    out
 }
 
 #[test]
