@@ -2054,9 +2054,21 @@ fn d3_30_regime_switches() {
 }
 
 #[test]
-#[ignore = "F4: D3.31 compares ULP sizes with different units across types; see docs/sverif/report.md"]
-fn d3_31_all_float_results_equal_across_types() {
-    assert_eq!(f64::from(ok(ulp_size(1.0_f32))), ok(ulp_size(1.0_f64)));
+fn d3_31_exact_inputs_give_equal_unit_free_results_across_types() {
+    fn run<T: Float>() -> [f64; 4] {
+        let f = |v: f64| T::from_f64(v);
+        [
+            ok(abs_error(f(1.0), f(4.0))).to_f64(),
+            ok(rel_error(f(2.0), f(4.0))).to_f64(),
+            ok(l2_norm(&[f(3.0), f(4.0)])).to_f64(),
+            ok(l2_norm(&[f(0.5), f(0.0)])).to_f64(),
+        ]
+    }
+    assert_eq!(run::<f32>(), run::<f64>());
+    assert_eq!(run::<f64>(), [3.0, 1.0, 5.0, 0.5]);
+    // ulp_size is excluded from D3.31: its unit is the type's own epsilon.
+    assert_eq!(f64::from(ok(ulp_size(1.0_f32))), f64::from(f32::EPSILON));
+    assert_eq!(ok(ulp_size(1.0_f64)), f64::EPSILON);
 }
 
 fn upstream_points() -> &'static str {
