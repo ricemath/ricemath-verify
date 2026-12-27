@@ -9,14 +9,21 @@ const SHORT: &str = "libricemath_verify_capi.so";
 fn built_library() -> PathBuf {
     let target = std::env::var_os("CARGO_TARGET_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("target"));
+        .unwrap_or_else(|| {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("..")
+                .join("target")
+        });
     for profile in ["debug", "release"] {
         let path = target.join(profile).join(SHORT);
         if path.is_file() {
             return path;
         }
     }
-    panic!("{SHORT} not found under {}; build the capi package first", target.display());
+    panic!(
+        "{SHORT} not found under {}; build the capi package first",
+        target.display()
+    );
 }
 
 fn run(program: &str, args: &[&str]) -> String {
@@ -24,7 +31,11 @@ fn run(program: &str, args: &[&str]) -> String {
         .args(args)
         .output()
         .unwrap_or_else(|e| panic!("cannot run {program}: {e}"));
-    assert!(out.status.success(), "{program} {args:?} failed: {}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{program} {args:?} failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     String::from_utf8(out.stdout).expect("utf-8 output")
 }
 
@@ -33,7 +44,12 @@ fn needed(path: &Path) -> Vec<String> {
     let text = run("readelf", &["-d", path.to_str().expect("utf-8 path")]);
     text.lines()
         .filter(|l| l.contains("(NEEDED)"))
-        .filter_map(|l| l.split('[').nth(1).and_then(|s| s.split(']').next()).map(str::to_owned))
+        .filter_map(|l| {
+            l.split('[')
+                .nth(1)
+                .and_then(|s| s.split(']').next())
+                .map(str::to_owned)
+        })
         .collect()
 }
 
@@ -42,9 +58,11 @@ fn given_linux_build_when_read_then_soname_is_short_name() {
     // Given the built library, when readelf reads its dynamic section, then the SONAME is lib<name>.so.
     let lib = built_library();
     let text = run("readelf", &["-d", lib.to_str().expect("utf-8 path")]);
-    let soname = text
-        .lines()
-        .find_map(|l| l.split("Library soname: [").nth(1).and_then(|s| s.split(']').next()));
+    let soname = text.lines().find_map(|l| {
+        l.split("Library soname: [")
+            .nth(1)
+            .and_then(|s| s.split(']').next())
+    });
     assert_eq!(soname, Some(SHORT));
 }
 
@@ -73,5 +91,8 @@ fn given_program_linked_with_full_path_when_read_then_needed_is_short_name() {
     let names = needed(&exe);
     let _ = std::fs::remove_dir_all(&dir);
     assert!(names.iter().any(|n| n == SHORT), "NEEDED is {names:?}");
-    assert!(names.iter().all(|n| !n.contains('/')), "NEEDED has a path: {names:?}");
+    assert!(
+        names.iter().all(|n| !n.contains('/')),
+        "NEEDED has a path: {names:?}"
+    );
 }
