@@ -212,3 +212,31 @@ def test_stubs_match() -> None:
     for name, params in stubs.items():
         mine = [p.name for p in inspect.signature(getattr(_native_pyo3, name)).parameters.values()]
         check(params == mine, name)
+
+
+def test_field_and_bin_fixture_parity() -> None:
+    """Given field and bin fixtures, both backends return equal values and named errors."""
+    path = PACKAGE.parent / "tests" / "test_missing_functions.py"
+    spec = importlib.util.spec_from_file_location("field_replay", path)
+    check(spec is not None and spec.loader is not None)
+    replay = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(replay)
+    for row in (replay.ROOT / "tests/fixtures/exact.tsv").read_text().splitlines():
+        fields = row.split("\t")
+        if fields[0] not in replay.NAMES:
+            continue
+        name, _, args, _, _, _ = fields
+        for suffix in ("", "_f32"):
+            export = name + suffix if name != "write_repr_f64" else name
+            try:
+                value = replay.invoke(getattr(_native_pyo3, export), name, args)
+                got = ("-", value)
+            except _native_pyo3.ERRORS[0] as error:
+                got = ("InvalidInput:" + error.name, "-")
+            check(got == replay.replay(name, args, suffix), row)
+    for name in ("write_repr_f64", "write_repr_f32"):
+
+        def fail(_chunk: bytes) -> None:
+            raise OSError
+
+        check(outcome(getattr(_native_pyo3, name), fail, 1.25) == outcome(CTYPES[name], fail, 1.25))

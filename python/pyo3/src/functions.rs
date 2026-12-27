@@ -748,6 +748,7 @@ fn b_list<'py>(
         .unwrap_or('\0');
     let items =
         ricemath_verify::field::list(&source, separator).map_err(|e| fail(py, &e, P_LIST))?;
+    let items: Vec<_> = items.collect();
     Ok(pyo3::types::PyTuple::new(py, items)?.into_any())
 }
 
