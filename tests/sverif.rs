@@ -1613,6 +1613,20 @@ fn d2_14_quantile_integer_model() {
 
 #[test]
 fn d2_15_decimal_parsing() {
+    for line in upstream_points()
+        .lines()
+        .filter(|l| l.starts_with("parse "))
+    {
+        let f: Vec<_> = line.split_whitespace().collect();
+        assert_eq!(
+            common::hex(ok(ricemath_verify::field::parse_f64(f[1]))),
+            format!("0x{}", f[2])
+        );
+        assert_eq!(
+            common::hex(ok(ricemath_verify::field::parse_f32(f[1]))),
+            format!("0x{}", f[3])
+        );
+    }
     use ricemath_verify::field::{parse_f32, parse_f64};
     let r = common::replay_exact("parse_f32", "f32", |s| {
         parse_f32(&common::unescape(s)).map(|x| {
@@ -1639,6 +1653,13 @@ fn d2_15_decimal_parsing() {
 
 #[test]
 fn d2_16_repr_layout_and_roundtrip() {
+    for line in upstream_points().lines().filter(|l| l.starts_with("repr ")) {
+        let f: Vec<_> = line.split_whitespace().collect();
+        let x = f64::from_bits(ok(u64::from_str_radix(f[1], 16)));
+        let mut text = String::new();
+        ok(ricemath_verify::field::write_repr_f64(&mut text, x));
+        assert_eq!(text, f[2]);
+    }
     use ricemath_verify::field::write_repr_f64;
     let r = common::replay_exact("write_repr_f64", "-", |s| {
         let x = common::floats::<f64>(s);
@@ -1760,6 +1781,23 @@ fn d2_22_fractional_formula() {
 
 #[test]
 fn d2_23_growth_fit_formula() {
+    for line in upstream_points()
+        .lines()
+        .filter(|l| l.starts_with("growth "))
+    {
+        let f: Vec<_> = line.split_whitespace().collect();
+        let errors: Vec<f64> = f[1].split(',').map(|s| ok(s.parse())).collect();
+        let got = ok(ricemath_verify::score::growth_fit(
+            &[1.0, 2.0, 4.0, 8.0, 16.0],
+            &errors,
+        ));
+        for (g, w) in [
+            (got.0, ok(f[2].parse::<f64>())),
+            (got.1, ok(f[3].parse::<f64>())),
+        ] {
+            assert!((g - w).abs() <= 16.0 * f64::EPSILON * (1.0 + w.abs()));
+        }
+    }
     use ricemath_verify::score::growth_fit;
     // With log2 sizes 0,1,2,3 the centered denominator is exactly 5.
     for shift in -4..=4 {
@@ -1970,11 +2008,12 @@ impl core::fmt::Write for BudgetWriter {
     }
 }
 
+type Writer<'a> = Box<dyn Fn(&mut dyn core::fmt::Write) -> core::fmt::Result + 'a>;
+
 #[test]
 fn d3_28_every_writer_failure_position() {
     use ricemath_verify::{field, report, score};
     let s = sample_score();
-    type Writer<'a> = Box<dyn Fn(&mut dyn core::fmt::Write) -> core::fmt::Result + 'a>;
     let writers: [Writer<'_>; 4] = [
         Box::new(|mut w| field::write_repr_f64(&mut w, -1.25e100)),
         Box::new(|mut w| field::write_repr_f32(&mut w, -1.25e20)),
@@ -2052,4 +2091,79 @@ fn d3_30_regime_switches() {
 #[ignore = "F4: D3.31 compares ULP sizes with different units across types; see docs/sverif/report.md"]
 fn d3_31_all_float_results_equal_across_types() {
     assert_eq!(f64::from(ok(ulp_size(1.0_f32))), ok(ulp_size(1.0_f64)));
+}
+
+/// Fresh route X results are kept in memory; installed packages are called, never read.
+fn upstream_points() -> &'static str {
+    static POINTS: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    POINTS.get_or_init(|| {
+        // Packaged tests have only Rust and the bundled fixtures; repository runs add X.
+        if !common::repo_path("tools/gate.sh").is_file() {
+            return String::new();
+        }
+        let output = ok(std::process::Command::new("python3")
+            .args([
+                "-c",
+                r"
+import random, struct
+import numpy as np
+r = random.Random(127)
+for _ in range(100):
+    text = str(r.randrange(-10**15,10**15))+'e'+str(r.randrange(-30,30))
+    a, b = float(text), np.float32(text)
+    print('parse', text, struct.pack('>d',a).hex(), struct.pack('>f',b).hex())
+    print('repr', struct.pack('>d',a).hex(), repr(a))
+for _ in range(30):
+    sizes = np.array([2.0**k for k in range(5)])
+    errors = np.array([2.0**r.randrange(-8,8) for k in range(5)])
+    p,c=np.polyfit(np.log2(sizes),np.log2(errors),1)
+    print('growth', ','.join(map(str,errors)),p,c)
+",
+            ])
+            .output());
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        ok(String::from_utf8(output.stdout))
+    })
+}
+
+#[test]
+fn d2_3_class_fixture_oracles() {
+    fn run<T: Float>() {
+        let r = common::replay_exact("class", common::type_name::<T>(), |s| {
+            Ok(class(common::float::<T>(s)).name().to_string())
+        });
+        assert!(r.rows > 0 && r.x_rows > 0);
+    }
+    run::<f32>();
+    run::<f64>();
+}
+
+#[test]
+fn d2_4_class_match_truth_table() {
+    fn run<T: Float>() {
+        let mut points = extremes::<T>();
+        points.extend([
+            T::from_f64(f64::NAN),
+            T::from_f64(f64::INFINITY),
+            T::from_f64(f64::NEG_INFINITY),
+        ]);
+        for &e in &points {
+            for &g in &points {
+                let want = if e.is_nan() {
+                    g.is_nan()
+                } else if !e.is_finite() || e == T::ZERO {
+                    e.to_bits_u64() == g.to_bits_u64()
+                } else {
+                    g.is_finite()
+                };
+                assert_eq!(class_match(e, g), want);
+            }
+        }
+    }
+    run::<f32>();
+    run::<f64>();
 }
