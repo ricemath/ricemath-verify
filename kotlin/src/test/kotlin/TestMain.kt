@@ -75,9 +75,9 @@ private fun page() {
 
 private fun errors() {
     try { RiceMathVerify.relError(0.0, 1.0); fail("no error for relError(0, 1)") }
-    catch (e: VerifyException) { if (e.kind() != VerifyException.Kind.INVALID_INPUT || e.field() != "expected") fail("wrong error $e") }
+    catch (e: VerifyException) { if (e.kind() != Kind.INVALID_INPUT || e.field() != "expected") fail("wrong error $e") }
     try { RiceMathVerify.absError(Double.NaN, 1.0); fail("no error for NaN") }
-    catch (e: VerifyException) { if (e.kind() != VerifyException.Kind.INVALID_INPUT || e.field() != "expected") fail("wrong error $e") }
+    catch (e: VerifyException) { if (e.kind() != Kind.INVALID_INPUT || e.field() != "expected") fail("wrong error $e") }
     try { RiceMathVerify.absError(1f, Float.POSITIVE_INFINITY); fail("no error for inf") }
     catch (e: VerifyException) { if (e.field() != "got") fail("wrong field ${e.field()}") }
     if (RiceMathVerify.absError(1.0, 1.5) != 0.5) fail("absError")
@@ -198,10 +198,10 @@ private fun equal(got: Any, expected: String) {
 }
 
 private fun errorText(e: VerifyException): String = when (e.kind()) {
-    VerifyException.Kind.INVALID_INPUT -> "InvalidInput:${e.field()}"
-    VerifyException.Kind.NO_VALUE -> "NoValue"
-    VerifyException.Kind.FORMAT -> "Format:${e.index()}"
-    VerifyException.Kind.IO -> "Io"
+    Kind.INVALID_INPUT -> "InvalidInput:${e.field()}"
+    Kind.NO_VALUE -> "NoValue"
+    Kind.FORMAT -> "Format:${e.index()}"
+    Kind.IO -> "Io"
     else -> e.kind().toString()
 }
 

@@ -39,6 +39,8 @@ typealias Score = J.Score
 typealias ScoreF32 = J.ScoreF32
 /** The error of the library. `kind`, `field` and `reason` say what is wrong. */
 typealias VerifyException = com.ricemath.verify.VerifyException
+/** The kind of a [VerifyException]. */
+typealias Kind = com.ricemath.verify.VerifyException.Kind
 
 /** Kotlin layer over the Java package. It has no calculation and no native call of its own. */
 object RiceMathVerify {
@@ -200,7 +202,7 @@ object RiceMathVerify {
     /** Version text of the core library. */
     fun version(): String = J.version()
     /** Error kind of a C code. @param code the code. */
-    fun errorKind(code: Int): VerifyException.Kind = J.errorKind(code)
+    fun errorKind(code: Int): Kind = J.errorKind(code)
     /** C name of an error code. @param code the code. */
     fun errorKindName(code: Int): String = J.errorKindName(code)
 
