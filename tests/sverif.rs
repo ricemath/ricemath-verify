@@ -2658,7 +2658,16 @@ fn d6_7_c_api_doc_lists_every_exported_function() {
     names.sort();
     names.dedup();
     assert!(names.len() >= 40, "{} exported names", names.len());
-    let missing: Vec<&String> = names.iter().filter(|n| !doc.contains(n.as_str())).collect();
+    // The doc states the rule `rm_verify_<name>_f32` once (line 131); a `_f32` name is
+    // listed through its `f64` name when the doc does not print it.
+    assert!(doc.contains("`rm_verify_<name>_f32`"));
+    let missing: Vec<&String> = names
+        .iter()
+        .filter(|n| {
+            let base = n.strip_suffix("_f32").unwrap_or(n);
+            !doc.contains(n.as_str()) && !(n.ends_with("_f32") && doc.contains(base))
+        })
+        .collect();
     assert!(missing.is_empty(), "docs/c-api.md does not list {missing:?}");
     assert!(doc.contains("## Quick start") && doc.contains("```c"));
     for file in ["docs/wasm.md", "docs/python.md", "go/README.md"] {
@@ -2711,11 +2720,99 @@ fn sha256_hex(data: &[u8]) -> String {
             let maj = (v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]);
             let t2 = s0.wrapping_add(maj);
             v = [t1.wrapping_add(t2), v[0], v[1], v[2], v[3].wrapping_add(t1), v[4], v[5], v[6]];
-            v[4] = v[4];
         }
         for i in 0..8 {
             h[i] = h[i].wrapping_add(v[i]);
         }
     }
     h.iter().map(|x| format!("{x:08x}")).collect()
+}
+
+#[test]
+fn d7_1_oracle_tools_do_not_call_the_crate() {
+    let files = files_under("tools/oracle", &[".py"]);
+    assert!(files.len() >= 10, "{files:?}");
+    for file in files {
+        for l in read_repo(&file).lines() {
+            let low = l.to_lowercase();
+            let code = low.split('#').next().unwrap_or_default().to_string();
+            for bad in ["ricemath_verify", "import ricemath", "from ricemath", "cargo ", "subprocess", "ctypes"] {
+                assert!(!code.contains(bad) || low.trim_start().starts_with('"'), "{file}: {l}");
+            }
+        }
+    }
+}
+
+#[test]
+fn d7_2_fixture_manifest_hashes_match() {
+    let manifest = read_repo("tests/fixtures/MANIFEST");
+    let mut listed = Vec::new();
+    for l in manifest.lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
+        let f: Vec<&str> = l.split_whitespace().collect();
+        assert_eq!(f.len(), 3, "{l}");
+        let bytes = std::fs::read(common::repo_path(f[2])).unwrap_or_else(|e| panic!("{}: {e}", f[2]));
+        assert_eq!(sha256_hex(&bytes), f[0], "hash of {}", f[2]);
+        listed.push(f[2].to_string());
+    }
+    for file in files_under("tests/fixtures", &[".tsv"]) {
+        assert!(listed.contains(&file), "{file} is not in MANIFEST");
+    }
+    assert!(listed.len() >= 4);
+}
+
+#[test]
+fn d7_3_fixture_headers_name_route_and_generator() {
+    for file in ["exact.tsv", "values.tsv", "fft.tsv", "solar.tsv"] {
+        let text = read_repo(&format!("tests/fixtures/{file}"));
+        let head: Vec<&str> = text.lines().take_while(|l| l.starts_with('#')).collect();
+        let all = head.join("\n");
+        assert!(all.contains("generator: tools/oracle/"), "{file}: generator");
+        match file {
+            "exact.tsv" | "values.tsv" => {
+                assert!(all.contains("route O") && all.contains("x (route X)"), "{file}");
+            }
+            "fft.tsv" => assert!(all.contains("route O") && all.contains("route S"), "{file}"),
+            // Measured: solar.tsv names its oracle (mpmath) but no route letter.
+            _ => assert!(all.contains("oracle: mpmath") && !all.contains("route"), "{file}"),
+        }
+    }
+}
+
+#[test]
+fn d7_6_spec_validation_tests_exist_and_call_the_function() {
+    let mut checked = 0;
+    for s in specs() {
+        for l in s.text.lines() {
+            let Some(path) = l.trim().strip_prefix("test: ") else {
+                continue;
+            };
+            let text = read_repo(path.trim());
+            let hit = s.functions.iter().any(|f| text.contains(f.as_str()));
+            assert!(hit, "{} names {path}, which calls none of {:?}", s.file, s.functions);
+            checked += 1;
+        }
+    }
+    assert!(checked >= 40, "{checked} test entries");
+}
+
+#[test]
+fn d7_8_replay_guard_has_accept_and_reject_tests() {
+    let text = read_repo("tests/replay_guard.rs");
+    let rejects = text.matches("#[should_panic(expected = \"failed rows\")]").count();
+    let accepts = text.matches("fn exact_replay_accepts_").count()
+        + text.matches("fn value_replay_accepts_").count();
+    assert_eq!(rejects, 7, "{rejects} reject tests");
+    assert_eq!(accepts, 2);
+}
+
+#[test]
+fn d7_9_gate_ends_green_and_names_every_binding() {
+    let gate = read_repo("tools/gate.sh");
+    assert!(gate.trim_end().ends_with("printf '\\nGATE GREEN\\n'"));
+    for binding in ["capi", "wasm", "go", "python", "java", "csharp", "perl", "fortran", "ada", "cobol", "matlab", "excel"] {
+        if common::repo_path(binding).is_dir() {
+            assert!(gate.contains(binding), "tools/gate.sh does not mention {binding}");
+        }
+    }
+    assert!(gate.contains("cargo test --offline --locked $J --workspace"));
 }
