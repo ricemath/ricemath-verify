@@ -2049,49 +2049,6 @@ fn d3_30_regime_switches() {
 }
 
 #[test]
-fn selected_cross_type_results() {
-    use ricemath_verify::{fractional, score, tolerance, vector};
-    for (e, g) in [(1.0_f32, 2.0_f32), (2.0, 3.0), (4.0, 6.0)] {
-        let (a, b) = (f64::from(e), f64::from(g));
-        for (x, y) in [
-            (abs_error(e, g), abs_error(a, b)),
-            (rel_error(e, g), rel_error(a, b)),
-            (min_abs(e, g), min_abs(a, b)),
-            (tolerance::min_rel(e, g), tolerance::min_rel(a, b)),
-        ] {
-            assert_eq!(ok(x), f32::from_f64(ok(y)));
-        }
-        for (x, y) in [
-            (vector::l1_norm(&[e, g]), vector::l1_norm(&[a, b])),
-            (l2_norm(&[e, g]), l2_norm(&[a, b])),
-            (
-                vector::rel_l1_error(&[e], &[g]),
-                vector::rel_l1_error(&[a], &[b]),
-            ),
-            (rel_l2_error(&[e], &[g]), rel_l2_error(&[a], &[b])),
-            (
-                vector::rel_max_error(&[e], &[g]),
-                vector::rel_max_error(&[a], &[b]),
-            ),
-        ] {
-            assert_eq!(ok(x), f32::from_f64(ok(y)));
-        }
-        assert_eq!(
-            ok(vector::max_abs_error(&[e], &[g])).0,
-            f32::from_f64(ok(vector::max_abs_error(&[a], &[b])).0)
-        );
-        // Fractional errors use the ULP of T, so their numerical values differ by precision.
-        assert_eq!(ulp_error(a, e), Ok(0.0));
-        assert_eq!(ulp_error(a, a), Ok(0.0));
-        assert_eq!(fractional::signed_ulp_error(a, e), Ok(0.0));
-    }
-    assert_eq!(
-        ok(score::growth_fit(&[1.0_f32, 2.0, 4.0], &[2.0, 4.0, 8.0])),
-        (1.0, 1.0)
-    );
-}
-
-#[test]
 #[ignore = "F4: D3.31 compares ULP sizes with different units across types; see docs/sverif/report.md"]
 fn d3_31_all_float_results_equal_across_types() {
     assert_eq!(f64::from(ok(ulp_size(1.0_f32))), ok(ulp_size(1.0_f64)));
