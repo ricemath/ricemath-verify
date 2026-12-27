@@ -9,6 +9,10 @@ Test base: f795d9965b6a76cbf14613fe1db4ccb74613f55c. `nice -n 10 cargo test --of
 
 - F4 (OPEN, grade B), D3.31: exact common input does not imply equal float outputs across types. `ulp_size(1.0_f32)` is `f32::EPSILON`, whereas `ulp_size(1.0_f64)` is `f64::EPSILON`. The ignored test names F4 and preserves the failing universal assertion; running it explicitly with `-- --ignored --exact` fails with 1.1920928955078125e-7 versus 2.220446049250313e-16. This is a statement defect, not a production defect; no implementation change is proposed.
 
+## Recheck 3
+
+Base: 3975c800138ca19c9389954a0e2d84aca6133deb (2026-12-27). `cargo test --offline --test sverif` -> 61 passed, 0 failed, 1 ignored. `cargo test --offline --test sverif -- --ignored` -> `d3_31_all_float_results_equal_across_types ... FAILED`, left 1.1920928955078125e-7, right 2.220446049250313e-16. F4 stays open: the ignored test is unchanged and names F4. No other test is ignored. SKIPPED statements: `python3 -I -c 'import mpmath'` works (mpmath 1.3.0); the oracle modules were not rerun against the remaining SKIPPED statements (D1.x, D3.16, D5.x, D6.x, D7.x, D8.14) in this row, so none of them is yes. F2 stays open for those statements and for the exhaustive D3.1 matrix. Code is not changed; no production defect is shown.
+
 ## Method
 
 - Fresh points: `tools/sverif/fresh_points.py --upstream-src <numpy source path>` wrote `tests/sverif/generated/fresh_points.tsv` (62 rows, f64 and f32; ulp_distance, ulp_size, abs_error, rel_error, ulp_error, l2_norm). Header: generator, date, mpmath 1.4.1, upstream numpy 2.5.5. No row equals a row of tests/fixtures/*.tsv (checked by a script over all four fixture files). Inputs: main range, near the largest finite value, each side of the subnormal edge, and each side of the halves path of rel_error.
@@ -174,3 +178,5 @@ Test base: f795d9965b6a76cbf14613fe1db4ccb74613f55c. `nice -n 10 cargo test --of
 SVERIF: C 2026-12-26 482ede85b4b2f42f67488306690cdcb933e9516a
 
 SVERIF: B 2026-12-26 fa6c0c057eab37c0b4c2f62d5b5d8ebc7487c87c
+
+SVERIF: B 2026-12-27 3975c800138ca19c9389954a0e2d84aca6133deb
