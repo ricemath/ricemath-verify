@@ -496,7 +496,8 @@ fn python_ctypes_lists_every_function() {
     .into_iter()
     // `list` shadows a builtin: the stub gives it through a typed module `__getattr__`.
     .filter(|f| {
-        let typed_getattr = *f == "list" && stub.contains("def __getattr__(name: Literal[\"list\"])");
+        let typed_getattr =
+            *f == "list" && stub.contains("def __getattr__(name: Literal[\"list\"])");
         !(stub.contains(&format!("def {f}(")) || typed_getattr)
     })
     .collect();
