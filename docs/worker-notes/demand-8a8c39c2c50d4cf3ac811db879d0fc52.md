@@ -13,3 +13,4 @@ No-default-features suite passed (60 passed, 1 ignored); the full gate passed 26
 - 2026-12-27T05:57:56Z launcher: no commit for 60 s; 546 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-8a8c39c2c50d4cf3ac811db879d0fc52.md, tests/sverif.rs.
 Workspace Rust tests and all 57 doctests passed; F4 explicit reproducer failed as documented. The gate is now checking the no_std build and bindings. The change remains within the 800-line addition limit.
 - 2026-12-27T05:59:27Z launcher: no commit for 60 s; 638 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-8a8c39c2c50d4cf3ac811db879d0fc52.md, tests/sverif.rs.
+Gate passed Rust/no_std/docs/microcontroller checks but Go staticcheck could not write its default cache on the read-only home filesystem. Rerunning with XDG_CACHE_HOME in the permitted temporary directory; no repository settings changed.
