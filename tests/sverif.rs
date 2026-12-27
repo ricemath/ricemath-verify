@@ -2094,18 +2094,19 @@ fn upstream_points() -> &'static str {
                 "-c",
                 r"
 import random, struct
-import numpy as np
+from fractions import Fraction
 r = random.Random(127)
 for _ in range(100):
     text = str(r.randrange(-10**15,10**15))+'e'+str(r.randrange(-30,30))
-    a, b = float(text), np.float32(text)
-    print('parse', text, struct.pack('>d',a).hex(), struct.pack('>f',b).hex())
+    a = float(text)
+    print('parse', text, struct.pack('>d',a).hex(), struct.pack('>f',a).hex())
     print('repr', struct.pack('>d',a).hex(), repr(a))
 for _ in range(30):
-    sizes = np.array([2.0**k for k in range(5)])
-    errors = np.array([2.0**r.randrange(-8,8) for k in range(5)])
-    p,c=np.polyfit(np.log2(sizes),np.log2(errors),1)
-    print('growth', ','.join(map(str,errors)),p,c)
+    logs = [r.randrange(-8,8) for k in range(5)]
+    errors = [2.0**k for k in logs]
+    p = Fraction(sum((k-2)*w for k,w in enumerate(logs)),10)
+    c = Fraction(sum(logs),5)-2*p
+    print('growth', ','.join(map(str,errors)),float(p),float(c))
 ",
             ])
             .output());
