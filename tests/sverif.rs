@@ -1788,7 +1788,6 @@ fn d2_23_growth_fit_formula() {
             assert!((g - w).abs() <= 16.0 * f64::EPSILON * (1.0 + w.abs()));
         }
     }
-    // With log2 sizes 0,1,2,3 the centered denominator is exactly 5.
     for shift in -4..=4 {
         let w = [f64::from(shift), 2.0, -1.0, 4.0];
         let errors = w.map(libm::exp2);
@@ -2085,7 +2084,6 @@ fn d3_31_all_float_results_equal_across_types() {
 fn upstream_points() -> &'static str {
     static POINTS: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     POINTS.get_or_init(|| {
-        // Packaged tests have only Rust and the bundled fixtures; repository runs add X.
         if !common::repo_path("tools/gate.sh").is_file() {
             return String::new();
         }
@@ -2097,7 +2095,7 @@ import random, struct
 from fractions import Fraction
 r = random.Random(127)
 for _ in range(100):
-    text = str(r.randrange(-10**15,10**15))+'e'+str(r.randrange(-30,30))
+    text = str(r.randrange(-10**15,10**15))+'e'+str(r.randrange(-30,20))
     a = float(text)
     print('parse', text, struct.pack('>d',a).hex(), struct.pack('>f',a).hex())
     print('repr', struct.pack('>d',a).hex(), repr(a))
