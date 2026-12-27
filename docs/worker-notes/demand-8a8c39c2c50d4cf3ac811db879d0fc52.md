@@ -27,3 +27,4 @@ Pyo3 unit tests and its 14 Python tests passed; the gate is building/installing 
 Perl repository tests passed (683 tests) and its standalone tarball smoke tests passed (409 tests). The gate is now checking R and the remaining add-ins; waiting for GATE GREEN before final handoff.
 R tests and MATLAB generated-file/lint checks passed; Octave tests are running. Waiting for the full gate result; focused Rust tests already pass and the remaining F2 audit scope is documented.
 - 2026-12-27T06:12:08Z launcher: no commit for 60 s; 1399 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-8a8c39c2c50d4cf3ac811db879d0fc52.md, tests/sverif.rs.
+Octave replay passed with 7067 included rows and zero differences; its 1115 exclusions were reported by the existing harness. The gate moved to Excel checks.
