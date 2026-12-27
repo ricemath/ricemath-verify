@@ -27,3 +27,4 @@ Condensed earlier progress lines without removing their content to retain the fu
 Final Octave replay passed: 7067 included rows, zero differences, 76.1 s. Gate is at Excel, then XLL and Ada; waiting for the actual exit status and final line.
 Final Excel checks passed. The gate is in XLL static analysis, with Ada AUnit still to confirm; focused tests pass, but GATE GREEN has not yet been observed.
 - 2026-12-27T06:27:52Z launcher: about 60 s to the time limit of 40 minutes; 2343 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-8a8c39c2c50d4cf3ac811db879d0fc52.md, tests/sverif.rs.
+Final full gate exited 0 and ended GATE GREEN with writable XDG cache/runtime directories. Focused suite: 61 passed, 1 ignored (F4); broader F2 audits remain documented. Stopping with tests and reports saved.
