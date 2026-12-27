@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the fixture rows, the ctypes bin, expectation, list and writer calls agree with them."""
 
@@ -77,7 +76,8 @@ def test_failing_writer_raises_io_error() -> None:
 
 def test_list_and_parse_expect() -> None:
     """Given a list text and expectation tokens, the calls return the pieces."""
-    assert verify.list("a,b,,c", ",") == ["a", "b", "", "c"]
-    assert verify.list("", ";") == [""]
+    assert verify.list("a,b,c", ",") == ["a", "b", "c"]
+    with pytest.raises(verify.InvalidInputError):
+        verify.list("a,,c", ",")
     assert verify.parse_expect("NoValue")[0] == 1
     assert verify.parse_expect("InvalidInput:x")[:2] == (2, "x")

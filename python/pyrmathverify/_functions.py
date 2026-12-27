@@ -44,7 +44,7 @@ FUNCTIONS.update(
     parse_expect_f32=("text",),
     list_f32=("text", "separator"),
 )
-_BINS = {"x_bin", "error_bin", "parse_expect", "list", "write_repr_f64", "write_repr_f32"}
+_BINS = {"x_bin", "error_bin", "parse_expect", "list", "write_repr_f64", "write_repr"}
 
 _EXTRA_NAMES = {
     "parse_table",
@@ -278,7 +278,9 @@ def _bins_call(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
         if base == "x_bin":
             out = TYPES["XBin"]()
             axis = TYPES["Axis"](*values[0])
-            check(native(c.byref(axis), values[1], values[2], c.byref(out), c.byref(detail)), detail)
+            check(
+                native(c.byref(axis), values[1], values[2], c.byref(out), c.byref(detail)), detail
+            )
             return (out.kind, out.index)
         if base == "error_bin":
             bins, ulps = values
