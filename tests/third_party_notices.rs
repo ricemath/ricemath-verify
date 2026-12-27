@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::path::Path;
+use std::process::Command;
 
 fn read(relative: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(relative);
@@ -44,4 +45,37 @@ fn wheel_carries_notice_and_gate_checks_it() {
     assert!(read(".github/workflows/wheels.yml").contains("tools/python/stage_licences.sh"));
     assert!(read(".github/workflows/wheels.yml").contains("tools/python/check_wheel_licences.py wheelhouse"));
     assert!(read("tools/gate.sh").contains("third_party_notices.py --check"));
+}
+
+#[test]
+fn wheel_checker_accepts_exact_licences_and_rejects_missing_or_changed_text() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let temp = std::env::temp_dir().join(format!("wheel-licence-check-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&temp);
+    fs::create_dir_all(&temp).unwrap();
+    let wheel = temp.join("wheel.whl");
+    let make_wheel = |omit_notice: bool, alter_mit: bool| {
+        let file = fs::File::create(&wheel).unwrap();
+        let mut zip = zip::ZipWriter::new(file);
+        let options = zip::write::SimpleFileOptions::default();
+        for name in ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"] {
+            if omit_notice && name == "NOTICE" { continue; }
+            zip.start_file(format!("demo.dist-info/licenses/{name}"), options).unwrap();
+            let mut content = fs::read(root.join(name)).unwrap();
+            if alter_mit && name == "LICENSE-MIT" { content.extend_from_slice(b"changed\n"); }
+            use std::io::Write;
+            zip.write_all(&content).unwrap();
+        }
+        zip.finish().unwrap();
+    };
+    let run = || Command::new("python3")
+        .arg("-I").arg(root.join("tools/python/check_wheel_licences.py"))
+        .arg(&temp).status().unwrap().success();
+    make_wheel(false, false);
+    assert!(run());
+    make_wheel(true, false);
+    assert!(!run());
+    make_wheel(false, true);
+    assert!(!run());
+    fs::remove_dir_all(temp).unwrap();
 }
