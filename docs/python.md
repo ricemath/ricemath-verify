@@ -96,6 +96,11 @@ Array arguments accept sequences; text arguments accept `str` encoded as UTF-8.
 | `max_abs_error`, `max_abs_error_f32` | `max_abs_error`, `max_abs_error_f32` | `AbsMaximum` |
 | `rel_l1_error`, `rel_l1_error_f32` | `rel_l1_error`, `rel_l1_error_f32` | `float` |
 | `max_ulp_distance`, `max_ulp_distance_f32` | `max_ulp_distance`, `max_ulp_distance_f32` | `UlpMaximum` with integer value |
+| `x_bin`, `x_bin_f32` | `x_bin`, `x_bin_f32` | `(kind, index)` of `int`: kind 0 bin, 1 under, 2 over, 3 NaN |
+| `error_bin`, `error_bin_f32` | `error_bin`, `error_bin_f32` | error bin `int`; `ulps` is an `int` or `None` |
+| `parse_expect`, `parse_expect_f32` | `parse_expect`, `parse_expect_f32` | `(kind, name, line)`: kind 0 value, 1 NoValue, 2 InvalidInput, 3 Format, 4 Io; `name` is `str` or `None` |
+| `list`, `list_f32` | `list`, `list_f32` | `list` of `str`, split at a comma or semicolon separator |
+| `write_repr_f64`, `write_repr_f32` | `write_repr_f64`, `write_repr_f32` | byte count `int`; the Python repr goes to the callback, a failing callback raises `IoError` |
 | `merge_histograms`, `merge_histograms_f32` | `merge_histograms`, `merge_histograms_f32` | `tuple` of 35 `int`: 32 cells row by row, then under, over, NaN |
 | `histogram_total`, `histogram_total_f32` | `histogram_total`, `histogram_total_f32` | `int`, the saturating total |
 | `error_quantile`, `error_quantile_f32` | `error_quantile`, `error_quantile_f32` | error bin `int` or `None` |
@@ -128,8 +133,9 @@ and `position` (zero-based argument position, or `None`). Numeric fields `expect
 `expected_value`, `found_value` exist only when the C detail marks them present. Errors carry no shared
 state. Python argument binding and conversion can also raise ordinary Python exceptions.
 
-The unbound Rust operations are `parse_expect`, `list`, `write_repr_f64`, `write_repr_f32`, `x_bin`,
-`error_bin`: they have no C exports.
+The ctypes layer binds `parse_expect`, `list`, `write_repr_f64`, `write_repr_f32`, `x_bin` and
+`error_bin` too. The pyo3 module does not have these six names. In the stub, `list` is declared through a
+typed module `__getattr__`, because a `def list` would shadow the builtin.
 
 ## Threads
 
