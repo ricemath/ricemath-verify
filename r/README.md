@@ -15,7 +15,7 @@ cargo build --release -p ricemath-verify-capi
 RICEMATH_VERIFY_LIBDIR=$PWD/target/release RICEMATH_VERIFY_INCLUDE=$PWD/capi/include R CMD INSTALL r
 ```
 
-The two variables tell the build where the library and the header are. The package finds the library again at run time through the same path.
+The two variables tell the build where the library and the header are. The library is linked into the package when it is installed, so the build folder can be deleted or moved after the install.
 
 ## Quick start
 
