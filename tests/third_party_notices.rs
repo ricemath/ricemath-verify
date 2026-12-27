@@ -39,7 +39,9 @@ fn npm_and_c_packages_ship_notice() {
 
 #[test]
 fn wheel_carries_notice_and_gate_checks_it() {
-    assert!(read("tools/gate.sh").contains("LICENSE-APACHE NOTICE; do"));
-    assert!(read(".github/workflows/wheels.yml").contains("LICENSE-APACHE NOTICE python/"));
+    assert!(read("tools/gate.sh").contains("tools/python/stage_licences.sh"));
+    assert!(read("tools/gate.sh").contains("tools/python/check_wheel_licences.py target/wheels"));
+    assert!(read(".github/workflows/wheels.yml").contains("tools/python/stage_licences.sh"));
+    assert!(read(".github/workflows/wheels.yml").contains("tools/python/check_wheel_licences.py wheelhouse"));
     assert!(read("tools/gate.sh").contains("third_party_notices.py --check"));
 }
