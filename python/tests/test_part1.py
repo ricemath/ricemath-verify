@@ -73,13 +73,6 @@ def test_package() -> None:
     tree = ast.parse((ROOT / "python/pyrmathverify/__init__.pyi").read_text())
     nodes = (n for n in tree.body if isinstance(n, (ast.ClassDef, ast.FunctionDef)))
     declarations = {node.name: node for node in nodes if not node.name.startswith("_")}
-    # The builtin-named export has a callable protocol behind the stub's module attribute hook.
-    protocol = next(
-        n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "_ListFunction"
-    )
-    call = next(n for n in protocol.body if isinstance(n, ast.FunctionDef))
-    call.args.args = call.args.args[1:]
-    declarations["list"] = call
     imported = {a.asname for n in tree.body if isinstance(n, ast.ImportFrom) for a in n.names}
     equal(set(vars(verify)["__all__"]) - set(declarations) - imported - {"__version__"}, set())
     for name, node in declarations.items():
