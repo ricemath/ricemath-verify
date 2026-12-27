@@ -4,6 +4,8 @@ This file lists what is new for a user of `ricemath-verify`, release by release.
 
 ## Unreleased
 
+- Kotlin, PHP, Swift and Visual Basic have their own pages; each says that its package is in preparation and names the page to use now.
+
 - The C library's shared file names itself (`libricemath_verify_capi.so` on Linux, `@rpath/libricemath_verify_capi.dylib` on macOS), so a program that links with it starts on another machine, not only on the build machine.
 
 - The same-bits claim is stated with its limit: numbers, zeros and infinities have the same bits on every platform, and whether a result is NaN is the same. The sign and payload bits of a NaN can differ between platforms. Documentation only; no function or result changed.
