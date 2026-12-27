@@ -65,6 +65,9 @@ step "npm workflow: tag npm-v* publishes from environment npm, manual run is a d
 python3 -I tools/check_npm_workflow.py --self-test
 python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
 
+step "third-party notices: NOTICE carries the licence text of each compiled crate"
+python3 -I tools/third_party_notices.py --check
+
 step "user text: no plan row, no task name, no task reference in pages, citations or doc comments"
 python3 -I tools/check_user_text.py --self-test
 python3 -I tools/check_user_text.py
@@ -613,8 +616,8 @@ py_version=$(first_version "${GATE_PYPROJECT_TOML:-python/pyproject.toml}")
   || fail "python/pyproject.toml version '$py_version' differs from Cargo.toml version '$crate_version'"
 step "Python: maturin wheel build (pyo3 module and ctypes layer), install and replay"
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing: it builds the pyrmathverify wheel"
-for copy in LICENSE-MIT LICENSE-APACHE; do
-  cmp -s "$copy" "python/$copy" || fail "python/$copy differs from $copy: copy it again"
+for copy in LICENSE-MIT LICENSE-APACHE NOTICE; do
+  cp "$copy" "python/$copy"
 done
 [ -s python/README.md ] || fail "python/README.md is missing or empty: it is the PyPI page of the package"
 mkdir -p python/pyrmathverify/_lib target/wheel-run

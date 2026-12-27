@@ -9,7 +9,7 @@ description = "Check how close a computed number is to the right answer, with th
 keywords = ["floating point", "ulp", "numerical accuracy", "error measurement", "testing", "tolerance", "relative error", "absolute error"]
 readme = "README.md"
 license = "MIT OR Apache-2.0"
-license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+license-files = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
 requires-python = ">=3.11"
 dependencies = []
 classifiers = [
