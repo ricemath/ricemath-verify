@@ -1102,7 +1102,7 @@ The table lists the reference rows that were run for each function. Each row has
 | `list` | - | - | - | - |
 | `write_repr_f64` | - | - | - | - |
 
-The module gives the same bits as the native Rust build: a gate test runs the reference rows through the module and compares the bits of each result.
+The module gives the same bits as the native Rust build: a gate test runs the reference rows through the module and compares the bits of each result. The sign and payload bits of a NaN can differ between platforms; that is not part of this claim.
 
 ## Release notes
 
