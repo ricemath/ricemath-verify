@@ -1764,7 +1764,7 @@ fn d2_23_growth_fit_formula() {
     // With log2 sizes 0,1,2,3 the centered denominator is exactly 5.
     for shift in -4..=4 {
         let w = [f64::from(shift), 2.0, -1.0, 4.0];
-        let errors = w.map(|x| libm::exp2(x));
+        let errors = w.map(libm::exp2);
         let mean = w.iter().sum::<f64>() / 4.0;
         let slope = w
             .iter()
@@ -1842,10 +1842,28 @@ fn d2_25_writer_layout() {
     );
 }
 
+fn fractional_edge<T: Float>(x: T) {
+    use ricemath_verify::{fractional, vector};
+    let a = ulp_error(x.to_f64(), x);
+    let b = fractional::signed_ulp_error(x.to_f64(), x);
+    let c = fractional::max_ulp_error(&[x.to_f64()], &[x]);
+    if x.is_finite() {
+        assert_eq!(a, Ok(0.0));
+        assert_eq!(b, Ok(0.0));
+        assert_eq!(c, Ok((0.0, 0)));
+        assert_eq!(vector::max_abs_error(&[x], &[x]), Ok((T::ZERO, 0)));
+        assert_eq!(vector::max_ulp_distance(&[x], &[x]), Ok((0, 0)));
+    } else {
+        assert_eq!(name_of(&a), Some("oracle"));
+        assert_eq!(name_of(&b), Some("oracle"));
+        assert_eq!(name_of(&c), Some("oracle"));
+    }
+}
+
 #[test]
 fn d3_1_float_edge_matrix() {
     fn run<T: Float>() {
-        use ricemath_verify::{fractional, tolerance, vector};
+        use ricemath_verify::{tolerance, vector};
         let mut points = extremes::<T>();
         points.extend([
             T::from_f64(f64::NAN),
@@ -1887,20 +1905,7 @@ fn d3_1_float_edge_matrix() {
                     assert_eq!(name_of(&result), Some("expected"));
                 }
             }
-            let a = ulp_error(x.to_f64(), x);
-            let b = fractional::signed_ulp_error(x.to_f64(), x);
-            let c = fractional::max_ulp_error(&[x.to_f64()], &[x]);
-            if x.is_finite() {
-                assert_eq!(a, Ok(0.0));
-                assert_eq!(b, Ok(0.0));
-                assert_eq!(c, Ok((0.0, 0)));
-                assert_eq!(vector::max_abs_error(&[x], &[x]), Ok((T::ZERO, 0)));
-                assert_eq!(vector::max_ulp_distance(&[x], &[x]), Ok((0, 0)));
-            } else {
-                assert_eq!(name_of(&a), Some("oracle"));
-                assert_eq!(name_of(&b), Some("oracle"));
-                assert_eq!(name_of(&c), Some("oracle"));
-            }
+            fractional_edge(x);
             assert_eq!(check(&Tolerance::<T>::ulps(0), x, x), Ok(true));
         }
     }
@@ -1969,7 +1974,8 @@ impl core::fmt::Write for BudgetWriter {
 fn d3_28_every_writer_failure_position() {
     use ricemath_verify::{field, report, score};
     let s = sample_score();
-    let writers: [Box<dyn Fn(&mut dyn core::fmt::Write) -> core::fmt::Result>; 4] = [
+    type Writer<'a> = Box<dyn Fn(&mut dyn core::fmt::Write) -> core::fmt::Result + 'a>;
+    let writers: [Writer<'_>; 4] = [
         Box::new(|mut w| field::write_repr_f64(&mut w, -1.25e100)),
         Box::new(|mut w| field::write_repr_f32(&mut w, -1.25e20)),
         Box::new(|mut w| score::write_summary(&mut w, &s)),
@@ -2043,7 +2049,7 @@ fn d3_30_regime_switches() {
 }
 
 #[test]
-fn d3_31_exact_cross_type_results() {
+fn selected_cross_type_results() {
     use ricemath_verify::{fractional, score, tolerance, vector};
     for (e, g) in [(1.0_f32, 2.0_f32), (2.0, 3.0), (4.0, 6.0)] {
         let (a, b) = (f64::from(e), f64::from(g));
@@ -2053,7 +2059,7 @@ fn d3_31_exact_cross_type_results() {
             (min_abs(e, g), min_abs(a, b)),
             (tolerance::min_rel(e, g), tolerance::min_rel(a, b)),
         ] {
-            assert_eq!(ok(x), ok(y) as f32);
+            assert_eq!(ok(x), f32::from_f64(ok(y)));
         }
         for (x, y) in [
             (vector::l1_norm(&[e, g]), vector::l1_norm(&[a, b])),
@@ -2068,11 +2074,11 @@ fn d3_31_exact_cross_type_results() {
                 vector::rel_max_error(&[a], &[b]),
             ),
         ] {
-            assert_eq!(ok(x), ok(y) as f32);
+            assert_eq!(ok(x), f32::from_f64(ok(y)));
         }
         assert_eq!(
             ok(vector::max_abs_error(&[e], &[g])).0,
-            ok(vector::max_abs_error(&[a], &[b])).0 as f32
+            f32::from_f64(ok(vector::max_abs_error(&[a], &[b])).0)
         );
         // Fractional errors use the ULP of T, so their numerical values differ by precision.
         assert_eq!(ulp_error(a, e), Ok(0.0));
@@ -2083,4 +2089,10 @@ fn d3_31_exact_cross_type_results() {
         ok(score::growth_fit(&[1.0_f32, 2.0, 4.0], &[2.0, 4.0, 8.0])),
         (1.0, 1.0)
     );
+}
+
+#[test]
+#[ignore = "F4: D3.31 compares ULP sizes with different units across types; see docs/sverif/report.md"]
+fn d3_31_all_float_results_equal_across_types() {
+    assert_eq!(f64::from(ok(ulp_size(1.0_f32))), ok(ulp_size(1.0_f64)));
 }
