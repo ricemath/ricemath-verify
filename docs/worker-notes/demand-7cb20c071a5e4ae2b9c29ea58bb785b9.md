@@ -10,3 +10,4 @@
 - 2026-12-27T06:22:52Z launcher: no commit for 60 s; 577 s elapsed. Files changed so far: docs/worker-notes/demand-7cb20c071a5e4ae2b9c29ea58bb785b9.md, python/pyrmathverify/_errors.py, python/pyrmathverify/_types.py, tools/gate.sh, tools/vulture_whitelist.py.
 - 2026-12-27T06:23:53Z launcher: no commit for 60 s; 638 s elapsed. Files changed so far: docs/worker-notes/demand-7cb20c071a5e4ae2b9c29ea58bb785b9.md, python/pyrmathverify/_errors.py, python/pyrmathverify/_types.py, tools/gate.sh, tools/vulture_whitelist.py.
 - 2026-12-27T06:24:54Z launcher: no commit for 60 s; 699 s elapsed. Files changed so far: docs/worker-notes/demand-7cb20c071a5e4ae2b9c29ea58bb785b9.md, python/pyrmathverify/_errors.py, python/pyrmathverify/_types.py, tools/gate.sh, tools/vulture_whitelist.py.
+- gate green after whitelist (__all__ marks names used); restore left: vulture restype in _native.py pre-existing, not touched
