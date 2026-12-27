@@ -254,12 +254,11 @@ MUTATIONS = (
     ("  publish:\n", "  upload:\n"),
     ("name: extra-sdist", "name: wheels-sdist"),
     ("name: extra-freethreaded-", "name: wheels-freethreaded-"),
-    ("tools/python/stage_licences.sh", "tools/python/missing_stage.sh"),
-    ("tools/python/check_wheel_licences.py", "tools/python/missing_check.py"),
 )
 
 
 def self_test(text: str) -> list[str]:
+    workflow_mutations = MUTATIONS + (("tools/python/stage_licences.sh", "tools/python/missing_stage.sh"), ("tools/python/check_wheel_licences.py", "tools/python/missing_check.py"))
     """Return the failures: the real file must pass and each mutation must fail."""
     failures = []
     if check(text):
@@ -272,10 +271,18 @@ def self_test(text: str) -> list[str]:
         failures.append("current runners macos-15-intel and macos-15 are rejected")
     if check_all_runners():
         failures.append("a workflow file under .github/workflows names a retired runner")
-    for old, new in MUTATIONS:
+    for old, new in workflow_mutations:
+        if old == "tools/python/stage_licences.sh":
+            mutated = text.replace(old, new, 1)
+            # Replace second staging call too: both the container script and native step are required.
+            mutated = mutated.replace(old, new, 1)
+        else:
+            mutated = text.replace(old, new, 1)
+            if old == "tools/python/check_wheel_licences.py":
+                mutated = mutated.replace(old, new)
         if old not in text:
             failures.append(f"mutation source not found: {old!r}")
-        elif not check(text.replace(old, new, 1)):
+        elif not check(mutated):
             failures.append(f"mutation not rejected: {old!r} -> {new!r}")
     return failures
 
@@ -289,7 +296,7 @@ def main() -> int:
             print(f"check_wheels_workflow self-test: {failure}", file=sys.stderr)
         if failures:
             return 1
-        print(f"check_wheels_workflow self-test: {len(MUTATIONS)} mutations rejected")
+        print(f"check_wheels_workflow self-test: {len(MUTATIONS) + 2} mutations rejected")
         return 0
     errors = check(text) + check_all_runners()
     for error in errors:
