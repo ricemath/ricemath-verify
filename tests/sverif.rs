@@ -2264,7 +2264,10 @@ fn d1_2_metric_names_and_nine_classes() {
     let docs = read_repo("src/metric.rs");
     let start = docs.find("pub enum Class").unwrap();
     let body = &docs[start..docs[start..].find("\n}").map_or(docs.len(), |e| start + e)];
-    let variants = body.lines().filter(|l| l.trim_end().ends_with(',') && !l.contains("//")).count();
+    let variants = body
+        .lines()
+        .filter(|l| l.trim_end().ends_with(',') && !l.contains("//"))
+        .count();
     assert_eq!(variants, 9);
 }
 
@@ -2273,12 +2276,18 @@ fn d1_3_tolerance_names() {
     fn run<T: Float>() {
         let one = T::from_f64(1.0);
         let tiers = [
-            Tolerance::AbsRel { abs: T::ZERO, rel: T::ZERO },
+            Tolerance::AbsRel {
+                abs: T::ZERO,
+                rel: T::ZERO,
+            },
             Tolerance::Ulps(2),
         ];
         let two = T::from_f64(1.0) + T::EPSILON;
         assert_eq!(check(&tiers[1], one, two), Ok(true));
-        assert_eq!(ricemath_verify::tolerance::first_passing(&tiers, one, two), Ok(Some(1)));
+        assert_eq!(
+            ricemath_verify::tolerance::first_passing(&tiers, one, two),
+            Ok(Some(1))
+        );
         assert!(ricemath_verify::tolerance::min_rel(one, two).is_ok());
         assert!(min_abs(one, two).is_ok());
         assert!(Tolerance::<T>::abs_rel(T::ZERO, T::ZERO).is_ok());
@@ -2299,7 +2308,13 @@ fn d1_5_table_names_and_read_file_feature() {
     let at = src.find("pub fn read_file").unwrap();
     let before = &src[..at];
     let attr = before.rfind("#[cfg(feature = \"std\")]").unwrap();
-    assert!(before[attr..].lines().filter(|l| !l.trim_start().starts_with("///")).count() <= 3);
+    assert!(
+        before[attr..]
+            .lines()
+            .filter(|l| !l.trim_start().starts_with("///"))
+            .count()
+            <= 3
+    );
 }
 
 #[test]
@@ -2338,7 +2353,8 @@ fn d1_8_fractional_score_report_names() {
     assert!(ulp_error(1.0, 1.0_f64).is_ok());
     assert!(fr::signed_ulp_error(1.0, 1.0_f32).is_ok());
     assert_eq!(fr::max_ulp_error(&[1.0], &[1.0_f64]).unwrap().1, 0);
-    let fit: fn(&[f64], &[f64]) -> Result<(f64, f64), Error> = ricemath_verify::score::growth_fit::<f64>;
+    let fit: fn(&[f64], &[f64]) -> Result<(f64, f64), Error> =
+        ricemath_verify::score::growth_fit::<f64>;
     let _ = fit;
     let _: Option<ricemath_verify::score::Score<f64, 1, 1, 1>> = None;
     let src = read_repo("src/score.rs");
@@ -2351,10 +2367,19 @@ fn d1_9_spec_functions_are_public_items_of_their_module() {
     let all = specs();
     assert_eq!(all.len(), 18, "spec files: {}", all.len());
     for s in &all {
-        assert!(!s.module.is_empty() && !s.functions.is_empty(), "{}", s.file);
+        assert!(
+            !s.module.is_empty() && !s.functions.is_empty(),
+            "{}",
+            s.file
+        );
         let items = pub_items(&s.module);
         for f in &s.functions {
-            assert!(items.iter().any(|(_, n)| n == f), "{}: {f} is not pub in {}", s.file, s.module);
+            assert!(
+                items.iter().any(|(_, n)| n == f),
+                "{}: {f} is not pub in {}",
+                s.file,
+                s.module
+            );
         }
     }
 }
@@ -2365,7 +2390,18 @@ fn d1_10_every_public_function_is_in_a_spec() {
     let mut seen = MODULES.to_vec();
     seen.dedup();
     let mut missing = Vec::new();
-    for module in ["field", "fractional", "histogram", "metric", "report", "score", "table", "tolerance", "ulp", "vector"] {
+    for module in [
+        "field",
+        "fractional",
+        "histogram",
+        "metric",
+        "report",
+        "score",
+        "table",
+        "tolerance",
+        "ulp",
+        "vector",
+    ] {
         for (kw, name) in pub_items(module) {
             if kw != "fn" {
                 continue;
@@ -2378,7 +2414,10 @@ fn d1_10_every_public_function_is_in_a_spec() {
             }
         }
     }
-    assert!(missing.is_empty(), "public functions in no spec: {missing:?}");
+    assert!(
+        missing.is_empty(),
+        "public functions in no spec: {missing:?}"
+    );
 }
 
 #[test]
@@ -2402,12 +2441,18 @@ fn d1_11_spec_only_functions_are_public_and_documented() {
     for (module, name) in names {
         let src = read_repo(&format!("src/{module}.rs"));
         let lines: Vec<&str> = src.lines().collect();
-        let at = lines.iter().position(|l| l.starts_with(&format!("pub fn {name}"))).unwrap();
+        let at = lines
+            .iter()
+            .position(|l| l.starts_with(&format!("pub fn {name}")))
+            .unwrap();
         let mut k = at;
         while lines[k - 1].starts_with("#[") {
             k -= 1;
         }
-        assert!(lines[k - 1].starts_with("///"), "{module}::{name} has no doc");
+        assert!(
+            lines[k - 1].starts_with("///"),
+            "{module}::{name} has no doc"
+        );
         if !plan.contains(name) {
             omitted += 1;
         }
@@ -2420,16 +2465,46 @@ fn d1_11_spec_only_functions_are_public_and_documented() {
 fn d1_12_root_re_exports_and_module_paths() {
     let lib = read_repo("src/lib.rs");
     for name in [
-        "Class", "class", "class_match", "abs_error", "rel_error", "Tolerance", "check",
-        "first_passing", "Table", "Records", "Record", "parse_table", "read_file", "parse_f64",
-        "parse_f32", "Expect", "parse_expect", "List", "list", "write_repr_f64", "ulp_error",
-        "Axis", "Histogram", "XBin", "error_bin", "x_bin", "write_markdown", "Score",
-        "write_summary", "l2_norm", "max_abs_error", "rel_l2_error", "rel_max_error",
-        "ulp_distance", "ulp_size",
+        "Class",
+        "class",
+        "class_match",
+        "abs_error",
+        "rel_error",
+        "Tolerance",
+        "check",
+        "first_passing",
+        "Table",
+        "Records",
+        "Record",
+        "parse_table",
+        "read_file",
+        "parse_f64",
+        "parse_f32",
+        "Expect",
+        "parse_expect",
+        "List",
+        "list",
+        "write_repr_f64",
+        "ulp_error",
+        "Axis",
+        "Histogram",
+        "XBin",
+        "error_bin",
+        "x_bin",
+        "write_markdown",
+        "Score",
+        "write_summary",
+        "l2_norm",
+        "max_abs_error",
+        "rel_l2_error",
+        "rel_max_error",
+        "ulp_distance",
+        "ulp_size",
     ] {
         let found = lib.lines().any(|l| {
             l.starts_with("pub use ")
-                && l.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|w| w == name)
+                && l.split(|c: char| !(c.is_alphanumeric() || c == '_'))
+                    .any(|w| w == name)
         });
         assert!(found, "root re-export of {name}");
     }
@@ -2445,9 +2520,15 @@ fn d1_14_error_non_exhaustive_and_float_sealed() {
     let at = e.find("pub enum Error").unwrap();
     assert!(e[..at].trim_end().ends_with("#[non_exhaustive]"));
     let _ = [
-        Error::InvalidInput { name: "x", reason: "r" },
+        Error::InvalidInput {
+            name: "x",
+            reason: "r",
+        },
         Error::NoValue { reason: "r" },
-        Error::Format { line: 1, reason: "r" },
+        Error::Format {
+            line: 1,
+            reason: "r",
+        },
         Error::Io { reason: "r" },
     ];
     let f = read_repo("src/float.rs");
@@ -2486,11 +2567,29 @@ fn d1_16_version_equals_cargo_toml() {
 #[test]
 fn d1_17_later_items_are_not_public_api() {
     let mut names = Vec::new();
-    for module in ["error", "field", "float", "fractional", "histogram", "metric", "report", "score", "table", "tolerance", "ulp", "vector"] {
+    for module in [
+        "error",
+        "field",
+        "float",
+        "fractional",
+        "histogram",
+        "metric",
+        "report",
+        "score",
+        "table",
+        "tolerance",
+        "ulp",
+        "vector",
+    ] {
         names.extend(pub_items(module).into_iter().map(|(_, n)| n.to_lowercase()));
     }
-    for word in ["json", "runner", "harness", "page", "badge", "bessel", "schedule"] {
-        assert!(!names.iter().any(|n| n.contains(word)), "public item with {word}");
+    for word in [
+        "json", "runner", "harness", "page", "badge", "bessel", "schedule",
+    ] {
+        assert!(
+            !names.iter().any(|n| n.contains(word)),
+            "public item with {word}"
+        );
     }
     assert!(names.contains(&"growth_fit".to_string()));
     assert!(!read_repo("src/lib.rs").contains("pub mod json"));
@@ -2507,7 +2606,10 @@ fn fn_docs(module: &str) -> Vec<(String, String)> {
         let Some(rest) = l.strip_prefix("pub fn ") else {
             continue;
         };
-        let name: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+        let name: String = rest
+            .chars()
+            .take_while(|c| c.is_alphanumeric() || *c == '_')
+            .collect();
         let mut k = i;
         while k > 0 && (lines[k - 1].starts_with("///") || lines[k - 1].starts_with("#[")) {
             k -= 1;
@@ -2528,8 +2630,18 @@ fn fn_docs(module: &str) -> Vec<(String, String)> {
     out
 }
 
-const DOC_MODULES: [&str; 10] =
-    ["field", "fractional", "histogram", "metric", "report", "score", "table", "tolerance", "ulp", "vector"];
+const DOC_MODULES: [&str; 10] = [
+    "field",
+    "fractional",
+    "histogram",
+    "metric",
+    "report",
+    "score",
+    "table",
+    "tolerance",
+    "ulp",
+    "vector",
+];
 
 #[test]
 fn d6_2_each_function_doc_has_sections() {
@@ -2543,7 +2655,10 @@ fn d6_2_each_function_doc_has_sections() {
             if doc.contains("RESULT-FN") {
                 assert!(doc.contains("# Errors"), "{module}::{name} lacks # Errors");
             }
-            assert!(doc.contains("Source:") || doc.contains("See also ["), "{module}::{name} has no citation line");
+            assert!(
+                doc.contains("Source:") || doc.contains("See also ["),
+                "{module}::{name} has no citation line"
+            );
         }
     }
     assert!(count >= 30, "{count} documented functions");
@@ -2555,7 +2670,11 @@ fn d6_3_f32_rule_is_stated_per_function() {
     let mut gaps = Vec::new();
     for s in specs() {
         for f in &s.functions {
-            let doc = fn_docs(&s.module).into_iter().find(|(n, _)| n == f).map(|(_, d)| d).unwrap_or_default();
+            let doc = fn_docs(&s.module)
+                .into_iter()
+                .find(|(n, _)| n == f)
+                .map(|(_, d)| d)
+                .unwrap_or_default();
             let says = |t: &str| t.contains("type") || t.contains("f64") || t.contains("f32");
             if !says(&doc) && !says(&s.text) {
                 gaps.push(format!("{}::{f}", s.module));
@@ -2569,6 +2688,7 @@ fn d6_3_f32_rule_is_stated_per_function() {
 fn d6_5_citation_entries_have_fields() {
     let mut gaps = Vec::new();
     let mut entries = 0;
+    let mut without_work = 0;
     for s in specs() {
         let mut in_cit = false;
         let mut block: Vec<String> = Vec::new();
@@ -2594,25 +2714,46 @@ fn d6_5_citation_entries_have_fields() {
         for b in blocks {
             entries += 1;
             let has = |k: &str| b.iter().any(|l| l.starts_with(&format!("{k}:")));
+            if !has("work") {
+                without_work += 1;
+            }
             for k in ["source", "locator", "read"] {
                 if !has(k) {
                     gaps.push(format!("{} lacks {k}", s.file));
                 }
             }
-            if b.iter().any(|l| l == "read: none") && !b.iter().any(|l| l.starts_with("locator:") && l.contains("missing")) {
+            if b.iter().any(|l| l == "read: none")
+                && !b
+                    .iter()
+                    .any(|l| l.starts_with("locator:") && l.contains("missing"))
+            {
                 gaps.push(format!("{}: read none without locator missing", s.file));
             }
         }
     }
     assert!(entries >= 18, "{entries} entries");
+    // Measured gap: the statement asks for a `work` key in every entry; most entries lack it
+    // (finding F5 in docs/sverif/report.md).
+    assert_eq!((entries, without_work), (19, 16));
     assert!(gaps.is_empty(), "{gaps:?}");
-    for file in files_under("src", &[".rs"]).into_iter().chain(files_under("docs", &[".md"])) {
-        if file.starts_with("docs/sverif") || file.starts_with("docs/sources") || file.starts_with("docs/planning") {
+    for file in files_under("src", &[".rs"])
+        .into_iter()
+        .chain(files_under("docs", &[".md"]))
+    {
+        if file.starts_with("docs/sverif")
+            || file.starts_with("docs/sources")
+            || file.starts_with("docs/planning")
+        {
             continue;
         }
         for l in read_repo(&file).lines() {
             let low = l.to_lowercase();
-            assert!(!(low.contains("is verified") || low.contains("are verified") || low.contains("is correct")), "{file}: {l}");
+            assert!(
+                !(low.contains("is verified")
+                    || low.contains("are verified")
+                    || low.contains("is correct")),
+                "{file}: {l}"
+            );
         }
     }
 }
@@ -2637,8 +2778,28 @@ fn d6_6_documented_error_names_match_behaviour() {
         ricemath_verify::tolerance::first_passing::<f64>(&[], 1.0, 1.0),
         Err(Error::InvalidInput { name: "tiers", .. })
     ));
-    assert!(matches!(check(&Tolerance::AbsRel { abs: -1.0, rel: 0.0 }, 1.0, 1.0), Err(Error::InvalidInput { name: "abs", .. })));
-    assert!(matches!(check(&Tolerance::AbsRel { abs: 0.0, rel: -1.0 }, 1.0, 1.0), Err(Error::InvalidInput { name: "rel", .. })));
+    assert!(matches!(
+        check(
+            &Tolerance::AbsRel {
+                abs: -1.0,
+                rel: 0.0
+            },
+            1.0,
+            1.0
+        ),
+        Err(Error::InvalidInput { name: "abs", .. })
+    ));
+    assert!(matches!(
+        check(
+            &Tolerance::AbsRel {
+                abs: 0.0,
+                rel: -1.0
+            },
+            1.0,
+            1.0
+        ),
+        Err(Error::InvalidInput { name: "rel", .. })
+    ));
 }
 
 #[test]
@@ -2668,7 +2829,10 @@ fn d6_7_c_api_doc_lists_every_exported_function() {
             !doc.contains(n.as_str()) && !(n.ends_with("_f32") && doc.contains(base))
         })
         .collect();
-    assert!(missing.is_empty(), "docs/c-api.md does not list {missing:?}");
+    assert!(
+        missing.is_empty(),
+        "docs/c-api.md does not list {missing:?}"
+    );
     assert!(doc.contains("## Quick start") && doc.contains("```c"));
     for file in ["docs/wasm.md", "docs/python.md", "go/README.md"] {
         assert!(read_repo(file).contains("ulp_distance"), "{file}");
@@ -2704,22 +2868,43 @@ fn sha256_hex(data: &[u8]) -> String {
     for chunk in msg.chunks(64) {
         let mut w = [0u32; 64];
         for i in 0..16 {
-            w[i] = u32::from_be_bytes([chunk[4 * i], chunk[4 * i + 1], chunk[4 * i + 2], chunk[4 * i + 3]]);
+            w[i] = u32::from_be_bytes([
+                chunk[4 * i],
+                chunk[4 * i + 1],
+                chunk[4 * i + 2],
+                chunk[4 * i + 3],
+            ]);
         }
         for i in 16..64 {
             let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
             let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
+            w[i] = w[i - 16]
+                .wrapping_add(s0)
+                .wrapping_add(w[i - 7])
+                .wrapping_add(s1);
         }
         let mut v = h;
         for i in 0..64 {
             let s1 = v[4].rotate_right(6) ^ v[4].rotate_right(11) ^ v[4].rotate_right(25);
             let ch = (v[4] & v[5]) ^ (!v[4] & v[6]);
-            let t1 = v[7].wrapping_add(s1).wrapping_add(ch).wrapping_add(K[i]).wrapping_add(w[i]);
+            let t1 = v[7]
+                .wrapping_add(s1)
+                .wrapping_add(ch)
+                .wrapping_add(K[i])
+                .wrapping_add(w[i]);
             let s0 = v[0].rotate_right(2) ^ v[0].rotate_right(13) ^ v[0].rotate_right(22);
             let maj = (v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]);
             let t2 = s0.wrapping_add(maj);
-            v = [t1.wrapping_add(t2), v[0], v[1], v[2], v[3].wrapping_add(t1), v[4], v[5], v[6]];
+            v = [
+                t1.wrapping_add(t2),
+                v[0],
+                v[1],
+                v[2],
+                v[3].wrapping_add(t1),
+                v[4],
+                v[5],
+                v[6],
+            ];
         }
         for i in 0..8 {
             h[i] = h[i].wrapping_add(v[i]);
@@ -2736,8 +2921,18 @@ fn d7_1_oracle_tools_do_not_call_the_crate() {
         for l in read_repo(&file).lines() {
             let low = l.to_lowercase();
             let code = low.split('#').next().unwrap_or_default().to_string();
-            for bad in ["ricemath_verify", "import ricemath", "from ricemath", "cargo ", "subprocess", "ctypes"] {
-                assert!(!code.contains(bad) || low.trim_start().starts_with('"'), "{file}: {l}");
+            for bad in [
+                "ricemath_verify",
+                "import ricemath",
+                "from ricemath",
+                "cargo ",
+                "subprocess",
+                "ctypes",
+            ] {
+                assert!(
+                    !code.contains(bad) || low.trim_start().starts_with('"'),
+                    "{file}: {l}"
+                );
             }
         }
     }
@@ -2747,10 +2942,14 @@ fn d7_1_oracle_tools_do_not_call_the_crate() {
 fn d7_2_fixture_manifest_hashes_match() {
     let manifest = read_repo("tests/fixtures/MANIFEST");
     let mut listed = Vec::new();
-    for l in manifest.lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
+    for l in manifest
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.is_empty())
+    {
         let f: Vec<&str> = l.split_whitespace().collect();
         assert_eq!(f.len(), 3, "{l}");
-        let bytes = std::fs::read(common::repo_path(f[2])).unwrap_or_else(|e| panic!("{}: {e}", f[2]));
+        let bytes =
+            std::fs::read(common::repo_path(f[2])).unwrap_or_else(|e| panic!("{}: {e}", f[2]));
         assert_eq!(sha256_hex(&bytes), f[0], "hash of {}", f[2]);
         listed.push(f[2].to_string());
     }
@@ -2766,14 +2965,23 @@ fn d7_3_fixture_headers_name_route_and_generator() {
         let text = read_repo(&format!("tests/fixtures/{file}"));
         let head: Vec<&str> = text.lines().take_while(|l| l.starts_with('#')).collect();
         let all = head.join("\n");
-        assert!(all.contains("generator: tools/oracle/"), "{file}: generator");
+        assert!(
+            all.contains("generator: tools/oracle/"),
+            "{file}: generator"
+        );
         match file {
             "exact.tsv" | "values.tsv" => {
-                assert!(all.contains("route O") && all.contains("x (route X)"), "{file}");
+                assert!(
+                    all.contains("route O") && all.contains("x (route X)"),
+                    "{file}"
+                );
             }
             "fft.tsv" => assert!(all.contains("route O") && all.contains("route S"), "{file}"),
             // Measured: solar.tsv names its oracle (mpmath) but no route letter.
-            _ => assert!(all.contains("oracle: mpmath") && !all.contains("route"), "{file}"),
+            _ => assert!(
+                all.contains("oracle: mpmath") && !all.contains("route"),
+                "{file}"
+            ),
         }
     }
 }
@@ -2788,7 +2996,11 @@ fn d7_6_spec_validation_tests_exist_and_call_the_function() {
             };
             let text = read_repo(path.trim());
             let hit = s.functions.iter().any(|f| text.contains(f.as_str()));
-            assert!(hit, "{} names {path}, which calls none of {:?}", s.file, s.functions);
+            assert!(
+                hit,
+                "{} names {path}, which calls none of {:?}",
+                s.file, s.functions
+            );
             checked += 1;
         }
     }
@@ -2798,7 +3010,9 @@ fn d7_6_spec_validation_tests_exist_and_call_the_function() {
 #[test]
 fn d7_8_replay_guard_has_accept_and_reject_tests() {
     let text = read_repo("tests/replay_guard.rs");
-    let rejects = text.matches("#[should_panic(expected = \"failed rows\")]").count();
+    let rejects = text
+        .matches("#[should_panic(expected = \"failed rows\")]")
+        .count();
     let accepts = text.matches("fn exact_replay_accepts_").count()
         + text.matches("fn value_replay_accepts_").count();
     assert_eq!(rejects, 7, "{rejects} reject tests");
@@ -2809,9 +3023,15 @@ fn d7_8_replay_guard_has_accept_and_reject_tests() {
 fn d7_9_gate_ends_green_and_names_every_binding() {
     let gate = read_repo("tools/gate.sh");
     assert!(gate.trim_end().ends_with("printf '\\nGATE GREEN\\n'"));
-    for binding in ["capi", "wasm", "go", "python", "java", "csharp", "perl", "fortran", "ada", "cobol", "matlab", "excel"] {
+    for binding in [
+        "capi", "wasm", "go", "python", "java", "csharp", "perl", "fortran", "ada", "cobol",
+        "matlab", "excel",
+    ] {
         if common::repo_path(binding).is_dir() {
-            assert!(gate.contains(binding), "tools/gate.sh does not mention {binding}");
+            assert!(
+                gate.contains(binding),
+                "tools/gate.sh does not mention {binding}"
+            );
         }
     }
     assert!(gate.contains("cargo test --offline --locked $J --workspace"));

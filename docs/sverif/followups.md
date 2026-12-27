@@ -28,3 +28,12 @@ CRITERIA:
 1. Given the statements D5.2 and D5.3, when `cargo test --offline --test sverif` runs, then one test per statement passes.
 2. Given the statements D5.8 to D5.13, when the tests run, then each passes or is SKIPPED with a reason that names a missing tool.
 3. Given the head, when docs/sverif/report.md is read, then each of these statements is yes with evidence or SKIPPED with a reason.
+
+KEY_TAIL: SVERIF-FIX-R3-4-SPEC-CITATIONS-WORK-KEY
+TITLE: Add the work key to the spec citations (finding F5)
+SIZE: s
+DEPENDS_ON: none
+TEXT: Finding F5 of docs/sverif/report.md. 16 of the 19 citations entries in spec/*.yaml have no `work` key, and D6.5 asks for source, work, locator and read in each. Add the key to each entry from the work the entry already names. Do not change a locator or a read value.
+CRITERIA:
+1. Given spec/*.yaml, when `cargo test --offline --test sverif d6_5` runs, then every entry has a work key.
+2. Given docs/sverif/report.md, when F5 is read, then it is marked closed with the test id.
