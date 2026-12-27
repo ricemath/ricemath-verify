@@ -494,7 +494,11 @@ fn python_ctypes_lists_every_function() {
         "write_repr_f32",
     ]
     .into_iter()
-    .filter(|f| !stub.contains(&format!("def {f}(")))
+    // `list` shadows a builtin: the stub gives it through a typed module `__getattr__`.
+    .filter(|f| {
+        !stub.contains(&format!("def {f}("))
+            && !(*f == "list" && stub.contains("def __getattr__(name: Literal[\"list\"])"))
+    })
     .collect();
     let exported: Vec<&&str> = missing
         .iter()
