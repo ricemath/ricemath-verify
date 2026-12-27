@@ -1613,21 +1613,15 @@ fn d2_14_quantile_integer_model() {
 
 #[test]
 fn d2_15_decimal_parsing() {
+    use ricemath_verify::field::{parse_f32, parse_f64};
     for line in upstream_points()
         .lines()
         .filter(|l| l.starts_with("parse "))
     {
         let f: Vec<_> = line.split_whitespace().collect();
-        assert_eq!(
-            common::hex(ok(ricemath_verify::field::parse_f64(f[1]))),
-            format!("0x{}", f[2])
-        );
-        assert_eq!(
-            common::hex(ok(ricemath_verify::field::parse_f32(f[1]))),
-            format!("0x{}", f[3])
-        );
+        assert_eq!(common::hex(ok(parse_f64(f[1]))), format!("0x{}", f[2]));
+        assert_eq!(common::hex(ok(parse_f32(f[1]))), format!("0x{}", f[3]));
     }
-    use ricemath_verify::field::{parse_f32, parse_f64};
     let r = common::replay_exact("parse_f32", "f32", |s| {
         parse_f32(&common::unescape(s)).map(|x| {
             if x.is_nan() {
@@ -1653,14 +1647,14 @@ fn d2_15_decimal_parsing() {
 
 #[test]
 fn d2_16_repr_layout_and_roundtrip() {
+    use ricemath_verify::field::write_repr_f64;
     for line in upstream_points().lines().filter(|l| l.starts_with("repr ")) {
         let f: Vec<_> = line.split_whitespace().collect();
         let x = f64::from_bits(ok(u64::from_str_radix(f[1], 16)));
         let mut text = String::new();
-        ok(ricemath_verify::field::write_repr_f64(&mut text, x));
+        ok(write_repr_f64(&mut text, x));
         assert_eq!(text, f[2]);
     }
-    use ricemath_verify::field::write_repr_f64;
     let r = common::replay_exact("write_repr_f64", "-", |s| {
         let x = common::floats::<f64>(s);
         let mut text = String::new();
@@ -1781,16 +1775,14 @@ fn d2_22_fractional_formula() {
 
 #[test]
 fn d2_23_growth_fit_formula() {
+    use ricemath_verify::score::growth_fit;
     for line in upstream_points()
         .lines()
         .filter(|l| l.starts_with("growth "))
     {
         let f: Vec<_> = line.split_whitespace().collect();
         let errors: Vec<f64> = f[1].split(',').map(|s| ok(s.parse())).collect();
-        let got = ok(ricemath_verify::score::growth_fit(
-            &[1.0, 2.0, 4.0, 8.0, 16.0],
-            &errors,
-        ));
+        let got = ok(growth_fit(&[1.0, 2.0, 4.0, 8.0, 16.0], &errors));
         for (g, w) in [
             (got.0, ok(f[2].parse::<f64>())),
             (got.1, ok(f[3].parse::<f64>())),
@@ -1798,7 +1790,6 @@ fn d2_23_growth_fit_formula() {
             assert!((g - w).abs() <= 16.0 * f64::EPSILON * (1.0 + w.abs()));
         }
     }
-    use ricemath_verify::score::growth_fit;
     // With log2 sizes 0,1,2,3 the centered denominator is exactly 5.
     for shift in -4..=4 {
         let w = [f64::from(shift), 2.0, -1.0, 4.0];
@@ -2078,7 +2069,7 @@ fn d3_30_regime_switches() {
         up(1e16),
     ] {
         let mut text = String::new();
-        ok(ricemath_verify::field::write_repr_f64(&mut text, x));
+        ok(write_repr_f64(&mut text, x));
         assert_eq!(
             ok(ricemath_verify::field::parse_f64(&text)).to_bits(),
             x.to_bits()
