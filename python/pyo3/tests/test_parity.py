@@ -211,12 +211,6 @@ def test_stubs_match() -> None:
         for node in tree.body
         if isinstance(node, ast.FunctionDef) and not node.name.startswith("_")
     }
-    # The dynamically generated list export is typed by its callable protocol.
-    protocol = next(
-        n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "_ListFunction"
-    )
-    call = next(n for n in protocol.body if isinstance(n, ast.FunctionDef))
-    stubs["list"] = [a.arg for a in call.args.args[1:]]
     native = {n for n, v in vars(_native_pyo3).items() if type(v) is type(len)}
     check(set(stubs) == native, set(stubs) ^ native)
     for name, params in stubs.items():
