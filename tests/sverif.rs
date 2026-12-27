@@ -1557,10 +1557,8 @@ fn d2_14_quantile_integer_model() {
 #[test]
 fn d2_15_decimal_parsing() {
     use ricemath_verify::field::{parse_f32, parse_f64};
-    for (ty, parse) in [("f32", parse_f32 as fn(&str)->Result<f32,Error>)] {
-        let r = common::replay_exact("parse_f32", ty, |s| parse(&common::unescape(s)).map(common::hex));
-        assert!(r.rows > 0);
-    }
+    let r = common::replay_exact("parse_f32", "f32", |s| parse_f32(&common::unescape(s)).map(common::hex));
+    assert!(r.rows > 0);
     let r = common::replay_exact("parse_f64", "f64", |s| parse_f64(&common::unescape(s)).map(common::hex));
     assert!(r.rows > 0);
     d3_17_text_edges();
@@ -1710,4 +1708,124 @@ fn d2_25_writer_layout() {
     text.clear();
     ok(write_markdown(&mut text,"empty",&s));
     assert_eq!(text, "## empty\n\n| measure | value |\n|---|---|\n| cases | 0 |\n| tier 1: 0 ULP | 0 |\n| tier 2: abs 1.0 + rel 0.0 | 0 |\n| failed | 0 |\n| class mismatch | 0 |\n| no verdict | 0 |\n| largest ULP distance | - |\n| largest absolute error | - |\n\n| input bin | e0 | e1 | e2 |\n|---|---|---|---|\n| 0 | 0 | 0 | 0 |\n\noutside the input range: under 0, over 0, NaN 0\n");
+}
+
+#[test]
+fn d3_1_float_edge_matrix() {
+    fn run<T: Float>() {
+        use ricemath_verify::{vector, fractional, tolerance};
+        let mut points = extremes::<T>();
+        points.extend([T::from_f64(f64::NAN), T::from_f64(f64::INFINITY), T::from_f64(f64::NEG_INFINITY)]);
+        for x in points {
+            assert!(class_match(x,x));
+            assert_eq!(ulp_distance(x,x), if x.is_nan() { None } else { Some(0) });
+            assert_eq!(ulp_size(x).is_ok(), x.is_finite());
+            for result in [abs_error(x,T::ONE), rel_error(x,T::ONE), min_abs(x,T::ONE), tolerance::min_rel(x,T::ONE)] {
+                if !x.is_finite() { assert_eq!(name_of(&result),Some("expected")); }
+                else if x == T::ZERO { /* relative operations reject zero; absolute ones accept it */ }
+                else { assert!(result.is_ok() || is_no_value(&result)); }
+            }
+            for norm in [vector::l1_norm::<T>, l2_norm::<T>] {
+                assert_eq!(norm(&[x]).is_ok(), x.is_finite());
+                if x.is_finite() { assert_eq!(norm(&[x]),Ok(x.abs())); }
+            }
+            for f in [vector::rel_l1_error::<T>, rel_l2_error::<T>, vector::rel_max_error::<T>] {
+                let result = f(&[x],&[x]);
+                if x.is_finite() && x != T::ZERO { assert_eq!(result,Ok(T::ZERO)); }
+                else { assert_eq!(name_of(&result),Some("expected")); }
+            }
+            let a = ulp_error(x.to_f64(),x);
+            let b = fractional::signed_ulp_error(x.to_f64(),x);
+            let c = fractional::max_ulp_error(&[x.to_f64()],&[x]);
+            if x.is_finite() {
+                assert_eq!(a,Ok(0.0)); assert_eq!(b,Ok(0.0)); assert_eq!(c,Ok((0.0,0)));
+                assert_eq!(vector::max_abs_error(&[x],&[x]),Ok((T::ZERO,0)));
+                assert_eq!(vector::max_ulp_distance(&[x],&[x]),Ok((0,0)));
+            } else { assert_eq!(name_of(&a),Some("oracle")); assert_eq!(name_of(&b),Some("oracle")); assert_eq!(name_of(&c),Some("oracle")); }
+            assert_eq!(check(&Tolerance::<T>::ulps(0),x,x),Ok(true));
+        }
+    }
+    run::<f32>(); run::<f64>();
+    d3_26_growth_fit_order();
+    x_bin_axis_ends_and_limits();
+}
+
+#[test]
+fn d3_27_empty_and_special_score_cases() {
+    use ricemath_verify::histogram::{Axis, Histogram, histogram_total};
+    d2_25_writer_layout();
+    let mut s = ok(ricemath_verify::score::Score::<f64,1,1,3>::new([Tolerance::AbsRel {abs:0.0,rel:0.5}],ok(Histogram::new(Axis::Linear {lo:0.0,hi:1.0}))));
+    for (i,(input,e,g)) in [(0.5,f64::NAN,f64::NAN),(0.5,f64::INFINITY,f64::INFINITY),(0.5,f64::NEG_INFINITY,f64::INFINITY),(-1.0,0.0,-0.0),(2.0,-0.0,0.0),(f64::NAN,1.0,1.0)].into_iter().enumerate() { s.add(i,input,e,g); }
+    assert_eq!((s.cases(),s.passed(0),s.failed(),s.unscored(),s.class_mismatches()),(6,3,1,2,3));
+    assert_eq!(histogram_total(s.histogram()),6);
+    assert_eq!((s.histogram().under(),s.histogram().over(),s.histogram().nan()),(1,1,1));
+}
+
+struct BudgetWriter { remaining: usize }
+impl core::fmt::Write for BudgetWriter {
+    fn write_str(&mut self, s: &str) -> core::fmt::Result {
+        if s.len() > self.remaining { return Err(core::fmt::Error); }
+        self.remaining -= s.len();
+        Ok(())
+    }
+}
+
+#[test]
+fn d3_28_every_writer_failure_position() {
+    use ricemath_verify::{field, score, report};
+    let s = sample_score();
+    let writers: [Box<dyn Fn(&mut dyn core::fmt::Write)->core::fmt::Result>;4] = [
+        Box::new(|mut w| field::write_repr_f64(&mut w,-1.25e100)),
+        Box::new(|mut w| field::write_repr_f32(&mut w,-1.25e20)),
+        Box::new(|mut w| score::write_summary(&mut w,&s)),
+        Box::new(|mut w| report::write_markdown(&mut w,"budget",&s)),
+    ];
+    for write in writers {
+        let mut text = String::new(); ok(write(&mut text));
+        for remaining in 0..text.len() { assert_eq!(write(&mut BudgetWriter {remaining}),Err(core::fmt::Error)); }
+        assert_eq!(write(&mut BudgetWriter {remaining:text.len()}),Ok(()));
+    }
+}
+
+#[test]
+fn d3_29_public_error_variants() {
+    assert!(matches!(abs_error(f64::NAN,1.0),Err(Error::InvalidInput {..})));
+    assert!(matches!(abs_error(f64::MAX,-f64::MAX),Err(Error::NoValue {..})));
+    assert!(matches!(ricemath_verify::table::parse_table(""),Err(Error::Format {..})));
+    #[cfg(feature="std")]
+    d3_19_read_file();
+}
+
+#[test]
+fn d3_30_regime_switches() {
+    fn run<T: Float>() {
+        let half = T::MAX/T::TWO;
+        let a = ok(rel_error(half,-half));
+        let b = ok(rel_error(up(half),-up(half)));
+        assert!((a-b).abs() <= T::TWO*T::EPSILON);
+        let normal = T::MIN_POSITIVE;
+        assert_eq!(ulp_size(down(normal)),ulp_size(normal));
+        assert_eq!(ulp_size(normal),ulp_size(up(normal)));
+    }
+    run::<f32>(); run::<f64>();
+    for x in [down(1e-4_f64),1e-4,up(1e-4),down(1e16_f64),1e16,up(1e16)] {
+        let mut text = String::new(); ok(ricemath_verify::field::write_repr_f64(&mut text,x));
+        assert_eq!(ok(ricemath_verify::field::parse_f64(&text)).to_bits(),x.to_bits());
+        assert_eq!(text.contains('e'), !(1e-4..1e16).contains(&x));
+    }
+}
+
+#[test]
+fn d3_31_exact_cross_type_results() {
+    use ricemath_verify::{vector, tolerance, fractional, score};
+    for (e,g) in [(1.0_f32,2.0_f32),(2.0,3.0),(4.0,6.0)] {
+        let (a,b) = (f64::from(e),f64::from(g));
+        for (x,y) in [(abs_error(e,g),abs_error(a,b)),(rel_error(e,g),rel_error(a,b)),(min_abs(e,g),min_abs(a,b)),(tolerance::min_rel(e,g),tolerance::min_rel(a,b))] { assert_eq!(ok(x),ok(y) as f32); }
+        for (x,y) in [(vector::l1_norm(&[e,g]),vector::l1_norm(&[a,b])),(l2_norm(&[e,g]),l2_norm(&[a,b])),(vector::rel_l1_error(&[e],&[g]),vector::rel_l1_error(&[a],&[b])),(rel_l2_error(&[e],&[g]),rel_l2_error(&[a],&[b])),(vector::rel_max_error(&[e],&[g]),vector::rel_max_error(&[a],&[b]))] { assert_eq!(ok(x),ok(y) as f32); }
+        assert_eq!(ok(vector::max_abs_error(&[e],&[g])).0,ok(vector::max_abs_error(&[a],&[b])).0 as f32);
+        // Fractional errors use the ULP of T, so their numerical values differ by precision.
+        assert_eq!(ulp_error(a,e),Ok(0.0)); assert_eq!(ulp_error(a,a),Ok(0.0));
+        assert_eq!(fractional::signed_ulp_error(a,e),Ok(0.0));
+    }
+    assert_eq!(ok(score::growth_fit(&[1.0_f32,2.0,4.0],&[2.0,4.0,8.0])),(1.0,1.0));
 }
