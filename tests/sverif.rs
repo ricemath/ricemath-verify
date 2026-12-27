@@ -1996,34 +1996,31 @@ impl core::fmt::Write for BudgetWriter {
     }
 }
 
-type Writer<'a> = Box<dyn Fn(&mut dyn core::fmt::Write) -> core::fmt::Result + 'a>;
+fn writer_budgets(write: impl Fn(&mut dyn core::fmt::Write) -> core::fmt::Result) {
+    let mut text = String::new();
+    ok(write(&mut text));
+    for remaining in 0..text.len() {
+        assert_eq!(
+            write(&mut BudgetWriter { remaining }),
+            Err(core::fmt::Error)
+        );
+    }
+    assert_eq!(
+        write(&mut BudgetWriter {
+            remaining: text.len()
+        }),
+        Ok(())
+    );
+}
 
 #[test]
 fn d3_28_every_writer_failure_position() {
     use ricemath_verify::{field, report, score};
     let s = sample_score();
-    let writers: [Writer<'_>; 4] = [
-        Box::new(|mut w| field::write_repr_f64(&mut w, -1.25e100)),
-        Box::new(|mut w| field::write_repr_f32(&mut w, -1.25e20)),
-        Box::new(|mut w| score::write_summary(&mut w, &s)),
-        Box::new(|mut w| report::write_markdown(&mut w, "budget", &s)),
-    ];
-    for write in writers {
-        let mut text = String::new();
-        ok(write(&mut text));
-        for remaining in 0..text.len() {
-            assert_eq!(
-                write(&mut BudgetWriter { remaining }),
-                Err(core::fmt::Error)
-            );
-        }
-        assert_eq!(
-            write(&mut BudgetWriter {
-                remaining: text.len()
-            }),
-            Ok(())
-        );
-    }
+    writer_budgets(|mut w| field::write_repr_f64(&mut w, -1.25e100));
+    writer_budgets(|mut w| field::write_repr_f32(&mut w, -1.25e20));
+    writer_budgets(|mut w| score::write_summary(&mut w, &s));
+    writer_budgets(|mut w| report::write_markdown(&mut w, "budget", &s));
 }
 
 #[test]
