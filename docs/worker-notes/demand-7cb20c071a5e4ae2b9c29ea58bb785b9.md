@@ -1,3 +1,4 @@
 - start: read AGENTS, errors/types; fix vulture unused + pyright gaps; add gate step
 - vulture: added tools/vulture_whitelist.py (names kept public); pyright verifytypes already 100%
 - 2026-12-27T06:15:16Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: docs/worker-notes/demand-7cb20c071a5e4ae2b9c29ea58bb785b9.md, python/pyrmathverify/_errors.py, python/pyrmathverify/_types.py, tools/gate.sh, tools/vulture_whitelist.py.
+- 2026-12-27T06:16:17Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-7cb20c071a5e4ae2b9c29ea58bb785b9.md, python/pyrmathverify/_errors.py, python/pyrmathverify/_types.py, tools/gate.sh, tools/vulture_whitelist.py.
