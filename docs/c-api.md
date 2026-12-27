@@ -21,6 +21,7 @@ cc -std=c99 -I capi/include prog.c -L target/release -lricemath_verify_capi -lm
 ```
 
 For the shared library, set `LD_LIBRARY_PATH` to `target/release` when you run the program.
+The library names itself (SONAME on Linux, `@rpath` install name on macOS), so a program finds it through an rpath or a standard folder, not through the build folder.
 Include line: `#include "ricemath_verify.h"`. The header is `capi/include/ricemath_verify.h`.
 
 ## Prebuilt archives
