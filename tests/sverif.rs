@@ -494,14 +494,7 @@ fn python_ctypes_lists_every_function() {
         "write_repr_f32",
     ]
     .into_iter()
-    .filter(|f| {
-        let declared = stub.contains(&format!("def {f}("));
-        // The builtin-named list export is typed through the dynamic module attribute hook.
-        let dynamic = *f == "list"
-            && stub.contains("def __getattr__(name: Literal[\"list\"]) -> _ListFunction:")
-            && stub.contains("def __call__(self, text: str, separator: str) -> tuple[str, ...]:");
-        !declared && !dynamic
-    })
+    .filter(|f| !stub.contains(&format!("def {f}(")))
     .collect();
     let exported: Vec<&&str> = missing
         .iter()
