@@ -162,46 +162,56 @@ def check_publish_steps(lines: list[str], errors: list[str]) -> None:
 
 
 
+def build_steps(lines: list[str]) -> list[tuple[int, list[str]]]:
+    """Return complete workflow steps that contain maturin builds."""
+    builds = []
+    for index, line in enumerate(lines):
+        if "maturin build" not in line or line.lstrip().startswith("#"):
+            continue
+        start = next(
+            (pos for pos in range(index, -1, -1) if lines[pos].startswith("      - ")),
+            index,
+        )
+        end = next(
+            (pos for pos in range(index + 1, len(lines)) if lines[pos].startswith("      - ")),
+            len(lines),
+        )
+        builds.append((index, lines[start:end]))
+    return builds
+
+
+def check_wheel_uploads(name: str, lines: list[str], builds: list[tuple[int, list[str]]], errors: list[str]) -> None:
+    """Require built wheels to pass licence checks before artifact upload."""
+    uploads = [
+        index for index, line in enumerate(lines) if "actions/upload-artifact@" in line
+    ]
+    for index in uploads:
+        if "tools/python/check_wheel_licences.py" not in "\n".join(lines[:index]):
+            errors.append(f"wheel job {name} must check wheel licences before upload")
+    for build_index, _ in builds:
+        checked = any(
+            build_index < upload_index
+            and "tools/python/check_wheel_licences.py" in "\n".join(
+                lines[build_index:upload_index]
+            )
+            for upload_index in uploads
+        )
+        if uploads and not checked:
+            errors.append(f"wheel job {name} must check built wheels before upload")
+
+
 def check_wheel_build_steps(jobs: Jobs, errors: list[str]) -> None:
     """Require licence staging and checks in every wheel build job step."""
     for name, lines in jobs:
         if name not in {"wheels", "freethreaded"}:
             continue
-        builds = []
-        for index, line in enumerate(lines):
-            if "maturin build" not in line or line.lstrip().startswith("#"):
-                continue
-            start = next(
-                (pos for pos in range(index, -1, -1) if lines[pos].startswith("      - ")),
-                index,
-            )
-            end = next(
-                (pos for pos in range(index + 1, len(lines)) if lines[pos].startswith("      - ")),
-                len(lines),
-            )
-            builds.append((index, lines[start:end]))
+        builds = build_steps(lines)
         if not builds:
             errors.append(f"wheel job {name} has no maturin build")
-        for index, step in builds:
-            body = "\n".join(step)
-            if "tools/python/stage_licences.sh" not in body:
+        for _, step in builds:
+            if "tools/python/stage_licences.sh" not in "\n".join(step):
                 errors.append(f"wheel job {name} maturin build step must call tools/python/stage_licences.sh")
-        uploads = [
-            (index, step_lines(lines, index))
-            for index, line in enumerate(lines)
-            if "actions/upload-artifact@" in line
-        ]
-        for index, _ in uploads:
-            prior = "\n".join(lines[:index])
-            if "tools/python/check_wheel_licences.py" not in prior:
-                errors.append(f"wheel job {name} must check wheel licences before upload")
-        for build_index, _ in builds:
-            if uploads and not any(
-                build_index < upload_index
-                and "tools/python/check_wheel_licences.py" in "\n".join(lines[build_index:upload_index])
-                for upload_index, _ in uploads
-            ):
-                errors.append(f"wheel job {name} must check built wheels before upload")
+        check_wheel_uploads(name, lines, builds, errors)
     sdist = next((lines for name, lines in jobs if name == "sdist"), [])
     if "tools/python/stage_licences.sh" in "\n".join(sdist):
         errors.append("source package job must not stage wheel licence files")
@@ -271,9 +281,24 @@ MUTATIONS = (
 )
 
 
+def test_mutations(text: str) -> list[str]:
+    """Return mutation failures for workflow requirements."""
+    mutations = (*MUTATIONS, ("tools/python/stage_licences.sh", "tools/python/missing_stage.sh"),
+                 ("tools/python/check_wheel_licences.py", "tools/python/missing_check.py"))
+    failures = []
+    for old, new in mutations:
+        mutated = text.replace(old, new)
+        if old == "tools/python/check_wheel_licences.py":
+            mutated = text.replace(old, new)
+        if old not in text:
+            failures.append(f"mutation source not found: {old!r}")
+        elif not check(mutated):
+            failures.append(f"mutation not rejected: {old!r} -> {new!r}")
+    return failures
+
+
 def self_test(text: str) -> list[str]:
-    workflow_mutations = MUTATIONS + (("tools/python/stage_licences.sh", "tools/python/missing_stage.sh"), ("tools/python/check_wheel_licences.py", "tools/python/missing_check.py"))
-    """Return the failures: the real file must pass and each mutation must fail."""
+    """Return failures when a workflow rule or mutation check is not enforced."""
     failures = []
     if check(text):
         failures.append("the real workflow does not pass")
@@ -285,17 +310,7 @@ def self_test(text: str) -> list[str]:
         failures.append("current runners macos-15-intel and macos-15 are rejected")
     if check_all_runners():
         failures.append("a workflow file under .github/workflows names a retired runner")
-    for old, new in workflow_mutations:
-        if old == "tools/python/stage_licences.sh":
-            mutated = text.replace(old, new)
-        else:
-            mutated = text.replace(old, new, 1)
-            if old == "tools/python/check_wheel_licences.py":
-                mutated = mutated.replace(old, new)
-        if old not in text:
-            failures.append(f"mutation source not found: {old!r}")
-        elif not check(mutated):
-            failures.append(f"mutation not rejected: {old!r} -> {new!r}")
+    failures.extend(test_mutations(text))
     return failures
 
 
