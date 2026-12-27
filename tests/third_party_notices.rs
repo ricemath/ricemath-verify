@@ -53,29 +53,30 @@ fn wheel_checker_accepts_exact_licences_and_rejects_missing_or_changed_text() {
     let temp = std::env::temp_dir().join(format!("wheel-licence-check-{}", std::process::id()));
     let _ = fs::remove_dir_all(&temp);
     fs::create_dir_all(&temp).unwrap();
-    let wheel = temp.join("wheel.whl");
-    let make_wheel = |omit_notice: bool, alter_mit: bool| {
-        let file = fs::File::create(&wheel).unwrap();
-        let mut zip = zip::ZipWriter::new(file);
-        let options = zip::write::SimpleFileOptions::default();
-        for name in ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"] {
-            if omit_notice && name == "NOTICE" { continue; }
-            zip.start_file(format!("demo.dist-info/licenses/{name}"), options).unwrap();
-            let mut content = fs::read(root.join(name)).unwrap();
-            if alter_mit && name == "LICENSE-MIT" { content.extend_from_slice(b"changed\n"); }
-            use std::io::Write;
-            zip.write_all(&content).unwrap();
-        }
-        zip.finish().unwrap();
+    let make_wheel = |mode: &str| {
+        let code = r#"import pathlib, sys, zipfile
+root = pathlib.Path(sys.argv[1])
+mode = sys.argv[2]
+names = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
+if mode == "missing":
+    names.remove("NOTICE")
+with zipfile.ZipFile(root / "wheel.whl", "w") as archive:
+    for name in names:
+        content = pathlib.Path(name).read_bytes()
+        if mode == "changed" and name == "LICENSE-MIT":
+            content += b"changed\n"
+        archive.writestr("demo.dist-info/licenses/" + name, content)
+"#;
+        assert!(Command::new("python3").arg("-I").arg("-c").arg(code).arg(root).arg(mode).status().unwrap().success());
     };
     let run = || Command::new("python3")
         .arg("-I").arg(root.join("tools/python/check_wheel_licences.py"))
         .arg(&temp).status().unwrap().success();
-    make_wheel(false, false);
+    make_wheel("ok");
     assert!(run());
-    make_wheel(true, false);
+    make_wheel("missing");
     assert!(!run());
-    make_wheel(false, true);
+    make_wheel("changed");
     assert!(!run());
     fs::remove_dir_all(temp).unwrap();
 }
