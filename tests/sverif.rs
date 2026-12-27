@@ -1783,21 +1783,7 @@ fn d2_23_growth_fit_formula() {
             assert!((g - w).abs() <= 16.0 * f64::EPSILON * (1.0 + w.abs()));
         }
     }
-    for shift in -4..=4 {
-        let w = [f64::from(shift), 2.0, -1.0, 4.0];
-        let errors = w.map(libm::exp2);
-        let mean = w.iter().sum::<f64>() / 4.0;
-        let slope = w
-            .iter()
-            .zip([-1.5, -0.5, 0.5, 1.5])
-            .map(|(w, u)| u * (w - mean))
-            .sum::<f64>()
-            / 5.0;
-        let want = (slope, mean - 1.5 * slope);
-        let got = ok(growth_fit(&[1.0, 2.0, 4.0, 8.0], &errors));
-        assert!((got.0 - want.0).abs() <= 16.0 * f64::EPSILON * (1.0 + want.0.abs()));
-        assert!((got.1 - want.1).abs() <= 16.0 * f64::EPSILON * (1.0 + want.1.abs()));
-    }
+    d4_17_growth_fit_power_law();
 }
 
 fn sample_score() -> ricemath_verify::score::Score<f64, 2, 1, 3> {
