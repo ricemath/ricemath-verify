@@ -2132,3 +2132,226 @@ fn d2_4_class_match_truth_table() {
     run::<f32>();
     run::<f64>();
 }
+
+// ---- D5.2, D5.3, D5.8, D5.11, D5.12, D5.13: the binding statements (finding F2) ----
+
+/// Source of the C probe. It prints one `key value` line per call.
+const C_PROBE: &str = r#"
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include "ricemath_verify.h"
+static int32_t refuse(void *c, const uint8_t *b, size_t n) { (void)c; (void)b; (void)n; return 1; }
+int main(void) {
+  double d = 0.0; uint64_t u = 0; size_t o = 0; RmVerifyErrorDetail e; RmVerifyTable t; int32_t i;
+  const char *bad_table = "a\tb\n1\n";
+  memset(&e, 0, sizeof e);
+  printf("invalid %d\n", rm_verify_rel_error(NAN, 1.0, &d, &e));
+  printf("invalid_second %d\n", rm_verify_abs_error(1.0, INFINITY, &d, &e));
+  printf("no_value %d\n", rm_verify_abs_error(1.7976931348623157e308, -1.7976931348623157e308, &d, &e));
+  printf("format %d\n", rm_verify_parse_table((const uint8_t *)bad_table, strlen(bad_table), &t, &e));
+  printf("io %d\n", rm_verify_read_file((const uint8_t *)"/nonexistent/sverif", 19, (uint8_t *)&u, 8, &o, &e));
+  printf("null_out %d\n", rm_verify_abs_error(1.0, 2.0, NULL, &e));
+  printf("null_detail_ok %d\n", rm_verify_abs_error(1.0, 2.0, &d, NULL));
+  printf("null_both %d\n", rm_verify_abs_error(1.0, 2.0, NULL, NULL));
+  printf("null_text %d\n", rm_verify_parse_f64(NULL, 2, &d, &e));
+  printf("null_present %d\n", rm_verify_ulp_distance(1.0, 2.0, &u, NULL, &e));
+  printf("null_writer %d\n", rm_verify_write_repr_f64(NULL, NULL, 1.5, &o, &e));
+  printf("callback_fail %d\n", rm_verify_write_repr_f64(refuse, NULL, 1.5, &o, &e));
+  printf("callback_fail_f32 %d\n", rm_verify_write_repr_f32(refuse, NULL, 1.5f, &o, &e));
+  for (i = 0; i < 8; i++) printf("name%d %s\n", i, rm_verify_error_kind_name(i));
+  printf("version %s\n", rm_verify_version());
+  return 0;
+}
+"#;
+
+/// Builds the C library and the probe, runs it, and returns its `key value` lines.
+fn c_probe() -> &'static std::collections::HashMap<String, String> {
+    static OUT: std::sync::OnceLock<std::collections::HashMap<String, String>> =
+        std::sync::OnceLock::new();
+    OUT.get_or_init(|| {
+        let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("sverif_c_probe");
+        std::fs::create_dir_all(&dir).expect("probe folder");
+        let build = std::process::Command::new(env!("CARGO"))
+            .args(["build", "--offline", "--manifest-path"])
+            .arg(common::repo_path("capi/Cargo.toml"))
+            .env("CARGO_TARGET_DIR", dir.join("target"))
+            .output()
+            .expect("cargo runs");
+        assert!(build.status.success(), "capi build: {build:?}");
+        let source = dir.join("probe.c");
+        std::fs::write(&source, C_PROBE).expect("probe source");
+        let exe = dir.join("probe");
+        let cc = std::process::Command::new("cc")
+            .args(["-std=c99", "-I"])
+            .arg(common::repo_path("capi/include"))
+            .arg(&source)
+            .arg(dir.join("target/debug/libricemath_verify_capi.a"))
+            .args(["-ldl", "-lpthread", "-lm", "-o"])
+            .arg(&exe)
+            .output()
+            .expect("cc runs");
+        assert!(cc.status.success(), "cc: {cc:?}");
+        let run = std::process::Command::new(&exe).output().expect("probe runs");
+        assert!(run.status.success(), "probe: {run:?}");
+        String::from_utf8_lossy(&run.stdout)
+            .lines()
+            .filter_map(|l| l.split_once(' '))
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect()
+    })
+}
+
+fn probe_code(key: &str) -> i32 {
+    c_probe()[key].parse().expect("integer code")
+}
+
+#[test]
+fn d5_2_c_error_codes_carry_kind_and_position() {
+    // Kind in the low byte, one-based parameter position above it.
+    assert_eq!(probe_code("invalid"), 1 | (1 << 8)); // expected is NaN: first parameter
+    assert_eq!(probe_code("invalid_second"), 1 | (2 << 8)); // got is infinite: second
+    assert_eq!(probe_code("no_value") & 255, 2);
+    assert_eq!(probe_code("format") & 255, 3);
+    assert_eq!(probe_code("io") & 255, 4);
+    let header = std::fs::read_to_string(common::repo_path("capi/include/ricemath_verify.h"))
+        .unwrap_or_default();
+    for (name, kind) in [
+        ("OK", 0),
+        ("INVALID_INPUT", 1),
+        ("NO_VALUE", 2),
+        ("FORMAT", 3),
+        ("IO", 4),
+        ("NULL_POINTER", 5),
+        ("PANIC", 6),
+        ("UNKNOWN_ERROR", 7),
+    ] {
+        assert!(
+            header.contains(&format!("#define RM_VERIFY_{name} {kind} ")),
+            "{name}"
+        );
+    }
+    let names = [
+        "ok", "invalid_input", "no_value", "format", "io", "null_pointer", "panic", "unknown_error",
+    ];
+    for (i, want) in names.iter().enumerate() {
+        assert_eq!(c_probe()[&format!("name{i}")], *want);
+    }
+}
+
+#[test]
+fn d5_3_c_null_pointer_gives_kind_5_with_position() {
+    assert_eq!(probe_code("null_out"), 5 | (3 << 8));
+    assert_eq!(probe_code("null_text"), 5 | (1 << 8));
+    assert_eq!(probe_code("null_present"), 5 | (4 << 8));
+    assert_eq!(probe_code("null_writer") & 255, 5);
+    // A null detail is allowed: the call succeeds, and with a second null it still names the fault.
+    assert_eq!(probe_code("null_detail_ok"), 0);
+    assert_eq!(probe_code("null_both"), 5 | (3 << 8));
+}
+
+#[test]
+fn d5_8_go_errors_are_typed_without_cgo_or_unsafe() {
+    let go_dir = common::repo_path("go");
+    let mut offenders = Vec::new();
+    for entry in std::fs::read_dir(&go_dir).expect("go folder") {
+        let path = entry.expect("entry").path();
+        if path.extension().is_some_and(|e| e == "go") {
+            let text = std::fs::read_to_string(&path).unwrap_or_default();
+            if text.contains("import \"C\"") || text.contains("\"unsafe\"") {
+                offenders.push(path);
+            }
+        }
+    }
+    assert!(offenders.is_empty(), "cgo or unsafe: {offenders:?}");
+    let errors = std::fs::read_to_string(go_dir.join("errors.go")).unwrap_or_default();
+    for want in [
+        "ErrInvalidInput", "ErrNoValue", "ErrFormat", "ErrIo",
+        "InvalidInputError struct{ Name, Reason string }",
+        "NoValueError struct{ Reason string }",
+        "FormatError struct {\n\tLine   int",
+        "IoError struct{ Reason string }",
+    ] {
+        assert!(errors.contains(want), "go/errors.go lacks {want}");
+    }
+    if std::process::Command::new("go").arg("version").output().is_err() {
+        eprintln!("SKIPPED go test: no Go toolchain");
+        return;
+    }
+    let run = std::process::Command::new("go")
+        .args(["test", "-run", "Error", "./..."])
+        .current_dir(&go_dir)
+        .env("GOFLAGS", "-mod=mod")
+        .output()
+        .expect("go runs");
+    assert!(run.status.success(), "go test: {run:?}");
+}
+
+#[test]
+fn d5_11_f32_entry_points_take_float_not_double() {
+    let header = std::fs::read_to_string(common::repo_path("capi/include/ricemath_verify.h"))
+        .unwrap_or_default();
+    // C: every `_f32` export that takes a value of the element type takes `float`.
+    // Exceptions by design: `oracle` and the x coordinate are double precision (header comments).
+    let mut checked = 0;
+    for line in header.lines().filter(|l| l.contains("_f32(")) {
+        let params = line.split_once('(').map_or("", |x| x.1);
+        for p in params.split(',') {
+            let p = p.trim();
+            let by_design = p.starts_with("double oracle")
+                || p.starts_with("double x")
+                || p.starts_with("double *")
+                || p.starts_with("double expected_value");
+            assert!(
+                !p.starts_with("double ") || by_design,
+                "double in f32 export: {line}"
+            );
+            if p.starts_with("float ") {
+                checked += 1;
+            }
+        }
+    }
+    assert!(checked >= 10, "float parameters found: {checked}");
+    // Go: the element type is a type parameter limited to float32 or float64, so a float64
+    // value cannot reach a float32 instance without an explicit conversion.
+    let float_go = std::fs::read_to_string(common::repo_path("go/float.go")).unwrap_or_default();
+    assert!(float_go.contains("float32 | float64") || float_go.contains("~float32 | ~float64"));
+}
+
+#[test]
+fn d5_12_binding_versions_equal_the_crate_version() {
+    let manifest = std::fs::read_to_string(common::repo_path("Cargo.toml")).unwrap_or_default();
+    let crate_version = manifest
+        .lines()
+        .find_map(|l| l.strip_prefix("version = \""))
+        .and_then(|l| l.strip_suffix('"'))
+        .expect("crate version")
+        .to_string();
+    assert_eq!(c_probe()["version"], crate_version);
+    let go = std::fs::read_to_string(common::repo_path("go/verify.go")).unwrap_or_default();
+    assert!(go.contains(&format!("const Version = \"{crate_version}\"")));
+    for file in [
+        "python/pyproject.toml",
+        "python/pyo3/Cargo.toml",
+        "wasm/Cargo.toml",
+        "capi/Cargo.toml",
+    ] {
+        let text = std::fs::read_to_string(common::repo_path(file)).unwrap_or_default();
+        assert!(
+            text.contains(&format!("\nversion = \"{crate_version}\"")),
+            "{file}"
+        );
+    }
+}
+
+#[test]
+fn d5_13_c_callback_failure_gives_io_and_go_passes_the_error_through() {
+    assert_eq!(probe_code("callback_fail") & 255, 4);
+    assert_eq!(probe_code("callback_fail_f32") & 255, 4);
+    // Measured: Go returns the writer's own error (see go/field_test.go, `refusingWriter`);
+    // it is not wrapped in `ErrIo`.
+    let go = std::fs::read_to_string(common::repo_path("go/field_test.go")).unwrap_or_default();
+    assert!(go.contains("errors.Is(WriteReprF64(refusingWriter{}, 1), io.ErrClosedPipe)"));
+    let field = std::fs::read_to_string(common::repo_path("go/field.go")).unwrap_or_default();
+    assert!(!field.contains("IoError{"), "Go writers wrap the error in IoError");
+}
