@@ -19,7 +19,23 @@ PACKAGE = Path(__file__).resolve().parents[1]
 STUB = PACKAGE.parent / "pyrmathverify" / "__init__.pyi"
 F32_FORMS = 29
 FIELDS = ("status", "kind", "kind_name", "name", "reason", "position", "index")
-CTYPES = {name: _functions.factory(name, params) for name, params in _functions.FUNCTIONS.items()}
+CTYPES_ONLY = {
+    "x_bin",
+    "x_bin_f32",
+    "error_bin",
+    "error_bin_f32",
+    "parse_expect",
+    "parse_expect_f32",
+    "list",
+    "list_f32",
+    "write_repr_f64",
+    "write_repr_f32",
+}
+CTYPES = {
+    name: _functions.factory(name, params)
+    for name, params in _functions.FUNCTIONS.items()
+    if name not in CTYPES_ONLY
+}
 TIERS = (Tolerance(1, ulps=0), Tolerance(1, ulps=4), Tolerance(0, abs=1e-3, rel=1e-3))
 SCORE = Score(TIERS, 0, 0.0, 4.0, (Case(0, 1.0, 1.0, 1.0), Case(1, 2.0, 2.0, 2.5)))
 
@@ -202,7 +218,7 @@ def test_stubs_match() -> None:
     stubs = {
         node.name: [a.arg for a in node.args.args]
         for node in tree.body
-        if isinstance(node, ast.FunctionDef)
+        if isinstance(node, ast.FunctionDef) and node.name not in CTYPES_ONLY | {"__getattr__"}
     }
     native = {n for n, v in vars(_native_pyo3).items() if type(v) is type(len)}
     check(set(stubs) == native, set(stubs) ^ native)

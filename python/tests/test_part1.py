@@ -74,7 +74,10 @@ def test_package() -> None:
     nodes = (n for n in tree.body if isinstance(n, (ast.ClassDef, ast.FunctionDef)))
     declarations = {node.name: node for node in nodes}
     imported = {a.asname for n in tree.body if isinstance(n, ast.ImportFrom) for a in n.names}
-    equal(set(vars(verify)["__all__"]) - set(declarations) - imported - {"__version__"}, set())
+    dynamic = {"list"} if declarations.pop("__getattr__", None) is not None else set()
+    exported = set(vars(verify)["__all__"]) - set(declarations) - imported - dynamic
+    equal(exported - {"__version__"}, set())
+    equal(list(verify.list.__signature__.parameters), ["text", "separator"])
     for name, node in declarations.items():
         if isinstance(node, ast.FunctionDef):
             function = getattr(verify, name)

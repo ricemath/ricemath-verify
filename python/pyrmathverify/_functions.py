@@ -32,6 +32,20 @@ for _name, _params in tuple(FUNCTIONS.items()):
     if not _name.startswith("parse_") or _name == "parse_table":
         FUNCTIONS[_name.rstrip("_") + "_f32"] = _params
 
+FUNCTIONS.update(
+    parse_expect=("text",),
+    list=("text", "separator"),
+    write_repr_f64=("w", "x"),
+    write_repr_f32=("w", "x"),
+    x_bin=("axis", "bins", "x"),
+    x_bin_f32=("axis", "bins", "x"),
+    error_bin=("bins", "ulps"),
+    error_bin_f32=("bins", "ulps"),
+    parse_expect_f32=("text",),
+    list_f32=("text", "separator"),
+)
+_BINS = {"x_bin", "error_bin", "parse_expect", "list", "write_repr_f64", "write_repr"}
+
 _EXTRA_NAMES = {
     "parse_table",
     "read_file",
@@ -244,8 +258,59 @@ def _histogram_call(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
     return _finish(call, name, signature)
 
 
+def _slice(raw: Dyn, text: Dyn) -> str | None:
+    """Decode a borrowed C text slice that points into the copied input buffer."""
+    if not text.data:
+        return None
+    start = c.cast(text.data, c.c_void_p).value - c.addressof(raw)
+    return bytes(raw[start : start + text.len]).decode("utf-8")
+
+
+def _bins_call(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
+    """Build the wrapper of x_bin, error_bin, parse_expect, list and the repr writers."""
+    native = getattr(LIB, "rm_verify_" + name)
+    signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params])
+    base = name.removesuffix("_f32")
+
+    def call(*args: Dyn, **kwargs: Dyn) -> Dyn:
+        values = [*signature.bind(*args, **kwargs).arguments.values()]
+        detail = TYPES["Detail"]()
+        if base == "x_bin":
+            out = TYPES["XBin"]()
+            axis = TYPES["Axis"](*values[0])
+            code = native(c.byref(axis), values[1], values[2], c.byref(out), c.byref(detail))
+            check(code, detail)
+            return (out.kind, out.index)
+        if base == "error_bin":
+            bins, ulps = values
+            index = c.c_size_t()
+            present = int(ulps is not None)
+            check(native(bins, ulps or 0, present, c.byref(index), c.byref(detail)), detail)
+            return index.value
+        if base.startswith("write_repr"):
+            written = c.c_size_t()
+            writer = _writer(TYPES["writer"], values[0])
+            check(native(writer, None, values[1], c.byref(written), c.byref(detail)), detail)
+            return written.value
+        data = os.fsdecode(values[0]).encode("utf-8")
+        raw = (c.c_uint8 * (len(data) + 1)).from_buffer_copy(data + b"\0")
+        if base == "parse_expect":
+            out = TYPES["Expect"]()
+            check(native(raw, len(data), c.byref(out), c.byref(detail)), detail)
+            return (out.kind, _slice(raw, out.name), out.line)
+        capacity = len(data) + 1
+        pieces, count = (TYPES["Text"] * capacity)(), c.c_size_t()
+        args_c = (raw, len(data), ord(values[1]), pieces, capacity, c.byref(count))
+        check(native(*args_c, c.byref(detail)), detail)
+        return [_slice(raw, pieces[i]) for i in range(count.value)]
+
+    return _finish(call, name, signature)
+
+
 def factory(name: str, params: tuple[str, ...]) -> Callable[..., Dyn]:
     """Build a signature-aware wrapper from the public table and typed C prototype."""
+    if name.removesuffix("_f32") in _BINS:
+        return _bins_call(name, params)
     if name.removesuffix("_f32") in _HISTOGRAMS:
         return _histogram_call(name, params)
     if name.removesuffix("_f32") in _EXTRA_NAMES:

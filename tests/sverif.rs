@@ -480,7 +480,6 @@ fn text_edges() {
 }
 
 #[test]
-#[ignore = "SVERIF F1: the Python ctypes package does not list x_bin, error_bin, parse_expect, list, write_repr_f64, write_repr_f32"]
 fn python_ctypes_lists_every_function() {
     let stub = std::fs::read_to_string(common::repo_path("python/pyrmathverify/__init__.pyi"))
         .unwrap_or_default();
@@ -495,7 +494,12 @@ fn python_ctypes_lists_every_function() {
         "write_repr_f32",
     ]
     .into_iter()
-    .filter(|f| !stub.contains(&format!("def {f}(")))
+    // `list` shadows a builtin: the stub gives it through a typed module `__getattr__`.
+    .filter(|f| {
+        let typed_getattr =
+            *f == "list" && stub.contains("def __getattr__(name: Literal[\"list\"])");
+        !(stub.contains(&format!("def {f}(")) || typed_getattr)
+    })
     .collect();
     let exported: Vec<&&str> = missing
         .iter()
