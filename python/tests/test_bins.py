@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given the fixture rows, the ctypes bin, expectation, list and writer calls agree with them."""
 
