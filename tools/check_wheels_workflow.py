@@ -102,6 +102,7 @@ def check_jobs(jobs: Jobs, errors: list[str]) -> None:
     if re.search(r"secrets\.|password:|api-token", publish):
         errors.append("publish must not use a token or a secret")
     check_publish_steps(publish_lines, errors)
+    check_wheel_build_steps(jobs, errors)
 
 
 def check_extra_job(name: str, lines: list[str], errors: list[str]) -> None:
@@ -158,6 +159,36 @@ def check_publish_steps(lines: list[str], errors: list[str]) -> None:
         return
     if not download < version < upload:
         errors.append("publish step order must be download, version check, upload")
+
+
+
+def check_wheel_build_steps(jobs: Jobs, errors: list[str]) -> None:
+    """Require licence staging and checks in every wheel build job step."""
+    for name, lines in jobs:
+        if name not in {"wheels", "freethreaded"}:
+            continue
+        text = "\n".join(lines)
+        builds = [(index, step_lines(lines, index)) for index, line in enumerate(lines)
+                  if "maturin build" in line]
+        if not builds:
+            errors.append(f"wheel job {name} has no maturin build")
+        for index, step in builds:
+            body = "\n".join(step)
+            if "tools/python/stage_licences.sh" not in body:
+                errors.append(f"wheel job {name} maturin build step must call tools/python/stage_licences.sh")
+        uploads = [(index, step_lines(lines, index)) for index, line in enumerate(lines)
+                   if "actions/upload-artifact@" in line]
+        for index, _ in uploads:
+            prior = "\n".join(lines[:index])
+            if "tools/python/check_wheel_licences.py" not in prior:
+                errors.append(f"wheel job {name} must check wheel licences before upload")
+        for build_index, _ in builds:
+            if uploads and not any(build_index < upload_index and
+                                   "tools/python/check_wheel_licences.py" in "\n".join(lines[build_index:upload_index])
+                                   for upload_index, _ in uploads):
+                errors.append(f"wheel job {name} must check built wheels before upload")
+    if not any(name == "sdist" for name, _ in jobs):
+        return
 
 
 def check_pins(lines: list[str], errors: list[str]) -> None:
@@ -221,6 +252,8 @@ MUTATIONS = (
     ("  publish:\n", "  upload:\n"),
     ("name: extra-sdist", "name: wheels-sdist"),
     ("name: extra-freethreaded-", "name: wheels-freethreaded-"),
+    ("tools/python/stage_licences.sh", "tools/python/missing_stage.sh"),
+    ("tools/python/check_wheel_licences.py", "tools/python/missing_check.py"),
 )
 
 
