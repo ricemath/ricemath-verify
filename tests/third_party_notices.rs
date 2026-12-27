@@ -43,7 +43,10 @@ fn wheel_carries_notice_and_gate_checks_it() {
     assert!(read("tools/gate.sh").contains("tools/python/stage_licences.sh"));
     assert!(read("tools/gate.sh").contains("tools/python/check_wheel_licences.py target/wheels"));
     assert!(read(".github/workflows/wheels.yml").contains("tools/python/stage_licences.sh"));
-    assert!(read(".github/workflows/wheels.yml").contains("tools/python/check_wheel_licences.py wheelhouse"));
+    assert!(
+        read(".github/workflows/wheels.yml")
+            .contains("tools/python/check_wheel_licences.py wheelhouse")
+    );
     assert!(read("tools/gate.sh").contains("third_party_notices.py --check"));
 }
 
@@ -68,11 +71,28 @@ with zipfile.ZipFile(out / "wheel.whl", "w") as archive:
             content += b"changed\n"
         archive.writestr("demo.dist-info/licenses/" + name, content)
 "#;
-        assert!(Command::new("python3").arg("-I").arg("-c").arg(code).arg(root).arg(&temp).arg(mode).status().unwrap().success());
+        assert!(
+            Command::new("python3")
+                .arg("-I")
+                .arg("-c")
+                .arg(code)
+                .arg(root)
+                .arg(&temp)
+                .arg(mode)
+                .status()
+                .unwrap()
+                .success()
+        );
     };
-    let run = || Command::new("python3")
-        .arg("-I").arg(root.join("tools/python/check_wheel_licences.py"))
-        .arg(&temp).status().unwrap().success();
+    let run = || {
+        Command::new("python3")
+            .arg("-I")
+            .arg(root.join("tools/python/check_wheel_licences.py"))
+            .arg(&temp)
+            .status()
+            .unwrap()
+            .success()
+    };
     make_wheel("ok");
     assert!(run());
     make_wheel("missing");
