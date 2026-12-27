@@ -7,7 +7,7 @@
 ## Install
 
 This language is in this repository. It is in no package registry (no File Exchange upload). Build it from a checkout.
-The gate runs on Linux and tests the Octave form. The MATLAB form uses the same C library, but the gate does not run it: there is no MATLAB licence on the build host.
+The Octave form is built and tested on Linux. The MATLAB form uses the same C library, but it is not tested here: there is no MATLAB licence on the build host.
 
 **Octave.** From the repository root:
 
@@ -47,7 +47,7 @@ Every function is `ricemath.verify.<name>` in both programs.
 
 - The build command is `mex` in MATLAB and `mkoctfile --mex` in Octave.
 - Octave can install the code as the package `ricemath-verify`. MATLAB uses the folders on the path.
-- The gate tests only Octave. The MATLAB build is a manual step.
+- Only the Octave form is tested. The MATLAB build is a manual step.
 - The call, the inputs, the results and the error identifiers are the same in both.
 
 ## Quick start

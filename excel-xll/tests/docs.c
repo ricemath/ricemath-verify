@@ -74,7 +74,7 @@ static int docs_names(const char *line, unsigned *documented, const char *const 
 }
 static const char *const docs_required[] = {
     "64-bit Excel for Windows only", "not signed", "never code-signed",
-    "Owner steps", "Properties", "Unblock", "SmartScreen", "unsigned add-in",
+    "by hand on your computer", "Properties", "Unblock", "SmartScreen", "unsigned add-in",
     "public reference", "No Microsoft SDK file", "size checks", "CC-BY-4.0"
 };
 static void docs_content(const char *line, unsigned *found) {
