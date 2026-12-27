@@ -167,29 +167,40 @@ def check_wheel_build_steps(jobs: Jobs, errors: list[str]) -> None:
     for name, lines in jobs:
         if name not in {"wheels", "freethreaded"}:
             continue
-        text = "\n".join(lines)
         builds = []
         for index, line in enumerate(lines):
             if "maturin build" not in line or line.lstrip().startswith("#"):
                 continue
-            start = next((pos for pos in range(index, -1, -1) if lines[pos].startswith("      - ")), index)
-            builds.append((index, lines[start:next((pos for pos in range(index + 1, len(lines)) if lines[pos].startswith("      - ")), len(lines))]))
+            start = next(
+                (pos for pos in range(index, -1, -1) if lines[pos].startswith("      - ")),
+                index,
+            )
+            end = next(
+                (pos for pos in range(index + 1, len(lines)) if lines[pos].startswith("      - ")),
+                len(lines),
+            )
+            builds.append((index, lines[start:end]))
         if not builds:
             errors.append(f"wheel job {name} has no maturin build")
         for index, step in builds:
             body = "\n".join(step)
             if "tools/python/stage_licences.sh" not in body:
                 errors.append(f"wheel job {name} maturin build step must call tools/python/stage_licences.sh")
-        uploads = [(index, step_lines(lines, index)) for index, line in enumerate(lines)
-                   if "actions/upload-artifact@" in line]
+        uploads = [
+            (index, step_lines(lines, index))
+            for index, line in enumerate(lines)
+            if "actions/upload-artifact@" in line
+        ]
         for index, _ in uploads:
             prior = "\n".join(lines[:index])
             if "tools/python/check_wheel_licences.py" not in prior:
                 errors.append(f"wheel job {name} must check wheel licences before upload")
         for build_index, _ in builds:
-            if uploads and not any(build_index < upload_index and
-                                   "tools/python/check_wheel_licences.py" in "\n".join(lines[build_index:upload_index])
-                                   for upload_index, _ in uploads):
+            if uploads and not any(
+                build_index < upload_index
+                and "tools/python/check_wheel_licences.py" in "\n".join(lines[build_index:upload_index])
+                for upload_index, _ in uploads
+            ):
                 errors.append(f"wheel job {name} must check built wheels before upload")
     sdist = next((lines for name, lines in jobs if name == "sdist"), [])
     if "tools/python/stage_licences.sh" in "\n".join(sdist):
