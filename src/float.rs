@@ -5,7 +5,8 @@
 //! because the ULP distance and the class of a value come from the bit pattern. Every
 //! function that is not exact in IEEE 754 arithmetic (`sqrt`), and the exact helpers `frexp`
 //! and `ldexp`, go through the crate `libm`, so a function gives the same bits on every
-//! platform.
+//! platform for numbers, zeros and infinities. Whether a result is NaN is the same on every
+//! platform; the sign and payload bits of a NaN can differ between platforms.
 
 use core::fmt::{Debug, Display};
 use core::ops::{Add, Div, Mul, Neg, Sub};
