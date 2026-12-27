@@ -2069,7 +2069,7 @@ fn d3_30_regime_switches() {
         up(1e16),
     ] {
         let mut text = String::new();
-        ok(write_repr_f64(&mut text, x));
+        ok(ricemath_verify::field::write_repr_f64(&mut text, x));
         assert_eq!(
             ok(ricemath_verify::field::parse_f64(&text)).to_bits(),
             x.to_bits()
