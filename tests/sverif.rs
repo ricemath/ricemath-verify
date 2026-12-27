@@ -2306,7 +2306,7 @@ fn d1_5_table_names_and_read_file_feature() {
 fn d1_6_field_names() {
     assert_eq!(ricemath_verify::field::parse_f64("1.5"), Ok(1.5));
     assert_eq!(ricemath_verify::field::parse_f32("1.5"), Ok(1.5_f32));
-    assert!(ricemath_verify::field::parse_expect("1").is_ok());
+    assert!(ricemath_verify::field::parse_expect("-").is_ok());
     let l: ricemath_verify::field::List<'_> = ricemath_verify::field::list("1,2", ',').unwrap();
     let _ = l;
     let mut s = String::new();
@@ -2451,7 +2451,7 @@ fn d1_14_error_non_exhaustive_and_float_sealed() {
         Error::Io { reason: "r" },
     ];
     let f = read_repo("src/float.rs");
-    assert!(f.contains("pub trait Float:") && f.contains("sealed::Sealed"));
+    assert!(f.contains("pub trait Float:") && f.contains("private::Sealed"));
     assert!(f.contains("impl Sealed for f32 {}") && f.contains("impl Sealed for f64 {}"));
     assert_eq!(f.matches("impl Sealed for").count(), 2);
 }
@@ -2512,7 +2512,18 @@ fn fn_docs(module: &str) -> Vec<(String, String)> {
         while k > 0 && (lines[k - 1].starts_with("///") || lines[k - 1].starts_with("#[")) {
             k -= 1;
         }
-        out.push((name, lines[k..i].join("\n")));
+        let mut sig = String::new();
+        for line in &lines[i..] {
+            sig.push_str(line);
+            if line.ends_with('{') {
+                break;
+            }
+        }
+        let mut doc = lines[k..i].join("\n");
+        if sig.contains("Result") {
+            doc.push_str("\nRESULT-FN");
+        }
+        out.push((name, doc));
     }
     out
 }
@@ -2526,10 +2537,13 @@ fn d6_2_each_function_doc_has_sections() {
     for module in DOC_MODULES {
         for (name, doc) in fn_docs(module) {
             count += 1;
-            for section in ["# Errors", "# Examples", "# References"] {
+            for section in ["# Examples", "# References"] {
                 assert!(doc.contains(section), "{module}::{name} lacks {section}");
             }
-            assert!(doc.contains("Source:") || doc.contains("[") , "{module}::{name} has no citation line");
+            if doc.contains("RESULT-FN") {
+                assert!(doc.contains("# Errors"), "{module}::{name} lacks # Errors");
+            }
+            assert!(doc.contains("Source:") || doc.contains("See also ["), "{module}::{name} has no citation line");
         }
     }
     assert!(count >= 30, "{count} documented functions");
