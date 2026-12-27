@@ -40,3 +40,4 @@ Final rerun passed Rust/default and no_std tests, doctests, strict docs, microco
 Final rerun source-package checks passed; Java oracle/histogram replays passed again. Waiting for the remaining cached bindings and corrected Ada AUnit step; no code changes during this run.
 Final rerun passed C# and its packaged oracle/behavior tests again. The gate is continuing through Java packaging and the remaining bindings/add-ins toward Ada AUnit with writable temporary directories.
 - 2026-12-27T06:22:48Z launcher: no commit for 61 s; 2039 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-8a8c39c2c50d4cf3ac811db879d0fc52.md, tests/sverif.rs.
+Final rerun ctypes and pyo3 tests passed again; wheel checks are finishing. All edits are complete; the remaining full-gate stages are Perl/R, MATLAB, Excel/XLL and Ada AUnit.
