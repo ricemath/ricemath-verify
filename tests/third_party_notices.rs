@@ -56,18 +56,19 @@ fn wheel_checker_accepts_exact_licences_and_rejects_missing_or_changed_text() {
     let make_wheel = |mode: &str| {
         let code = r#"import pathlib, sys, zipfile
 root = pathlib.Path(sys.argv[1])
-mode = sys.argv[2]
+out = pathlib.Path(sys.argv[2])
+mode = sys.argv[3]
 names = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
 if mode == "missing":
     names.remove("NOTICE")
-with zipfile.ZipFile(root / "wheel.whl", "w") as archive:
+with zipfile.ZipFile(out / "wheel.whl", "w") as archive:
     for name in names:
-        content = pathlib.Path(name).read_bytes()
+        content = (root / name).read_bytes()
         if mode == "changed" and name == "LICENSE-MIT":
             content += b"changed\n"
         archive.writestr("demo.dist-info/licenses/" + name, content)
 "#;
-        assert!(Command::new("python3").arg("-I").arg("-c").arg(code).arg(root).arg(mode).status().unwrap().success());
+        assert!(Command::new("python3").arg("-I").arg("-c").arg(code).arg(root).arg(&temp).arg(mode).status().unwrap().success());
     };
     let run = || Command::new("python3")
         .arg("-I").arg(root.join("tools/python/check_wheel_licences.py"))
