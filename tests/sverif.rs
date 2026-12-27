@@ -2192,7 +2192,9 @@ fn c_probe() -> &'static std::collections::HashMap<String, String> {
             .output()
             .expect("cc runs");
         assert!(cc.status.success(), "cc: {cc:?}");
-        let run = std::process::Command::new(&exe).output().expect("probe runs");
+        let run = std::process::Command::new(&exe)
+            .output()
+            .expect("probe runs");
         assert!(run.status.success(), "probe: {run:?}");
         String::from_utf8_lossy(&run.stdout)
             .lines()
@@ -2232,7 +2234,14 @@ fn d5_2_c_error_codes_carry_kind_and_position() {
         );
     }
     let names = [
-        "ok", "invalid_input", "no_value", "format", "io", "null_pointer", "panic", "unknown_error",
+        "ok",
+        "invalid_input",
+        "no_value",
+        "format",
+        "io",
+        "null_pointer",
+        "panic",
+        "unknown_error",
     ];
     for (i, want) in names.iter().enumerate() {
         assert_eq!(c_probe()[&format!("name{i}")], *want);
@@ -2266,7 +2275,10 @@ fn d5_8_go_errors_are_typed_without_cgo_or_unsafe() {
     assert!(offenders.is_empty(), "cgo or unsafe: {offenders:?}");
     let errors = std::fs::read_to_string(go_dir.join("errors.go")).unwrap_or_default();
     for want in [
-        "ErrInvalidInput", "ErrNoValue", "ErrFormat", "ErrIo",
+        "ErrInvalidInput",
+        "ErrNoValue",
+        "ErrFormat",
+        "ErrIo",
         "InvalidInputError struct{ Name, Reason string }",
         "NoValueError struct{ Reason string }",
         "FormatError struct {\n\tLine   int",
@@ -2274,7 +2286,11 @@ fn d5_8_go_errors_are_typed_without_cgo_or_unsafe() {
     ] {
         assert!(errors.contains(want), "go/errors.go lacks {want}");
     }
-    if std::process::Command::new("go").arg("version").output().is_err() {
+    if std::process::Command::new("go")
+        .arg("version")
+        .output()
+        .is_err()
+    {
         eprintln!("SKIPPED go test: no Go toolchain");
         return;
     }
@@ -2314,8 +2330,8 @@ fn d5_11_f32_entry_points_take_float_not_double() {
     assert!(checked >= 10, "float parameters found: {checked}");
     // Go: the element type is a type parameter limited to float32 or float64, so a float64
     // value cannot reach a float32 instance without an explicit conversion.
-    let float_go = std::fs::read_to_string(common::repo_path("go/float.go")).unwrap_or_default();
-    assert!(float_go.contains("float32 | float64") || float_go.contains("~float32 | ~float64"));
+    let float_go = std::fs::read_to_string(common::repo_path("go/verify.go")).unwrap_or_default();
+    assert!(float_go.contains("type Float interface{ ~float32 | ~float64 }"));
 }
 
 #[test]
@@ -2353,5 +2369,8 @@ fn d5_13_c_callback_failure_gives_io_and_go_passes_the_error_through() {
     let go = std::fs::read_to_string(common::repo_path("go/field_test.go")).unwrap_or_default();
     assert!(go.contains("errors.Is(WriteReprF64(refusingWriter{}, 1), io.ErrClosedPipe)"));
     let field = std::fs::read_to_string(common::repo_path("go/field.go")).unwrap_or_default();
-    assert!(!field.contains("IoError{"), "Go writers wrap the error in IoError");
+    assert!(
+        !field.contains("IoError{"),
+        "Go writers wrap the error in IoError"
+    );
 }
