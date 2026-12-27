@@ -2310,6 +2310,7 @@ fn d1_5_table_names_and_read_file_feature() {
     let _: &ricemath_verify::table::Table<'_> = &table;
     let _: Option<ricemath_verify::table::Records<'_>> = None;
     let _: Option<ricemath_verify::table::Record<'_>> = None;
+    #[cfg(feature = "std")]
     let _: fn(&std::path::Path) -> Result<String, Error> = ricemath_verify::table::read_file;
     let src = read_repo("src/table.rs");
     let at = src.find("pub fn read_file").unwrap();
