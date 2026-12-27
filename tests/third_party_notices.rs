@@ -19,7 +19,9 @@ fn notice_has_the_licence_text_of_each_compiled_crate() {
 #[test]
 fn libm_is_described_as_mit_only() {
     let notice = read("NOTICE");
-    assert!(notice.contains("libm (Rust crate), the only dependency, MIT (its Cargo.toml says so)"));
+    assert!(
+        notice.contains("libm (Rust crate), the only dependency, MIT (its Cargo.toml says so)")
+    );
     assert!(!notice.contains("libm (Rust crate), the only dependency, MIT OR Apache-2.0"));
 }
 
