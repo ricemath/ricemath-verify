@@ -1,0 +1,3 @@
+- Fix author finding: pyright reportMissingImports in tools/vulture_whitelist.py (lint-red).
+- Chose importlib loading in the whitelist (no suppression comment); names still read so vulture counts them.
+- Next: run pyright on the file and the vulture step; commit.

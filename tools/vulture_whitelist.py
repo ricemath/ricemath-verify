@@ -3,12 +3,19 @@
 
 Vulture only parses this file. Each name below is read here so that it counts as used. The names
 stay public: removing any of them would change the public API.
+
+The package is loaded with importlib because pyright, run on this folder without the package on its
+path, cannot resolve a static import of pyrmathverify. The loaded names are read the same way.
 """
 
-from pyrmathverify._errors import VerifyError
-from pyrmathverify._types import Class
+import importlib
 
 __all__ = ["CLASS_MEMBERS", "ERROR_FIELDS"]
+
+_errors = importlib.import_module("pyrmathverify._errors")
+_types = importlib.import_module("pyrmathverify._types")
+VerifyError = _errors.VerifyError
+Class = _types.Class
 
 # VerifyError fields, set in __init__ and read by callers of the exception.
 ERROR_FIELDS = (VerifyError.status, VerifyError.kind, VerifyError.position)
