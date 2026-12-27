@@ -14,8 +14,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pyrmathverify import _errors, _functions, _native_pyo3
+from pyrmathverify import _errors, _functions
 from pyrmathverify._types import Case, Score, Tolerance
+
+_native_pyo3 = importlib.import_module("pyrmathverify._native_pyo3")
 
 PACKAGE = Path(__file__).resolve().parents[1]
 STUB = PACKAGE.parent / "pyrmathverify" / "__init__.pyi"
