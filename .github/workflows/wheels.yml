@@ -64,6 +64,7 @@ jobs:
           cargo build --locked --release -p "$LIB_CAPI_PACKAGE"
           mkdir -p "python/$LIB_PYTHON_PACKAGE/_lib"
           cp "target/release/lib${LIB_CAPI_FILE}.so" "python/$LIB_PYTHON_PACKAGE/_lib/"
+          cp LICENSE-MIT LICENSE-APACHE NOTICE python/
           cd python
           "$py/python" -m maturin build --release --locked --out ../wheelhouse
           cd ..

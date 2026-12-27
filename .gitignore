@@ -18,3 +18,7 @@ __pycache__/
 fortran/build/
 /octave-workspace
 .git-msg/
+# copies of the root licence files, made by tools/gate.sh and the wheel workflows; never committed
+/python/LICENSE-MIT
+/python/LICENSE-APACHE
+/python/NOTICE
