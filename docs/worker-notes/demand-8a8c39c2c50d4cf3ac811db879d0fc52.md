@@ -35,3 +35,4 @@ Gate reached Ada and proved all 37 SPARK checks, then Alire could not write XDG_
 - 2026-12-27T06:17:13Z launcher: no commit for 60 s; 1704 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-8a8c39c2c50d4cf3ac811db879d0fc52.md, tests/sverif.rs.
 Final full gate rerun passed 262 packaged tests, fixture/spec/bibliography checks, formatting, clippy and lint standard with both XDG paths writable. Proceeding through cached language checks; implementation is unchanged.
 - 2026-12-27T06:18:44Z launcher: no commit for 60 s; 1795 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-8a8c39c2c50d4cf3ac811db879d0fc52.md, tests/sverif.rs.
+Final rerun passed Rust/default and no_std tests, doctests, strict docs, microcontroller build and Go checks. The remaining run is source-package/binding validation, followed by Ada AUnit with the corrected runtime directory.
