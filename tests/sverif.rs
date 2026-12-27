@@ -2204,12 +2204,25 @@ fn c_probe() -> &'static std::collections::HashMap<String, String> {
     })
 }
 
+/// The unpacked crate package holds no `capi/`, `go/` or `python/` folder: the D5 tests then stop
+/// with a SKIPPED line that names the missing folder.
+fn bindings_present(folder: &str) -> bool {
+    let present = common::repo_path(folder).is_dir();
+    if !present {
+        eprintln!("SKIPPED: folder {folder} is not in this package");
+    }
+    present
+}
+
 fn probe_code(key: &str) -> i32 {
     c_probe()[key].parse().expect("integer code")
 }
 
 #[test]
 fn d5_2_c_error_codes_carry_kind_and_position() {
+    if !bindings_present("capi") {
+        return;
+    }
     // Kind in the low byte, one-based parameter position above it.
     assert_eq!(probe_code("invalid"), 1 | (1 << 8)); // expected is NaN: first parameter
     assert_eq!(probe_code("invalid_second"), 1 | (2 << 8)); // got is infinite: second
@@ -2250,6 +2263,9 @@ fn d5_2_c_error_codes_carry_kind_and_position() {
 
 #[test]
 fn d5_3_c_null_pointer_gives_kind_5_with_position() {
+    if !bindings_present("capi") {
+        return;
+    }
     assert_eq!(probe_code("null_out"), 5 | (3 << 8));
     assert_eq!(probe_code("null_text"), 5 | (1 << 8));
     assert_eq!(probe_code("null_present"), 5 | (4 << 8));
@@ -2261,6 +2277,9 @@ fn d5_3_c_null_pointer_gives_kind_5_with_position() {
 
 #[test]
 fn d5_8_go_errors_are_typed_without_cgo_or_unsafe() {
+    if !bindings_present("go") {
+        return;
+    }
     let go_dir = common::repo_path("go");
     let mut offenders = Vec::new();
     for entry in std::fs::read_dir(&go_dir).expect("go folder") {
@@ -2305,6 +2324,9 @@ fn d5_8_go_errors_are_typed_without_cgo_or_unsafe() {
 
 #[test]
 fn d5_11_f32_entry_points_take_float_not_double() {
+    if !bindings_present("capi") || !bindings_present("go") {
+        return;
+    }
     let header = std::fs::read_to_string(common::repo_path("capi/include/ricemath_verify.h"))
         .unwrap_or_default();
     // C: every `_f32` export that takes a value of the element type takes `float`.
@@ -2336,6 +2358,13 @@ fn d5_11_f32_entry_points_take_float_not_double() {
 
 #[test]
 fn d5_12_binding_versions_equal_the_crate_version() {
+    if !bindings_present("capi")
+        || !bindings_present("go")
+        || !bindings_present("python")
+        || !bindings_present("wasm")
+    {
+        return;
+    }
     let manifest = std::fs::read_to_string(common::repo_path("Cargo.toml")).unwrap_or_default();
     let crate_version = manifest
         .lines()
@@ -2362,6 +2391,9 @@ fn d5_12_binding_versions_equal_the_crate_version() {
 
 #[test]
 fn d5_13_c_callback_failure_gives_io_and_go_passes_the_error_through() {
+    if !bindings_present("capi") || !bindings_present("go") {
+        return;
+    }
     assert_eq!(probe_code("callback_fail") & 255, 4);
     assert_eq!(probe_code("callback_fail_f32") & 255, 4);
     // Measured: Go returns the writer's own error (see go/field_test.go, `refusingWriter`);
