@@ -26,3 +26,4 @@ Final rerun ctypes and pyo3 tests passed again; wheel checks are finishing. All 
 Condensed earlier progress lines without removing their content to retain the full record within the row line limit. Final gate passed R/MATLAB lint and is running Octave; no GATE GREEN claim yet.
 Final Octave replay passed: 7067 included rows, zero differences, 76.1 s. Gate is at Excel, then XLL and Ada; waiting for the actual exit status and final line.
 Final Excel checks passed. The gate is in XLL static analysis, with Ada AUnit still to confirm; focused tests pass, but GATE GREEN has not yet been observed.
+- 2026-12-27T06:27:52Z launcher: about 60 s to the time limit of 40 minutes; 2343 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-8a8c39c2c50d4cf3ac811db879d0fc52.md, tests/sverif.rs.
