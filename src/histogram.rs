@@ -201,6 +201,15 @@ pub fn x_bin(axis: &Axis, bins: usize, x: f64) -> Result<XBin, Error> {
 ///
 /// [`Error::InvalidInput`] with name `bins` when `bins` is outside its range.
 ///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::histogram::error_bin;
+/// assert_eq!(error_bin(8, Some(0)), Ok(0));
+/// assert_eq!(error_bin(8, Some(3)), Ok(2));
+/// assert_eq!(error_bin(8, None), Ok(7));
+/// ```
+///
 /// # References
 ///
 /// - Method: `docs/methods/histogram.md#error_bin`.
@@ -243,6 +252,15 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
     /// [`Error::InvalidInput`] with name `lo` or `hi` for the axis, and name `bins` for `X`
     /// or `Y`.
     ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_verify::histogram::{Axis, Histogram};
+    /// let mut h = Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 4.0 })?;
+    /// assert_eq!(h.cell(0, 0), 0);
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
+    ///
     /// # References
     ///
     /// - Method: `docs/methods/histogram.md#histogramnew`.
@@ -269,6 +287,16 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
     ///
     /// It uses [`x_bin`] and [`error_bin`]; read the result with [`Histogram::cell`]. See also [histogram](https://en.wikipedia.org/wiki/Histogram).
     ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_verify::histogram::{Axis, Histogram};
+    /// let mut h = Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 4.0 })?;
+    /// h.add(1.5, Some(0));
+    /// assert_eq!(h.cell(1, 0), 1);
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
+    ///
     /// # References
     ///
     /// - Method: `docs/methods/histogram.md#histogramadd`.
@@ -291,6 +319,15 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
 
     /// The input axis.
     ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_verify::histogram::{Axis, Histogram};
+    /// let mut h = Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 4.0 })?;
+    /// assert_eq!(h.axis(), Axis::Linear { lo: 0.0, hi: 4.0 });
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
+    ///
     /// # References
     ///
     /// - Method: `docs/methods/histogram.md#histogram-accessors`.
@@ -307,6 +344,17 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
     ///
     /// Counts come from [`Histogram::add`]; the sum of all is [`histogram_total`]. See also [histogram](https://en.wikipedia.org/wiki/Histogram).
     ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_verify::histogram::{Axis, Histogram};
+    /// let mut h = Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 4.0 })?;
+    /// h.add(1.5, Some(3));
+    /// assert_eq!(h.cell(1, 2), 1);
+    /// assert_eq!(h.cell(9, 9), 0);
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
+    ///
     /// # References
     ///
     /// - Method: `docs/methods/histogram.md#histogram-accessors`.
@@ -322,6 +370,16 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
 
     /// The count of the inputs below the axis.
     ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_verify::histogram::{Axis, Histogram};
+    /// let mut h = Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 4.0 })?;
+    /// h.add(-1.0, None);
+    /// assert_eq!(h.under(), 1);
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
+    ///
     /// # References
     ///
     /// - Method: `docs/methods/histogram.md#histogram-accessors`.
@@ -333,6 +391,16 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
 
     /// The count of the inputs above the axis.
     ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_verify::histogram::{Axis, Histogram};
+    /// let mut h = Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 4.0 })?;
+    /// h.add(5.0, None);
+    /// assert_eq!(h.over(), 1);
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
+    ///
     /// # References
     ///
     /// - Method: `docs/methods/histogram.md#histogram-accessors`.
@@ -343,6 +411,16 @@ impl<const X: usize, const Y: usize> Histogram<X, Y> {
     }
 
     /// The count of the NaN inputs.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_verify::histogram::{Axis, Histogram};
+    /// let mut h = Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 4.0 })?;
+    /// h.add(f64::NAN, None);
+    /// assert_eq!(h.nan(), 1);
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
     ///
     /// # References
     ///

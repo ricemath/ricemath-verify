@@ -89,6 +89,14 @@ pub fn parse_f64(text: &str) -> Result<f64, Error> {
 /// # Errors
 /// Returns `InvalidInput` (name `text`) when core refuses the text.
 ///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::field::parse_f32;
+/// assert_eq!(parse_f32("1.5"), Ok(1.5_f32));
+/// assert!(parse_f32("x").is_err());
+/// ```
+///
 /// # References
 ///
 /// - Same as `parse_f64`; see its References.
@@ -121,6 +129,14 @@ pub enum Expect<'a> {
 ///
 /// # Errors
 /// Returns `InvalidInput` (name `text`) for unknown or malformed tokens.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::field::{Expect, parse_expect};
+/// assert_eq!(parse_expect("-"), Ok(Expect::Value));
+/// assert_eq!(parse_expect("NoValue"), Ok(Expect::NoValue));
+/// ```
 ///
 /// # References
 ///
@@ -174,6 +190,15 @@ impl<'a> Iterator for List<'a> {
 /// Returns `InvalidInput` (name `separator`) for any other separator, then
 /// `InvalidInput` (name `text`) when any item is empty.
 ///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::field::list;
+/// assert_eq!(list("a,b", ',')?.count(), 2);
+/// assert_eq!(list("-", ',')?.count(), 0);
+/// # Ok::<(), ricemath_verify::Error>(())
+/// ```
+///
 /// # References
 ///
 /// - Method: `docs/methods/field.md#list`.
@@ -222,6 +247,15 @@ impl core::fmt::Write for Buffer {
 ///
 /// # Errors
 /// Propagates an error from the output writer.
+///
+/// # Examples
+///
+/// ```
+/// let mut text = String::new();
+/// ricemath_verify::field::write_repr_f64(&mut text, 0.1_f64)?;
+/// assert_eq!(text, "0.1");
+/// # Ok::<(), core::fmt::Error>(())
+/// ```
 ///
 /// # References
 ///

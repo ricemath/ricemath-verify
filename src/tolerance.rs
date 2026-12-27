@@ -92,6 +92,15 @@ impl<T: Float> Tolerance<T> {
     /// [`Error::InvalidInput`] with name `abs`, then `rel`, for a bound that is
     /// nonfinite or below zero.
     ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_verify::Tolerance;
+    /// assert_eq!(Tolerance::abs_rel(1e-9_f64, 0.0)?, Tolerance::AbsRel { abs: 1e-9, rel: 0.0 });
+    /// assert!(Tolerance::abs_rel(-1.0_f64, 0.0).is_err());
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
+    ///
     /// # References
     ///
     /// - Method: `docs/methods/tolerance.md#toleranceabs_rel`.
@@ -111,6 +120,13 @@ impl<T: Float> Tolerance<T> {
     /// # Errors
     ///
     /// This constructor cannot fail.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_verify::Tolerance;
+    /// assert_eq!(Tolerance::<f64>::ulps(2), Tolerance::Ulps(2));
+    /// ```
     ///
     /// # References
     ///
@@ -186,6 +202,14 @@ pub fn check<T: Float>(tolerance: &Tolerance<T>, expected: T, got: T) -> Result<
 ///
 /// [`Error::InvalidInput`] with name `tiers` for an empty list. Otherwise the
 /// first error from [`check`] is returned immediately.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_verify::{Tolerance, first_passing};
+/// let tiers = [Tolerance::<f64>::ulps(0), Tolerance::ulps(4)];
+/// assert_eq!(first_passing(&tiers, 1.0, 1.0 + f64::EPSILON), Ok(Some(1)));
+/// ```
 ///
 /// # References
 ///

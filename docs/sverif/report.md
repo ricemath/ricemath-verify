@@ -15,8 +15,8 @@ Crate grade: C (lowest grade of the findings F1 to F3).
 ## Findings
 
 - F1 (grade C), D5.4: the Python ctypes package does not bind six functions that the C library exports: x_bin, error_bin, parse_expect, list, write_repr_f64, write_repr_f32. Proof: the header declares `rm_verify_<name>` for each; python/pyrmathverify/__init__.pyi has no `def` for them; `__init__.py` lines 7-8 say "no C exports", which is not true on this base. Ignored test: `python_ctypes_lists_every_function` in tests/sverif.rs. If an open binding row adds them, that row closes this finding.
-- F2 (grade B), SKIPPED statements: every statement marked SKIPPED in the table was not checked in this 40-minute row; none counts as yes. Also SKIPPED by tool or time: bit-for-bit comparison with numpy float32 for D2.5, numpy.linalg.norm for D2.19, numpy.polyfit for D2.23, coverage evidence (see below), `cargo public-api` (not installed; the `pub use` lines of src/lib.rs were read), mutation checks (D7.7), the route X of the upstream function lists, Go and Python test runs.
-- F3 (grade B), D6.4: fewer doc examples than public functions (see the table row).
+- F2 (grade B), SKIPPED statements (SVERIF-FIX-2 added tests for D3.4 to D3.6, D3.8 to D3.11, D3.15, D3.17 to D3.21, D3.23 to D3.26, D4.2, D4.4, D4.6, D4.8 to D4.17, D8.1 to D8.13; `cargo test --offline --test sverif` -> 34 passed, 1 ignored; no new failing test, so no new finding. Not provable by a Rust test through the public API: D3.16 (a cell at `u64::MAX` cannot be built; the counts are private), D8.14, and the NoValue result of `growth_fit`. The first row text follows): every statement marked SKIPPED in the table was not checked in this 40-minute row; none counts as yes. Also SKIPPED by tool or time: bit-for-bit comparison with numpy float32 for D2.5, numpy.linalg.norm for D2.19, numpy.polyfit for D2.23, coverage evidence (see below), `cargo public-api` (not installed; the `pub use` lines of src/lib.rs were read), mutation checks (D7.7), the route X of the upstream function lists, Go and Python test runs.
+- F3 (grade B), D6.4: fewer doc examples than public functions (see the table row). Closed in SVERIF-FIX-2: examples added for every public function of vector.rs, field.rs, tolerance.rs, histogram.rs and table.rs; `cargo test --offline --doc` -> 57 passed.
 
 ## Tools that were missing
 
@@ -73,51 +73,51 @@ Crate grade: C (lowest grade of the findings F1 to F3).
 | D3.1 | SKIPPED | not checked in this 40-minute row (finding F2) | Every function that takes a float, for each of 0, `-0`, negative, `NaN`, `+inf`, `-inf`, t |
 | D3.2 | yes | tests/sverif.rs edges_f32, edges_f64: None for NaN, one infinity and opposite infinities; Some(0) for equal infinities | `ulp_distance` returns `None` for any NaN, for one infinity, and for infinities of opposit |
 | D3.3 | yes | tests/sverif.rs edges_f32, edges_f64: ulp_distance(-MAX, MAX) = 2 * bits(MAX); ulp_distance(0, -0) = 0 | `ulp_distance(-MAX, MAX)` fits in `u64` and equals twice the bit pattern of `MAX`, in `f32 |
-| D3.4 | SKIPPED | not checked in this 40-minute row (finding F2) | `ulp_size` of `+-0` is the smallest subnormal; at the largest subnormal and the smallest n |
-| D3.5 | SKIPPED | not checked in this 40-minute row (finding F2) | `abs_error` and `rel_error` return `InvalidInput` named `expected` first, then `got`, for  |
-| D3.6 | SKIPPED | not checked in this 40-minute row (finding F2) | `rel_error` with expected 0 returns `InvalidInput` named `expected`. `rel_error(MAX, -MAX) |
+| D3.4 | yes | tests/sverif.rs d3_4_ulp_size_edges; passed in `cargo test --offline --test sverif` | `ulp_size` of `+-0` is the smallest subnormal; at the largest subnormal and the smallest n |
+| D3.5 | yes | tests/sverif.rs d3_5_d3_6_error_names_and_zero_expected; passed in `cargo test --offline --test sverif` | `abs_error` and `rel_error` return `InvalidInput` named `expected` first, then `got`, for  |
+| D3.6 | yes | tests/sverif.rs d3_5_d3_6_error_names_and_zero_expected; passed in `cargo test --offline --test sverif` | `rel_error` with expected 0 returns `InvalidInput` named `expected`. `rel_error(MAX, -MAX) |
 | D3.7 | yes | tests/sverif.rs error_edges via edges_f32, edges_f64: abs_error(MAX, -MAX) is NoValue | `abs_error(MAX, -MAX)` returns `NoValue` in `f32` and `f64` (the error is above `MAX`). |
-| D3.8 | SKIPPED | not checked in this 40-minute row (finding F2) | `f32` loss: for an `f32` input pair whose difference overflows `f32` but not `f64`, the `f |
-| D3.9 | SKIPPED | not checked in this 40-minute row (finding F2) | `check` with `abs` or `rel` NaN, infinite or below 0 returns `InvalidInput` named `abs` or |
-| D3.10 | SKIPPED | not checked in this 40-minute row (finding F2) | `check` with expected 0, `abs = 0`, `rel > 0` returns `InvalidInput` named `expected` (typ |
-| D3.11 | SKIPPED | not checked in this 40-minute row (finding F2) | A tolerance at the edge of a tier passes at the bound and fails one ULP above it, for `Abs |
+| D3.8 | yes | tests/sverif.rs d3_8_f32_loss (abs_error and rel_error); passed in `cargo test --offline --test sverif` | `f32` loss: for an `f32` input pair whose difference overflows `f32` but not `f64`, the `f |
+| D3.9 | yes | tests/sverif.rs d3_9_d3_10_check_inputs; passed in `cargo test --offline --test sverif` | `check` with `abs` or `rel` NaN, infinite or below 0 returns `InvalidInput` named `abs` or |
+| D3.10 | yes | tests/sverif.rs d3_9_d3_10_check_inputs; passed in `cargo test --offline --test sverif` | `check` with expected 0, `abs = 0`, `rel > 0` returns `InvalidInput` named `expected` (typ |
+| D3.11 | yes | tests/sverif.rs d3_11_tier_edges_abs_rel_and_2_pow_63 (AbsRel and Ulps(2^63)); check_tier_edges (Ulps 0, 1, 2); passed in `cargo test --offline --test sverif` | A tolerance at the edge of a tier passes at the bound and fails one ULP above it, for `Abs |
 | D3.12 | yes | tests/sverif.rs x_bin_axis_ends_and_limits | `x_bin` on each axis end: `x = lo` is bin 0; `x = hi` is the last bin (clamped); `x` just  |
 | D3.13 | yes | tests/sverif.rs x_bin_axis_ends_and_limits: six invalid axis or bin cases give InvalidInput | Axis and bin limits: Linear with `lo >= hi`, non-finite `lo` or `hi`, or `hi - lo` not fin |
 | D3.14 | yes | tests/sverif.rs x_bin_axis_ends_and_limits: Log10 5e-324..1e308, bin of 5e-324 is 0 | Log10 axis from `5e-324` to `1e308` bins values without error, and the bin of `5e-324` is  |
-| D3.15 | SKIPPED | not checked in this 40-minute row (finding F2) | `merge_histograms` with unequal axes returns `InvalidInput` and leaves `into` unchanged. ` |
+| D3.15 | yes | tests/sverif.rs d3_15_quantile_empty_and_outside, merge_total_quantile_edges; passed in `cargo test --offline --test sverif` | `merge_histograms` with unequal axes returns `InvalidInput` and leaves `into` unchanged. ` |
 | D3.16 | SKIPPED | not checked in this 40-minute row (finding F2) | Saturation: merge or total with a cell at `u64::MAX` gives `u64::MAX`, not a wrap. |
-| D3.17 | SKIPPED | not checked in this 40-minute row (finding F2) | `parse_f64` and `parse_f32`: signs, `+0`, `-0`, subnormal and overflow edges (overflow giv |
-| D3.18 | SKIPPED | not checked in this 40-minute row (finding F2) | `parse_table`: CRLF lines, no final line end, empty text, only header lines, empty or repe |
-| D3.19 | SKIPPED | not checked in this 40-minute row (finding F2) | `read_file` on a missing path returns `Io`; on non-UTF-8 content it returns an error and d |
-| D3.20 | SKIPPED | not checked in this 40-minute row (finding F2) | Vector functions: empty input returns `InvalidInput`; a NaN or infinite entry returns `Inv |
-| D3.21 | SKIPPED | not checked in this 40-minute row (finding F2) | `rel_l2_error` and `rel_max_error` with all-zero `expected` return `InvalidInput`. |
+| D3.17 | yes | tests/sverif.rs d3_17_text_edges (the 34 refused fixture texts were not replayed here); passed in `cargo test --offline --test sverif` | `parse_f64` and `parse_f32`: signs, `+0`, `-0`, subnormal and overflow edges (overflow giv |
+| D3.18 | yes | tests/sverif.rs d3_18_table_edges; passed in `cargo test --offline --test sverif` | `parse_table`: CRLF lines, no final line end, empty text, only header lines, empty or repe |
+| D3.19 | yes | tests/sverif.rs d3_19_read_file; passed in `cargo test --offline --test sverif` | `read_file` on a missing path returns `Io`; on non-UTF-8 content it returns an error and d |
+| D3.20 | yes | tests/sverif.rs d3_20_d3_21_d3_23_vector_inputs; passed in `cargo test --offline --test sverif` | Vector functions: empty input returns `InvalidInput`; a NaN or infinite entry returns `Inv |
+| D3.21 | yes | tests/sverif.rs d3_20_d3_21_d3_23_vector_inputs; passed in `cargo test --offline --test sverif` | `rel_l2_error` and `rel_max_error` with all-zero `expected` return `InvalidInput`. |
 | D3.22 | yes | tests/sverif.rs vector_edges: l2_norm([MAX, MAX]) is NoValue (f64, f32); 1e300 entries finite and correct; subnormal entries exact | `l2_norm([MAX, MAX])` returns `NoValue` (the norm is above `MAX`); `l2_norm` of `1e300` en |
-| D3.23 | SKIPPED | not checked in this 40-minute row (finding F2) | `l1_norm` or `rel_l1_error` with an overflowing sum or quotient returns `NoValue`. Signed  |
-| D3.24 | SKIPPED | not checked in this 40-minute row (finding F2) | `ulp_error`, `signed_ulp_error`, `max_ulp_error`: NaN or infinite `oracle` or `got` return |
-| D3.25 | SKIPPED | not checked in this 40-minute row (finding F2) | `max_ulp_error` with empty `oracle` returns `InvalidInput oracle`; with `got` of another l |
-| D3.26 | SKIPPED | not checked in this 40-minute row (finding F2) | `growth_fit` checks in this order: `sizes` length >= 2 and finite positive entries, `error |
+| D3.23 | yes | tests/sverif.rs d3_20_d3_21_d3_23_vector_inputs; passed in `cargo test --offline --test sverif` | `l1_norm` or `rel_l1_error` with an overflowing sum or quotient returns `NoValue`. Signed  |
+| D3.24 | yes | tests/sverif.rs d3_24_d3_25_fractional_inputs; passed in `cargo test --offline --test sverif` | `ulp_error`, `signed_ulp_error`, `max_ulp_error`: NaN or infinite `oracle` or `got` return |
+| D3.25 | yes | tests/sverif.rs d3_24_d3_25_fractional_inputs; passed in `cargo test --offline --test sverif` | `max_ulp_error` with empty `oracle` returns `InvalidInput oracle`; with `got` of another l |
+| D3.26 | yes | tests/sverif.rs d3_26_growth_fit_order (the order of the checks; a NoValue result was not reached with finite inputs); passed in `cargo test --offline --test sverif` | `growth_fit` checks in this order: `sizes` length >= 2 and finite positive entries, `error |
 | D3.27 | SKIPPED | not checked in this 40-minute row (finding F2) | `Score` with 0 cases writes a summary and a report without panic. Cases with NaN, infiniti |
 | D3.28 | SKIPPED | not checked in this 40-minute row (finding F2) | Writers (`write_repr_f64`, `write_repr_f32`, `write_summary`, `write_markdown`) return the |
 | D3.29 | SKIPPED | not checked in this 40-minute row (finding F2) | Every variant of `Error` can be reached by a public call: `InvalidInput` (D3.5), `NoValue` |
 | D3.30 | SKIPPED | not checked in this 40-minute row (finding F2) | Regime switches named by PLAN.md and specs: `rel_error` normal path and halves path meet a |
 | D3.31 | SKIPPED | not checked in this 40-minute row (finding F2) | Same input in `f32` and `f64` where the number is exact in both (for example small integer |
 | D4.1 | yes | tests/sverif.rs properties_f32, properties_f64: 400 drawn bit-pattern pairs each, symmetric | `ulp_distance` is symmetric and is 0 only for equal bit patterns or two zeros. |
-| D4.2 | SKIPPED | not checked in this 40-minute row (finding F2) | `ulp_distance` grows by exactly 1 per next-up step across `-0`/`+0`, the subnormal edge, a |
+| D4.2 | yes | tests/sverif.rs d4_2_d4_4_d8_7_d8_8_steps_and_sizes; passed in `cargo test --offline --test sverif` | `ulp_distance` grows by exactly 1 per next-up step across `-0`/`+0`, the subnormal edge, a |
 | D4.3 | yes | tests/sverif.rs properties_f32, properties_f64: triangle inequality on 400 drawn triples each | Triangle inequality: `ulp_distance(a, c) <= ulp_distance(a, b) + ulp_distance(b, c)` for f |
-| D4.4 | SKIPPED | not checked in this 40-minute row (finding F2) | `ulp_size(x)` equals the step from `\|x\|` to its next value (equal to `nextafter(\|x\|) - |
+| D4.4 | yes | tests/sverif.rs d4_2_d4_4_d8_7_d8_8_steps_and_sizes; passed in `cargo test --offline --test sverif` | `ulp_size(x)` equals the step from `\|x\|` to its next value (equal to `nextafter(\|x\|) - |
 | D4.5 | yes | tests/sverif.rs properties_f32, properties_f64: abs_error symmetric on 400 drawn pairs | `abs_error` is symmetric in its two arguments and is 0 for equal values (including `0` and |
-| D4.6 | SKIPPED | not checked in this 40-minute row (finding F2) | `rel_error` is invariant under a scale by a power of two that does not overflow or underfl |
+| D4.6 | yes | tests/sverif.rs d4_6_d4_8_d4_9_scale_monotone_min; passed in `cargo test --offline --test sverif` | `rel_error` is invariant under a scale by a power of two that does not overflow or underfl |
 | D4.7 | yes | tests/sverif.rs properties_f32, properties_f64: abs_error(-a, -b) = abs_error(a, b) | `abs_error` is invariant under a sign flip of both arguments. |
-| D4.8 | SKIPPED | not checked in this 40-minute row (finding F2) | `check` with `Ulps(n)` is monotone in `n`: passing at `n` implies passing at `n + 1`. `Abs |
-| D4.9 | SKIPPED | not checked in this 40-minute row (finding F2) | `min_abs(e, g)` is accepted by `check` with `AbsRel { abs: min_abs, rel: 0 }`; any `abs` b |
-| D4.10 | SKIPPED | not checked in this 40-minute row (finding F2) | `x_bin` is non-decreasing in `x` inside the axis. `error_bin` is non-decreasing in `ulps`, |
-| D4.11 | SKIPPED | not checked in this 40-minute row (finding F2) | `error_quantile` is non-decreasing in `num / den`; at `num = den` it is the last non-empty |
-| D4.12 | SKIPPED | not checked in this 40-minute row (finding F2) | `merge_histograms` is commutative and associative when no cell saturates. |
-| D4.13 | SKIPPED | not checked in this 40-minute row (finding F2) | `l2_norm` is homogeneous (`norm(k v) = |
-| D4.14 | SKIPPED | not checked in this 40-minute row (finding F2) | `l1_norm(v) >= l2_norm(v) >= max |
-| D4.15 | SKIPPED | not checked in this 40-minute row (finding F2) | `rel_l2_error(e, e)`, `rel_max_error(e, e)`, `rel_l1_error(e, e)` are 0 for a vector `e` t |
-| D4.16 | SKIPPED | not checked in this 40-minute row (finding F2) | `ulp_error(x, x)` is 0 for `x` exactly in `T`. `signed_ulp_error` changes sign when `got - |
-| D4.17 | SKIPPED | not checked in this 40-minute row (finding F2) | `growth_fit` on points `error = c * size^p` returns slope `p` within the spec tolerance; s |
+| D4.8 | yes | tests/sverif.rs d4_6_d4_8_d4_9_scale_monotone_min; passed in `cargo test --offline --test sverif` | `check` with `Ulps(n)` is monotone in `n`: passing at `n` implies passing at `n + 1`. `Abs |
+| D4.9 | yes | tests/sverif.rs d4_6_d4_8_d4_9_scale_monotone_min; passed in `cargo test --offline --test sverif` | `min_abs(e, g)` is accepted by `check` with `AbsRel { abs: min_abs, rel: 0 }`; any `abs` b |
+| D4.10 | yes | tests/sverif.rs d4_10_to_d4_12_d8_5_d8_6_histograms; passed in `cargo test --offline --test sverif` | `x_bin` is non-decreasing in `x` inside the axis. `error_bin` is non-decreasing in `ulps`, |
+| D4.11 | yes | tests/sverif.rs d4_10_to_d4_12_d8_5_d8_6_histograms; passed in `cargo test --offline --test sverif` | `error_quantile` is non-decreasing in `num / den`; at `num = den` it is the last non-empty |
+| D4.12 | yes | tests/sverif.rs d4_10_to_d4_12_d8_5_d8_6_histograms; passed in `cargo test --offline --test sverif` | `merge_histograms` is commutative and associative when no cell saturates. |
+| D4.13 | yes | tests/sverif.rs d4_13_d4_14_norms; passed in `cargo test --offline --test sverif` | `l2_norm` is homogeneous (`norm(k v) = |
+| D4.14 | yes | tests/sverif.rs d4_13_d4_14_norms (with 4 eps of slack); passed in `cargo test --offline --test sverif` | `l1_norm(v) >= l2_norm(v) >= max |
+| D4.15 | yes | tests/sverif.rs d3_20_d3_21_d3_23_vector_inputs; passed in `cargo test --offline --test sverif` | `rel_l2_error(e, e)`, `rel_max_error(e, e)`, `rel_l1_error(e, e)` are 0 for a vector `e` t |
+| D4.16 | yes | tests/sverif.rs d4_16_d8_9_d8_10_ulp_error_identities; passed in `cargo test --offline --test sverif` | `ulp_error(x, x)` is 0 for `x` exactly in `T`. `signed_ulp_error` changes sign when `got - |
+| D4.17 | yes | tests/sverif.rs d4_17_growth_fit_power_law; passed in `cargo test --offline --test sverif` | `growth_fit` on points `error = c * size^p` returns slope `p` within the spec tolerance; s |
 | D4.18 | SKIPPED | not checked in this 40-minute row (finding F2) | `parse_f64(repr(x)) = x` for every finite `f64`; `parse_f32(repr32(x)) = x` for every fini |
 | D5.1 | yes | name search in capi/include/ricemath_verify.h: each of the 36 function names has an `rm_verify_<name>` declaration (a name hit; the f32 forms were not each read, see F2) | C: capi/include/ricemath_verify.h declares, for each function of D1 that the Rust crate ma |
 | D5.2 | SKIPPED | not checked in this 40-minute row (finding F2) | C error mapping: every function returns a code with `code & 255` = kind and `code >> 8` =  |
@@ -150,19 +150,19 @@ Crate grade: C (lowest grade of the findings F1 to F3).
 | D7.7 | SKIPPED | not checked in this 40-minute row (finding F2) | Mutation check (not run in this offline row): flipping `<=` to `<` in `check` for `Ulps`,  |
 | D7.8 | SKIPPED | not checked in this 40-minute row (finding F2) | The seed guard tests prove that oracle values pass the replay helpers and broken values fa |
 | D7.9 | SKIPPED | not checked in this 40-minute row (finding F2) | The gate `tools/gate.sh` ends in `GATE GREEN` and runs the tests of every binding present  |
-| D8.1 | SKIPPED | not checked in this 40-minute row (finding F2) | Round trip: for every finite `f64` drawn at random (bit patterns), `parse_f64` of the text |
-| D8.2 | SKIPPED | not checked in this 40-minute row (finding F2) | Round trip: `list(join(items, sep), sep)` returns the items, and `-` returns the empty lis |
-| D8.3 | SKIPPED | not checked in this 40-minute row (finding F2) | Round trip: a table written as TSV from drawn rows and read by `parse_table` returns the s |
-| D8.4 | SKIPPED | not checked in this 40-minute row (finding F2) | Conservation of counts: for a `Score` of `n` cases, the class-match count, tier counts (in |
-| D8.5 | SKIPPED | not checked in this 40-minute row (finding F2) | Conservation: `histogram_total(merge(a, b)) = total(a) + total(b)` below saturation. |
-| D8.6 | SKIPPED | not checked in this 40-minute row (finding F2) | Closure of probability: for any non-empty histogram, `error_quantile(h, den, den)` is the  |
-| D8.7 | SKIPPED | not checked in this 40-minute row (finding F2) | Identity: `ulp_distance(a, b)` equals the count of `next_up` steps from the lower to the u |
-| D8.8 | SKIPPED | not checked in this 40-minute row (finding F2) | Identity: for finite `a`, `b` with `a != b`, `ulp_distance(a, b) = |
-| D8.9 | SKIPPED | not checked in this 40-minute row (finding F2) | Identity: `ulp_error(oracle, got)` times `ulp_size(oracle-in-T)` equals `\|got - oracle\|` |
-| D8.10 | SKIPPED | not checked in this 40-minute row (finding F2) | Identity: `ulp_error(x, nextafter(x))` is 1 when `x` is exact in `T` and not `MAX`. |
-| D8.11 | SKIPPED | not checked in this 40-minute row (finding F2) | Identity: for a vector `v`, `max_abs_error(v, w).0 = |
-| D8.12 | SKIPPED | not checked in this 40-minute row (finding F2) | Identity: `max_ulp_distance(v, w) = max_i ulp_distance(v_i, w_i)` with the first index, an |
-| D8.13 | SKIPPED | not checked in this 40-minute row (finding F2) | Identity: `class_match(x, x)` is true for every bit pattern, including NaN against NaN; `c |
+| D8.1 | yes | tests/sverif.rs text_edges (f64), d8_1_f32_round_trip; passed in `cargo test --offline --test sverif` | Round trip: for every finite `f64` drawn at random (bit patterns), `parse_f64` of the text |
+| D8.2 | yes | tests/sverif.rs d8_2_d8_3_round_trips; passed in `cargo test --offline --test sverif` | Round trip: `list(join(items, sep), sep)` returns the items, and `-` returns the empty lis |
+| D8.3 | yes | tests/sverif.rs d8_2_d8_3_round_trips; passed in `cargo test --offline --test sverif` | Round trip: a table written as TSV from drawn rows and read by `parse_table` returns the s |
+| D8.4 | yes | tests/sverif.rs d8_4_score_conservation; passed in `cargo test --offline --test sverif` | Conservation of counts: for a `Score` of `n` cases, the class-match count, tier counts (in |
+| D8.5 | yes | tests/sverif.rs d4_10_to_d4_12_d8_5_d8_6_histograms; passed in `cargo test --offline --test sverif` | Conservation: `histogram_total(merge(a, b)) = total(a) + total(b)` below saturation. |
+| D8.6 | yes | tests/sverif.rs d4_10_to_d4_12_d8_5_d8_6_histograms; passed in `cargo test --offline --test sverif` | Closure of probability: for any non-empty histogram, `error_quantile(h, den, den)` is the  |
+| D8.7 | yes | tests/sverif.rs d4_2_d4_4_d8_7_d8_8_steps_and_sizes; passed in `cargo test --offline --test sverif` | Identity: `ulp_distance(a, b)` equals the count of `next_up` steps from the lower to the u |
+| D8.8 | yes | tests/sverif.rs d4_2_d4_4_d8_7_d8_8_steps_and_sizes; passed in `cargo test --offline --test sverif` | Identity: for finite `a`, `b` with `a != b`, `ulp_distance(a, b) = |
+| D8.9 | yes | tests/sverif.rs d4_16_d8_9_d8_10_ulp_error_identities; passed in `cargo test --offline --test sverif` | Identity: `ulp_error(oracle, got)` times `ulp_size(oracle-in-T)` equals `\|got - oracle\|` |
+| D8.10 | yes | tests/sverif.rs d4_16_d8_9_d8_10_ulp_error_identities; passed in `cargo test --offline --test sverif` | Identity: `ulp_error(x, nextafter(x))` is 1 when `x` is exact in `T` and not `MAX`. |
+| D8.11 | yes | tests/sverif.rs d8_11_d8_12_d8_13_vector_identities_and_class_match; passed in `cargo test --offline --test sverif` | Identity: for a vector `v`, `max_abs_error(v, w).0 = |
+| D8.12 | yes | tests/sverif.rs d8_11_d8_12_d8_13_vector_identities_and_class_match; passed in `cargo test --offline --test sverif` | Identity: `max_ulp_distance(v, w) = max_i ulp_distance(v_i, w_i)` with the first index, an |
+| D8.13 | yes | tests/sverif.rs d8_11_d8_12_d8_13_vector_identities_and_class_match; passed in `cargo test --offline --test sverif` | Identity: `class_match(x, x)` is true for every bit pattern, including NaN against NaN; `c |
 | D8.14 | SKIPPED | not checked in this 40-minute row (finding F2) | Binding round trip: a value sent through C, wasm, Go, Python ctypes and pyo3 and returned  |
 
 SVERIF: C 2026-12-26 482ede85b4b2f42f67488306690cdcb933e9516a

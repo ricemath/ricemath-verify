@@ -172,6 +172,14 @@ pub fn parse_table(text: &str) -> Result<Table<'_>, Error> {
 impl<'a> Table<'a> {
     /// Counts `#` header lines before the columns; accepts any validated table.
     ///
+    /// # Examples
+    ///
+    /// ```
+    /// let table = ricemath_verify::table::parse_table("# note\nname\tvalue\ncase\t7\n")?;
+    /// assert_eq!(table.header_lines(), 1);
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
+    ///
     /// # References
     ///
     /// - Method: `docs/methods/table.md#table-accessors`.
@@ -187,6 +195,14 @@ impl<'a> Table<'a> {
     /// # How it fits
     ///
     /// It reads from the table that [`parse_table`] checked. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let table = ricemath_verify::table::parse_table("# note\nname\tvalue\ncase\t7\n")?;
+    /// assert_eq!(table.header().next(), Some("# note"));
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
     ///
     /// # References
     ///
@@ -206,6 +222,14 @@ impl<'a> Table<'a> {
     ///
     /// Names come from [`Table::column_name`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
     ///
+    /// # Examples
+    ///
+    /// ```
+    /// let table = ricemath_verify::table::parse_table("# note\nname\tvalue\ncase\t7\n")?;
+    /// assert_eq!(table.column_count(), 2);
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
+    ///
     /// # References
     ///
     /// - Method: `docs/methods/table.md#table-accessors`.
@@ -221,6 +245,15 @@ impl<'a> Table<'a> {
     /// # How it fits
     ///
     /// The index feeds [`Record::field`]; [`Record::get`] does both steps. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let table = ricemath_verify::table::parse_table("# note\nname\tvalue\ncase\t7\n")?;
+    /// assert_eq!(table.column("value"), Some(1));
+    /// assert_eq!(table.column("none"), None);
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
     ///
     /// # References
     ///
@@ -238,6 +271,15 @@ impl<'a> Table<'a> {
     ///
     /// It is the reverse of [`Table::column`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
     ///
+    /// # Examples
+    ///
+    /// ```
+    /// let table = ricemath_verify::table::parse_table("# note\nname\tvalue\ncase\t7\n")?;
+    /// assert_eq!(table.column_name(1), Some("value"));
+    /// assert_eq!(table.column_name(2), None);
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
+    ///
     /// # References
     ///
     /// - Method: `docs/methods/table.md#table-accessors`.
@@ -248,6 +290,14 @@ impl<'a> Table<'a> {
     }
 
     /// Counts validated records, excluding all `#` comments.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let table = ricemath_verify::table::parse_table("# note\nname\tvalue\ncase\t7\n")?;
+    /// assert_eq!(table.record_count(), 1);
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
     ///
     /// # References
     ///
@@ -264,6 +314,14 @@ impl<'a> Table<'a> {
     /// # How it fits
     ///
     /// Each row is read with [`Record::field`] or [`Record::get`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let table = ricemath_verify::table::parse_table("# note\nname\tvalue\ncase\t7\n")?;
+    /// assert_eq!(table.records().count(), 1);
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
     ///
     /// # References
     ///
@@ -297,6 +355,14 @@ impl<'a> Iterator for Records<'a> {
 impl<'a> Record<'a> {
     /// Returns the physical line number, starting at 1 and counting comments.
     ///
+    /// # Examples
+    ///
+    /// ```
+    /// let table = ricemath_verify::table::parse_table("# note\nname\tvalue\ncase\t7\n")?;
+    /// assert_eq!(table.records().next().map(|r| r.line()), Some(3));
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
+    ///
     /// # References
     ///
     /// - Method: `docs/methods/table.md#record-accessors`.
@@ -313,6 +379,14 @@ impl<'a> Record<'a> {
     ///
     /// Find the index with [`Table::column`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
     ///
+    /// # Examples
+    ///
+    /// ```
+    /// let table = ricemath_verify::table::parse_table("# note\nname\tvalue\ncase\t7\n")?;
+    /// assert_eq!(table.records().next().and_then(|r| r.field(0)), Some("case"));
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
+    ///
     /// # References
     ///
     /// - Method: `docs/methods/table.md#record-accessors`.
@@ -328,6 +402,14 @@ impl<'a> Record<'a> {
     /// # How it fits
     ///
     /// It combines [`Table::column`] and [`Record::field`]. See also [tab-separated values](https://en.wikipedia.org/wiki/Tab-separated_values).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let table = ricemath_verify::table::parse_table("# note\nname\tvalue\ncase\t7\n")?;
+    /// assert_eq!(table.records().next().and_then(|r| r.get(&table, "value")), Some("7"));
+    /// # Ok::<(), ricemath_verify::Error>(())
+    /// ```
     ///
     /// # References
     ///
@@ -350,6 +432,16 @@ impl<'a> Record<'a> {
 ///
 /// [`Error::Io`] with reason `"the file is not UTF-8"` for invalid UTF-8; otherwise
 /// `"the file could not be read"` when reading fails, including missing files and folders.
+///
+/// # Examples
+///
+/// ```
+/// # #[cfg(feature = "std")]
+/// # {
+/// use ricemath_verify::table::read_file;
+/// assert!(read_file(std::path::Path::new("no/such/file.tsv")).is_err());
+/// # }
+/// ```
 ///
 /// # References
 ///
