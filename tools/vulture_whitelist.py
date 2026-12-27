@@ -8,6 +8,8 @@ stay public: removing any of them would change the public API.
 from pyrmathverify._errors import VerifyError
 from pyrmathverify._types import Class
 
+__all__ = ["CLASS_MEMBERS", "ERROR_FIELDS"]
+
 # VerifyError fields, set in __init__ and read by callers of the exception.
 ERROR_FIELDS = (VerifyError.status, VerifyError.kind, VerifyError.position)
 
