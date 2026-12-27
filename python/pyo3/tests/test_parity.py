@@ -3,6 +3,7 @@
 
 import ast
 import importlib
+import importlib.util
 import inspect
 import math
 import struct
@@ -219,7 +220,8 @@ def test_field_and_bin_fixture_parity() -> None:
     """Given field and bin fixtures, both backends return equal values and named errors."""
     path = PACKAGE.parent / "tests" / "test_missing_functions.py"
     spec = importlib.util.spec_from_file_location("field_replay", path)
-    check(spec is not None and spec.loader is not None)
+    if spec is None or spec.loader is None:
+        pytest.fail(f"cannot load fixture replay module: {path}")
     replay = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(replay)
     for row in (replay.ROOT / "tests/fixtures/exact.tsv").read_text().splitlines():

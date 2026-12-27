@@ -54,6 +54,7 @@ def field_call(
 
     def call(*args: Dyn, **kwargs: Dyn) -> Dyn:
         values = list(signature.bind(*args, **kwargs).arguments.values())
+        result: Dyn
         if name.startswith("write_repr_"):
             inputs, result = [writer(TYPES["writer"], values[0]), None, values[1]], c.c_size_t()
         else:

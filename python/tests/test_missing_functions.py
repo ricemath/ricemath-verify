@@ -4,7 +4,9 @@
 
 import struct
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pyrmathverify._errors import ERRORS
@@ -49,7 +51,7 @@ def replay(name: str, args: str, suffix: str) -> tuple[str, str]:
     return "-", value
 
 
-def invoke(call: object, name: str, args: str) -> str:
+def invoke(call: Callable[..., Any], name: str, args: str) -> str:
     """Decode one fixture argument layout and encode its result."""
     if name == "x_bin":
         scale, lo, hi, bins, x = args.split(",")
