@@ -2704,6 +2704,29 @@ fn d6_3_f32_rule_is_stated_per_function() {
     assert!(gaps.is_empty(), "no number-type statement: {gaps:?}");
 }
 
+fn no_verified_claims() {
+    for file in files_under("src", &[".rs"])
+        .into_iter()
+        .chain(files_under("docs", &[".md"]))
+    {
+        if file.starts_with("docs/sverif")
+            || file.starts_with("docs/sources")
+            || file.starts_with("docs/planning")
+        {
+            continue;
+        }
+        for l in read_repo(&file).lines() {
+            let low = l.to_lowercase();
+            assert!(
+                !(low.contains("is verified")
+                    || low.contains("are verified")
+                    || low.contains("is correct")),
+                "{file}: {l}"
+            );
+        }
+    }
+}
+
 #[test]
 fn d6_5_citation_entries_have_fields() {
     if !full_checkout() {
@@ -2759,26 +2782,7 @@ fn d6_5_citation_entries_have_fields() {
     // (finding F5 in docs/sverif/report.md).
     assert_eq!((entries, without_work), (19, 16));
     assert!(gaps.is_empty(), "{gaps:?}");
-    for file in files_under("src", &[".rs"])
-        .into_iter()
-        .chain(files_under("docs", &[".md"]))
-    {
-        if file.starts_with("docs/sverif")
-            || file.starts_with("docs/sources")
-            || file.starts_with("docs/planning")
-        {
-            continue;
-        }
-        for l in read_repo(&file).lines() {
-            let low = l.to_lowercase();
-            assert!(
-                !(low.contains("is verified")
-                    || low.contains("are verified")
-                    || low.contains("is correct")),
-                "{file}: {l}"
-            );
-        }
-    }
+    no_verified_claims();
 }
 
 #[test]
