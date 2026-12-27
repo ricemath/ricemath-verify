@@ -9,11 +9,20 @@ class LibraryNotFoundError(OSError):
     """Neither the explicit library path nor the repository build is available."""
 
 
-Class = IntEnum(
-    "Class",
-    "Nan NegInfinite NegNormal NegSubnormal NegZero PosZero PosSubnormal PosNormal PosInfinite",
-    start=0,
-)
+class Class(IntEnum):
+    """Floating-point class of a value: the same members and values as before, now written out."""
+
+    Nan = 0
+    NegInfinite = 1
+    NegNormal = 2
+    NegSubnormal = 3
+    NegZero = 4
+    PosZero = 5
+    PosSubnormal = 6
+    PosNormal = 7
+    PosInfinite = 8
+
+
 UlpMaximum = make_dataclass("UlpMaximum", [("value", float), ("index", int)], frozen=True)
 AbsMaximum = make_dataclass("AbsMaximum", [("value", float), ("index", int)], frozen=True)
 Growth = make_dataclass("Growth", [("exponent", float), ("intercept", float)], frozen=True)
