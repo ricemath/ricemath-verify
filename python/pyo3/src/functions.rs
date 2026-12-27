@@ -10,7 +10,7 @@ use pyo3::buffer::{Element, PyBuffer};
 use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyString};
-use ricemath_verify::histogram::{Axis, Histogram};
+use ricemath_verify::histogram::{Axis, Histogram, XBin};
 use ricemath_verify::metric::Class;
 use ricemath_verify::score::Score;
 use ricemath_verify::tolerance::Tolerance;
@@ -699,7 +699,6 @@ fn b_x_bin<'py>(
     };
     let bin = ricemath_verify::histogram::x_bin(&axis, bins.extract()?, x.extract()?)
         .map_err(|e| fail(py, &e, P_BIN))?;
-    use ricemath_verify::histogram::XBin;
     let result = match bin {
         XBin::Bin(index) => ("bin", index),
         XBin::Under => ("under", 0),
@@ -936,6 +935,18 @@ fn register_histograms(m: &Bound<'_, PyModule>) -> PyResult<()> {
         ($($f:ident),*) => { $(m.add_function(wrap_pyfunction!($f, m)?)?;)* };
     }
     add!(
+        x_bin,
+        x_bin_f32,
+        error_bin,
+        error_bin_f32,
+        parse_expect,
+        parse_expect_f32,
+        list,
+        list_f32,
+        write_repr_f64,
+        write_repr_f32
+    );
+    add!(
         merge_histograms,
         merge_histograms_f32,
         histogram_total,
@@ -1022,18 +1033,6 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         max_ulp_distance
     );
     add!(max_ulp_distance_f32);
-    add!(
-        x_bin,
-        x_bin_f32,
-        error_bin,
-        error_bin_f32,
-        parse_expect,
-        parse_expect_f32,
-        list,
-        list_f32,
-        write_repr_f64,
-        write_repr_f32
-    );
     register_histograms(m)?;
     m.add("__version__", ricemath_verify::VERSION)
 }
