@@ -1609,6 +1609,19 @@ fn d2_14_quantile_integer_model() {
     }
 }
 
+fn parser_oracles<T: Float>(name: &str, parse: fn(&str) -> Result<T, Error>) {
+    let r = common::replay_exact(name, common::type_name::<T>(), |s| {
+        parse(&common::unescape(s)).map(|x| {
+            if x.is_nan() {
+                "nan".to_string()
+            } else {
+                common::hex(x)
+            }
+        })
+    });
+    assert!(r.rows > 0);
+}
+
 #[test]
 fn d2_15_decimal_parsing() {
     use ricemath_verify::field::{parse_f32, parse_f64};
@@ -1620,26 +1633,8 @@ fn d2_15_decimal_parsing() {
         assert_eq!(common::hex(ok(parse_f64(f[1]))), format!("0x{}", f[2]));
         assert_eq!(common::hex(ok(parse_f32(f[1]))), format!("0x{}", f[3]));
     }
-    let r = common::replay_exact("parse_f32", "f32", |s| {
-        parse_f32(&common::unescape(s)).map(|x| {
-            if x.is_nan() {
-                "nan".to_string()
-            } else {
-                common::hex(x)
-            }
-        })
-    });
-    assert!(r.rows > 0);
-    let r = common::replay_exact("parse_f64", "f64", |s| {
-        parse_f64(&common::unescape(s)).map(|x| {
-            if x.is_nan() {
-                "nan".to_string()
-            } else {
-                common::hex(x)
-            }
-        })
-    });
-    assert!(r.rows > 0);
+    parser_oracles("parse_f32", parse_f32);
+    parser_oracles("parse_f64", parse_f64);
     d3_17_text_edges();
 }
 
