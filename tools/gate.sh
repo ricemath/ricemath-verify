@@ -619,15 +619,14 @@ py_version=$(first_version "${GATE_PYPROJECT_TOML:-python/pyproject.toml}")
   || fail "python/pyproject.toml version '$py_version' differs from Cargo.toml version '$crate_version'"
 step "Python: maturin wheel build (pyo3 module and ctypes layer), install and replay"
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing: it builds the pyrmathverify wheel"
-for copy in LICENSE-MIT LICENSE-APACHE NOTICE; do
-  cp "$copy" "python/$copy"
-done
+bash tools/python/stage_licences.sh
 [ -s python/README.md ] || fail "python/README.md is missing or empty: it is the PyPI page of the package"
 mkdir -p python/pyrmathverify/_lib target/wheel-run
 cp target/release/libricemath_verify_capi.so python/pyrmathverify/_lib/
 find target/wheels -maxdepth 1 -name 'pyrmathverify-*.whl' -delete 2>/dev/null || true
 (cd python && CARGO_TARGET_DIR=../target/pyo3 maturin build --quiet --release --locked --offline $J --out ../target/wheels) \
   || fail "maturin build of the pyrmathverify wheel failed"
+python3 -I tools/python/check_wheel_licences.py target/wheels || fail "wheel licence check failed"
 shopt -s nullglob
 wheels=(target/wheels/pyrmathverify-0.1.2-cp311-abi3-*.whl)
 shopt -u nullglob

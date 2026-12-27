@@ -64,10 +64,11 @@ jobs:
           cargo build --locked --release -p "$LIB_CAPI_PACKAGE"
           mkdir -p "python/$LIB_PYTHON_PACKAGE/_lib"
           cp "target/release/lib${LIB_CAPI_FILE}.so" "python/$LIB_PYTHON_PACKAGE/_lib/"
-          cp LICENSE-MIT LICENSE-APACHE NOTICE python/
+          bash tools/python/stage_licences.sh
           cd python
           "$py/python" -m maturin build --release --locked --out ../wheelhouse
           cd ..
+          "$py/python" -I tools/python/check_wheel_licences.py wheelhouse
           "$py/python" -m venv wheel-venv
           wheel-venv/bin/python -m pip install pytest
           wheel-venv/bin/python -m pip install --no-deps --no-index --find-links wheelhouse "$LIB_PYTHON_PACKAGE"
@@ -105,8 +106,11 @@ jobs:
           mkdir -p "python/$LIB_PYTHON_PACKAGE/_lib"
           if [ "$RUNNER_OS" = macOS ]; then ext=dylib; prefix=lib; else ext=dll; prefix=; fi
           cp "target/release/${prefix}${LIB_CAPI_FILE}.${ext}" "python/$LIB_PYTHON_PACKAGE/_lib/"
+          bash tools/python/stage_licences.sh
           cd python
           python -m maturin build --release --locked --out ../wheelhouse
+          cd ..
+          python -I tools/python/check_wheel_licences.py wheelhouse
       - name: Test the wheel with the fixture replay
         if: matrix.image == ''
         shell: bash
@@ -187,7 +191,9 @@ jobs:
           mkdir -p "python/$LIB_PYTHON_PACKAGE/_lib"
           if [ "$RUNNER_OS" = macOS ]; then ext=dylib; prefix=lib; elif [ "$RUNNER_OS" = Windows ]; then ext=dll; prefix=; else ext=so; prefix=lib; fi
           cp "target/release/${prefix}${LIB_CAPI_FILE}.${ext}" "python/$LIB_PYTHON_PACKAGE/_lib/"
+          bash tools/python/stage_licences.sh
           (cd python && python -m maturin build --release --locked --no-default-features --features free-threaded -i python --out ../wheelhouse)
+          python -I tools/python/check_wheel_licences.py wheelhouse
       - name: Test the free-threaded wheel
         shell: bash
         env:
