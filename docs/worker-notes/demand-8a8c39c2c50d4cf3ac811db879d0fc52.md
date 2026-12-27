@@ -19,3 +19,5 @@ Fresh runtime checks now use only the Python standard library, with finite float
 Final focused suite and clippy pass (61 passed, 1 ignored, 0.15 s). Writable-cache gate passed Go lint, race tests and cross builds and is checking source packages/bindings; no production code or fixture changed.
 - 2026-12-27T06:04:33Z launcher: no commit for 60 s; 944 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-8a8c39c2c50d4cf3ac811db879d0fc52.md, tests/sverif.rs.
 Gate passed Python source-package, Java and C# oracle/behavior checks. Consolidated duplicate parser-fixture callbacks into a generic helper without changing their rows or comparisons; final focused suite and clippy are rerunning.
+- 2026-12-27T06:06:34Z launcher: no commit for 60 s; 1065 s elapsed. Files changed so far: docs/sverif/followups.md, docs/sverif/report.md, docs/worker-notes/demand-8a8c39c2c50d4cf3ac811db879d0fc52.md, tests/sverif.rs.
+Gate passed Java/C# package replay, C smoke checks, Fortran, COBOL and WebAssembly replay. Final parser-helper suite and clippy passed again (61 passed, 1 ignored, 0.21 s); waiting for the remaining gate steps.
