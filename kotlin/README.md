@@ -74,8 +74,7 @@ bits without loss. For a distance larger than `Long.MAX_VALUE`, use `java.lang.L
 
 A tolerance is made with `RiceMathVerify.absRel(abs = 0.1, rel = 0.0)` or `RiceMathVerify.ulps(4)`;
 the `float` forms are `absRelF32` and `ulpsF32`. An axis is made with `linearAxis(lo, hi)` or `log10Axis(lo, hi)`.
-A score takes exactly three tiers, an axis, and a list of cases. The page does not need a standard
-deviation: this library has no call that returns a value with a standard deviation and its note.
+A score takes exactly three tiers, an axis, and a list of cases. This library has no call that returns a value with a standard deviation and a note.
 
 ## Functions
 
@@ -321,8 +320,8 @@ deviation: this library has no call that returns a value with a standard deviati
 
 ### Additional functions
 
-The Kotlin names are the Java names. `signedUlpError`, `minAbs`, `minRel`, `l1Norm`, `relL1Error`,
-`maxUlpError`, `maxUlpDistance`, `growthFit`, `version`, `errorKind` and `errorKindName` follow the table below.
+The calls `signedUlpError`, `minAbs`, `minRel`, `l1Norm`, `relL1Error`, `maxUlpError`, `maxUlpDistance`,
+`growthFit`, `version`, `errorKind` and `errorKindName` are in the table below.
 Every function of the C library has a Kotlin call.
 
 ### Kotlin calls and C functions
@@ -377,9 +376,9 @@ the inputs with their units and the result with its unit. Arguments can be named
 | `writeReprF64(value, writer) and writeReprF32` | `rm_verify_write_repr_f64` `rm_verify_write_repr_f32` | number, a function that takes `ByteArray` | count of bytes written |
 | `writeSummary(value, writer)` | `rm_verify_write_summary` `rm_verify_write_summary_f32` | a `Score` or `ScoreF32`, a writer function | count of bytes written |
 | `writeMarkdown(title, value, writer)` | `rm_verify_write_markdown` `rm_verify_write_markdown_f32` | title, a `Score` or `ScoreF32`, a writer function | count of bytes written |
-| `version()` | `rm_verify_version` `rm_verify_version_f32` | none | text |
-| `errorKind(code)` | `rm_verify_error_kind` `rm_verify_error_kind_f32` | C error code | `VerifyException.Kind` |
-| `errorKindName(code)` | `rm_verify_error_kind_name` `rm_verify_error_kind_name_f32` | C error code | text |
+| `version()` | `rm_verify_version` | none | text |
+| `errorKind(code)` | `rm_verify_error_kind` | C error code | `VerifyException.Kind` |
+| `errorKindName(code)` | `rm_verify_error_kind_name` | C error code | text |
 
 ## Release notes
 
