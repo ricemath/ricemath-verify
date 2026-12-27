@@ -99,7 +99,7 @@ Tolerance rule for D2: the tolerance the spec states. Where a spec says "compare
 | D3.28 | Writers (`write_repr_f64`, `write_repr_f32`, `write_summary`, `write_markdown`) return the writer error unchanged when the writer fails at any output position. | spec/repr_f32.yaml `range_note`; G10 | CMD: failing writer with a budget from 0 up to the output length |
 | D3.29 | Every variant of `Error` can be reached by a public call: `InvalidInput` (D3.5), `NoValue` (D3.7), `Format` (D3.18), `Io` (D3.19). | G2 | CMD: one call per variant, printed with its name |
 | D3.30 | Regime switches named by PLAN.md and specs: `rel_error` normal path and halves path meet at the overflow boundary with no jump larger than `2 eps`; `ulp_size` is continuous across the subnormal and normal edge; `write_repr_f64` switches from fixed to exponent notation at `p = 16` and `p = -4`; `error_bin` switches to the clamp at `bins - 2`. | G4, G5, G8, G11 | ORC route O and X at the switch points |
-| D3.31 | Same input in `f32` and `f64` where the number is exact in both (for example small integers) gives the same value (cast) from every function that returns a float. | task text D3 | PROP |
+| D3.31 | Same input in `f32` and `f64` where the input is exact in both (for example small integers) and the exact result is exact in both gives the same value (cast) from every function that returns a unit-free float (an error, a ratio or a norm). A function whose result is a size in the unit of the type, such as `ulp_size`, is excluded. Where a spec requires rounding, the result equals the correctly rounded exact value in each type. | task text D3 | PROP |
 
 ## D4 Properties
 
