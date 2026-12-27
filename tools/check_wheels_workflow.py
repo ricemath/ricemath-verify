@@ -168,15 +168,17 @@ def check_wheel_build_steps(jobs: Jobs, errors: list[str]) -> None:
         if name not in {"wheels", "freethreaded"}:
             continue
         text = "\n".join(lines)
-        builds = [(index, step_lines(lines, index)) for index, line in enumerate(lines)
-                  if "maturin build" in line and not line.lstrip().startswith("#")]
+        builds = []
+        for index, line in enumerate(lines):
+            if "maturin build" not in line or line.lstrip().startswith("#"):
+                continue
+            start = next((pos for pos in range(index, -1, -1) if lines[pos].startswith("      - ")), index)
+            builds.append((index, lines[start:next((pos for pos in range(index + 1, len(lines)) if lines[pos].startswith("      - ")), len(lines))]))
         if not builds:
             errors.append(f"wheel job {name} has no maturin build")
         for index, step in builds:
             body = "\n".join(step)
-            if name == "wheels" and "IMAGE:" in body:
-                body = text
-            if "tools/python/stage_licences.sh" not in body and "bash tools/python/stage_licences.sh" not in text:
+            if "tools/python/stage_licences.sh" not in body:
                 errors.append(f"wheel job {name} maturin build step must call tools/python/stage_licences.sh")
         uploads = [(index, step_lines(lines, index)) for index, line in enumerate(lines)
                    if "actions/upload-artifact@" in line]
@@ -189,8 +191,9 @@ def check_wheel_build_steps(jobs: Jobs, errors: list[str]) -> None:
                                    "tools/python/check_wheel_licences.py" in "\n".join(lines[build_index:upload_index])
                                    for upload_index, _ in uploads):
                 errors.append(f"wheel job {name} must check built wheels before upload")
-    if not any(name == "sdist" for name, _ in jobs):
-        return
+    sdist = next((lines for name, lines in jobs if name == "sdist"), [])
+    if "tools/python/stage_licences.sh" in "\n".join(sdist):
+        errors.append("source package job must not stage wheel licence files")
 
 
 def check_pins(lines: list[str], errors: list[str]) -> None:
@@ -273,9 +276,7 @@ def self_test(text: str) -> list[str]:
         failures.append("a workflow file under .github/workflows names a retired runner")
     for old, new in workflow_mutations:
         if old == "tools/python/stage_licences.sh":
-            mutated = text.replace(old, new, 1)
-            # Replace second staging call too: both the container script and native step are required.
-            mutated = mutated.replace(old, new, 1)
+            mutated = text.replace(old, new)
         else:
             mutated = text.replace(old, new, 1)
             if old == "tools/python/check_wheel_licences.py":
