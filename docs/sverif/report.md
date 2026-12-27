@@ -184,3 +184,9 @@ SVERIF: C 2026-12-26 482ede85b4b2f42f67488306690cdcb933e9516a
 SVERIF: B 2026-12-26 fa6c0c057eab37c0b4c2f62d5b5d8ebc7487c87c
 
 SVERIF: B 2026-12-27 3975c800138ca19c9389954a0e2d84aca6133deb
+
+## Recheck 5
+
+Base: 6258d13fe643d44433c89f80c0b7febbe4a9cdcb (2026-12-27). `cargo test --offline --test sverif` -> 93 passed, 0 failed, 0 ignored. No test is ignored, so no ignored test names an open finding. F4 is closed (test d3_31_exact_inputs_give_equal_unit_free_results_across_types passes). F5 stays open: d6_5_citation_entries_have_fields still counts 16 of 19 entries without a `work` key. F2 stays open (grade B) for: D5.9 and D5.10 (SKIPPED: wasmtime and wasm-pack not installed), D3.1, D3.16, D6.7, D7.4, D7.7, D8.14 (SKIPPED with the reasons in the table), and D5.13 (no: Go returns the writer error, not `IoError`). D5.2, D5.3, D5.8, D5.11, D5.12 are yes. No code is changed; the spec and Go code are not edited in this row.
+
+SVERIF: B 2026-12-27 6258d13fe643d44433c89f80c0b7febbe4a9cdcb

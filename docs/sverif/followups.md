@@ -1,41 +1,28 @@
-KEY_TAIL: SVERIF-FIX-R3-1-FIX-D3-31-STATEMENT
-TITLE: Correct statement D3.31 so it excludes ULP sizes (finding F4)
-SIZE: m
-DEPENDS_ON: none
-TEXT: Finding F4 of docs/sverif/report.md (grade B, open after recheck 3). The ignored test d3_31_all_float_results_equal_across_types in tests/sverif.rs fails because ulp_size has a type-dependent unit (f32::EPSILON against f64::EPSILON). Rewrite D3.31 in docs/sverif/dod.md so that it excludes type-dependent quantities and allows the rounding that each spec requires, replace the ignored test by a passing test of the corrected statement, and mark F4 closed with the test id. Files it may change: docs/sverif/dod.md, docs/sverif/report.md, docs/sverif/followups.md, tests/sverif.rs. Limits: tests only. Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given docs/sverif/dod.md, when D3.31 is read, then it names no quantity whose unit depends on the float type.
-2. Given tests/sverif.rs, when `cargo test --offline --test sverif` runs, then the D3.31 test passes and no test is ignored for F4.
-3. Given docs/sverif/report.md, when F4 is read, then it is marked closed with the test id.
-
-KEY_TAIL: SVERIF-FIX-R3-2-CORE-SKIPPED-AUDITS
-TITLE: Prove the SKIPPED D1, D3.1, D3.16, D6 and D7 statements with Rust tests
-SIZE: m
-DEPENDS_ON: none
-TEXT: Finding F2 of docs/sverif/report.md (grade B, open after recheck 3). No test is ignored for F2 on the base. The statements D1.2 to D1.17, D3.1 (exhaustive matrix), D6.2 to D6.7 and D7.1 to D7.9 are still SKIPPED and need a Rust test each, or a SKIPPED reason that names a missing tool. D3.16 and D8.14 stay SKIPPED with the reason that the public API cannot build the case. Files it may change: tests/sverif.rs, docs/sverif/report.md, docs/sverif/followups.md. Limits: tests only. Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given the statements D1.2 to D1.17, when `cargo test --offline --test sverif` runs, then one test per statement passes.
-2. Given the statements D6.2 to D6.7, when the tests run, then each passes or is SKIPPED with a reason.
-3. Given the statements D7.1 to D7.9, when the tests run, then each passes or is SKIPPED with a reason.
-4. Given the head, when docs/sverif/report.md is read, then each of these statements is yes with evidence or SKIPPED with a reason.
-
-KEY_TAIL: SVERIF-FIX-R3-3-BINDING-SKIPPED-AUDITS
-TITLE: Prove the SKIPPED D5 binding statements with Rust tests
-SIZE: m
-DEPENDS_ON: none
-TEXT: Finding F2 of docs/sverif/report.md (grade B, open after recheck 3). The statements D5.2, D5.3, D5.8 to D5.13 are still SKIPPED. Each needs a Rust test that reads the binding sources or runs the C library, or a SKIPPED reason that names a missing tool (for example a Go toolchain). Files it may change: tests/sverif.rs, docs/sverif/report.md, docs/sverif/followups.md. Limits: tests only. Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given the statements D5.2 and D5.3, when `cargo test --offline --test sverif` runs, then one test per statement passes.
-2. Given the statements D5.8 to D5.13, when the tests run, then each passes or is SKIPPED with a reason that names a missing tool.
-3. Given the head, when docs/sverif/report.md is read, then each of these statements is yes with evidence or SKIPPED with a reason.
-
-KEY_TAIL: SVERIF-FIX-R3-4-SPEC-CITATIONS-WORK-KEY
+KEY_TAIL: SVERIF-FIX-R4-1-SPEC-CITATIONS-WORK-KEY
 TITLE: Add the work key to the spec citations (finding F5)
-SIZE: s
+SIZE: m
 DEPENDS_ON: none
-TEXT: Finding F5 of docs/sverif/report.md. 16 of the 19 citations entries in spec/*.yaml have no `work` key, and D6.5 asks for source, work, locator and read in each. Add the key to each entry from the work the entry already names. Do not change a locator or a read value.
+TEXT: Finding F5 of docs/sverif/report.md (grade B, open after recheck 5). The test d6_5_citation_entries_have_fields in tests/sverif.rs counts 16 of 19 citations entries in spec/*.yaml without a work key. Add the key to each entry from the work the entry already names. Do not change a locator or a read value. Files it may change: spec/*.yaml, tests/sverif.rs, docs/sverif/report.md. Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
 CRITERIA:
 1. Given spec/*.yaml, when `cargo test --offline --test sverif d6_5` runs, then every entry has a work key.
 2. Given docs/sverif/report.md, when F5 is read, then it is marked closed with the test id.
-## Recheck 4 of F2 (D5 binding statements)
-- D5.2, D5.3, D5.8, D5.11, D5.12 are now yes; D5.13 is no (Go returns the writer error, not `IoError`). D5.9 and D5.10 stay SKIPPED: wasmtime and wasm-pack are not installed here. Open: probe kind 6 (panic) for D5.3; read the Python ctypes, pyo3 and wasm signatures for D5.11; probe the wasm and Python failing callbacks for D5.13.
+
+KEY_TAIL: SVERIF-FIX-R4-2-GO-WRITER-ERROR-D5-13
+TITLE: Settle D5.13 for the Go writers (finding F2)
+SIZE: m
+DEPENDS_ON: none
+TEXT: Finding F2 of docs/sverif/report.md (grade B, open after recheck 5). Statement D5.13 is no: Go returns the writer error itself, not IoError, when the writer fails. Decide with the owner whether the code or the statement changes, then make that one change. Files it may change: go/field.go, go/field_test.go, docs/sverif/dod.md, tests/sverif.rs, docs/sverif/report.md. Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
+CRITERIA:
+1. Given a Go writer that fails, when WriteReprF64 runs, then the result matches the text of D5.13.
+2. Given tests/sverif.rs, when `cargo test --offline --test sverif d5_13` runs, then it passes.
+3. Given docs/sverif/report.md, when D5.13 is read, then it is yes with evidence.
+
+KEY_TAIL: SVERIF-FIX-R4-3-REMAINING-SKIPPED
+TITLE: Re-check the SKIPPED statements that need tools or private counts (finding F2)
+SIZE: m
+DEPENDS_ON: none
+TEXT: Finding F2 of docs/sverif/report.md (grade B, open after recheck 5). Still SKIPPED: D5.9 and D5.10 (wasmtime and wasm-pack are not installed), D3.1 (no cargo public-api), D3.16 (counts are private), D6.7 (examples are not run), D7.4, D7.7, D8.14. Prove each with a Rust test or keep SKIPPED with a reason that names the missing tool. Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md. Limits: tests only. Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
+CRITERIA:
+1. Given D5.9 and D5.10, when the tools exist, then a test runs the replays; otherwise the report names the missing tool.
+2. Given D3.1, D3.16, D6.7, D7.4, D7.7 and D8.14, when the report is read, then each is yes with evidence or SKIPPED with a reason.
+3. Given the head, when `cargo test --offline --test sverif` runs, then every test that is not ignored passes.
