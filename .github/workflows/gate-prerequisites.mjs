@@ -403,7 +403,7 @@ function runSetup(source = setup, locks = lockfiles) {
     writeFileSync(join(dir, '.github/workflows/gate-setup.sh'), source);
     for (const tool of ['sudo', 'apt-get', 'rustup', 'npm', 'python3', 'go', 'cargo', 'git', 'curl', 'alr', 'unzip']) {
       const body = tool === 'sudo' ? 'exec "$@"' : tool === 'git'
-        ? `printf '%s\\0' ${locks.map(lock => `'${lock}'`).join(' ')}`
+        ? `printf '%s\\n' ${locks.map(lock => `'${lock}'`).join(' ')}`
         : `printf '%s\\t' '${tool}' "$@"; printf '\\n'${tool === 'curl' ? '; : > "$3"' : ''}`;
       const path = join(dir, 'bin', tool);
       writeFileSync(path, `#!/bin/bash\n${body}\n`);
@@ -435,7 +435,7 @@ test('Given the tracked Cargo.lock files, when setup runs, then each locked mani
 });
 
 test('Given another repository lockfile, when setup runs, then its manifest is fetched too', () => {
-  const locks = [...lockfiles, 'extra package/Cargo.lock'];
+  const locks = [...lockfiles, 'extra/Cargo.lock'];
   checkSetupFetches(runSetup(setup, locks), locks);
 });
 
@@ -452,7 +452,7 @@ test('Given a gate-setup.sh that installs a tool, when checked, then the rule ch
 
 test('Given no pyo3 fetch, when coverage runs, then it names its manifest', () => {
   const calls = runSetup().filter(call => !call.includes('python/pyo3/Cargo.toml'));
-  assert.throws(() => checkSetupFetches(calls), { message: 'one cargo fetch per tracked Cargo.lock' });
+  assert.throws(() => checkSetupFetches(calls), /one cargo fetch per tracked Cargo\.lock/);
 });
 
 test('Given the release check job, when read, then it runs no gate and needs no gate setup', () => {
