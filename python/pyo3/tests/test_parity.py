@@ -5,6 +5,7 @@ import ast
 import importlib
 import inspect
 import math
+import struct
 import sys
 from array import array
 from collections.abc import Callable
@@ -240,3 +241,19 @@ def test_field_and_bin_fixture_parity() -> None:
             raise OSError
 
         check(outcome(getattr(_native_pyo3, name), fail, 1.25) == outcome(CTYPES[name], fail, 1.25))
+
+
+def test_binary32_writer_fixture_parity() -> None:
+    """Given binary32 representation fixtures, both backends stream the same shortest text."""
+    path = PACKAGE.parents[1] / "tests/data/repr_f32.tsv"
+    for row in path.read_text().splitlines():
+        if not row.startswith("write_repr_f32\t"):
+            continue
+        _, _, bits, _, expected, _ = row.split("\t")
+        x = struct.unpack(">f", bytes.fromhex(bits.removeprefix("0x")))[0]
+        for call in (_native_pyo3.write_repr_f32, CTYPES["write_repr_f32"]):
+            chunks = []
+            count = call(chunks.append, x)
+            written = b"".join(chunks)
+            check(count == len(written), row)
+            check(written.decode("utf-8") == expected, row)

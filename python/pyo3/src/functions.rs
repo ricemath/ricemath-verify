@@ -929,7 +929,7 @@ fn parse_f32<'py>(py: Python<'py>, text: &Bound<'py, PyAny>) -> PyResult<Bound<'
 /// # Errors
 ///
 /// Returns the Python error when a function cannot be added.
-/// Adds the three histogram functions and their f32 forms to the module.
+/// Adds the field and histogram functions and their f32 forms to the module.
 fn register_histograms(m: &Bound<'_, PyModule>) -> PyResult<()> {
     macro_rules! add {
         ($($f:ident),*) => { $(m.add_function(wrap_pyfunction!($f, m)?)?;)* };
