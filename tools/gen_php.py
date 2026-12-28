@@ -54,7 +54,8 @@ def main(argv: list[str]) -> int:
     if "--check" in argv:
         current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else ""
         if current != text:
-            sys.stderr.write("php/src/declarations.h is not current: run python3 tools/gen_php.py\n")
+            message = "php/src/declarations.h is not current: run python3 tools/gen_php.py\n"
+            sys.stderr.write(message)
             return 1
         return 0
     OUTPUT.write_text(text, encoding="utf-8")
