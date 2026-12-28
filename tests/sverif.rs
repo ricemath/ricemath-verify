@@ -783,10 +783,15 @@ fn d3_18_table_edges() {
 #[test]
 fn d3_19_read_file() {
     use ricemath_verify::table::read_file;
+    // d3_29 calls this body while the harness also runs this test. One path per process
+    // lets one call delete the file of the other, so each call takes the next number.
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let dir = std::env::temp_dir();
-    let missing = dir.join(format!("sverif_missing_{}.tsv", std::process::id()));
+    let tag = format!("{}_{n}", std::process::id());
+    let missing = dir.join(format!("sverif_missing_{tag}.tsv"));
     assert!(matches!(read_file(&missing), Err(Error::Io { .. })));
-    let bad = dir.join(format!("sverif_bad_{}.tsv", std::process::id()));
+    let bad = dir.join(format!("sverif_bad_{tag}.tsv"));
     assert!(std::fs::write(&bad, [0xff_u8, 0xfe, b'\n']).is_ok());
     let r = read_file(&bad);
     assert!(std::fs::remove_file(&bad).is_ok());
