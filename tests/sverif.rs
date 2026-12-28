@@ -785,8 +785,8 @@ fn d3_19_read_file() {
     use ricemath_verify::table::read_file;
     // d3_29 calls this body while the harness also runs this test. One path per process
     // lets one call delete the file of the other, so each call takes the next number.
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    static NEXT: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
     let dir = std::env::temp_dir();
     let tag = format!("{}_{n}", std::process::id());
     let missing = dir.join(format!("sverif_missing_{tag}.tsv"));
