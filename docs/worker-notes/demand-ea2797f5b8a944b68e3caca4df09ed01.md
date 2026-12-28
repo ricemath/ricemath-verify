@@ -5,6 +5,7 @@ I will add a Swift 6 package over ricemath-verify-capi: Package.swift, C module 
 The page follows java/README.md and docs/pages/functions.md. Replay uses the same data and tolerances as the Java tests. Coverage reads C headers at run time and fails on an unwrapped name.
 
 Next: read AGENTS.md, the C header, Java replay, check_pages.py, and an existing language gate so the Swift files match.
+- Header has 71 `rm_verify_*` calls. Swift 6.1.3 is installed. C library release build is done. Writing Package.swift, the module map, throwing Double/Float wrappers, XCTest, gate.sh, and the page.
 - 2026-12-28T00:41:59Z launcher: no commit for 60 s; 94 s elapsed. Files changed so far: docs/worker-notes/demand-ea2797f5b8a944b68e3caca4df09ed01.md.
 - 2026-12-28T00:43:02Z launcher: no commit for 61 s; 158 s elapsed. Files changed so far: docs/worker-notes/demand-ea2797f5b8a944b68e3caca4df09ed01.md.
 - 2026-12-28T00:44:09Z launcher: no commit for 60 s; 224 s elapsed. Files changed so far: docs/worker-notes/demand-ea2797f5b8a944b68e3caca4df09ed01.md.
