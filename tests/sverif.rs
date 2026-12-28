@@ -779,16 +779,17 @@ fn d3_18_table_edges() {
     assert_eq!(t.header().next(), Some("# c"));
 }
 
+/// Checks `read_file` errors. `part` is a name part unique to the calling test,
+/// so two tests running at the same time never share a temporary file.
 #[cfg(feature = "std")]
-#[test]
-fn d3_19_read_file() {
+fn read_file_errors(part: &str) {
     use ricemath_verify::table::read_file;
     // d3_29 calls this body while the harness also runs this test. One path per process
     // lets one call delete the file of the other, so each call takes the next number.
     static NEXT: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
     let n = NEXT.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
     let dir = std::env::temp_dir();
-    let tag = format!("{}_{n}", std::process::id());
+    let tag = format!("{part}_{}_{n}", std::process::id());
     let missing = dir.join(format!("sverif_missing_{tag}.tsv"));
     assert!(matches!(read_file(&missing), Err(Error::Io { .. })));
     let bad = dir.join(format!("sverif_bad_{tag}.tsv"));
@@ -801,6 +802,12 @@ fn d3_19_read_file() {
             reason: "the file is not UTF-8"
         })
     ));
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn d3_19_read_file() {
+    read_file_errors("d3_19");
 }
 
 type Pair<T> = fn(&[T], &[T]) -> Result<T, Error>;
@@ -2024,7 +2031,7 @@ fn d3_29_public_error_variants() {
         Err(Error::Format { .. })
     ));
     #[cfg(feature = "std")]
-    d3_19_read_file();
+    read_file_errors("d3_29");
 }
 
 #[test]
