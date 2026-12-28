@@ -779,18 +779,29 @@ fn d3_18_table_edges() {
     assert_eq!(t.header().next(), Some("# c"));
 }
 
+/// Checks `read_file` errors. `part` is a name part unique to the calling test,
+/// so two tests running at the same time never share a temporary file.
+#[cfg(feature = "std")]
 #[cfg(feature = "std")]
 static READ_FILE_NEXT: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
 
 #[cfg(feature = "std")]
-#[test]
-fn d3_19_read_file() {
+fn read_file_errors(part: &str) {
     use ricemath_verify::table::read_file;
     let dir = std::env::temp_dir();
-    let missing = dir.join(format!("sverif_missing_{}.tsv", std::process::id()));
+    let missing = dir.join(format!(
+        "sverif_missing_{}_{}.tsv",
+        part,
+        std::process::id()
+    ));
     assert!(matches!(read_file(&missing), Err(Error::Io { .. })));
     let n = READ_FILE_NEXT.fetch_add(1, core::sync::atomic::Ordering::SeqCst);
-    let bad = dir.join(format!("sverif_bad_{}_{}.tsv", std::process::id(), n));
+    let bad = dir.join(format!(
+        "sverif_bad_{}_{}_{}.tsv",
+        part,
+        std::process::id(),
+        n
+    ));
     assert!(std::fs::write(&bad, [0xff_u8, 0xfe, b'\n']).is_ok());
     let r = read_file(&bad);
     assert!(std::fs::remove_file(&bad).is_ok());
@@ -800,6 +811,12 @@ fn d3_19_read_file() {
             reason: "the file is not UTF-8"
         })
     ));
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn d3_19_read_file() {
+    read_file_errors("d3_19");
 }
 
 type Pair<T> = fn(&[T], &[T]) -> Result<T, Error>;
@@ -2023,7 +2040,7 @@ fn d3_29_public_error_variants() {
         Err(Error::Format { .. })
     ));
     #[cfg(feature = "std")]
-    d3_19_read_file();
+    read_file_errors("d3_29");
 }
 
 #[test]
