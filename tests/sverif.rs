@@ -796,7 +796,12 @@ fn read_file_errors(part: &str) {
     ));
     assert!(matches!(read_file(&missing), Err(Error::Io { .. })));
     let n = READ_FILE_NEXT.fetch_add(1, core::sync::atomic::Ordering::SeqCst);
-    let bad = dir.join(format!("sverif_bad_{}_{}_{}.tsv", part, std::process::id(), n));
+    let bad = dir.join(format!(
+        "sverif_bad_{}_{}_{}.tsv",
+        part,
+        std::process::id(),
+        n
+    ));
     assert!(std::fs::write(&bad, [0xff_u8, 0xfe, b'\n']).is_ok());
     let r = read_file(&bad);
     assert!(std::fs::remove_file(&bad).is_ok());
