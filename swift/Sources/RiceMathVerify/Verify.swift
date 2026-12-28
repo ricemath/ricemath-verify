@@ -938,7 +938,7 @@ private func items(
         defer { slots.deallocate() }
         for i in 0..<capacity { slots[i] = RmVerifyText(data: nil, len: 0) }
         let count = try withOut(0) { out, detail in
-            call(ptr, len, slots, capacity, out, detail)
+            call(ptr, len, separator, slots, capacity, out, detail)
         }
         var result: [String] = []
         result.reserveCapacity(count)
