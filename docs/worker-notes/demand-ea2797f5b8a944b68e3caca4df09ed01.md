@@ -1,0 +1,7 @@
+# VERIFY-SWIFT-1-PACKAGE-TESTS-AND-PAGE
+
+I will add a Swift 6 package over ricemath-verify-capi: Package.swift, C module map, throwing Double/Float wrappers, XCTest (coverage, replay, errors, four threads), gate.sh, and swift/README.md.
+
+The page follows java/README.md and docs/pages/functions.md. Replay uses the same data and tolerances as the Java tests. Coverage reads C headers at run time and fails on an unwrapped name.
+
+Next: read AGENTS.md, the C header, Java replay, check_pages.py, and an existing language gate so the Swift files match.
