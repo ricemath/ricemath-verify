@@ -35,7 +35,7 @@ final class ErrorTests: XCTestCase {
         )
         XCTAssertTrue(tier.present)
         XCTAssertEqual(tier.value, 1)
-        XCTAssertFalse(try RiceMathVerify.version().isEmpty)
+        XCTAssertFalse(RiceMathVerify.version().isEmpty)
         XCTAssertEqual(RiceMathVerify.errorKind(1), .invalidInput)
         XCTAssertFalse(RiceMathVerify.errorKindName(1).isEmpty)
     }

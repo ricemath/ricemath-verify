@@ -320,7 +320,10 @@ private func errorText(_ error: VerifyError) -> String {
 final class ReplayTests: XCTestCase {
     func testReplayAgreesWithJavaTolerances() throws {
         let root = repoRoot()
-        FileManager.default.changeCurrentDirectoryPath(root)
+        if !FileManager.default.changeCurrentDirectoryPath(root) {
+            XCTFail("cannot use the repository root")
+            return
+        }
         let fixtureDir: String
         if let env = ProcessInfo.processInfo.environment["RICEMATH_FIXTURES"], !env.isEmpty {
             fixtureDir = env
