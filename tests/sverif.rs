@@ -780,13 +780,17 @@ fn d3_18_table_edges() {
 }
 
 #[cfg(feature = "std")]
+static READ_FILE_NEXT: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+
+#[cfg(feature = "std")]
 #[test]
 fn d3_19_read_file() {
     use ricemath_verify::table::read_file;
     let dir = std::env::temp_dir();
     let missing = dir.join(format!("sverif_missing_{}.tsv", std::process::id()));
     assert!(matches!(read_file(&missing), Err(Error::Io { .. })));
-    let bad = dir.join(format!("sverif_bad_{}.tsv", std::process::id()));
+    let n = READ_FILE_NEXT.fetch_add(1, core::sync::atomic::Ordering::SeqCst);
+    let bad = dir.join(format!("sverif_bad_{}_{}.tsv", std::process::id(), n));
     assert!(std::fs::write(&bad, [0xff_u8, 0xfe, b'\n']).is_ok());
     let r = read_file(&bad);
     assert!(std::fs::remove_file(&bad).is_ok());
