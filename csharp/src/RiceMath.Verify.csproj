@@ -24,6 +24,6 @@
   </ItemGroup>
   <!-- NativeDir is a folder with <rid>/native/<file>; csharp/pack.sh and nuget.yml fill it. -->
   <ItemGroup Condition="'$(NativeDir)' != ''">
-    <None Include="$(NativeDir)/*/native/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)" Link="staged/%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="$(NativeDir)/**/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)" Link="staged/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
