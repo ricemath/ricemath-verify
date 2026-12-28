@@ -556,32 +556,32 @@ public enum RiceMathVerify {
 
     /// Relative L2 error. The result has no unit.
     public static func relL2Error(expected: [Double], got: [Double]) throws -> Double {
-        try pair(expected, got, rm_verify_rel_l2_error)
+        try pair(expected, got) { e, en, g, gn, out, detail in rm_verify_rel_l2_error(e, en, g, gn, out, detail) }
     }
 
     /// `Float` form of `relL2Error`.
     public static func relL2Error(expected: [Float], got: [Float]) throws -> Float {
-        try pair32(expected, got, rm_verify_rel_l2_error_f32)
+        try pair32(expected, got) { e, en, g, gn, out, detail in rm_verify_rel_l2_error_f32(e, en, g, gn, out, detail) }
     }
 
     /// Relative L1 error. The result has no unit.
     public static func relL1Error(expected: [Double], got: [Double]) throws -> Double {
-        try pair(expected, got, rm_verify_rel_l1_error)
+        try pair(expected, got) { e, en, g, gn, out, detail in rm_verify_rel_l1_error(e, en, g, gn, out, detail) }
     }
 
     /// `Float` form of `relL1Error`.
     public static func relL1Error(expected: [Float], got: [Float]) throws -> Float {
-        try pair32(expected, got, rm_verify_rel_l1_error_f32)
+        try pair32(expected, got) { e, en, g, gn, out, detail in rm_verify_rel_l1_error_f32(e, en, g, gn, out, detail) }
     }
 
     /// Largest relative error in a list. The result has no unit.
     public static func relMaxError(expected: [Double], got: [Double]) throws -> Double {
-        try pair(expected, got, rm_verify_rel_max_error)
+        try pair(expected, got) { e, en, g, gn, out, detail in rm_verify_rel_max_error(e, en, g, gn, out, detail) }
     }
 
     /// `Float` form of `relMaxError`.
     public static func relMaxError(expected: [Float], got: [Float]) throws -> Float {
-        try pair32(expected, got, rm_verify_rel_max_error_f32)
+        try pair32(expected, got) { e, en, g, gn, out, detail in rm_verify_rel_max_error_f32(e, en, g, gn, out, detail) }
     }
 
     /// Largest absolute error in a list, and its first index.
@@ -680,42 +680,50 @@ public enum RiceMathVerify {
 
     /// Read an expectation word.
     public static func parseExpect(_ text: String) throws -> Expect {
-        try expect(text, rm_verify_parse_expect)
+        try expect(text) { ptr, len, out, detail in rm_verify_parse_expect(ptr, len, out, detail) }
     }
 
     /// `Float` entry of `parseExpect`. The text rules are the same.
     public static func parseExpectF32(_ text: String) throws -> Expect {
-        try expect(text, rm_verify_parse_expect_f32)
+        try expect(text) { ptr, len, out, detail in rm_verify_parse_expect_f32(ptr, len, out, detail) }
     }
 
     /// Split a list. `separator` is a Unicode scalar. The default is a comma.
     public static func list(_ text: String, separator: UInt32 = 44) throws -> [String] {
-        try items(text, separator, rm_verify_list)
+        try items(text, separator) { ptr, len, sep, slots, capacity, out, detail in
+            rm_verify_list(ptr, len, sep, slots, capacity, out, detail)
+        }
     }
 
     /// `Float` entry of `list`.
     public static func listF32(_ text: String, separator: UInt32 = 44) throws -> [String] {
-        try items(text, separator, rm_verify_list_f32)
+        try items(text, separator) { ptr, len, sep, slots, capacity, out, detail in
+            rm_verify_list_f32(ptr, len, sep, slots, capacity, out, detail)
+        }
     }
 
     /// Read a UTF-8 file.
     public static func readFile(_ path: String) throws -> String {
-        try readPath(path, rm_verify_read_file)
+        try readPath(path) { ptr, len, buffer, capacity, out, detail in
+            rm_verify_read_file(ptr, len, buffer, capacity, out, detail)
+        }
     }
 
     /// `Float` entry of `readFile`.
     public static func readFileF32(_ path: String) throws -> String {
-        try readPath(path, rm_verify_read_file_f32)
+        try readPath(path) { ptr, len, buffer, capacity, out, detail in
+            rm_verify_read_file_f32(ptr, len, buffer, capacity, out, detail)
+        }
     }
 
     /// Column, header and record counts of a table.
     public static func parseTable(_ text: String) throws -> Table {
-        try table(text, rm_verify_parse_table)
+        try table(text) { ptr, len, out, detail in rm_verify_parse_table(ptr, len, out, detail) }
     }
 
     /// `Float` entry of `parseTable`.
     public static func parseTableF32(_ text: String) throws -> Table {
-        try table(text, rm_verify_parse_table_f32)
+        try table(text) { ptr, len, out, detail in rm_verify_parse_table_f32(ptr, len, out, detail) }
     }
 
     /// `true` when `got` passes `tolerance`.
@@ -794,32 +802,44 @@ public enum RiceMathVerify {
 
     /// Add the counts of one histogram to another. The result has 35 counts.
     public static func mergeHistograms(axis: Axis, cases: [HistCase], from: Axis, fromCases: [HistCase]) throws -> [UInt64] {
-        try merge(axis, cases, from, fromCases, rm_verify_merge_histograms)
+        try merge(axis, cases, from, fromCases) { a, ac, an, b, bc, bn, out, detail in
+            rm_verify_merge_histograms(a, ac, an, b, bc, bn, out, detail)
+        }
     }
 
     /// `Float` entry of `mergeHistograms`.
     public static func mergeHistogramsF32(axis: Axis, cases: [HistCase], from: Axis, fromCases: [HistCase]) throws -> [UInt64] {
-        try merge(axis, cases, from, fromCases, rm_verify_merge_histograms_f32)
+        try merge(axis, cases, from, fromCases) { a, ac, an, b, bc, bn, out, detail in
+            rm_verify_merge_histograms_f32(a, ac, an, b, bc, bn, out, detail)
+        }
     }
 
     /// Total of every histogram count.
     public static func histogramTotal(axis: Axis, cases: [HistCase]) throws -> UInt64 {
-        try total(axis, cases, rm_verify_histogram_total)
+        try total(axis, cases) { axis, rows, count, out, detail in
+            rm_verify_histogram_total(axis, rows, count, out, detail)
+        }
     }
 
     /// `Float` entry of `histogramTotal`.
     public static func histogramTotalF32(axis: Axis, cases: [HistCase]) throws -> UInt64 {
-        try total(axis, cases, rm_verify_histogram_total_f32)
+        try total(axis, cases) { axis, rows, count, out, detail in
+            rm_verify_histogram_total_f32(axis, rows, count, out, detail)
+        }
     }
 
     /// First error bin at the share `num`/`den`, or a tier that is not present.
     public static func errorQuantile(axis: Axis, cases: [HistCase], num: UInt64, den: UInt64) throws -> Tier {
-        try quantile(axis, cases, num, den, rm_verify_error_quantile)
+        try quantile(axis, cases, num, den) { axis, rows, count, num, den, out, detail in
+            rm_verify_error_quantile(axis, rows, count, num, den, out, detail)
+        }
     }
 
     /// `Float` entry of `errorQuantile`.
     public static func errorQuantileF32(axis: Axis, cases: [HistCase], num: UInt64, den: UInt64) throws -> Tier {
-        try quantile(axis, cases, num, den, rm_verify_error_quantile_f32)
+        try quantile(axis, cases, num, den) { axis, rows, count, num, den, out, detail in
+            rm_verify_error_quantile_f32(axis, rows, count, num, den, out, detail)
+        }
     }
 
     /// Write the shortest text that reads back as the same `Double`. Return the number of bytes.
