@@ -6,6 +6,7 @@ The page follows java/README.md and docs/pages/functions.md. Replay uses the sam
 
 Next: read AGENTS.md, the C header, Java replay, check_pages.py, and an existing language gate so the Swift files match.
 - Header has 71 `rm_verify_*` calls. Swift 6.1.3 is installed. C library release build is done. Writing Package.swift, the module map, throwing Double/Float wrappers, XCTest, gate.sh, and the page.
+- `bash swift/gate.sh` exits 0: 4 XCTest cases, 7439 replay rows, example output matches the page. A PATH with no swift prints `SKIPPED: Swift:` and exits 0. `python3 -I tools/check_pages.py` prints `check_pages ok`. Full `tools/gate.sh` was not run here; it calls `swift/gate.sh` at the end.
 - 2026-12-28T00:41:59Z launcher: no commit for 60 s; 94 s elapsed. Files changed so far: docs/worker-notes/demand-ea2797f5b8a944b68e3caca4df09ed01.md.
 - 2026-12-28T00:43:02Z launcher: no commit for 61 s; 158 s elapsed. Files changed so far: docs/worker-notes/demand-ea2797f5b8a944b68e3caca4df09ed01.md.
 - 2026-12-28T00:44:09Z launcher: no commit for 60 s; 224 s elapsed. Files changed so far: docs/worker-notes/demand-ea2797f5b8a944b68e3caca4df09ed01.md.
