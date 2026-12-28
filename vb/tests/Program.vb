@@ -184,7 +184,7 @@ Module Program
     End Sub
 
     ' A structure result: the maximum error and its index.
-    Private Sub Structure()
+    Private Sub ResultStructure()
         Dim m As AbsMaximum = Verify.MaxAbsError(New Double() {1.0, 2.0, 3.0}, New Double() {1.0, 2.5, 3.0})
         Require(m.Value = 0.5 AndAlso m.Index = 1, "MaxAbsError is " & m.ToString())
         Dim t As Table = Verify.ParseTable("a" & vbTab & "b" & vbLf & "1" & vbTab & "2" & vbLf)
@@ -233,7 +233,7 @@ Module Program
                           Console.WriteLine("Visual Basic oracle replay: " & n.ToString(CultureInfo.InvariantCulture) & " rows passed")
                       End Sub)
         run("rejected", AddressOf Rejected)
-        run("structure", AddressOf Structure)
+        run("structure", AddressOf ResultStructure)
         run("page-names", Sub() PageNames(top))
         Return If(failed = 0, 0, 1)
     End Function
