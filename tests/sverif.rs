@@ -5,14 +5,14 @@
 
 mod common;
 
-use ricemath_verify::Float;
-use ricemath_verify::Tolerance;
 use ricemath_verify::fractional::ulp_error;
 use ricemath_verify::metric::{abs_error, class_match, rel_error};
 use ricemath_verify::tolerance::{check, min_abs};
 use ricemath_verify::ulp::{ulp_distance, ulp_size};
 use ricemath_verify::vector::{l2_norm, rel_l2_error};
-use ricemath_verify::{Class, Error, class};
+use ricemath_verify::Float;
+use ricemath_verify::Tolerance;
+use ricemath_verify::{class, Class, Error};
 
 /// One data row of the fresh points file.
 struct Fresh {
@@ -331,7 +331,7 @@ fn vector_edges() {
 
 #[test]
 fn x_bin_axis_ends_and_limits() {
-    use ricemath_verify::histogram::{Axis, XBin, x_bin};
+    use ricemath_verify::histogram::{x_bin, Axis, XBin};
     // D3.12
     let lin = Axis::Linear { lo: 0.0, hi: 8.0 };
     assert_eq!(x_bin(&lin, 8, 0.0).ok(), Some(XBin::Bin(0)));
@@ -379,7 +379,7 @@ fn x_bin_axis_ends_and_limits() {
 #[test]
 fn merge_total_quantile_edges() {
     use ricemath_verify::histogram::{
-        Axis, Histogram, error_quantile, histogram_total, merge_histograms,
+        error_quantile, histogram_total, merge_histograms, Axis, Histogram,
     };
     let axis = Axis::Linear { lo: 0.0, hi: 4.0 };
     let mut a = Histogram::<4, 8>::new(axis).unwrap_or_else(|e| panic!("{e}"));
@@ -685,7 +685,7 @@ fn d3_11_tier_edges_abs_rel_and_2_pow_63() {
 
 #[test]
 fn d3_15_quantile_empty_and_outside() {
-    use ricemath_verify::histogram::{Axis, Histogram, error_quantile};
+    use ricemath_verify::histogram::{error_quantile, Axis, Histogram};
     let mut h = ok(Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 4.0 }));
     assert_eq!(error_quantile(&h, 1, 1), Ok(None));
     h.add(-1.0, Some(0));
@@ -785,7 +785,11 @@ fn d3_18_table_edges() {
 fn read_file_errors(part: &str) {
     use ricemath_verify::table::read_file;
     let dir = std::env::temp_dir();
-    let missing = dir.join(format!("sverif_missing_{}_{}.tsv", part, std::process::id()));
+    let missing = dir.join(format!(
+        "sverif_missing_{}_{}.tsv",
+        part,
+        std::process::id()
+    ));
     assert!(matches!(read_file(&missing), Err(Error::Io { .. })));
     let bad = dir.join(format!("sverif_bad_{}_{}.tsv", part, std::process::id()));
     assert!(std::fs::write(&bad, [0xff_u8, 0xfe, b'\n']).is_ok());
@@ -989,7 +993,11 @@ fn steps_and_sizes<T: Float>() {
     }
     let key = |x: T| -> i128 {
         let b = i128::from(x.to_bits_u64() & !sign);
-        if x.is_sign_negative() { -b } else { b }
+        if x.is_sign_negative() {
+            -b
+        } else {
+            b
+        }
     };
     let mut next = stream(11);
     for _ in 0..300 {
@@ -1122,7 +1130,7 @@ fn d4_6_d4_8_d4_9_scale_monotone_min() {
 #[test]
 fn d4_10_to_d4_12_d8_5_d8_6_histograms() {
     use ricemath_verify::histogram::{
-        Axis, Histogram, XBin, error_bin, error_quantile, histogram_total, merge_histograms, x_bin,
+        error_bin, error_quantile, histogram_total, merge_histograms, x_bin, Axis, Histogram, XBin,
     };
     for axis in [
         Axis::Linear { lo: -3.0, hi: 5.0 },
@@ -1204,7 +1212,11 @@ fn norms<T: Float>() {
         let v: Vec<T> = (0..6)
             .map(|_| {
                 let m: T = unit(next());
-                if next() & 1 == 0 { m } else { -m }
+                if next() & 1 == 0 {
+                    m
+                } else {
+                    -m
+                }
             })
             .collect();
         // D4.13: a power of two scale is exact
@@ -1328,7 +1340,7 @@ fn d8_1_f32_round_trip() {
 
 #[test]
 fn d8_4_score_conservation() {
-    use ricemath_verify::histogram::{Axis, Histogram, histogram_total};
+    use ricemath_verify::histogram::{histogram_total, Axis, Histogram};
     use ricemath_verify::score::Score;
     let hist = ok(Histogram::<4, 8>::new(Axis::Linear { lo: 0.0, hi: 4.0 }));
     let tiers = [
@@ -1506,7 +1518,7 @@ fn d2_10_minimum_tolerances() {
 
 #[test]
 fn d2_11_axis_formula() {
-    use ricemath_verify::histogram::{Axis, XBin, x_bin};
+    use ricemath_verify::histogram::{x_bin, Axis, XBin};
     for bins in [1_u32, 3, 16, 65536] {
         for k in 0..=1000 {
             let t = f64::from(k) / 1000.0;
@@ -1683,7 +1695,7 @@ fn d2_17_table_rules() {
 
 #[test]
 fn d2_18_lists_and_error_tokens() {
-    use ricemath_verify::field::{Expect, list, parse_expect};
+    use ricemath_verify::field::{list, parse_expect, Expect};
     for sep in [',', ';'] {
         let text = ["alpha", "beta", "gamma"].join(&sep.to_string());
         assert_eq!(
@@ -1931,7 +1943,7 @@ fn d3_1_float_edge_matrix() {
 
 #[test]
 fn d3_27_empty_and_special_score_cases() {
-    use ricemath_verify::histogram::{Axis, Histogram, histogram_total};
+    use ricemath_verify::histogram::{histogram_total, Axis, Histogram};
     d2_25_writer_layout();
     let mut s = ok(ricemath_verify::score::Score::<f64, 1, 1, 3>::new(
         [Tolerance::AbsRel { abs: 0.0, rel: 0.5 }],

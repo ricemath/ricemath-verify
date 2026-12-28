@@ -188,7 +188,11 @@ pub(crate) fn value_rows() -> Vec<ValueRow> {
 
 /// The type name of the fixture rows of `T`: `f64` or `f32`.
 pub(crate) fn type_name<T: Float>() -> &'static str {
-    if T::BITS == 64 { "f64" } else { "f32" }
+    if T::BITS == 64 {
+        "f64"
+    } else {
+        "f32"
+    }
 }
 
 /// The fixture token of an error: `NoValue`, `InvalidInput:<name>`, `Format:<line>` or `Io`.
