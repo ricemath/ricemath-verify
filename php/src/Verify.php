@@ -130,7 +130,8 @@ final class Verify
         return $array;
     }
 
-    private static function scoreData(Score $score, bool $narrow): CData
+    /** @return array{CData, CData} the score and the case array that it points to; keep both alive */
+    private static function scoreData(Score $score, bool $narrow): array
     {
         if (count($score->tiers) !== 3) {
             throw new VerifyException(ErrorKind::InvalidInput, 'a score needs exactly three tiers', 'tiers');
@@ -152,7 +153,7 @@ final class Verify
         $data->hi = $score->hi;
         $data->cases = $ffi->cast($narrow ? 'const RmVerifyCase_f32 *' : 'const RmVerifyCase *', $cases);
         $data->len = count($score->cases);
-        return $data;
+        return [$data, $cases];
     }
 
     /**
@@ -635,25 +636,25 @@ final class Verify
 
     public static function writeSummary(callable $writer, Score $score): int
     {
-        $data = self::scoreData($score, false);
+        [$data, $keep] = self::scoreData($score, false);
         return self::writing('rm_verify_write_summary', $writer, \FFI::addr($data));
     }
 
     public static function writeSummaryF32(callable $writer, Score $score): int
     {
-        $data = self::scoreData($score, true);
+        [$data, $keep] = self::scoreData($score, true);
         return self::writing('rm_verify_write_summary_f32', $writer, \FFI::addr($data));
     }
 
     public static function writeMarkdown(callable $writer, string $title, Score $score): int
     {
-        $data = self::scoreData($score, false);
+        [$data, $keep] = self::scoreData($score, false);
         return self::writing('rm_verify_write_markdown', $writer, self::bytes($title), strlen($title), \FFI::addr($data));
     }
 
     public static function writeMarkdownF32(callable $writer, string $title, Score $score): int
     {
-        $data = self::scoreData($score, true);
+        [$data, $keep] = self::scoreData($score, true);
         return self::writing('rm_verify_write_markdown_f32', $writer, self::bytes($title), strlen($title), \FFI::addr($data));
     }
 

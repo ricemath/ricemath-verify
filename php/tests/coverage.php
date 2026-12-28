@@ -21,7 +21,8 @@ function uncovered(array $names, string $source, array $excluded): array
 {
     $missing = [];
     foreach ($names as $name) {
-        if (!str_contains($source, "'" . $name . "'") && !isset($excluded[$name])) {
+        $called = str_contains($source, "'" . $name . "'") || str_contains($source, '->' . $name . '(');
+        if (!$called && !isset($excluded[$name])) {
             $missing[] = $name;
         }
     }
