@@ -76,6 +76,7 @@ A writer is a function `([UInt8]) -> Int32`. Return 0 when the write succeeds. A
 **It fails when:** `expected` or `got` is NaN or infinite (`InvalidInput`, name `expected` or `got`). The error is larger than the largest finite float (`NoValue`).
 
 Swift call: `absError(expected:got:)` for `Double` and `Float`.
+
 ### check
 
 **In plain words:** Tells you if a result is close enough to the expected value. Use it as the pass or fail test of one case.
@@ -87,6 +88,7 @@ Swift call: `absError(expected:got:)` for `Double` and `Float`.
 **It fails when:** the tolerance has an `abs` or `rel` that is NaN, infinite or below 0 (`InvalidInput`, name `abs` or `rel`). The tolerance has only a relative limit and `expected` is 0 (`InvalidInput`, name `expected`).
 
 Swift call: `check(_:expected:got:)` for `Double` and `Float`.
+
 ### class
 
 **In plain words:** Tells you what kind of number a float is. Use it when zero, infinity and NaN need special care.
@@ -98,6 +100,7 @@ Swift call: `check(_:expected:got:)` for `Double` and `Float`.
 **It fails when:** it never fails.
 
 Swift call: `classify(_:)` for `Double` and `Float`.
+
 ### class_match
 
 **In plain words:** Tells you if the got value is the right kind of number. Use it for answers like NaN, infinity or zero, where a distance has no meaning.
@@ -109,6 +112,7 @@ Swift call: `classify(_:)` for `Double` and `Float`.
 **It fails when:** it never fails.
 
 Swift call: `classMatch(expected:got:)` for `Double` and `Float`.
+
 ### error_bin
 
 **In plain words:** Tells you in which group an error size falls. Use it to sort errors by size: 0 steps, 1 step, 2 to 3 steps, 4 to 7 steps, and so on.
@@ -120,6 +124,7 @@ Swift call: `classMatch(expected:got:)` for `Double` and `Float`.
 **It fails when:** `bins` is below 3 or above 66 (`InvalidInput`, name `bins`).
 
 Swift call: `errorBin(bins:ulps:)` and `errorBinF32(bins:ulps:)`.
+
 ### first_passing
 
 **In plain words:** Tells you the first tolerance in a list that accepts a result. Use it to grade a result as strict, normal or loose.
@@ -131,6 +136,7 @@ Swift call: `errorBin(bins:ulps:)` and `errorBinF32(bins:ulps:)`.
 **It fails when:** the list is empty (`InvalidInput`, name `tiers`). A tier fails in `check`. The first such error is returned at once.
 
 Swift call: `firstPassing(_:expected:got:)` for `Double` and `Float`.
+
 ### l2_norm
 
 **In plain words:** Tells you the length of a list of numbers. Use it to give the size of a result that has many values.
@@ -142,6 +148,7 @@ Swift call: `firstPassing(_:expected:got:)` for `Double` and `Float`.
 **It fails when:** the list is empty, or a value is NaN or infinite (`InvalidInput`, name `x`). The norm is too large for the type (`NoValue`).
 
 Swift call: `l2Norm(_:)` for `Double` and `Float`.
+
 ### list
 
 **In plain words:** Splits a text that holds a list into its items. Use it for a list in one field of a data table.
@@ -153,6 +160,7 @@ Swift call: `l2Norm(_:)` for `Double` and `Float`.
 **It fails when:** `separator` is not `,` or `;` (`InvalidInput`, name `separator`). An item is empty (`InvalidInput`, name `text`).
 
 Swift call: `list(_:separator:)` and `listF32(_:separator:)`.
+
 ### max_abs_error
 
 **In plain words:** Tells you the largest plain error in a list and where it is. Use it when you want to find the worst value.
@@ -164,6 +172,7 @@ Swift call: `list(_:separator:)` and `listF32(_:separator:)`.
 **It fails when:** `expected` is empty or not finite, or `got` has another length or is not finite (`InvalidInput`, name `expected` or `got`). A difference is too large (`NoValue`).
 
 Swift call: `maxAbsError(expected:got:)` for `Double` and `Float`.
+
 ### parse_expect
 
 **In plain words:** Reads the word that tells which error a test case must give. Use it when a test checks an error and not a value.
@@ -175,6 +184,7 @@ Swift call: `maxAbsError(expected:got:)` for `Double` and `Float`.
 **It fails when:** the text is none of these forms (`InvalidInput`, name `text`).
 
 Swift call: `parseExpect(_:)` and `parseExpectF32(_:)`.
+
 ### parse_f32
 
 **In plain words:** Reads a decimal number from text and gives a 32-bit float. Use it to read numbers from data files for the smaller type.
@@ -186,6 +196,7 @@ Swift call: `parseExpect(_:)` and `parseExpectF32(_:)`.
 **It fails when:** the text is not a number (`InvalidInput`, name `text`).
 
 Swift call: `parseF32(_:)`.
+
 ### parse_f64
 
 **In plain words:** Reads a decimal number from text and gives a 64-bit float. Use it to read numbers from data files.
@@ -197,6 +208,7 @@ Swift call: `parseF32(_:)`.
 **It fails when:** the text is not a number (`InvalidInput`, name `text`).
 
 Swift call: `parseF64(_:)`.
+
 ### parse_table
 
 **In plain words:** Reads a table of test data from text. Use it to load the cases for a test. The columns are split by tab characters.
@@ -208,6 +220,7 @@ Swift call: `parseF64(_:)`.
 **It fails when:** a line has a wrong form: there is no column line, a column name is empty or repeated, or a record is empty or has the wrong number of fields (`Format`, with the line number).
 
 Swift call: `parseTable(_:)` and `parseTableF32(_:)`.
+
 ### read_file
 
 **In plain words:** Reads a file into text. Use it before `parse_table` when your data is in a file. It is only in the build that has the `std` feature.
@@ -219,6 +232,7 @@ Swift call: `parseTable(_:)` and `parseTableF32(_:)`.
 **It fails when:** the file cannot be read or is not UTF-8 text (`Io`).
 
 Swift call: `readFile(_:)` and `readFileF32(_:)`.
+
 ### rel_error
 
 **In plain words:** Tells you the error as a share of the expected value. Use it when a small error is only important next to a small answer.
@@ -230,6 +244,7 @@ Swift call: `readFile(_:)` and `readFileF32(_:)`.
 **It fails when:** a value is NaN or infinite (`InvalidInput`, name `expected` or `got`). `expected` is 0 (`InvalidInput`, name `expected`). The result is too large (`NoValue`).
 
 Swift call: `relError(expected:got:)` for `Double` and `Float`.
+
 ### rel_l2_error
 
 **In plain words:** Tells you how far a list of results is from a list of right answers, as a share of the size of the right answers. Use it for results like a Fourier transform, where all values count together.
@@ -241,6 +256,7 @@ Swift call: `relError(expected:got:)` for `Double` and `Float`.
 **It fails when:** `expected` is empty, not finite or all 0, or `got` has another length or is not finite (`InvalidInput`, name `expected` or `got`). A norm or the quotient is too large (`NoValue`).
 
 Swift call: `relL2Error(expected:got:)` for `Double` and `Float`.
+
 ### rel_max_error
 
 **In plain words:** Tells you the worst single error in a list, as a share of the largest right answer. Use it when you want to find the one value that is the most wrong.
@@ -252,6 +268,7 @@ Swift call: `relL2Error(expected:got:)` for `Double` and `Float`.
 **It fails when:** the same input rules fail as for `rel_l2_error` (`InvalidInput`). A difference or the quotient is too large (`NoValue`).
 
 Swift call: `relMaxError(expected:got:)` for `Double` and `Float`.
+
 ### ulp_distance
 
 **In plain words:** Tells you how many steps lie between two floats. Use it when you want to measure an error in the natural unit of a float. A result of 0 means that the two numbers are the same.
@@ -263,6 +280,7 @@ Swift call: `relMaxError(expected:got:)` for `Double` and `Float`.
 **It fails when:** it never fails. It gives no result in the cases above.
 
 Swift call: `ulpDistance(_:_:)` for `Double` and `Float`.
+
 ### ulp_error
 
 **In plain words:** Tells you the error of a result in steps, with a fraction. Use it when your exact answer lies between two floats. The answer is a number like 0.25 steps, not a whole number.
@@ -274,6 +292,7 @@ Swift call: `ulpDistance(_:_:)` for `Double` and `Float`.
 **It fails when:** `oracle` is NaN, infinite or too large for the type (`InvalidInput`, name `oracle`). `got` is NaN or infinite (`InvalidInput`, name `got`). The result is too large for `f64` (`NoValue`).
 
 Swift call: `ulpError(oracle:got:)` for `Double` and `Float`.
+
 ### ulp_size
 
 **In plain words:** Tells you the size of one step at a number. Use it when you want to know how fine the float scale is near a value.
@@ -285,6 +304,7 @@ Swift call: `ulpError(oracle:got:)` for `Double` and `Float`.
 **It fails when:** `x` is NaN or infinite (`InvalidInput`, name `x`).
 
 Swift call: `ulpSize(_:)` for `Double` and `Float`.
+
 ### write_markdown
 
 **In plain words:** Writes the score as a table for a person to read. Use it to put the result in a report.
@@ -296,6 +316,7 @@ Swift call: `ulpSize(_:)` for `Double` and `Float`.
 **It fails when:** the writer `w` gives an error.
 
 Swift call: `writeMarkdown(title:score:writer:)` for `Double` and `Float`.
+
 ### write_repr_f64
 
 **In plain words:** Writes a float as the shortest text that gives the same float back. Use it to print numbers that you can read in again without loss.
@@ -307,6 +328,7 @@ Swift call: `writeMarkdown(title:score:writer:)` for `Double` and `Float`.
 **It fails when:** the writer `w` gives an error.
 
 Swift call: `writeRepr(_:writer:)` for `Double` and `Float`.
+
 ### write_summary
 
 **In plain words:** Writes the score as one short line of text. Use it when a program, not a person, reads the result.
@@ -318,6 +340,7 @@ Swift call: `writeRepr(_:writer:)` for `Double` and `Float`.
 **It fails when:** the writer `w` gives an error.
 
 Swift call: `writeSummary(_:writer:)` for `Double` and `Float`.
+
 ### x_bin
 
 **In plain words:** Tells you in which group an input value falls. Use it to sort test inputs on a scale.
