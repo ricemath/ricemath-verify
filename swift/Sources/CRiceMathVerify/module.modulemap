@@ -1,0 +1,5 @@
+module CRiceMathVerify [system] {
+    header "../../../capi/include/ricemath_verify.h"
+    link "ricemath_verify_capi"
+    export *
+}
