@@ -209,9 +209,9 @@ test('Given the CI workflow, when read, then push and pull requests run the gate
 });
 
 test('Given the CI workflow, when read, then the gate job uses the shared image by its sha256 digest', () => {
-  assert.match(ci, /^ {4}container:\n {6}image: ghcr\.io\/ricemath\/ricemath-gate@sha256:a4e8213b5523a5cd964912e30b0a91e267bc463c813272a43bc2542c72945046\n {4}steps:\n/m);
+  assert.match(ci, /^ {4}container:\n {6}image: ghcr\.io\/ricemath\/ricemath-gate@sha256:ad930e5e98f76171649eafdd00cad7a1fdb547d96f7a3e5f65a85d20c2404bc9\n {4}steps:\n/m);
   assert.doesNotMatch(ci, /ricemath-gate:/);
-  assert.doesNotMatch(ci, /ricemath-gate@sha256:(?!a4e8213b5523a5cd964912e30b0a91e267bc463c813272a43bc2542c72945046\n)/);
+  assert.doesNotMatch(ci, /ricemath-gate@sha256:(?!ad930e5e98f76171649eafdd00cad7a1fdb547d96f7a3e5f65a85d20c2404bc9\n)/);
 });
 
 test('Given the CI workflow, when read, then the checkout is full and marks the workspace safe', () => {
