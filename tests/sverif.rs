@@ -779,7 +779,7 @@ fn d3_18_table_edges() {
     assert_eq!(t.header().next(), Some("# c"));
 }
 
-/// Checks read_file errors. `part` is a name part unique to the calling test,
+/// Checks `read_file` errors. `part` is a name part unique to the calling test,
 /// so two tests running at the same time never share a temporary file.
 #[cfg(feature = "std")]
 fn read_file_errors(part: &str) {
