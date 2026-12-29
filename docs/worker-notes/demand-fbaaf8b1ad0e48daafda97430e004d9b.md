@@ -11,3 +11,4 @@ Edits done: digest replaced in ci.yml and gate-prerequisites.mjs; changelog line
 - 2026-12-29T17:31:50Z launcher: no commit for 60 s; 574 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, CHANGELOG.md, docs/worker-notes/demand-fbaaf8b1ad0e48daafda97430e004d9b.md.
 - 2026-12-29T17:32:51Z launcher: no commit for 60 s; 635 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, CHANGELOG.md, docs/worker-notes/demand-fbaaf8b1ad0e48daafda97430e004d9b.md.
 - 2026-12-29T17:33:52Z launcher: no commit for 60 s; 695 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, CHANGELOG.md, docs/worker-notes/demand-fbaaf8b1ad0e48daafda97430e004d9b.md.
+Committed via harness snapshots. Rerunning gate (first run was killed at time limit).
