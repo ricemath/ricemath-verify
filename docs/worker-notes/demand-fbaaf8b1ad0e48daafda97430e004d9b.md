@@ -2,3 +2,4 @@ Plan: replace digest OLD-DIGEST-PREFIX with 5557d1f9... in ci.yml and gate-prere
 Verify no other edits; keep within 20 lines / 3 files.
 Edits done: digest replaced in ci.yml and gate-prerequisites.mjs; changelog line added. Next: run gate.
 - 2026-12-29T17:23:46Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, CHANGELOG.md, docs/worker-notes/demand-fbaaf8b1ad0e48daafda97430e004d9b.md.
+- 2026-12-29T17:25:47Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, CHANGELOG.md, docs/worker-notes/demand-fbaaf8b1ad0e48daafda97430e004d9b.md.
