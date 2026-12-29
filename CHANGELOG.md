@@ -4,6 +4,8 @@ This file lists what is new for a user of `ricemath-verify`, release by release.
 
 ## Unreleased
 
+- The GitHub check runs with corrected tool versions: its CI image digest is updated to the new shared image.
+
 - Two tests of `tests/sverif.rs` (`d3_19_read_file` and `d3_29_public_error_variants`) no longer share a temporary file: a helper takes a name part for each test, and no assertion was removed. Verified: 200 runs of the two tests with `--test-threads=8` gave 200 passed, 0 failed. No other test of `tests/` shares a temporary file name with another test. Tests only; no library change.
 
 - Kotlin, PHP, Swift and Visual Basic have their own pages; each says that its package is in preparation and names the page to use now.
