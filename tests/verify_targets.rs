@@ -32,6 +32,21 @@ fn gate_check_passes() {
     );
 }
 
+/// The text of a joined file: `tools/parts.py --show` joins it at run time, so a fresh clone works.
+fn joined(name: &str) -> String {
+    let done = Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", name])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("python3 runs");
+    assert!(
+        done.status.success(),
+        "{}",
+        String::from_utf8_lossy(&done.stderr)
+    );
+    String::from_utf8_lossy(&done.stdout).into_owned()
+}
+
 /// Given the root Cargo.toml and Cargo.lock, when they are read, then none names a crate.
 #[test]
 fn root_manifest_and_lock_do_not_name_the_crates() {
@@ -55,7 +70,10 @@ fn runner_packages_are_outside_the_workspace() {
 /// Given PROVENANCE.md, when read, then each archive is listed with its sha256 and path.
 #[test]
 fn provenance_lists_each_archive() {
-    let text = read("PROVENANCE.md");
+    if !tool_present("python3", "--version") {
+        return;
+    }
+    let text = joined("PROVENANCE.md");
     for name in CRATES {
         assert!(
             text.contains(&format!("docs/sources/crates/{name}-")),
