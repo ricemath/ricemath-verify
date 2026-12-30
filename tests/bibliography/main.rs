@@ -192,7 +192,8 @@ fn given_a_missing_heading_when_checked_then_it_fails() -> std::io::Result<()> {
 }
 
 #[test]
-fn given_a_made_file_changed_by_hand_when_checked_then_it_is_written_again() -> std::io::Result<()> {
+fn given_a_made_file_changed_by_hand_when_checked_then_it_is_written_again() -> std::io::Result<()>
+{
     let Some(s) = Sample::new("generated")? else {
         return Ok(());
     };
@@ -213,8 +214,14 @@ fn given_a_source_file_with_old_references_when_checked_then_it_fails() -> std::
     };
     let text = fs::read_to_string(s.root.join("src/m.rs"))?.replace("# References", "# Refs");
     let out = s.fails_with("src/m.rs", &text)?;
-    assert!(out.contains("src/m.rs differs from the generated text"), "{out}");
-    assert!(s.run("--write").0 && s.run("--check").0, "--write must repair it");
+    assert!(
+        out.contains("src/m.rs differs from the generated text"),
+        "{out}"
+    );
+    assert!(
+        s.run("--write").0 && s.run("--check").0,
+        "--write must repair it"
+    );
     Ok(())
 }
 
