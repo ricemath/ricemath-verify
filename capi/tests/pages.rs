@@ -256,11 +256,14 @@ fn check_workflow(text: &str) -> Result<(), String> {
     if !release.starts_with(&format!("    needs: build\n    if: {RELEASE_GATE}\n")) {
         return Err("release must require a tag push".into());
     }
-    if release
+    let public = "if: ${{ !github.event.repository.private }}";
+    let conditions: Vec<&str> = release
         .lines()
-        .filter(|line| line.trim_start().starts_with("if:"))
-        .count()
-        != 1
+        .map(str::trim_start)
+        .filter(|line| line.starts_with("if:"))
+        .collect();
+    if conditions.iter().filter(|line| **line != public).count() != 1
+        || conditions.iter().filter(|line| **line == public).count() != 2
     {
         return Err("unexpected release condition".into());
     }
@@ -277,8 +280,11 @@ fn check_workflow(text: &str) -> Result<(), String> {
             }
         }
     }
-    if actions != 5 {
-        return Err("expected checkout, toolchain, upload, checkout and download actions".into());
+    if actions != 7 {
+        return Err(
+            "expected checkout, toolchain, upload, checkout, download and two attest actions"
+                .into(),
+        );
     }
     Ok(())
 }
