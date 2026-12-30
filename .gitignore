@@ -37,3 +37,6 @@ vb/**/obj/
 /docs/bibliography/works.bib
 /docs/pages/bibliography.md
 /docs/commit-msg.txt
+# Source PDFs: the register in PROVENANCE.d/_frame.md keeps the link and the SHA-256
+/docs/sources/*.pdf
+/docs/sources/*.PDF
