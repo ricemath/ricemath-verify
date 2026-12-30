@@ -65,49 +65,82 @@ fn ulp_size_is_the_gap_to_the_next_float() {
 
 #[test]
 fn errors_are_symmetric_and_obey_the_scale_law() {
-    law(3, [(0.5, 100.0), (0.5, 100.0), (-30.0, 30.0)], |[a, b, e]| {
-        // A power of two scales exactly, so the relative error does not change.
-        let k = libm::exp2(libm::floor(e));
-        assert_eq!(abs_error(a, b), abs_error(b, a));
-        assert_eq!(abs_error(k * a, k * b).unwrap(), k * abs_error(a, b).unwrap());
-        close("rel", rel_error(k * a, k * b).unwrap(), rel_error(a, b).unwrap(), 1e-15);
-        assert_eq!(abs_error(a, a), Ok(0.0));
-    });
+    law(
+        3,
+        [(0.5, 100.0), (0.5, 100.0), (-30.0, 30.0)],
+        |[a, b, e]| {
+            // A power of two scales exactly, so the relative error does not change.
+            let k = libm::exp2(libm::floor(e));
+            assert_eq!(abs_error(a, b), abs_error(b, a));
+            assert_eq!(
+                abs_error(k * a, k * b).unwrap(),
+                k * abs_error(a, b).unwrap()
+            );
+            close(
+                "rel",
+                rel_error(k * a, k * b).unwrap(),
+                rel_error(a, b).unwrap(),
+                1e-15,
+            );
+            assert_eq!(abs_error(a, a), Ok(0.0));
+        },
+    );
 }
 
 #[test]
 fn min_bounds_pass_their_own_check_and_the_next_smaller_fails() {
     law(4, [(0.5, 100.0), (0.5, 100.0)], |[a, b]| {
         let abs = min_abs(a, b).unwrap();
-        assert_eq!(check(&Tolerance::abs_rel(abs, 0.0).unwrap(), a, b), Ok(true));
+        assert_eq!(
+            check(&Tolerance::abs_rel(abs, 0.0).unwrap(), a, b),
+            Ok(true)
+        );
         if abs > 0.0 {
             let smaller = Tolerance::abs_rel(f64::from_bits(abs.to_bits() - 1), 0.0).unwrap();
             assert_eq!(check(&smaller, a, b), Ok(false), "{a} {b}");
         }
         let rel = min_rel(a, b).unwrap();
         assert!(rel >= 0.0);
-        let first = first_passing(&[Tolerance::ulps(0), Tolerance::abs_rel(abs, 0.0).unwrap()], a, b);
+        let first = first_passing(
+            &[Tolerance::ulps(0), Tolerance::abs_rel(abs, 0.0).unwrap()],
+            a,
+            b,
+        );
         assert_eq!(first, Ok(Some(usize::from(a != b))));
     });
 }
 
 #[test]
 fn the_vector_norm_scales_and_the_errors_are_zero_for_equal_vectors() {
-    law(5, [(0.5, 10.0), (0.5, 10.0), (0.5, 10.0), (-20.0, 20.0)], |[a, b, c, e]| {
-        let k = libm::exp2(libm::floor(e));
-        let x = [a, b, c];
-        let scaled = [k * a, k * b, k * c];
-        close("l2", l2_norm(&scaled).unwrap(), k * l2_norm(&x).unwrap(), 1e-15);
-        close("l1", l1_norm(&scaled).unwrap(), k * l1_norm(&x).unwrap(), 1e-15);
-        let l2 = l2_norm(&x).unwrap();
-        // The norms are ordered: max <= l2 <= l1, with a rounding allowance of 4 ulps.
-        assert!(l2 <= l1_norm(&x).unwrap() * (1.0 + 1e-15));
-        assert!(a.max(b).max(c) <= l2 * (1.0 + 1e-15));
-        assert_eq!(rel_l2_error(&x, &x), Ok(0.0));
-        assert_eq!(rel_max_error(&x, &x), Ok(0.0));
-        assert_eq!(max_abs_error(&x, &x), Ok((0.0, 0)));
-        assert_eq!(max_ulp_distance(&x, &x), Ok((0, 0)));
-    });
+    law(
+        5,
+        [(0.5, 10.0), (0.5, 10.0), (0.5, 10.0), (-20.0, 20.0)],
+        |[a, b, c, e]| {
+            let k = libm::exp2(libm::floor(e));
+            let x = [a, b, c];
+            let scaled = [k * a, k * b, k * c];
+            close(
+                "l2",
+                l2_norm(&scaled).unwrap(),
+                k * l2_norm(&x).unwrap(),
+                1e-15,
+            );
+            close(
+                "l1",
+                l1_norm(&scaled).unwrap(),
+                k * l1_norm(&x).unwrap(),
+                1e-15,
+            );
+            let l2 = l2_norm(&x).unwrap();
+            // The norms are ordered: max <= l2 <= l1, with a rounding allowance of 4 ulps.
+            assert!(l2 <= l1_norm(&x).unwrap() * (1.0 + 1e-15));
+            assert!(a.max(b).max(c) <= l2 * (1.0 + 1e-15));
+            assert_eq!(rel_l2_error(&x, &x), Ok(0.0));
+            assert_eq!(rel_max_error(&x, &x), Ok(0.0));
+            assert_eq!(max_abs_error(&x, &x), Ok((0.0, 0)));
+            assert_eq!(max_ulp_distance(&x, &x), Ok((0, 0)));
+        },
+    );
 }
 
 #[test]
@@ -135,22 +168,29 @@ fn the_growth_fit_recovers_a_power_law() {
 
 #[test]
 fn the_histogram_counts_each_case_once_and_merging_adds() {
-    law(8, [(-1.0, 5.0), (0.0, 12.0), (0.0, 1.0)], |[x, ulps, none]| {
-        let axis = Axis::Linear { lo: 0.0, hi: 4.0 };
-        let (mut a, mut b) = (Histogram::<4, 5>::new(axis).unwrap(), Histogram::<4, 5>::new(axis).unwrap());
-        let ulps = if none < 0.1 { None } else { Some(ulps as u64) };
-        a.add(x, ulps);
-        b.add(x + 0.5, ulps);
-        b.add(x, ulps);
-        assert_eq!(histogram_total(&a), 1);
-        assert_eq!(histogram_total(&b), 2);
-        merge_histograms(&mut a, &b).unwrap();
-        assert_eq!(histogram_total(&a), 3);
-        // The quantile index does not fall when the fraction grows.
-        let low = error_quantile(&a, 1, 4).unwrap();
-        let high = error_quantile(&a, 3, 4).unwrap();
-        assert!(low <= high, "{low:?} {high:?}");
-    });
+    law(
+        8,
+        [(-1.0, 5.0), (0.0, 12.0), (0.0, 1.0)],
+        |[x, ulps, none]| {
+            let axis = Axis::Linear { lo: 0.0, hi: 4.0 };
+            let (mut a, mut b) = (
+                Histogram::<4, 5>::new(axis).unwrap(),
+                Histogram::<4, 5>::new(axis).unwrap(),
+            );
+            let ulps = if none < 0.1 { None } else { Some(ulps as u64) };
+            a.add(x, ulps);
+            b.add(x + 0.5, ulps);
+            b.add(x, ulps);
+            assert_eq!(histogram_total(&a), 1);
+            assert_eq!(histogram_total(&b), 2);
+            merge_histograms(&mut a, &b).unwrap();
+            assert_eq!(histogram_total(&a), 3);
+            // The quantile index does not fall when the fraction grows.
+            let low = error_quantile(&a, 1, 4).unwrap();
+            let high = error_quantile(&a, 3, 4).unwrap();
+            assert!(low <= high, "{low:?} {high:?}");
+        },
+    );
 }
 
 #[test]

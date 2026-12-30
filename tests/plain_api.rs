@@ -41,7 +41,13 @@ fn written(call: impl FnOnce(&mut String) -> core::fmt::Result) -> String {
 
 fn histogram() -> Histogram<4, 5> {
     let mut h = Histogram::<4, 5>::new(Axis::Linear { lo: 0.0, hi: 4.0 }).unwrap();
-    for (x, u) in [(0.3, Some(0)), (1.7, Some(3)), (2.2, Some(9)), (3.9, None), (7.1, Some(1))] {
+    for (x, u) in [
+        (0.3, Some(0)),
+        (1.7, Some(3)),
+        (2.2, Some(9)),
+        (3.9, None),
+        (7.1, Some(1)),
+    ] {
         h.add(x, u);
     }
     h
@@ -49,8 +55,17 @@ fn histogram() -> Histogram<4, 5> {
 
 fn score() -> Score<f64, 2, 4, 5> {
     let tiers = [Tolerance::ulps(1), Tolerance::abs_rel(1e-9, 1e-12).unwrap()];
-    let mut s = Score::new(tiers, Histogram::new(Axis::Linear { lo: 0.0, hi: 4.0 }).unwrap()).unwrap();
-    for (x, e, g) in [(0.5, 1.1, 1.1), (1.5, 2.3, 2.3000000000000003), (2.5, 7.7, 7.9), (3.5, f64::NAN, 1.0)] {
+    let mut s = Score::new(
+        tiers,
+        Histogram::new(Axis::Linear { lo: 0.0, hi: 4.0 }).unwrap(),
+    )
+    .unwrap();
+    for (x, e, g) in [
+        (0.5, 1.1, 1.1),
+        (1.5, 2.3, 2.3000000000000003),
+        (2.5, 7.7, 7.9),
+        (3.5, f64::NAN, 1.0),
+    ] {
         s.add(0, x, e, g);
     }
     s
@@ -129,7 +144,12 @@ fn scalar_calls() -> Vec<(&'static str, String)> {
 
 fn vector_calls() -> Vec<(&'static str, String)> {
     let x = [0.1_f64, -2.7182818284590452, 3.14159265358979, 1e-3];
-    let y = [0.1000000000000001_f64, -2.718281828459, 3.14159265358978, 1.1e-3];
+    let y = [
+        0.1000000000000001_f64,
+        -2.718281828459,
+        3.14159265358978,
+        1.1e-3,
+    ];
     let xf = [0.1_f32, -2.7182817, 3.1415927, 1e-3];
     let yf = [0.10000001_f32, -2.7182813, 3.1415920, 1.1e-3];
     pins! {

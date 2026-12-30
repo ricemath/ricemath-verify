@@ -50,7 +50,11 @@ fn run<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<
 
 /// The form of `run` for a function whose documentation permits NaN as an input or a result (it classifies,
 /// compares or writes NaN): the call may not panic; the result is not checked for NaN.
-fn run_nan_permitted<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<R, E>) {
+fn run_nan_permitted<R: Debug, E: Debug>(
+    name: &str,
+    a: &[f64],
+    call: impl FnOnce() -> Result<R, E>,
+) {
     let result = catch_unwind(AssertUnwindSafe(call));
     assert!(result.is_ok(), "panic in {name}{a:?}");
 }
@@ -168,16 +172,45 @@ fn text_and_tables() {
         write_repr_f64(a = 3.0) => { let mut s = String::new(); write_repr_f64(&mut s, a).map(|()| s) };
         write_repr_f32(a = 3.0) => { let mut s = String::new(); write_repr_f32(&mut s, a as f32).map(|()| s) };
     }
-    for text in ["", " ", "\t", "NaN", "nan", "inf", "-inf", "1e999", "-1e999", "1e-999", "-0", "0x10", "1_0", "+", "e5", "\u{0}", "99999999999999999999999999"] {
+    for text in [
+        "",
+        " ",
+        "\t",
+        "NaN",
+        "nan",
+        "inf",
+        "-inf",
+        "1e999",
+        "-1e999",
+        "1e-999",
+        "-0",
+        "0x10",
+        "1_0",
+        "+",
+        "e5",
+        "\u{0}",
+        "99999999999999999999999999",
+    ] {
         let r = catch_unwind(|| {
-            let _ = (parse_f64(text), parse_f32(text), parse_expect(text), parse_table(text).map(|t| t.records().count()));
+            let _ = (
+                parse_f64(text),
+                parse_f32(text),
+                parse_expect(text),
+                parse_table(text).map(|t| t.records().count()),
+            );
             let _ = list(text, ';').map(|l| l.count());
         });
         assert!(r.is_ok(), "panic in a parser on {text:?}");
         // NaN is the documented result of the text `NaN` only: the data files name a NaN case with it.
         let named = text.eq_ignore_ascii_case("nan");
-        assert!(named || !parse_f64(text).is_ok_and(f64::is_nan), "parse_f64 gave NaN for {text:?}");
-        assert!(named || !parse_f32(text).is_ok_and(f32::is_nan), "parse_f32 gave NaN for {text:?}");
+        assert!(
+            named || !parse_f64(text).is_ok_and(f64::is_nan),
+            "parse_f64 gave NaN for {text:?}"
+        );
+        assert!(
+            named || !parse_f32(text).is_ok_and(f32::is_nan),
+            "parse_f32 gave NaN for {text:?}"
+        );
     }
 }
 
@@ -205,7 +238,15 @@ fn whole_numbers() {
     }
     let total = histogram_total(&h);
     assert_eq!(total, 36);
-    for (num, den) in [(0_u64, 0_u64), (1, 0), (0, 1), (1, 1), (2, 1), (u64::MAX, u64::MAX), (u64::MAX - 1, u64::MAX)] {
+    for (num, den) in [
+        (0_u64, 0_u64),
+        (1, 0),
+        (0, 1),
+        (1, 1),
+        (2, 1),
+        (u64::MAX, u64::MAX),
+        (u64::MAX - 1, u64::MAX),
+    ] {
         let r = catch_unwind(AssertUnwindSafe(|| error_quantile(&h, num, den)));
         assert!(r.is_ok(), "panic in error_quantile({num}, {den})");
     }
@@ -219,7 +260,10 @@ fn whole_numbers() {
     }
     same.add(1.0, Some(u64::MAX));
     assert!(merge_histograms(&mut same, &h).is_ok());
-    for (lo, hi) in SPECIAL.iter().flat_map(|&lo| SPECIAL.iter().map(move |&hi| (lo, hi))) {
+    for (lo, hi) in SPECIAL
+        .iter()
+        .flat_map(|&lo| SPECIAL.iter().map(move |&hi| (lo, hi)))
+    {
         for axis in [Axis::Linear { lo, hi }, Axis::Log10 { lo, hi }] {
             let r = catch_unwind(|| Histogram::<4, 5>::new(axis).map(|h| h.axis()));
             assert!(r.is_ok(), "panic in Histogram::new({axis:?})");
@@ -234,7 +278,10 @@ fn whole_numbers() {
                 assert!(r.is_ok(), "panic in Score::add({index}, {input}, {value})");
                 let mut out = String::new();
                 let r = catch_unwind(AssertUnwindSafe(|| {
-                    let _ = (write_summary(&mut out, &s), write_markdown(&mut out, "t", &s));
+                    let _ = (
+                        write_summary(&mut out, &s),
+                        write_markdown(&mut out, "t", &s),
+                    );
                 }));
                 assert!(r.is_ok(), "panic in write_summary or write_markdown");
             }
