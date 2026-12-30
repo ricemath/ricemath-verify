@@ -32,7 +32,7 @@ def fault(text: str) -> None:
 def test_fresh_process_keeps_the_gil_state() -> None:
     """Given a fresh process, when the package is imported, then the GIL state is the same."""
     folder = str(Path(pyrmathverify.__file__).resolve().parent.parent)
-    env = {**os.environ, "PYTHONPATH": folder}
+    env = os.environ | {"PYTHONPATH": folder}
     done = subprocess.run(
         [sys.executable, "python/tests/gil_probe.py"],
         cwd=ROOT,
