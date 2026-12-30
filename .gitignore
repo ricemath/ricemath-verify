@@ -15,6 +15,7 @@ __pycache__/
 /wasm/js/NOTICE
 /wasm/js/*.tgz
 *.mod
+!go/go.mod
 fortran/build/
 /octave-workspace
 .git-msg/
