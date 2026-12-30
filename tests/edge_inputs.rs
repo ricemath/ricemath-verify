@@ -98,10 +98,6 @@ macro_rules! sweeps_nan {
     };
 }
 
-fn ok<R>(value: R) -> Result<R, Error> {
-    Ok(value)
-}
-
 #[test]
 fn metric_and_ulp() {
     sweeps! {
@@ -122,11 +118,11 @@ fn metric_and_ulp() {
     }
     sweeps_nan! {
         // NaN is a documented input of `class`, `class_match` and `ulp_distance`: they return a class, a bool or None.
-        class(a = 3.0) => ok(class(a));
-        class_match(a = 3.0, b = 1.0) => ok(class_match(a, b));
-        ulp_distance(a = 3.0, b = 1.0) => ok(ulp_distance(a, b));
-        ulp_distance_f32(a = 3.0, b = 1.0) => ok(ulp_distance(narrow(a), narrow(b)));
-        name(a = 3.0) => ok(class(a).name());
+        class(a = 3.0) => Ok::<_, Error>(class(a));
+        class_match(a = 3.0, b = 1.0) => Ok::<_, Error>(class_match(a, b));
+        ulp_distance(a = 3.0, b = 1.0) => Ok::<_, Error>(ulp_distance(a, b));
+        ulp_distance_f32(a = 3.0, b = 1.0) => Ok::<_, Error>(ulp_distance(narrow(a), narrow(b)));
+        name(a = 3.0) => Ok::<_, Error>(class(a).name());
     }
 }
 
@@ -142,7 +138,7 @@ fn tolerance() {
         check_ulps(a = 3.0, b = 1.0) => check(&Tolerance::ulps(2), a, b);
         first_passing(a = 3.0, b = 1.0, c = 1e-9) => Tolerance::abs_rel(c, 0.0)
             .and_then(|t| first_passing(&[Tolerance::ulps(1), t], a, b));
-        ulps(a = 1.0) => ok(Tolerance::<f64>::ulps(a as u64));
+        ulps(a = 1.0) => Ok::<_, Error>(Tolerance::<f64>::ulps(a.to_bits()));
     }
 }
 
@@ -172,46 +168,52 @@ fn text_and_tables() {
         write_repr_f64(a = 3.0) => { let mut s = String::new(); write_repr_f64(&mut s, a).map(|()| s) };
         write_repr_f32(a = 3.0) => { let mut s = String::new(); write_repr_f32(&mut s, narrow(a)).map(|()| s) };
     }
-    for text in [
-        "",
-        " ",
-        "\t",
-        "NaN",
-        "nan",
-        "inf",
-        "-inf",
-        "1e999",
-        "-1e999",
-        "1e-999",
-        "-0",
-        "0x10",
-        "1_0",
-        "+",
-        "e5",
-        "\u{0}",
-        "99999999999999999999999999",
-    ] {
-        let r = catch_unwind(|| {
-            let _ = (
-                parse_f64(text),
-                parse_f32(text),
-                parse_expect(text),
-                parse_table(text).map(|t| t.records().count()),
-            );
-            let _ = list(text, ';').map(Iterator::count);
-        });
-        assert!(r.is_ok(), "panic in a parser on {text:?}");
-        // NaN is the documented result of the text `NaN` only: the data files name a NaN case with it.
-        let named = text.eq_ignore_ascii_case("nan");
-        assert!(
-            named || !parse_f64(text).is_ok_and(f64::is_nan),
-            "parse_f64 gave NaN for {text:?}"
-        );
-        assert!(
-            named || !parse_f32(text).is_ok_and(f32::is_nan),
-            "parse_f32 gave NaN for {text:?}"
-        );
+    for text in TEXTS {
+        a_text_does_not_panic(text);
     }
+}
+
+const TEXTS: [&str; 17] = [
+    "",
+    " ",
+    "\t",
+    "NaN",
+    "nan",
+    "inf",
+    "-inf",
+    "1e999",
+    "-1e999",
+    "1e-999",
+    "-0",
+    "0x10",
+    "1_0",
+    "+",
+    "e5",
+    "\u{0}",
+    "99999999999999999999999999",
+];
+
+fn a_text_does_not_panic(text: &str) {
+    let r = catch_unwind(|| {
+        let _ = (
+            parse_f64(text),
+            parse_f32(text),
+            parse_expect(text),
+            parse_table(text).map(|t| t.records().count()),
+        );
+        let _ = list(text, ';').map(Iterator::count);
+    });
+    assert!(r.is_ok(), "panic in a parser on {text:?}");
+    // NaN is the documented result of the text `NaN` only: the data files name a NaN case with it.
+    let named = text.eq_ignore_ascii_case("nan");
+    assert!(
+        named || !parse_f64(text).is_ok_and(f64::is_nan),
+        "parse_f64 gave NaN for {text:?}"
+    );
+    assert!(
+        named || !parse_f32(text).is_ok_and(f32::is_nan),
+        "parse_f32 gave NaN for {text:?}"
+    );
 }
 
 #[test]
@@ -236,7 +238,12 @@ fn whole_numbers() {
             assert!(r.is_ok(), "panic in add({x}, {ulps:?})");
         }
     }
-    let total = histogram_total(&h);
+    quantiles_and_merges(&h, axis);
+    scores(axis);
+}
+
+fn quantiles_and_merges(h: &Histogram<4, 5>, axis: Axis) {
+    let total = histogram_total(h);
     assert_eq!(total, 36);
     for (num, den) in [
         (0_u64, 0_u64),
@@ -247,11 +254,11 @@ fn whole_numbers() {
         (u64::MAX, u64::MAX),
         (u64::MAX - 1, u64::MAX),
     ] {
-        let r = catch_unwind(AssertUnwindSafe(|| error_quantile(&h, num, den)));
+        let r = catch_unwind(AssertUnwindSafe(|| error_quantile(h, num, den)));
         assert!(r.is_ok(), "panic in error_quantile({num}, {den})");
     }
     let mut other = Histogram::<4, 5>::new(Axis::Linear { lo: 0.0, hi: 8.0 }).unwrap();
-    assert!(merge_histograms(&mut other, &h).is_err());
+    assert!(merge_histograms(&mut other, h).is_err());
     let mut same = Histogram::<4, 5>::new(axis).unwrap();
     for i in [0_usize, 1, usize::MAX] {
         for j in [0_usize, 1, usize::MAX] {
@@ -259,7 +266,7 @@ fn whole_numbers() {
         }
     }
     same.add(1.0, Some(u64::MAX));
-    assert!(merge_histograms(&mut same, &h).is_ok());
+    assert!(merge_histograms(&mut same, h).is_ok());
     for (lo, hi) in SPECIAL
         .iter()
         .flat_map(|&lo| SPECIAL.iter().map(move |&hi| (lo, hi)))
@@ -269,6 +276,9 @@ fn whole_numbers() {
             assert!(r.is_ok(), "panic in Histogram::new({axis:?})");
         }
     }
+}
+
+fn scores(axis: Axis) {
     for index in [0_usize, 1, 2, usize::MAX] {
         for input in SPECIAL {
             for value in SPECIAL {

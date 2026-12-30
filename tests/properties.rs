@@ -106,7 +106,7 @@ fn min_bounds_pass_their_own_check_and_the_next_smaller_fails() {
             a,
             b,
         );
-        assert_eq!(first, Ok(Some(usize::from(a != b))));
+        assert_eq!(first, Ok(Some(usize::from(a.to_bits() != b.to_bits()))));
     });
 }
 
@@ -177,7 +177,11 @@ fn the_histogram_counts_each_case_once_and_merging_adds() {
                 Histogram::<4, 5>::new(axis).unwrap(),
                 Histogram::<4, 5>::new(axis).unwrap(),
             );
-            let ulps = if none < 0.1 { None } else { Some(ulps as u64) };
+            let ulps = if none < 0.1 {
+                None
+            } else {
+                Some(ulps.to_bits() >> 60)
+            };
             a.add(x, ulps);
             b.add(x + 0.5, ulps);
             b.add(x, ulps);
@@ -200,7 +204,7 @@ fn the_text_of_a_float_gives_the_same_bits_back() {
         let mut text = String::new();
         write_repr_f64(&mut text, x).unwrap();
         assert_eq!(parse_f64(&text).unwrap().to_bits(), x.to_bits(), "{text}");
-        let y = x as f32;
+        let y = <f32 as Float>::from_f64(x);
         let mut text = String::new();
         write_repr_f32(&mut text, y).unwrap();
         assert_eq!(parse_f32(&text).unwrap().to_bits(), y.to_bits(), "{text}");
