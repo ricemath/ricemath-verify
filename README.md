@@ -109,9 +109,7 @@ The [guide index](https://github.com/ricemath/ricemath-verify/blob/main/docs/gui
 
 ## Functions
 
-<!-- bibliography:begin -->
-Sources and methods: 59 of 67 public functions are complete; the others are in [the gap list](docs/missing-citations.txt). See [the bibliography](docs/pages/bibliography.md).
-<!-- bibliography:end -->
+The [bibliography](https://github.com/ricemath/ricemath-verify/blob/main/docs/pages/bibliography.md) names the source of each function.
 
 `T` is `f32` or `f64`. Each section below covers both types.
 The API documentation of the crate lists all public items.
