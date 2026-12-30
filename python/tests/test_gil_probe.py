@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given a fresh process, the import of the package does not change the GIL state."""
 
@@ -9,10 +10,17 @@ import sysconfig
 from pathlib import Path
 
 import pyrmathverify
+import pytest
 from gil_probe import compare
 
 ROOT = Path(__file__).resolve().parents[2]
 MODE = "free" if sysconfig.get_config_var("Py_GIL_DISABLED") else "lock"
+
+
+def equal(got: object, expected: object) -> None:
+    """Fail with both values."""
+    if got != expected:
+        pytest.fail(f"{got!r} != {expected!r}")
 
 
 def test_fresh_process_keeps_the_gil_state() -> None:
@@ -28,18 +36,19 @@ def test_fresh_process_keeps_the_gil_state() -> None:
         check=False,
         timeout=30,
     )
-    assert done.returncode == 0, f"probe failed: {done.stderr}"
+    if done.returncode != 0:
+        pytest.fail(f"probe failed: {done.stderr}")
     state = json.loads(done.stdout)
-    assert compare((state["before"], state["after"]), MODE) == ""
+    equal(compare((state["before"], state["after"]), MODE), "")
     if MODE == "free":
-        assert state == {"before": False, "after": False}
+        equal(state, {"before": False, "after": False})
 
 
 def test_compare_finds_a_wrong_pair() -> None:
     """Given a wrong pair, when compared, then a fault is named."""
-    assert compare((False, True), "lock") != ""
-    assert compare((True, False), "lock") != ""
-    assert compare((True, True), "free") != ""
-    assert compare((False, True), "free") != ""
-    assert compare((False, False), "free") == ""
-    assert compare((True, True), "lock") == ""
+    equal(bool(compare((False, True), "lock")), True)
+    equal(bool(compare((True, False), "lock")), True)
+    equal(bool(compare((True, True), "free")), True)
+    equal(bool(compare((False, True), "free")), True)
+    equal(compare((False, False), "free"), "")
+    equal(compare((True, True), "lock"), "")
