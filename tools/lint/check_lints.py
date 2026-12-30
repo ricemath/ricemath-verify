@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import tempfile
@@ -284,12 +285,22 @@ def source_counts(root: Path, faults: list[str]) -> dict[str, int]:
     return counts
 
 
+def baseline_text(root: Path) -> str:
+    """Return the joined baseline: tools/parts.py makes it from baseline.d/ at run time."""
+    parts = runpy.run_path(str(root / "tools/parts.py"))
+    names = sorted(
+        p.relative_to(root).as_posix() for p in (root / "tools/lint/baseline.d").glob("*")
+    )
+    texts = parts["joined"](names, lambda name: (root / name).read_text(encoding="utf-8"))
+    return str(texts.get("tools/lint/baseline.txt", ""))
+
+
 def check_counts(root: Path) -> list[str]:
     """Require exact agreement between suppression counts and the baseline."""
     faults = []
     counts = source_counts(root, faults)
     baseline = {}
-    text = (root / "tools/lint/baseline.txt").read_text(encoding="utf-8")
+    text = baseline_text(root)
     for line in significant(text):
         name, count = line.split()
         if name in baseline or int(count) <= 0:
@@ -374,7 +385,7 @@ def self_test() -> list[str]:
                     "tools/lint/clippy.toml",
                     lambda text: text.replace("threshold = 20", "threshold = 21"),
                 ),
-                ("tools/lint/baseline.txt", lambda text: text + "src/missing.rs 1\n"),
+                ("tools/lint/baseline.d/_frame.txt", lambda text: text + "src/missing.rs 1\n"),
                 ("tools/lint/ruff-baseline.toml", lambda text: "unexpected = true\n" + text),
             ]
         )
@@ -402,9 +413,7 @@ def main() -> int:
     if faults:
         print("\n".join(faults))
         return 1
-    total = sum(
-        int(line.split()[1]) for line in significant((ROOT / "tools/lint/baseline.txt").read_text())
-    )
+    total = sum(int(line.split()[1]) for line in significant(baseline_text(ROOT)))
     print(f"lint standard v1: ok, {total} baseline exceptions")
     return 0
 

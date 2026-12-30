@@ -6,8 +6,9 @@ python3 -I tools/bibliography.py --write   write the generated files
 Inputs: docs/bibliography/works.toml, docs/bibliography/functions.toml, docs/methods/*.md,
 docs/missing-citations.txt, docs/bibliography/first-gaps.txt, src/*.rs, spec/*.yaml.
 Outputs: docs/bibliography/works.bib, docs/pages/bibliography.md, the `# References` part of the
-rustdoc of each public function, a Sources line for each function in docs/pages/functions.md and
-one line in README.md. The form is explained in docs/bibliography/README.md.
+rustdoc of each public function and a Sources line for each function in docs/pages/functions.md.
+`--check` writes the first two files and does not compare them: they are not in git.
+The form is explained in docs/bibliography/README.md.
 """
 
 import argparse
@@ -23,8 +24,7 @@ READS = {"none": 0, "via": 1, "direct": 2}
 ROLES = {"formula", "algorithm", "constants", "range", "see-also"}
 SELF_CONTAINED = {"definition", "derived"}
 BIB_TYPES = {"paper": "article", "book": "book", "report": "techreport"}
-README_BEGIN = "<!-- bibliography:begin -->"
-README_END = "<!-- bibliography:end -->"
+MADE_FILES = ("docs/bibliography/works.bib", "docs/pages/bibliography.md")
 PAGE = "docs/pages/bibliography.md"
 FUNCTIONS_PAGE = "docs/pages/functions.md"
 READ_WORDS = {
@@ -422,28 +422,6 @@ def render_functions_page(reg: Register, text: str) -> str:
     return "\n".join(lines)
 
 
-def render_readme(reg: Register, text: str) -> str:
-    """Return README.md with the line of true counts."""
-    total = len(reg.public)
-    done = sum(1 for n in reg.public if reg.complete(n))
-    line = (
-        f"Sources and methods: {done} of {total} public functions are complete; "
-        f"the others are in [the gap list](docs/missing-citations.txt). "
-        f"See [the bibliography](docs/pages/bibliography.md)."
-    )
-    block = f"{README_BEGIN}\n{line}\n{README_END}"
-    if README_BEGIN in text:
-        return re.sub(
-            re.escape(README_BEGIN) + r".*?" + re.escape(README_END),
-            lambda _: block,
-            text,
-            flags=re.DOTALL,
-        )
-    return re.sub(
-        r"^(## Functions\n)", lambda m: f"{m[1]}\n{block}\n", text, count=1, flags=re.MULTILINE
-    )
-
-
 def outputs(reg: Register) -> dict[str, str]:
     """Return the generated text of each generated file."""
     root = reg.root
@@ -451,9 +429,10 @@ def outputs(reg: Register) -> dict[str, str]:
     for path in sorted((root / "src").glob("*.rs")):
         text = path.read_text(encoding="utf-8")
         out[f"src/{path.name}"] = render_source(reg, text)
-    for rel, func in ((FUNCTIONS_PAGE, render_functions_page), ("README.md", render_readme)):
-        if (root / rel).is_file():
-            out[rel] = func(reg, (root / rel).read_text(encoding="utf-8"))
+    if (root / FUNCTIONS_PAGE).is_file():
+        out[FUNCTIONS_PAGE] = render_functions_page(
+            reg, (root / FUNCTIONS_PAGE).read_text(encoding="utf-8")
+        )
     return out
 
 
@@ -477,10 +456,10 @@ def main() -> int:
     for rel, text in outputs(reg).items():
         path = root / rel
         old = path.read_text(encoding="utf-8") if path.is_file() else None
-        if args.write and old != text:
+        if (args.write or rel in MADE_FILES) and old != text:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
-        elif args.check and old != text:
+        elif args.check and old != text and rel not in MADE_FILES:
             print(f"bibliography: {rel} differs from the generated text; run --write")
             reg.errors.append(rel)
     if reg.errors:

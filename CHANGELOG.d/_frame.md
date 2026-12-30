@@ -4,6 +4,7 @@ This file lists what is new for a user of `ricemath-verify`, release by release.
 
 ## Unreleased
 
+<!-- parts -->
 - A review (`SKYBUILD_REVIEW_BASE` set) runs only the gate steps of the languages that changed; the merge gate runs every step as before. Tools only; no library change.
 
 - The GitHub check runs with corrected tool versions: its CI image digest is updated to the new shared image.
