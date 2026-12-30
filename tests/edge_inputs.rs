@@ -198,7 +198,7 @@ fn text_and_tables() {
                 parse_expect(text),
                 parse_table(text).map(|t| t.records().count()),
             );
-            let _ = list(text, ';').map(std::iter::Iterator::count);
+            let _ = list(text, ';').map(Iterator::count);
         });
         assert!(r.is_ok(), "panic in a parser on {text:?}");
         // NaN is the documented result of the text `NaN` only: the data files name a NaN case with it.

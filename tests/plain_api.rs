@@ -62,7 +62,7 @@ fn score() -> Score<f64, 2, 4, 5> {
     .unwrap();
     for (x, e, g) in [
         (0.5, 1.1, 1.1),
-        (1.5, 2.3, 2.3000000000000003),
+        (1.5, 2.3, 2.300_000_000_000_000_3),
         (2.5, 7.7, 7.9),
         (3.5, f64::NAN, 1.0),
     ] {
@@ -91,37 +91,37 @@ fn changes(old: &str, new: &str) -> Vec<String> {
 fn scalar_calls() -> Vec<(&'static str, String)> {
     pins! {
         abs_error(1.2345678901234567_f64, 1.234_567_890_123_457);
-        abs_error(3.3333333_f32, 3.3333335);
+        abs_error(3.3333333_f32, 3.333_333_5);
         rel_error(1.2345678901234567_f64, 1.234_567_890_123_457);
-        rel_error(3.3333333_f32, 3.3333335);
+        rel_error(3.3333333_f32, 3.333_333_5);
         class(0.1_f64);
         class(f64::NAN);
         class(-0.0_f64);
         class(f32::INFINITY);
         class(0.1_f64).name();
-        class_match(0.7_f64, 0.7000000000000001);
+        class_match(0.7_f64, 0.700_000_000_000_000_1);
         class_match(f64::NAN, 1.1_f64);
         ulp_distance(0.1_f64 + 0.2, 0.3);
-        ulp_distance(1.1_f32, 1.1000001);
+        ulp_distance(1.1_f32, 1.100_000_1);
         ulp_size(310.7_f64);
         ulp_size(1.7e-3_f32);
         ulp_error(0.1 + 0.2, 0.3_f64);
-        ulp_error(2.718281828459045, 2.718_281_7_f32);
+        ulp_error(2.718_281_828_459_045, 2.718_281_7_f32);
         signed_ulp_error(0.1 + 0.2, 0.3_f64);
-        signed_ulp_error(1.7320508075688772, 1.7320508_f32);
-        min_abs(310.7_f64, 310.70000000000005);
-        min_abs(0.3_f32, 0.30000004);
-        min_rel(310.7_f64, 310.70000000000005);
-        min_rel(0.3_f32, 0.30000004);
+        signed_ulp_error(1.732_050_807_568_877_2, 1.7320508_f32);
+        min_abs(310.7_f64, 310.700_000_000_000_05);
+        min_abs(0.3_f32, 0.300_000_04);
+        min_rel(310.7_f64, 310.700_000_000_000_05);
+        min_rel(0.3_f32, 0.300_000_04);
         Tolerance::<f64>::ulps(3);
         Tolerance::abs_rel(1.5e-9_f64, 2.5e-12);
         Tolerance::abs_rel(-1.0_f64, 0.0);
         check(&Tolerance::ulps(2), 0.1_f64 + 0.2, 0.3);
-        check(&Tolerance::abs_rel(1e-9, 1e-12).unwrap(), 310.7_f64, 310.7000001);
-        check(&Tolerance::abs_rel(1e-6_f32, 1e-5).unwrap(), 3.3333333_f32, 3.3333335);
+        check(&Tolerance::abs_rel(1e-9, 1e-12).unwrap(), 310.7_f64, 310.700_000_1);
+        check(&Tolerance::abs_rel(1e-6_f32, 1e-5).unwrap(), 3.3333333_f32, 3.333_333_5);
         first_passing(&[Tolerance::ulps(0), Tolerance::ulps(4), Tolerance::abs_rel(1e-3, 0.0).unwrap()], 0.1_f64 + 0.2, 0.3);
         first_passing(&[Tolerance::ulps(0), Tolerance::abs_rel(1e-3_f32, 0.0).unwrap()], 1.37_f32, 1.3701);
-        x_bin(&Axis::Linear { lo: -1.5, hi: 7.25 }, 7, 3.1415926);
+        x_bin(&Axis::Linear { lo: -1.5, hi: 7.25 }, 7, 3.141_592_6);
         x_bin(&Axis::Log10 { lo: 1e-6, hi: 1e6 }, 12, 0.00731);
         x_bin(&Axis::Linear { lo: 0.0, hi: 4.0 }, 4, f64::NAN);
         error_bin(8, Some(5));
@@ -132,26 +132,26 @@ fn scalar_calls() -> Vec<(&'static str, String)> {
         parse_f32("1.17549435e-38");
         parse_expect("NoValue");
         parse_expect("1.2345678901234567");
-        list("1.5;2.25;-3.125", ';').map(std::iter::Iterator::count);
-        list("1.5,2.25,abc", ',').map(std::iter::Iterator::count);
+        list("1.5;2.25;-3.125", ';').map(Iterator::count);
+        list("1.5,2.25,abc", ',').map(Iterator::count);
         written(|w| write_repr_f64(w, 0.1 + 0.2));
         written(|w| write_repr_f64(w, 5.0e-324));
         written(|w| write_repr_f32(w, 0.1_f32 + 0.2));
-        written(|w| write_repr_f32(w, 3.4028235e38));
+        written(|w| write_repr_f32(w, 3.402_823_5e38));
     }
     .to_vec()
 }
 
 fn vector_calls() -> Vec<(&'static str, String)> {
-    let x = [0.1_f64, -2.718_281_828_459_045, 3.14159265358979, 1e-3];
+    let x = [0.1_f64, -2.718_281_828_459_045, 3.141_592_653_589_79, 1e-3];
     let y = [
         0.1000000000000001_f64,
-        -2.718281828459,
-        3.14159265358978,
+        -2.718_281_828_459,
+        3.141_592_653_589_78,
         1.1e-3,
     ];
-    let xf = [0.1_f32, -2.7182817, 3.1415927, 1e-3];
-    let yf = [0.10000001_f32, -2.7182813, 3.141_592, 1.1e-3];
+    let xf = [0.1_f32, -2.718_281_7, 3.141_592_7, 1e-3];
+    let yf = [0.10000001_f32, -2.718_281_3, 3.141_592, 1.1e-3];
     pins! {
         l2_norm(&x);
         l2_norm(&xf);
@@ -167,8 +167,8 @@ fn vector_calls() -> Vec<(&'static str, String)> {
         max_abs_error(&xf, &yf);
         max_ulp_distance(&x, &y);
         max_ulp_distance(&xf, &yf);
-        max_ulp_error(&[0.1 + 0.2, 1.7320508075688772], &[0.3_f64, 1.7320508075688774]);
-        max_ulp_error(&[0.1 + 0.2, 1.7320508075688772], &[0.3_f32, 1.7320508]);
+        max_ulp_error(&[0.1 + 0.2, 1.732_050_807_568_877_2], &[0.3_f64, 1.732_050_807_568_877_4]);
+        max_ulp_error(&[0.1 + 0.2, 1.732_050_807_568_877_2], &[0.3_f32, 1.732_050_8]);
         growth_fit(&[10.0_f64, 100.0, 1000.0, 10000.0], &[1.3e-15, 4.1e-15, 1.2e-14, 4.4e-14]);
         growth_fit(&[10.0_f32, 100.0, 1000.0], &[1.3e-6, 4.1e-6, 1.2e-5]);
     }
