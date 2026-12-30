@@ -314,13 +314,17 @@ fn empty_lists_and_wrong_lengths() {
     assert!(growth_fit(&[10.0], &[1.0]).is_err());
     assert!(growth_fit(&[10.0, 100.0], &[1.0]).is_err());
     assert!(first_passing::<f64>(&[], 1.0, 1.0).is_err());
+    wrong_lengths();
+    assert!(parse_table("").is_err());
+}
+
+fn wrong_lengths() {
     assert!(rel_l2_error(&[1.0], &[1.0, 2.0]).is_err());
     assert!(rel_l1_error(&[1.0, 2.0], &[1.0]).is_err());
     assert!(rel_max_error(&[1.0], &[1.0, 2.0]).is_err());
     assert!(max_abs_error(&[1.0, 2.0], &[1.0]).is_err());
     assert!(max_ulp_distance(&[1.0], &[1.0, 2.0]).is_err());
     assert!(max_ulp_error(&[1.0, 2.0], &[1.0_f64]).is_err());
-    assert!(parse_table("").is_err());
     assert!(list("", ';').is_err() || list("", ';').is_ok_and(|l| l.count() <= 1));
 }
 
