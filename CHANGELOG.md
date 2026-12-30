@@ -4,6 +4,8 @@ This file lists what is new for a user of `ricemath-verify`, release by release.
 
 ## Unreleased
 
+- A review (`SKYBUILD_REVIEW_BASE` set) runs only the gate steps of the languages that changed; the merge gate runs every step as before. Tools only; no library change.
+
 - The GitHub check runs with corrected tool versions: its CI image digest is updated to the new shared image.
 
 - Two tests of `tests/sverif.rs` (`d3_19_read_file` and `d3_29_public_error_variants`) no longer share a temporary file: a helper takes a name part for each test, and no assertion was removed. Verified: 200 runs of the two tests with `--test-threads=8` gave 200 passed, 0 failed. No other test of `tests/` shares a temporary file name with another test. Tests only; no library change.
