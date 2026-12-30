@@ -1,4 +1,4 @@
-//! The review gate scope: the self-test of tools/gate_scope.py passes when python3 and the script are there.
+//! The review gate scope: the self-test of `tools/gate_scope.py` passes when python3 and the script are there.
 use std::path::Path;
 use std::process::Command;
 
