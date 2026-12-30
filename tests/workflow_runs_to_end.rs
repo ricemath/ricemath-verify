@@ -168,7 +168,7 @@ fn problems(text: &str) -> Vec<String> {
             match (setup, first_use) {
                 (None, Some(_)) => found.push(format!("job {job}: no setup-java step")),
                 (Some(s), Some(u)) if s > u => {
-                    found.push(format!("job {job}: setup-java after first use"))
+                    found.push(format!("job {job}: setup-java after first use"));
                 }
                 _ => {}
             }
