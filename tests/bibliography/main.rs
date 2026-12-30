@@ -192,19 +192,29 @@ fn given_a_missing_heading_when_checked_then_it_fails() -> std::io::Result<()> {
 }
 
 #[test]
-fn given_a_generated_file_changed_by_hand_when_checked_then_it_fails() -> std::io::Result<()> {
+fn given_a_made_file_changed_by_hand_when_checked_then_it_is_written_again() -> std::io::Result<()> {
     let Some(s) = Sample::new("generated")? else {
         return Ok(());
     };
-    let out = s.fails_with("docs/bibliography/works.bib", "% edited by hand\n")?;
-    assert!(
-        out.contains("works.bib differs from the generated text"),
-        "{out}"
-    );
-    assert!(
-        s.run("--write").0 && s.run("--check").0,
-        "--write must repair it"
-    );
+    for rel in ["docs/bibliography/works.bib", "docs/pages/bibliography.md"] {
+        let good = fs::read_to_string(s.root.join(rel))?;
+        s.put(rel, "% edited by hand\n")?;
+        let (ok, out) = s.run("--check");
+        assert!(ok, "{rel}: --check does not compare it: {out}");
+        assert_eq!(fs::read_to_string(s.root.join(rel))?, good, "{rel}");
+    }
+    Ok(())
+}
+
+#[test]
+fn given_a_source_file_with_old_references_when_checked_then_it_fails() -> std::io::Result<()> {
+    let Some(s) = Sample::new("source-refs")? else {
+        return Ok(());
+    };
+    let text = fs::read_to_string(s.root.join("src/m.rs"))?.replace("# References", "# Refs");
+    let out = s.fails_with("src/m.rs", &text)?;
+    assert!(out.contains("src/m.rs differs from the generated text"), "{out}");
+    assert!(s.run("--write").0 && s.run("--check").0, "--write must repair it");
     Ok(())
 }
 
