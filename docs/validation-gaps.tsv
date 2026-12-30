@@ -1,0 +1,21 @@
+# function	reason (a function that the validation report does not list)
+abs_rel	constructor of a bound; it gives a value, not a computed result: pinned in tests/plain_api.rs
+add	counts a case in a histogram or a score: exact whole-number counts, compared in tests/histogram.rs and tests/score.rs
+error_kind	C boundary only: it gives a whole number for an error
+error_kind_name	C boundary only: it gives a text
+error_quantile	exact whole numbers: compared bit for bit in tests/histogram.rs
+growth_fit	fitted exponent: compared in tests/growth.rs against a stored list
+histogram_total	exact whole numbers: compared bit for bit in tests/histogram.rs
+l1_norm	compared in tests/vector_l1.rs against a stored list
+max_ulp_distance	exact whole numbers: compared in tests/vector_l1.rs
+max_ulp_error	compared in tests/fractional_signed.rs against a stored list
+merge_histograms	exact whole numbers: compared bit for bit in tests/histogram_merge.rs
+min_abs	compared in tests/tolerance_min.rs against a stored list
+min_rel	compared in tests/tolerance_min.rs against a stored list
+name	gives a text
+new	constructor: gives a value with no computed number
+rel_l1_error	compared in tests/vector_l1.rs against a stored list
+signed_ulp_error	compared in tests/fractional_signed.rs against a stored list
+ulps	constructor of a bound; it gives a value, not a computed result
+version	C boundary only: gives a text
+write_repr_f32	gives a text: compared in tests/repr_f32.rs

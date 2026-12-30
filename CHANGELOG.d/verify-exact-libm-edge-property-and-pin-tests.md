@@ -1,0 +1,1 @@
+- The version of `libm` is exact (`=0.2.16`). New tests pin the bits of the plain calls, try NaN, infinity, -0.0 and the smallest and largest numbers in each argument, and check laws with a fixed seed. The edge test found no input that gives NaN with no error or a panic, so no behaviour changes.
