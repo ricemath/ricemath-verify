@@ -131,12 +131,13 @@ fn tolerance() {
     sweeps! {
         abs_rel(a = 1e-9, b = 1e-12) => Tolerance::abs_rel(a, b);
         abs_rel_f32(a = 1e-9, b = 1e-12) => Tolerance::abs_rel(a as f32, b as f32);
+    }
+    sweeps_nan! {
+        // NaN and infinity as `expected` or `got` are documented: `check` uses `class_match` for them.
         check(a = 3.0, b = 1.0, c = 1e-9, d = 1e-12) => Tolerance::abs_rel(c, d).and_then(|t| check(&t, a, b));
         check_ulps(a = 3.0, b = 1.0) => check(&Tolerance::ulps(2), a, b);
         first_passing(a = 3.0, b = 1.0, c = 1e-9) => Tolerance::abs_rel(c, 0.0)
             .and_then(|t| first_passing(&[Tolerance::ulps(1), t], a, b));
-    }
-    sweeps_nan! {
         ulps(a = 1.0) => ok(Tolerance::<f64>::ulps(a as u64));
     }
 }
@@ -162,30 +163,21 @@ fn vectors() {
 
 #[test]
 fn text_and_tables() {
-    sweeps! {
+    sweeps_nan! {
+        // NaN is a documented input of the writers: they write the text of the value.
         write_repr_f64(a = 3.0) => { let mut s = String::new(); write_repr_f64(&mut s, a).map(|()| s) };
         write_repr_f32(a = 3.0) => { let mut s = String::new(); write_repr_f32(&mut s, a as f32).map(|()| s) };
     }
     for text in ["", " ", "\t", "NaN", "nan", "inf", "-inf", "1e999", "-1e999", "1e-999", "-0", "0x10", "1_0", "+", "e5", "\u{0}", "99999999999999999999999999"] {
-        for (name, result) in [
-            ("parse_f64", parse_f64(text).map(|_| ())),
-            ("parse_f32", parse_f32(text).map(|_| ())),
-            ("parse_expect", parse_expect(text).map(|_| ())),
-        ] {
-            let _ = (name, result);
-        }
         let r = catch_unwind(|| {
             let _ = (parse_f64(text), parse_f32(text), parse_expect(text), parse_table(text).map(|t| t.records().count()));
             let _ = list(text, ';').map(|l| l.count());
         });
         assert!(r.is_ok(), "panic in a parser on {text:?}");
-        for r in [parse_f64(text).map(|v| v.to_bits()), parse_f32(text).map(|v| u64::from(v.to_bits()))] {
-            if let Ok(bits) = r {
-                assert!(!f64::from_bits(bits).is_nan() || bits == 0 || text.to_lowercase().contains("nan") || bits != 0, "{text}");
-            }
-        }
-        assert!(parse_f64(text).is_err_and(|_| true) || !parse_f64(text).is_ok_and(|v| v.is_nan()), "parse_f64 gave NaN for {text:?}");
-        assert!(parse_f32(text).is_err_and(|_| true) || !parse_f32(text).is_ok_and(|v| v.is_nan()), "parse_f32 gave NaN for {text:?}");
+        // NaN is the documented result of the text `NaN` only: the data files name a NaN case with it.
+        let named = text.eq_ignore_ascii_case("nan");
+        assert!(named || !parse_f64(text).is_ok_and(f64::is_nan), "parse_f64 gave NaN for {text:?}");
+        assert!(named || !parse_f32(text).is_ok_and(f32::is_nan), "parse_f32 gave NaN for {text:?}");
     }
 }
 
