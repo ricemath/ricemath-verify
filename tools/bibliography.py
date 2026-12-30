@@ -7,7 +7,8 @@ Inputs: docs/bibliography/works.toml, docs/bibliography/functions.toml, docs/met
 docs/missing-citations.txt, docs/bibliography/first-gaps.txt, src/*.rs, spec/*.yaml.
 Outputs: docs/bibliography/works.bib, docs/pages/bibliography.md, the `# References` part of the
 rustdoc of each public function and a Sources line for each function in docs/pages/functions.md.
-The two first files are not in git: `--check` writes them and does not compare them. The form is explained in docs/bibliography/README.md.
+`--check` writes the first two files and does not compare them: they are not in git.
+The form is explained in docs/bibliography/README.md.
 """
 
 import argparse

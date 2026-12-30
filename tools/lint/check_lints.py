@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import tempfile
@@ -286,14 +287,12 @@ def source_counts(root: Path, faults: list[str]) -> dict[str, int]:
 
 def baseline_text(root: Path) -> str:
     """Return the joined baseline: tools/parts.py makes it from baseline.d/ at run time."""
-    tool = root / "tools/parts.py"
-    done = subprocess.run(
-        ["python3", "-I", str(tool), "--show", "tools/lint/baseline.txt"],
-        capture_output=True,
-        text=True,
-        check=False,
+    parts = runpy.run_path(str(root / "tools/parts.py"))
+    names = sorted(
+        p.relative_to(root).as_posix() for p in (root / "tools/lint/baseline.d").glob("*")
     )
-    return done.stdout if done.returncode == 0 else ""
+    texts = parts["joined"](names, lambda name: (root / name).read_text(encoding="utf-8"))
+    return str(texts.get("tools/lint/baseline.txt", ""))
 
 
 def check_counts(root: Path) -> list[str]:
@@ -414,9 +413,7 @@ def main() -> int:
     if faults:
         print("\n".join(faults))
         return 1
-    total = sum(
-        int(line.split()[1]) for line in significant(baseline_text(ROOT))
-    )
+    total = sum(int(line.split()[1]) for line in significant(baseline_text(ROOT)))
     print(f"lint standard v1: ok, {total} baseline exceptions")
     return 0
 
