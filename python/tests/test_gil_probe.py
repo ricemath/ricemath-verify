@@ -23,6 +23,12 @@ def equal(got: object, expected: object) -> None:
         pytest.fail(f"{got!r} != {expected!r}")
 
 
+def fault(text: str) -> None:
+    """Fail when a comparison names no fault."""
+    if not text:
+        pytest.fail("a wrong pair was not found")
+
+
 def test_fresh_process_keeps_the_gil_state() -> None:
     """Given a fresh process, when the package is imported, then the GIL state is the same."""
     folder = str(Path(pyrmathverify.__file__).resolve().parent.parent)
@@ -46,9 +52,9 @@ def test_fresh_process_keeps_the_gil_state() -> None:
 
 def test_compare_finds_a_wrong_pair() -> None:
     """Given a wrong pair, when compared, then a fault is named."""
-    equal(bool(compare((False, True), "lock")), True)
-    equal(bool(compare((True, False), "lock")), True)
-    equal(bool(compare((True, True), "free")), True)
-    equal(bool(compare((False, True), "free")), True)
+    fault(compare((False, True), "lock"))
+    fault(compare((True, False), "lock"))
+    fault(compare((True, True), "free"))
+    fault(compare((False, True), "free"))
     equal(compare((False, False), "free"), "")
     equal(compare((True, True), "lock"), "")
