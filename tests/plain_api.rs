@@ -2,10 +2,10 @@
 //! `{:?}` of a float is the shortest text that gives the same bits. The gate runs this test on x86-64 and on
 //! ARM64, so the file also proves the same bits on both. After a wanted change run it with `WRITE_PINS=1`.
 //!
-//! // not here: error_kind: C boundary only, it has no plain Rust function.
-//! // not here: error_kind_name: C boundary only, it has no plain Rust function.
+//! // not here: `error_kind`: C boundary only, it has no plain Rust function.
+//! // not here: `error_kind_name`: C boundary only, it has no plain Rust function.
 //! // not here: version: C boundary only; the Rust constant `VERSION` is the crate version.
-//! // not here: read_file: it reads a file of the machine, see tests/table.rs.
+//! // not here: `read_file`: it reads a file of the machine, see tests/table.rs.
 
 use core::fmt::Debug;
 use ricemath_verify::field::write_repr_f32;
@@ -90,9 +90,9 @@ fn changes(old: &str, new: &str) -> Vec<String> {
 
 fn scalar_calls() -> Vec<(&'static str, String)> {
     pins! {
-        abs_error(1.2345678901234567_f64, 1.2345678901234569);
+        abs_error(1.2345678901234567_f64, 1.234_567_890_123_457);
         abs_error(3.3333333_f32, 3.3333335);
-        rel_error(1.2345678901234567_f64, 1.2345678901234569);
+        rel_error(1.2345678901234567_f64, 1.234_567_890_123_457);
         rel_error(3.3333333_f32, 3.3333335);
         class(0.1_f64);
         class(f64::NAN);
@@ -106,7 +106,7 @@ fn scalar_calls() -> Vec<(&'static str, String)> {
         ulp_size(310.7_f64);
         ulp_size(1.7e-3_f32);
         ulp_error(0.1 + 0.2, 0.3_f64);
-        ulp_error(2.718281828459045, 2.718281828459_f32);
+        ulp_error(2.718281828459045, 2.718_281_7_f32);
         signed_ulp_error(0.1 + 0.2, 0.3_f64);
         signed_ulp_error(1.7320508075688772, 1.7320508_f32);
         min_abs(310.7_f64, 310.70000000000005);
@@ -132,8 +132,8 @@ fn scalar_calls() -> Vec<(&'static str, String)> {
         parse_f32("1.17549435e-38");
         parse_expect("NoValue");
         parse_expect("1.2345678901234567");
-        list("1.5;2.25;-3.125", ';').map(|l| l.count());
-        list("1.5,2.25,abc", ',').map(|l| l.count());
+        list("1.5;2.25;-3.125", ';').map(std::iter::Iterator::count);
+        list("1.5,2.25,abc", ',').map(std::iter::Iterator::count);
         written(|w| write_repr_f64(w, 0.1 + 0.2));
         written(|w| write_repr_f64(w, 5.0e-324));
         written(|w| write_repr_f32(w, 0.1_f32 + 0.2));
@@ -143,7 +143,7 @@ fn scalar_calls() -> Vec<(&'static str, String)> {
 }
 
 fn vector_calls() -> Vec<(&'static str, String)> {
-    let x = [0.1_f64, -2.7182818284590452, 3.14159265358979, 1e-3];
+    let x = [0.1_f64, -2.718_281_828_459_045, 3.14159265358979, 1e-3];
     let y = [
         0.1000000000000001_f64,
         -2.718281828459,
@@ -151,7 +151,7 @@ fn vector_calls() -> Vec<(&'static str, String)> {
         1.1e-3,
     ];
     let xf = [0.1_f32, -2.7182817, 3.1415927, 1e-3];
-    let yf = [0.10000001_f32, -2.7182813, 3.1415920, 1.1e-3];
+    let yf = [0.10000001_f32, -2.7182813, 3.141_592, 1.1e-3];
     pins! {
         l2_norm(&x);
         l2_norm(&xf);
