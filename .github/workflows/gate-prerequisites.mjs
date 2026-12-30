@@ -356,7 +356,7 @@ function checkReleaseWorkflow(workflow, ci) {
   assert.match(step[0], /if: steps\.exists\.outputs\.found == 'false'/);
   assert.match(step[0], /env:\n {10}CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}\n?$/);
   assert.equal(workflow.match(/CARGO_REGISTRY_TOKEN/g)?.length, 1);
-  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 2);
+  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g)?.length, 3);
   for (const line of workflow.split('\n').filter(text => /^\s*(- )?uses:/.test(text))) {
     assert.match(line, /@[0-9a-f]{40} # \S+$/, line);
     const action = line.split('uses:')[1].trim().split('@')[0];
