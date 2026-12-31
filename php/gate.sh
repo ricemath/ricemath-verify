@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-command -v php >/dev/null 2>&1 || { echo "SKIPPED: PHP: php is not installed, nothing was tested"; exit 0; }
+command -v php >/dev/null 2>&1 || { echo "MISSING TOOL: php" >&2; exit 1; }
 
 echo "== PHP: version and FFI extension"
 php -r 'if (PHP_VERSION_ID < 80200) { fwrite(STDERR, "ERROR: PHP is older than 8.2: " . PHP_VERSION . "\n"); exit(1); }'
