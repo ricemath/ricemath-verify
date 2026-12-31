@@ -5,10 +5,13 @@ from __future__ import annotations
 
 import ctypes as c
 import sys
+from typing import TYPE_CHECKING
 
 from ._errors import ERRORS
-from ._functions import Dyn
 from ._native import LIB, TYPES
+
+if TYPE_CHECKING:
+    from ._functions import Dyn
 
 ERROR_TYPES = ERRORS
 

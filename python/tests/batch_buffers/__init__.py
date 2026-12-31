@@ -37,7 +37,7 @@ def check_batches() -> None:
             try:
                 batch(*inputs, output)
             except verify.InvalidInputError as error:
-                failure_index = getattr(error, "index")
+                failure_index = vars(error)["index"]
             else:
                 msg = "expected the scalar input error"
                 raise AssertionError(msg)
