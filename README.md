@@ -49,6 +49,8 @@ These are the release facts of 2026-12-13:
 - C, MATLAB and Octave, Excel: they are in this repository and in no package registry. Build them from a checkout. See [C](https://github.com/ricemath/ricemath-verify/blob/main/docs/c-api.md), [MATLAB and Octave](https://github.com/ricemath/ricemath-verify/blob/main/docs/matlab.md), [Excel add-in](https://github.com/ricemath/ricemath-verify/blob/main/docs/excel.md) and [Excel XLL add-in](https://github.com/ricemath/ricemath-verify/blob/main/docs/excel-xll.md).
 - Perl: run `cpanm Math::RiceMath::Verify`. It is on CPAN. Build the C library first or set `RICEMATH_VERIFY_LIB`. See [Perl](https://github.com/ricemath/ricemath-verify/blob/main/docs/perl.md).
 
+See [Worked examples](docs/pages/examples.md) for daily numerical checks.
+
 ## Quick start
 
 This program gets a result. It measures the distance of two numbers in ULPs (the steps between two floats) and the relative error.
