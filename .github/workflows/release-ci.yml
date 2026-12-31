@@ -53,11 +53,6 @@ jobs:
         run: |
           cargo build --release --locked -p "$LIB_CAPI_PACKAGE"
           cargo test --release --locked -p "$LIB_CAPI_PACKAGE" --test soname
-      - name: Test the C soname under emulation
-        run: |
-          export CROSS_CONFIG="${CROSS_CONFIG:-$GITHUB_WORKSPACE/.github/cross.toml}"
-          cross build --release --locked -p "$LIB_CAPI_PACKAGE" --target ${{ matrix.target }}
-          RICEMATH_TARGET_TRIPLE=${{ matrix.target }} RICEMATH_CROSS_TARGET=1 cross test --release --locked -p "$LIB_CAPI_PACKAGE" --test soname --target ${{ matrix.target }}
       - name: Test the unpacked package
         run: |
           cargo package --no-verify --allow-dirty
@@ -154,6 +149,11 @@ jobs:
           docker run --privileged --rm tonistiigi/binfmt --install all
           cargo install cross --locked
       - run: cargo fetch --locked
+      - name: Test the C soname under emulation
+        run: |
+          export CROSS_CONFIG="${CROSS_CONFIG:-$GITHUB_WORKSPACE/.github/cross.toml}"
+          cross build --release --locked -p "$LIB_CAPI_PACKAGE" --target ${{ matrix.target }}
+          RICEMATH_TARGET_TRIPLE=${{ matrix.target }} RICEMATH_CROSS_TARGET=1 cross test --release --locked -p "$LIB_CAPI_PACKAGE" --test soname --target ${{ matrix.target }}
       - name: Test the unpacked package
         run: |
           cargo package --no-verify --allow-dirty --locked
