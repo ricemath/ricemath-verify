@@ -104,6 +104,7 @@ These pages show common tasks, step by step:
 - [Read tsv data files](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/read-tsv-data-files.md)
 - [Ulp distance of two floats](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/ulp-distance-of-two-floats.md)
 - [Write a markdown accuracy report](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/write-markdown-accuracy-report.md)
+- [Worked examples](docs/pages/examples.md)
 
 The [guide index](https://github.com/ricemath/ricemath-verify/blob/main/docs/guide/index.md) helps you choose a function.
 
