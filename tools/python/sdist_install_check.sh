@@ -24,7 +24,9 @@ if "$py" -c 'import maturin' 2>/dev/null; then
 else
   mkdir unpacked
   tar -xzf "${archives[0]}" -C unpacked
-  (cd unpacked/* && maturin build --release --offline --config "patch.crates-io.ricemath-core.path='$root/vendor/generated/num-core'" --out "$work/wheelhouse")
+  package=$(find unpacked -mindepth 1 -maxdepth 1 -type d)
+  ln -s "$root/vendor" "$package/vendor"
+  (cd "$package" && maturin build --release --offline --config "patch.crates-io.ricemath-core.path='$root/vendor/generated/num-core'" --out "$work/wheelhouse")
   "$py" -m pip install --no-deps --no-index --find-links "$work/wheelhouse" pyrmathverify
 fi
 mkdir run
