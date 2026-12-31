@@ -1,7 +1,7 @@
 //! SVERIF-2 checks: the replay of the fresh oracle points of
 //! `tests/sverif/generated/fresh_points.tsv` and the tests of the statements of
-//! `docs/sverif/dod.md` that had no test before. An ignored test names a finding of
-//! `docs/sverif/report.md`.
+//! `docs/sverif/dod.md` that had no test before. Remaining proof gaps are recorded
+//! in `docs/sverif/followups.md`.
 
 mod common;
 
@@ -3528,7 +3528,8 @@ fn sverif_followups_cover_every_unresolved_statement() {
     }
     let text = read_repo("docs/sverif/followups.md");
     for id in [
-        "F5", "D3.1", "D3.16", "D5.9", "D5.10", "D5.13", "D6.7", "D7.4", "D7.7", "D8.14",
+        "F2", "F5", "D3.1", "D3.16", "D5.9", "D5.10", "D5.13", "D6.5", "D6.7", "D7.4", "D7.7",
+        "D8.14",
     ] {
         assert!(
             text.lines()
