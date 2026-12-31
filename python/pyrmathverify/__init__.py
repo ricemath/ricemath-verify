@@ -40,7 +40,7 @@ else:
     from ._errors import ERRORS
     from ._errors import VerifyError as VerifyError
     from ._functions import FUNCTIONS
-from ._functions import factory as _factory
+    from ._functions import factory as _factory
     from ._functions import public_names as __all__
     from ._native import LIB
 
