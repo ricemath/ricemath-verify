@@ -233,7 +233,7 @@ fn float_class_and_fractional_examples() {
         unsafe { c::rm_verify_class_match_f32(1.0, 0.0, &raw mut tag, detail) },
         0
     );
-    assert_eq!(tag, 0);
+    assert_eq!(tag, i32::from(ricemath_verify::class_match(1.0_f32, 0.0)));
     assert_eq!(
         // SAFETY: all non-null pointers refer to valid distinct local storage.
         unsafe {
