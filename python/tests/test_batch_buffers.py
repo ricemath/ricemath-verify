@@ -9,6 +9,13 @@ from array import array
 import pyrmathverify as verify
 
 
+def check(condition: bool) -> None:
+    """Raise when a buffer contract fails, including under optimized Python."""
+    if not condition:
+        msg = "batch buffer contract failed"
+        raise AssertionError(msg)
+
+
 def check_batches() -> None:
     """Compare every call and length against its scalar definition."""
     for name in ("abs_error", "rel_error", "ulp_error", "signed_ulp_error", "ulp_size"):
@@ -21,7 +28,7 @@ def check_batches() -> None:
             inputs = (expected,) if name == "ulp_size" else (expected, got)
             batch(*inputs, output)
             want = scalar(1.0) if name == "ulp_size" else scalar(1.0, 1.25)
-            assert output.tobytes() == struct.pack("d", want) * length
+            check(output.tobytes() == struct.pack("d", want) * length)
         for bad in (math.nan, math.inf, -math.inf):
             output = array("d", [0.0] * 3)
             inputs = (array("d", [1.0, bad, 1.0]),)
@@ -34,10 +41,10 @@ def check_batches() -> None:
             else:
                 msg = "expected the scalar input error"
                 raise AssertionError(msg)
-            assert failure_index == 1
-            assert math.isnan(output[1])
-            assert math.isfinite(output[0])
-            assert math.isfinite(output[2])
+            check(failure_index == 1)
+            check(math.isnan(output[1]))
+            check(math.isfinite(output[0]))
+            check(math.isfinite(output[2]))
         output = array("d", [-7.0] * 2)
         try:
             inputs = (
@@ -51,8 +58,8 @@ def check_batches() -> None:
         else:
             msg = "expected a length error"
             raise AssertionError(msg)
-        assert not has_index
-        assert output.tobytes() == array("d", [-7.0] * 2).tobytes()
+        check(not has_index)
+        check(output.tobytes() == array("d", [-7.0] * 2).tobytes())
 
 
 def check_buffer_forms() -> None:
@@ -62,10 +69,10 @@ def check_buffer_forms() -> None:
     storage = array("d", [-7.0] * 4)
     output = memoryview(storage)[::2]
     verify.abs_error_batch(expected, got, output)
-    assert storage.tobytes() == array("d", [1.0, -7.0, 2.0, -7.0]).tobytes()
+    check(storage.tobytes() == array("d", [1.0, -7.0, 2.0, -7.0]).tobytes())
     alias = array("d", [1.0, 2.0])
     verify.abs_error_batch(alias, got, alias)
-    assert alias.tobytes() == array("d", [1.0, 2.0]).tobytes()
+    check(alias.tobytes() == array("d", [1.0, 2.0]).tobytes())
     for invalid in (array("f", [1.0, 2.0]), memoryview(alias).toreadonly()):
         try:
             verify.ulp_size_batch(alias, invalid)
@@ -79,4 +86,3 @@ def check_buffer_forms() -> None:
 if __name__ == "__main__":
     check_batches()
     check_buffer_forms()
-    print("Python batch buffers: PASS")
