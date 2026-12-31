@@ -1442,6 +1442,11 @@ Output:
 float 0.5, ratio 0.5, integer 1
 ```
 
+The index defines no ratio or integer forms for `class`, `write_repr_f64`,
+`write_summary`, or `write_markdown`. Parsing takes text: `parse_f64` offers
+float and double results. Functions without real-number inputs retain their
+existing entry points.
+
 These indexed forms have no added C entry point:
 
 - `rm_verify_parse_f64_f32`: use `rm_verify_parse_f32`, the existing float parser.
