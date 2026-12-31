@@ -71,6 +71,15 @@ fn setup(name: &str, fail: bool) -> (PathBuf, String) {
     ] {
         assert!(run(&repo, &[], &[], "git", g).status.success());
     }
+    // The base commit is on a shared branch, as after a fetch.
+    let r = run(
+        &repo,
+        &[],
+        &[],
+        "git",
+        &["update-ref", "refs/remotes/origin/main", "HEAD"],
+    );
+    assert!(r.status.success());
     let path = format!("{}:/usr/bin:/bin", bin.display());
     (repo, path)
 }
