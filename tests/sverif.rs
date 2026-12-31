@@ -45,18 +45,34 @@ fn fresh_rows() -> Vec<Fresh> {
         .collect()
 }
 
-/// Checks `y` against the oracle `o` with the bound `4 (eps |o| + tiny)` of the route
-/// tolerances (and route X with `bound + |x - o|`); returns a failure text.
+/// Compare finite oracle values using the route bound; absolute errors are exact.
+/// The factor 4 and `MIN_POSITIVE` follow `spec/metric_rel.yaml` and the shared
+/// replay helper. This finite-sample bound is not a worst-case accuracy proof.
 fn within<T: Float>(row: &Fresh, y: f64) -> Option<String> {
-    let o: f64 = row.value.parse().unwrap_or(f64::NAN);
-    let bound = 4.0 * (T::EPSILON.to_f64() * o.abs() + T::MIN_POSITIVE.to_f64());
+    let Ok(o) = row.value.parse::<f64>() else {
+        return Some(format!("invalid oracle value: {}", row.value));
+    };
+    if !y.is_finite() || !o.is_finite() {
+        return Some(format!("nonfinite result or oracle: {y}, {o}"));
+    }
+    let bound = if row.function == "abs_error" {
+        0.0
+    } else {
+        4.0 * (T::EPSILON.to_f64() * o.abs() + T::MIN_POSITIVE.to_f64())
+    };
     if (y - o).abs() > bound {
         return Some(format!(
             "{} {} {}: want {o:e}, got {y:e}",
             row.function, row.ty, row.args
         ));
     }
-    let x = row.upstream.as_ref()?.parse::<f64>().ok()?;
+    let x = row.upstream.as_ref()?;
+    let Ok(x) = x.parse::<f64>() else {
+        return Some(format!("invalid upstream value: {x}"));
+    };
+    if !x.is_finite() {
+        return Some(format!("nonfinite upstream value: {x}"));
+    }
     ((y - x).abs() > bound + (x - o).abs()).then(|| {
         format!(
             "{} {} {}: upstream {x:e}, got {y:e}",
@@ -87,7 +103,12 @@ fn replay<T: Float>() -> (usize, Vec<String>) {
             }
             "ulp_size" => {
                 let text = ulp_size(a[0]).map(common::hex);
-                if text.as_deref().ok() != Some(row.value.as_str()) {
+                if text.as_deref().ok() != Some(row.value.as_str())
+                    || row
+                        .upstream
+                        .as_ref()
+                        .is_some_and(|x| text.as_deref().ok() != Some(x.as_str()))
+                {
                     failed.push(format!(
                         "ulp_size {}: want {}, got {text:?}",
                         row.args, row.value
@@ -105,10 +126,7 @@ fn replay<T: Float>() -> (usize, Vec<String>) {
         match (&row.error, got) {
             (Some(want), Err(e)) if common::token(&e) == *want => {}
             (None, Ok(y)) if is_ulp_error => {
-                let o: f64 = row.value.parse().unwrap_or(f64::NAN);
-                if (y - o).abs() > 4.0 * (f64::EPSILON * o.abs() + f64::MIN_POSITIVE) {
-                    failed.push(format!("ulp_error {}: want {o:e}, got {y:e}", row.args));
-                }
+                failed.extend(within::<f64>(row, y));
             }
             (None, Ok(y)) => failed.extend(within::<T>(row, y)),
             (want, got) => failed.push(format!(
@@ -3469,6 +3487,11 @@ fn fresh_replay_rejects_nonfinite_and_malformed_results() {
     assert!(within::<f64>(&row, 1.0).is_some());
     row.upstream = Some("NaN".to_string());
     assert!(within::<f64>(&row, 1.0).is_some());
+    row.upstream = None;
+    assert!(within::<f64>(&row, 1.0).is_none());
+    row.function = "abs_error".to_string();
+    assert!(within::<f64>(&row, 1.0 + f64::EPSILON).is_some());
+    assert!(within::<f32>(&row, 1.0 + f64::from(f32::EPSILON)).is_some());
 }
 
 #[test]
@@ -3484,7 +3507,10 @@ fn d3_16_saturated_histogram_add_merge_and_total() {
         ok(merge_histograms(&mut h, &copy));
     }
     assert_eq!(h.cell(0, 0), u64::MAX);
-    assert_eq!((h.under(), h.over(), h.nan()), (u64::MAX, u64::MAX, u64::MAX));
+    assert_eq!(
+        (h.under(), h.over(), h.nan()),
+        (u64::MAX, u64::MAX, u64::MAX)
+    );
     assert_eq!(histogram_total(&h), u64::MAX);
     let saturated = h.clone();
     for x in [0.5, -1.0, 2.0, f64::NAN] {
