@@ -341,3 +341,8 @@ pub fn max_ulp_distance<T: Float>(expected: &[T], got: &[T]) -> Result<(u64, usi
     }
     Ok(best)
 }
+
+#[rustfmt::skip]
+#[path = "generated/vector.rs"]
+mod forms;
+pub use forms::*;

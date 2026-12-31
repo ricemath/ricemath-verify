@@ -563,3 +563,8 @@ pub fn error_quantile<const X: usize, const Y: usize>(
     }
     Ok(None)
 }
+
+#[rustfmt::skip]
+#[path = "generated/histogram.rs"]
+mod forms;
+pub use forms::*;

@@ -1,0 +1,6 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+x_bin	yes	rounded	-	rounded	yes		&Axis::Linear { lo: 0.0, hi: 8.0 }, 4, 5.0	uncertain: to do
+error_bin	-	-	-	-	-			no real number
+merge_histograms	-	-	-	-	-			no real number
+histogram_total	-	-	-	-	-			no real number
+error_quantile	-	-	-	-	-			no real number

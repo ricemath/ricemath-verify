@@ -1,0 +1,6 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+parse_f64	yes	rounded	-	-	-		"1.25"	no real parameter
+parse_f32	-	-	-	-	-			no real number
+parse_expect	-	-	-	-	-			no real number
+list	-	-	-	-	-			no real number
+write_repr_f64	yes	rounded	-	rounded	yes		&mut text, 0.1_f64	uncertain: to do

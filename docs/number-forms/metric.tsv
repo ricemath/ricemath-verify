@@ -1,0 +1,5 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+class	yes	native	-	rounded	yes		-0.0_f64	uncertain: to do
+class_match	yes	native	-	rounded	yes		1.0_f64, 0.0	uncertain: the result is not a real number
+abs_error	yes	native	-	rounded	yes		1.0_f64, 1.5	uncertain: to do
+rel_error	yes	native	-	rounded	yes		4.0_f64, 5.0	uncertain: to do
