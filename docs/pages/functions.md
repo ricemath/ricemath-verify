@@ -6,7 +6,6 @@
 
 `ricemath-verify` is a small library that tells you how far a computer's answer is from the right answer. It also tells you if that error is small enough for your purpose.
 
-Each function `name` takes `f64`. Its `name_f32` form takes `f32` and rounds once; `name_u` takes measured numbers; `name_ratio` takes integers and exact ratios. A ratio result is exact when its list row gives an exact formula. Otherwise, it rounds each input once to `f64` and returns the plain function's result. For example, `abs_error(1.0_f64, 1.5)` returns `0.5`; `x_bin_f32(&Axis::Linear { lo: 0.0, hi: 8.0 }, 4, 1.0_f32)` returns `XBin::Bin(0)`; and `abs_error_ratio((1, 3), 1)` returns the plain result after input conversion. The `docs/number-forms.tsv` file has the complete list. A 64-bit integer that `f64` cannot hold exactly is an error.
 
 ### What you can do with it
 
@@ -40,6 +39,8 @@ Each function `name` takes `f64`. Its `name_f32` form takes `f32` and rounds onc
 Suppose a function must give `2.0`, and it gives `2.000000000000001` instead. For 64-bit numbers, [`ulp_distance`](#ulp_distance) counts `2` steps between them. With a limit of `4` steps, [`check`](#check) passes the answer. The number between them is `2.0000000000000004`, one step above the expected answer.
 
 ## Words to know
+
+Each function `name` takes `f64`. Its `name_f32` form takes `f32` and rounds once; `name_u` takes measured numbers; `name_ratio` takes integers and exact ratios. A ratio result is exact when its list row gives an exact formula. Otherwise, it rounds each input once to `f64` and returns the plain function's result. For example, `abs_error(1.0_f64, 1.5)` returns `0.5`; `x_bin_f32(&Axis::Linear { lo: 0.0, hi: 8.0 }, 4, 1.0_f32)` returns `XBin::Bin(0)`; and `abs_error_ratio((1, 3), 1)` returns the plain result after input conversion. The `docs/number-forms.tsv` file has the complete list. A 64-bit integer that `f64` cannot hold exactly is an error.
 
 - **[Float](https://en.wikipedia.org/wiki/Floating-point_arithmetic):** a number that a computer stores with a fixed number of digits. This library uses the two common sizes: 32 [bits](https://en.wikipedia.org/wiki/Bit) (`f32`) and 64 bits (`f64`).
 - **Expected value:** the answer that you know is right.
