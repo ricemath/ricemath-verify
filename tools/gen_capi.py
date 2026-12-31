@@ -31,7 +31,7 @@ extern "C" {
 """
 WRITER = "typedef int32_t (*RmVerifyWriter)(void *, const uint8_t *, size_t); /* 0 is success. */"
 MIRROR = r'^mirror!\((\w+)(<T>)?, "(.*?)", \{(.*)\}\);$'
-FIXED = r"^/// ([^\n]*)\n#\[unsafe\(no_mangle\)\]\npub extern \"C\" fn (\w+)\((.*?)\) -> (.+) \{$"
+FIXED = r"^/// ([^\n]*)(?:\n///[^\n]*)*\n#\[unsafe\(no_mangle\)\]\npub extern \"C\" fn (\w+)\((.*?)\) -> (.+) \{$"
 STRUCT = r"^/// ([^\n]*)\n#\[repr\(C\)\]\n(?:#\[derive[^\n]*\n)?pub struct (\w+) \{\n(.*?)^\}$"
 
 

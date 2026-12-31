@@ -1228,3 +1228,101 @@ mod tests {
     layout!(score_f64_layout,RmVerifyScore<f64>,136,tiers:0,axis:96,lo:104,hi:112,cases:120,len:128);
     layout!(score_f32_layout,RmVerifyScore<f32>,112,tiers:0,axis:72,lo:80,hi:88,cases:96,len:104);
 }
+
+// Batch pointers obey the same non-null, disjoint output contract as scalar exports.
+fn batch_output<'a>(data: *mut f64, len: usize) -> &'a mut [f64] {
+    // SAFETY: the export caller supplies a writable, aligned, disjoint allocation.
+    unsafe { core::slice::from_raw_parts_mut(data, len) }
+}
+fn run_batch(
+    nulls: &[(bool, &'static str)],
+    params: &[&[&str]],
+    call: impl FnOnce() -> Result<(), ricemath_verify::batch::BatchError>,
+) -> Result<(), Fault> {
+    let mut first_index = None;
+    run(nulls, params, || call().map_err(|failure| match failure {
+        ricemath_verify::batch::BatchError::Element { index, error } => {
+            first_index = Some(index);
+            error
+        }
+        ricemath_verify::batch::BatchError::Length { name, .. } => Error::InvalidInput {
+            name,
+            reason: "length must equal the first input length",
+        },
+    })).map_err(|mut fault| {
+        if first_index.is_some() { fault.reason.1 = first_index; }
+        fault
+    })
+}
+type BinaryBatch = fn(&[f64], &[f64], &mut [f64]) -> Result<(), ricemath_verify::batch::BatchError>;
+fn binary_batch(
+    first: (*const f64, usize), second: (*const f64, usize), output: (*mut f64, usize),
+    first_name: &'static str, call: BinaryBatch,
+) -> Result<(), Fault> {
+    run_batch(
+        &[(first.0.is_null(), first_name), (false, "first_len"),
+          (second.0.is_null(), "got"), (false, "got_len"),
+          (output.0.is_null(), "output"), (false, "output_len")],
+        &[&[first_name], &["first_len"], &["got"], &["got_len"], &["output"], &["output_len"]],
+        || call(borrowed(first.0, first.1), borrowed(second.0, second.1), batch_output(output.0, output.1)),
+    )
+}
+
+/// Batch abs_error; writes all entries, NaN on failure; detail.index is the first failing element.
+///
+/// # Safety
+/// Pointers must be non-null, aligned and valid for their lengths, even when empty.
+/// Each slice must fit one allocation and isize::MAX bytes. Output and detail must
+/// be disjoint from all inputs and each other. Inputs may overlap each other.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_verify_abs_error_batch(expected: *const f64, expected_len: usize, got: *const f64, got_len: usize, output: *mut f64, output_len: usize, detail: *mut RmVerifyErrorDetail) -> i32 {
+    finish(binary_batch((expected, expected_len), (got, got_len), (output, output_len), "expected", ricemath_verify::batch::abs_error_batch), detail)
+}
+
+/// Batch rel_error; writes all entries, NaN on failure; detail.index is the first failing element.
+///
+/// # Safety
+/// Pointers must be non-null, aligned and valid for their lengths, even when empty.
+/// Each slice must fit one allocation and isize::MAX bytes. Output and detail must
+/// be disjoint from all inputs and each other. Inputs may overlap each other.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_verify_rel_error_batch(expected: *const f64, expected_len: usize, got: *const f64, got_len: usize, output: *mut f64, output_len: usize, detail: *mut RmVerifyErrorDetail) -> i32 {
+    finish(binary_batch((expected, expected_len), (got, got_len), (output, output_len), "expected", ricemath_verify::batch::rel_error_batch), detail)
+}
+
+/// Batch ulp_error; writes all entries, NaN on failure; detail.index is the first failing element.
+///
+/// # Safety
+/// Pointers must be non-null, aligned and valid for their lengths, even when empty.
+/// Each slice must fit one allocation and isize::MAX bytes. Output and detail must
+/// be disjoint from all inputs and each other. Inputs may overlap each other.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_verify_ulp_error_batch(oracle: *const f64, oracle_len: usize, got: *const f64, got_len: usize, output: *mut f64, output_len: usize, detail: *mut RmVerifyErrorDetail) -> i32 {
+    finish(binary_batch((oracle, oracle_len), (got, got_len), (output, output_len), "oracle", ricemath_verify::batch::ulp_error_batch), detail)
+}
+
+/// Batch signed_ulp_error; writes all entries, NaN on failure; detail.index is the first failing element.
+///
+/// # Safety
+/// Pointers must be non-null, aligned and valid for their lengths, even when empty.
+/// Each slice must fit one allocation and isize::MAX bytes. Output and detail must
+/// be disjoint from all inputs and each other. Inputs may overlap each other.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_verify_signed_ulp_error_batch(oracle: *const f64, oracle_len: usize, got: *const f64, got_len: usize, output: *mut f64, output_len: usize, detail: *mut RmVerifyErrorDetail) -> i32 {
+    finish(binary_batch((oracle, oracle_len), (got, got_len), (output, output_len), "oracle", ricemath_verify::batch::signed_ulp_error_batch), detail)
+}
+
+/// Batch ulp_size; writes all entries, NaN on failure; detail.index is the first failing element.
+///
+/// # Safety
+/// Pointers must be non-null, aligned and valid for their lengths, even when empty.
+/// Each slice must fit one allocation and isize::MAX bytes. Output and detail must
+/// be disjoint from all inputs and each other.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_verify_ulp_size_batch(x: *const f64, x_len: usize, output: *mut f64, output_len: usize, detail: *mut RmVerifyErrorDetail) -> i32 {
+    finish(run_batch(
+        &[(x.is_null(), "x"), (false, "x_len"), (output.is_null(), "output"), (false, "output_len")],
+        &[&["x"], &["x_len"], &["output"], &["output_len"]],
+        || ricemath_verify::batch::ulp_size_batch(borrowed(x, x_len), batch_output(output, output_len)),
+    ), detail)
+}
