@@ -8,7 +8,7 @@ import test from 'node:test';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
-const tools = 'alr c++ cargo cc clang-tidy cppcheck eslint fpm g++ gcc gfortran gnatcheck gnatformat gnatprove go gprbuild gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 R Rscript ruff rustup staticcheck tsc awk bash cat cmp cobc cp cut diff dirname dotnet env find git gofmt grep head jar java javac javadoc kotlinc ls make maturin mkdir mktemp mv nice php pkg-config podchecker pyright readlink rm sed sh sort swift tar tee touch tr uname wc wine x86_64-w64-mingw32-gcc'.split(' ');
+const tools = 'alr c++ cargo cc clang-tidy cppcheck eslint fpm g++ gcc gfortran gnatcheck gnatformat gnatprove go gprbuild gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 R Rscript ruff rustc rustup staticcheck tsc awk bash cat cmp cobc cp cut diff dirname dotnet env find git gofmt grep head jar java javac javadoc kotlinc ls make maturin mkdir mktemp mv nice php pkg-config podchecker pyright readlink rm sed sh sort swift tar tee touch tr uname wc wine x86_64-w64-mingw32-gcc'.split(' ');
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'x86_64-pc-windows-gnu'];
 
 function runGate({ missingTool, missingTools = [], missingTarget, rustupFails, module, missingPackage, component, workflow, prefixOnly = true } = {}) {
@@ -32,9 +32,9 @@ function runGate({ missingTool, missingTools = [], missingTarget, rustupFails, m
       } else if (tool === 'perl' && module?.startsWith('Perl')) {
         body = `[[ "$1" != '-M${module.slice(5)}' ]]`;
       } else if (tool === 'python3' && module?.startsWith('Python ')) {
-        body = `[[ "$*" != ' -c import ${module.slice(7)}' && "$*" != '-c import ${module.slice(7)}' ]]`;
+        body = `[[ "$*" != '-c import ${module.slice(7)}' ]]`;
       } else if (tool === 'Rscript' && module?.startsWith('R ')) {
-        body = `[[ \"$*\" != *\"'${module.slice(2)}'\"* ]]`;
+        body = `[[ "$*" != *"'${module.slice(2)}'"* ]]`;
       }
       writeFileSync(join(bin, tool), `#!/bin/bash\n${body}\n`);
       chmodSync(join(bin, tool), 0o755);

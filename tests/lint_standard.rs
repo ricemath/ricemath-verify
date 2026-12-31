@@ -68,6 +68,24 @@ for source, expected_count, expected_fault in cases:
     ]);
 }
 
+#[test]
+fn given_no_ruff_when_lint_checker_runs_then_it_reports_missing_tool() {
+    python(&[
+        "-c",
+        r#"
+import runpy
+checker = runpy.run_path('tools/lint/check_lints.py')
+checker['shutil'].which = lambda _: None
+try:
+    checker['ruff_pairs'](checker['ROOT'])
+except ValueError as error:
+    assert str(error) == 'MISSING TOOL: ruff', error
+else:
+    raise AssertionError('missing ruff passed the lint checker')
+"#,
+    ]);
+}
+
 fn rejects_fixture(decode: impl FnOnce() + core::panic::UnwindSafe, message: &str) {
     let failure = std::panic::catch_unwind(decode).expect_err("bad fixture must fail");
     let text = failure

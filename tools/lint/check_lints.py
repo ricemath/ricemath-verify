@@ -177,7 +177,8 @@ def ruff_pairs(root: Path) -> set[tuple[str, str]]:
         if path.suffix == ".py" and path.relative_to(root).parts[0] in {"tools", "tests"}
     }
     if shutil.which("ruff") is None:
-        raise ValueError("MISSING TOOL: ruff")
+        message = "MISSING TOOL: ruff"
+        raise ValueError(message)
     # Run Ruff over the whole root with a fixed argument list, without a shell, and keep
     # only the diagnostics of the checked source paths.
     result = subprocess.run(
