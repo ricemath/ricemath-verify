@@ -16,7 +16,13 @@ fn script() -> Option<PathBuf> {
     }
 }
 
-fn run(dir: &Path, args: &[&str], envs: &[(&str, &str)], prog: &str, pargs: &[&str]) -> std::process::Output {
+fn run(
+    dir: &Path,
+    args: &[&str],
+    envs: &[(&str, &str)],
+    prog: &str,
+    pargs: &[&str],
+) -> std::process::Output {
     let mut c = Command::new(prog);
     c.current_dir(dir).args(pargs).args(args);
     for (k, v) in envs {
@@ -40,11 +46,29 @@ fn setup(name: &str, fail: bool) -> (PathBuf, String) {
     std::fs::write(repo.join("perl/lib/A.pm"), "1;\n").unwrap();
     // Each false tool exits 0, except perlcritic when `fail` is set.
     for tool in ["gofmt", "go", "golangci-lint", "perlcritic", "podchecker"] {
-        let code = if fail && tool == "perlcritic" { 1 } else { 0 };
+        let code = i32::from(fail && tool == "perlcritic");
         std::fs::write(bin.join(tool), format!("#!/bin/sh\nexit {code}\n")).unwrap();
-        run(&base, &[], &[], "chmod", &["+x", bin.join(tool).to_str().unwrap()]);
+        run(
+            &base,
+            &[],
+            &[],
+            "chmod",
+            &["+x", bin.join(tool).to_str().unwrap()],
+        );
     }
-    for g in [&["init", "-q"][..], &["add", "-A"], &["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base"]] {
+    for g in [
+        &["init", "-q"][..],
+        &["add", "-A"],
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-qm",
+            "base",
+        ],
+    ] {
         assert!(run(&repo, &[], &[], "git", g).status.success());
     }
     let path = format!("{}:/usr/bin:/bin", bin.display());
@@ -52,8 +76,17 @@ fn setup(name: &str, fail: bool) -> (PathBuf, String) {
 }
 
 fn lint(repo: &Path, path: &str, args: &[&str]) -> (i32, String) {
-    let o = run(repo, args, &[("PATH", path), ("HOME", "/nonexistent")], "sh", &["tools/lint.sh"]);
-    (o.status.code().unwrap_or(-1), String::from_utf8_lossy(&o.stdout).into_owned())
+    let o = run(
+        repo,
+        args,
+        &[("PATH", path), ("HOME", "/nonexistent")],
+        "sh",
+        &["tools/lint.sh"],
+    );
+    (
+        o.status.code().unwrap_or(-1),
+        String::from_utf8_lossy(&o.stdout).into_owned(),
+    )
 }
 
 #[test]
@@ -64,7 +97,10 @@ fn clean_branch_names_no_language() {
     let (repo, path) = setup("clean", false);
     let (code, out) = lint(&repo, &path, &[]);
     assert_eq!(code, 0, "{out}");
-    assert!(!out.contains("lint: go") && !out.contains("lint: perl"), "{out}");
+    assert!(
+        !out.contains("lint: go") && !out.contains("lint: perl"),
+        "{out}"
+    );
 }
 
 #[test]
