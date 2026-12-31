@@ -264,6 +264,42 @@ int32_t rm_verify_error_kind(int32_t code);
 const char *rm_verify_error_kind_name(int32_t code);
 /* Returns the core version as a static terminated string. */
 const char *rm_verify_version(void);
+/* Checked ratio inputs for ulp_error. */
+int32_t rm_verify_ulp_error_ratio(rm_ratio oracle, rm_ratio got, double *out, RmVerifyErrorDetail *detail);
+/* Checked i64 inputs for ulp_error. */
+int32_t rm_verify_ulp_error_i64(int64_t oracle, int64_t got, double *out, RmVerifyErrorDetail *detail);
+/* Checked ratio inputs for signed_ulp_error. */
+int32_t rm_verify_signed_ulp_error_ratio(rm_ratio oracle, rm_ratio got, double *out, RmVerifyErrorDetail *detail);
+/* Checked i64 inputs for signed_ulp_error. */
+int32_t rm_verify_signed_ulp_error_i64(int64_t oracle, int64_t got, double *out, RmVerifyErrorDetail *detail);
+/* Checked ratio inputs for class_match. */
+int32_t rm_verify_class_match_ratio(rm_ratio expected, rm_ratio got, int32_t *out, RmVerifyErrorDetail *detail);
+/* Checked i64 inputs for class_match. */
+int32_t rm_verify_class_match_i64(int64_t expected, int64_t got, int32_t *out, RmVerifyErrorDetail *detail);
+/* Checked ratio inputs for abs_error. */
+int32_t rm_verify_abs_error_ratio(rm_ratio expected, rm_ratio got, double *out, RmVerifyErrorDetail *detail);
+/* Checked i64 inputs for abs_error. */
+int32_t rm_verify_abs_error_i64(int64_t expected, int64_t got, double *out, RmVerifyErrorDetail *detail);
+/* Checked ratio inputs for rel_error. */
+int32_t rm_verify_rel_error_ratio(rm_ratio expected, rm_ratio got, double *out, RmVerifyErrorDetail *detail);
+/* Checked i64 inputs for rel_error. */
+int32_t rm_verify_rel_error_i64(int64_t expected, int64_t got, double *out, RmVerifyErrorDetail *detail);
+/* Checked ratio inputs for min_abs. */
+int32_t rm_verify_min_abs_ratio(rm_ratio expected, rm_ratio got, double *out, RmVerifyErrorDetail *detail);
+/* Checked i64 inputs for min_abs. */
+int32_t rm_verify_min_abs_i64(int64_t expected, int64_t got, double *out, RmVerifyErrorDetail *detail);
+/* Checked ratio inputs for min_rel. */
+int32_t rm_verify_min_rel_ratio(rm_ratio expected, rm_ratio got, double *out, RmVerifyErrorDetail *detail);
+/* Checked i64 inputs for min_rel. */
+int32_t rm_verify_min_rel_i64(int64_t expected, int64_t got, double *out, RmVerifyErrorDetail *detail);
+/* Checked ratio inputs for ulp_distance. */
+int32_t rm_verify_ulp_distance_ratio(rm_ratio a, rm_ratio b, uint64_t *out, int32_t *present, RmVerifyErrorDetail *detail);
+/* Checked i64 inputs for ulp_distance. */
+int32_t rm_verify_ulp_distance_i64(int64_t a, int64_t b, uint64_t *out, int32_t *present, RmVerifyErrorDetail *detail);
+/* Checked ratio inputs for ulp_size. */
+int32_t rm_verify_ulp_size_ratio(rm_ratio x, double *out, RmVerifyErrorDetail *detail);
+/* Checked i64 inputs for ulp_size. */
+int32_t rm_verify_ulp_size_i64(int64_t x, double *out, RmVerifyErrorDetail *detail);
 #ifdef __cplusplus
 }
 #endif
