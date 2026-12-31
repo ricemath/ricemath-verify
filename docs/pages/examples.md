@@ -77,7 +77,7 @@ fn main() -> Result<(), ricemath_verify::Error> {
     let norm = l2_norm(&expected)?;
     let relative = rel_l2_error(&expected, &got)?;
     let largest = max_abs_error(&expected, &got)?;
-    println!("norm={norm} m; relative L2={relative}; largest={largest:?} (m, index)");
+    println!("norm={norm} m; relative L2={relative}; largest=({}, {}) (m, index)", largest.0, largest.1);
     Ok(())
 }
 ```

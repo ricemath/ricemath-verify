@@ -408,7 +408,7 @@ fn worked_examples_run_and_print_the_documented_result() {
     let work = std::env::temp_dir().join(format!("worked_examples_{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
     let mut count = 0;
-    for (index, section) in page.split("## ").skip(2).enumerate() {
+    for (index, section) in page.split("## ").skip(1).enumerate() {
         let heading = section.lines().next().unwrap_or_default();
         let (rust_code, after_rust) = section
             .split_once("```rust\n")
