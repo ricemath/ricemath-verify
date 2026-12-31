@@ -1,0 +1,6 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+abs_error_batch	yes	-	-	-	-			?
+rel_error_batch	yes	-	-	-	-			?
+ulp_size_batch	yes	-	-	-	-			?
+ulp_error_batch	yes	-	-	-	-			?
+signed_ulp_error_batch	yes	-	-	-	-			?
