@@ -217,6 +217,11 @@ pub fn rel_error<T: Float>(expected: T, got: T) -> Result<T, Error> {
     }
 }
 
+#[rustfmt::skip]
+#[path = "generated/metric.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::{Class, abs_error, class, class_match, rel_error};

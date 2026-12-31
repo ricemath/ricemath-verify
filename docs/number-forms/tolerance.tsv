@@ -1,0 +1,5 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+check	yes	native	-	rounded	yes		&Tolerance::AbsRel { abs: 0.25_f64, rel: 0.0 }, 1.0, 1.25	uncertain: the result is not a real number
+first_passing	yes	native	-	rounded	yes		&[Tolerance::AbsRel { abs: 0.25_f64, rel: 0.0 }], 1.0, 1.25	uncertain: to do
+min_abs	yes	native	-	rounded	yes		1.0_f64, 1.25	uncertain: to do
+min_rel	yes	native	-	rounded	yes		2.0_f64, 3.0	uncertain: to do
