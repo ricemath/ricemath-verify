@@ -4,6 +4,9 @@ Build the C library from this checkout. See [the C API](../docs/c-api.md).
 
 ## Number types
 
+The forms use the plain function's name with an ending:
+`rm_verify_<name>_f32`, `rm_verify_<name>_ratio`, or `rm_verify_<name>_i64`.
+The list below names the forms that are unavailable and explains why.
 
 The plain form takes `double`. The `_f32` form uses `float` where the existing binding
 has a generic real value. Mixed-precision oracle coordinates and the axis of `x_bin`
