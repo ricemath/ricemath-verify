@@ -1,0 +1,1 @@
+- Added `docs/assistant/functions.json`: one entry for each public function of the Python package, with a summary, other names, units, an example and a source. `docs/assistant/questions.tsv` holds questions that the word search must answer. `tools/check_assistant.py` checks both in the gate, and the wheel carries `assistant.json`.
