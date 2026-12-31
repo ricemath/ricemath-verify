@@ -124,7 +124,10 @@ fn completed_function_changes_only_its_language_file() {
     tree.put("go/api.go", "alpha gamma\n");
     tree.bad(&[], "go: alpha is there: run --write");
     tree.good(&["--write"]);
-    assert_eq!(tree.read("tools/language_gaps/go.txt"), format!("{HEADER}beta\n").as_bytes());
+    assert_eq!(
+        tree.read("tools/language_gaps/go.txt"),
+        format!("{HEADER}beta\n").as_bytes()
+    );
     assert_eq!(fs::read(&other).unwrap(), bytes);
     assert_eq!(fs::metadata(&other).unwrap().modified().unwrap(), modified);
     tree.put("go/api.go", "alpha beta gamma\n");
@@ -177,12 +180,21 @@ fn existing_coverage_and_exception_checks_stay_strict() {
     tree.good(&["--write"]);
     tree.put("docs/language-coverage.md", "| go | alpha | later |\n");
     tree.bad(&[], "go: alpha: this is no reason: later");
-    tree.put("docs/language-coverage.md", "| go | gamma | valid reason |\n");
+    tree.put(
+        "docs/language-coverage.md",
+        "| go | gamma | valid reason |\n",
+    );
     tree.bad(&[], "go: gamma: the exception is not necessary");
-    tree.put("docs/language-coverage.md", "| go | alpha | unsupported representation |\n");
+    tree.put(
+        "docs/language-coverage.md",
+        "| go | alpha | unsupported representation |\n",
+    );
     tree.bad(&[], "go: alpha is there: run --write");
     tree.good(&["--write"]);
-    assert_eq!(tree.read("tools/language_gaps/go.txt"), format!("{HEADER}beta\n").as_bytes());
+    assert_eq!(
+        tree.read("tools/language_gaps/go.txt"),
+        format!("{HEADER}beta\n").as_bytes()
+    );
 }
 
 #[test]
@@ -214,5 +226,28 @@ fn independent_language_completions_merge_without_conflict() {
             tree.read(&format!("tools/language_gaps/{language}.txt")),
             format!("{HEADER}beta\n").as_bytes()
         );
+    }
+}
+
+#[test]
+fn conflict_recovery_is_documented_for_language_writers() {
+    // Given the repository instructions, when a writer resolves a gap conflict,
+    // then both pages specify the base version, removal, and the checker command.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools").is_dir() {
+        return;
+    }
+    for path in ["AGENTS.md", "docs/language-coverage.md"] {
+        let text = fs::read_to_string(root.join(path)).unwrap();
+        for instruction in [
+            "tools/language_gaps/LANGUAGE.txt",
+            "change only the file of your language",
+            "python3 -I tools/check_language_functions.py --write",
+            "take the version of the base",
+            "`git rm`",
+            "Never join both sides",
+        ] {
+            assert!(text.contains(instruction), "{path}: {instruction}");
+        }
     }
 }
