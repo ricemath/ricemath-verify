@@ -32,7 +32,9 @@ fn built_library() -> Result<Option<PathBuf>, Box<dyn Error>> {
         }
     }
     if cfg!(target_env = "musl") || std::env::var_os("RICEMATH_CROSS_TARGET").is_some() {
-        eprintln!(
+        use std::io::Write as _;
+        let _ = writeln!(
+            std::io::stderr().lock(),
             "{SHORT} is not available for this musl or emulated target; soname check skipped"
         );
         return Ok(None);
