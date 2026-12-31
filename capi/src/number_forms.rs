@@ -11,7 +11,7 @@ pub unsafe extern "C" fn rm_verify_ulp_error_ratio(oracle: RmRatio, got: RmRatio
         let oracle = ratio_real(oracle, "oracle")?;
         let got = ratio_real(got, "got")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_ulp_error(oracle, got, out, &mut forwarded) };
+        let code = unsafe { rm_verify_ulp_error(oracle, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -31,7 +31,7 @@ fn ulp_error_ratio_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_ulp_error_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &mut out, core::ptr::null_mut()), super::rm_verify_ulp_error(1.0, 1.5, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_ulp_error_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &mut out, core::ptr::null_mut()), rm_verify_ulp_error(1.0, 1.5, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }
 /// Checked i64 inputs for ulp_error.
@@ -45,7 +45,7 @@ pub unsafe extern "C" fn rm_verify_ulp_error_i64(oracle: i64, got: i64, out: *mu
         let oracle = integer_real(oracle, "oracle")?;
         let got = integer_real(got, "got")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_ulp_error(oracle, got, out, &mut forwarded) };
+        let code = unsafe { rm_verify_ulp_error(oracle, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -65,7 +65,7 @@ fn ulp_error_i64_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_ulp_error_i64(1, 3, &mut out, core::ptr::null_mut()), super::rm_verify_ulp_error(1.0, 3.0, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_ulp_error_i64(1, 3, &mut out, core::ptr::null_mut()), rm_verify_ulp_error(1.0, 3.0, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }
 /// Checked ratio inputs for signed_ulp_error.
@@ -79,7 +79,7 @@ pub unsafe extern "C" fn rm_verify_signed_ulp_error_ratio(oracle: RmRatio, got: 
         let oracle = ratio_real(oracle, "oracle")?;
         let got = ratio_real(got, "got")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_signed_ulp_error(oracle, got, out, &mut forwarded) };
+        let code = unsafe { rm_verify_signed_ulp_error(oracle, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -99,7 +99,7 @@ fn signed_ulp_error_ratio_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_signed_ulp_error_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &mut out, core::ptr::null_mut()), super::rm_verify_signed_ulp_error(1.0, 1.5, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_signed_ulp_error_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &mut out, core::ptr::null_mut()), rm_verify_signed_ulp_error(1.0, 1.5, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }
 /// Checked i64 inputs for signed_ulp_error.
@@ -113,7 +113,7 @@ pub unsafe extern "C" fn rm_verify_signed_ulp_error_i64(oracle: i64, got: i64, o
         let oracle = integer_real(oracle, "oracle")?;
         let got = integer_real(got, "got")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_signed_ulp_error(oracle, got, out, &mut forwarded) };
+        let code = unsafe { rm_verify_signed_ulp_error(oracle, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -133,7 +133,7 @@ fn signed_ulp_error_i64_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_signed_ulp_error_i64(1, 3, &mut out, core::ptr::null_mut()), super::rm_verify_signed_ulp_error(1.0, 3.0, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_signed_ulp_error_i64(1, 3, &mut out, core::ptr::null_mut()), rm_verify_signed_ulp_error(1.0, 3.0, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }
 /// Checked ratio inputs for class_match.
@@ -147,7 +147,7 @@ pub unsafe extern "C" fn rm_verify_class_match_ratio(expected: RmRatio, got: RmR
         let expected = ratio_real(expected, "expected")?;
         let got = ratio_real(got, "got")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_class_match(expected, got, out, &mut forwarded) };
+        let code = unsafe { rm_verify_class_match(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -167,7 +167,7 @@ fn class_match_ratio_example() {
     let mut out: i32 = Default::default();
     let mut plain_out: i32 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_class_match_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 0, den: 1 }, &mut out, core::ptr::null_mut()), super::rm_verify_class_match(1.0, 0.0, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_class_match_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 0, den: 1 }, &mut out, core::ptr::null_mut()), rm_verify_class_match(1.0, 0.0, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }
 /// Checked i64 inputs for class_match.
@@ -181,7 +181,7 @@ pub unsafe extern "C" fn rm_verify_class_match_i64(expected: i64, got: i64, out:
         let expected = integer_real(expected, "expected")?;
         let got = integer_real(got, "got")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_class_match(expected, got, out, &mut forwarded) };
+        let code = unsafe { rm_verify_class_match(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -201,7 +201,7 @@ fn class_match_i64_example() {
     let mut out: i32 = Default::default();
     let mut plain_out: i32 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_class_match_i64(1, 0, &mut out, core::ptr::null_mut()), super::rm_verify_class_match(1.0, 0.0, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_class_match_i64(1, 0, &mut out, core::ptr::null_mut()), rm_verify_class_match(1.0, 0.0, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }
 /// Checked ratio inputs for abs_error.
@@ -215,7 +215,7 @@ pub unsafe extern "C" fn rm_verify_abs_error_ratio(expected: RmRatio, got: RmRat
         let expected = ratio_real(expected, "expected")?;
         let got = ratio_real(got, "got")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_abs_error(expected, got, out, &mut forwarded) };
+        let code = unsafe { rm_verify_abs_error(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -235,7 +235,7 @@ fn abs_error_ratio_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_abs_error_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &mut out, core::ptr::null_mut()), super::rm_verify_abs_error(1.0, 1.5, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_abs_error_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &mut out, core::ptr::null_mut()), rm_verify_abs_error(1.0, 1.5, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }
 /// Checked i64 inputs for abs_error.
@@ -249,7 +249,7 @@ pub unsafe extern "C" fn rm_verify_abs_error_i64(expected: i64, got: i64, out: *
         let expected = integer_real(expected, "expected")?;
         let got = integer_real(got, "got")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_abs_error(expected, got, out, &mut forwarded) };
+        let code = unsafe { rm_verify_abs_error(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -269,7 +269,7 @@ fn abs_error_i64_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_abs_error_i64(1, 3, &mut out, core::ptr::null_mut()), super::rm_verify_abs_error(1.0, 3.0, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_abs_error_i64(1, 3, &mut out, core::ptr::null_mut()), rm_verify_abs_error(1.0, 3.0, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }
 /// Checked ratio inputs for rel_error.
@@ -283,7 +283,7 @@ pub unsafe extern "C" fn rm_verify_rel_error_ratio(expected: RmRatio, got: RmRat
         let expected = ratio_real(expected, "expected")?;
         let got = ratio_real(got, "got")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_rel_error(expected, got, out, &mut forwarded) };
+        let code = unsafe { rm_verify_rel_error(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -303,7 +303,7 @@ fn rel_error_ratio_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_rel_error_ratio(RmRatio { num: 4, den: 1 }, RmRatio { num: 5, den: 1 }, &mut out, core::ptr::null_mut()), super::rm_verify_rel_error(4.0, 5.0, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_rel_error_ratio(RmRatio { num: 4, den: 1 }, RmRatio { num: 5, den: 1 }, &mut out, core::ptr::null_mut()), rm_verify_rel_error(4.0, 5.0, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }
 /// Checked i64 inputs for rel_error.
@@ -317,7 +317,7 @@ pub unsafe extern "C" fn rm_verify_rel_error_i64(expected: i64, got: i64, out: *
         let expected = integer_real(expected, "expected")?;
         let got = integer_real(got, "got")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_rel_error(expected, got, out, &mut forwarded) };
+        let code = unsafe { rm_verify_rel_error(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -337,7 +337,7 @@ fn rel_error_i64_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_rel_error_i64(4, 5, &mut out, core::ptr::null_mut()), super::rm_verify_rel_error(4.0, 5.0, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_rel_error_i64(4, 5, &mut out, core::ptr::null_mut()), rm_verify_rel_error(4.0, 5.0, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }
 /// Checked ratio inputs for min_abs.
@@ -351,7 +351,7 @@ pub unsafe extern "C" fn rm_verify_min_abs_ratio(expected: RmRatio, got: RmRatio
         let expected = ratio_real(expected, "expected")?;
         let got = ratio_real(got, "got")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_min_abs(expected, got, out, &mut forwarded) };
+        let code = unsafe { rm_verify_min_abs(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -371,7 +371,7 @@ fn min_abs_ratio_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_min_abs_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 5, den: 4 }, &mut out, core::ptr::null_mut()), super::rm_verify_min_abs(1.0, 1.25, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_min_abs_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 5, den: 4 }, &mut out, core::ptr::null_mut()), rm_verify_min_abs(1.0, 1.25, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }
 /// Checked i64 inputs for min_abs.
@@ -385,7 +385,7 @@ pub unsafe extern "C" fn rm_verify_min_abs_i64(expected: i64, got: i64, out: *mu
         let expected = integer_real(expected, "expected")?;
         let got = integer_real(got, "got")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_min_abs(expected, got, out, &mut forwarded) };
+        let code = unsafe { rm_verify_min_abs(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -405,7 +405,7 @@ fn min_abs_i64_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_min_abs_i64(1, 5, &mut out, core::ptr::null_mut()), super::rm_verify_min_abs(1.0, 5.0, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_min_abs_i64(1, 5, &mut out, core::ptr::null_mut()), rm_verify_min_abs(1.0, 5.0, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }
 /// Checked ratio inputs for min_rel.
@@ -419,7 +419,7 @@ pub unsafe extern "C" fn rm_verify_min_rel_ratio(expected: RmRatio, got: RmRatio
         let expected = ratio_real(expected, "expected")?;
         let got = ratio_real(got, "got")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_min_rel(expected, got, out, &mut forwarded) };
+        let code = unsafe { rm_verify_min_rel(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -439,7 +439,7 @@ fn min_rel_ratio_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_min_rel_ratio(RmRatio { num: 2, den: 1 }, RmRatio { num: 3, den: 1 }, &mut out, core::ptr::null_mut()), super::rm_verify_min_rel(2.0, 3.0, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_min_rel_ratio(RmRatio { num: 2, den: 1 }, RmRatio { num: 3, den: 1 }, &mut out, core::ptr::null_mut()), rm_verify_min_rel(2.0, 3.0, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }
 /// Checked i64 inputs for min_rel.
@@ -453,7 +453,7 @@ pub unsafe extern "C" fn rm_verify_min_rel_i64(expected: i64, got: i64, out: *mu
         let expected = integer_real(expected, "expected")?;
         let got = integer_real(got, "got")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_min_rel(expected, got, out, &mut forwarded) };
+        let code = unsafe { rm_verify_min_rel(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -473,7 +473,7 @@ fn min_rel_i64_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_min_rel_i64(2, 3, &mut out, core::ptr::null_mut()), super::rm_verify_min_rel(2.0, 3.0, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_min_rel_i64(2, 3, &mut out, core::ptr::null_mut()), rm_verify_min_rel(2.0, 3.0, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }
 /// Checked ratio inputs for ulp_distance.
@@ -487,7 +487,7 @@ pub unsafe extern "C" fn rm_verify_ulp_distance_ratio(a: RmRatio, b: RmRatio, ou
         let a = ratio_real(a, "a")?;
         let b = ratio_real(b, "b")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_ulp_distance(a, b, out, present, &mut forwarded) };
+        let code = unsafe { rm_verify_ulp_distance(a, b, out, present, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -509,7 +509,7 @@ fn ulp_distance_ratio_example() {
     let mut present: i32 = Default::default();
     let mut plain_present: i32 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_ulp_distance_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &mut out, &mut present, core::ptr::null_mut()), super::rm_verify_ulp_distance(1.0, 1.5, &mut plain_out, &mut plain_present, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_ulp_distance_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &mut out, &mut present, core::ptr::null_mut()), rm_verify_ulp_distance(1.0, 1.5, &mut plain_out, &mut plain_present, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
     assert_eq!(present, plain_present);
 }
@@ -524,7 +524,7 @@ pub unsafe extern "C" fn rm_verify_ulp_distance_i64(a: i64, b: i64, out: *mut u6
         let a = integer_real(a, "a")?;
         let b = integer_real(b, "b")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_ulp_distance(a, b, out, present, &mut forwarded) };
+        let code = unsafe { rm_verify_ulp_distance(a, b, out, present, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -546,7 +546,7 @@ fn ulp_distance_i64_example() {
     let mut present: i32 = Default::default();
     let mut plain_present: i32 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_ulp_distance_i64(1, 3, &mut out, &mut present, core::ptr::null_mut()), super::rm_verify_ulp_distance(1.0, 3.0, &mut plain_out, &mut plain_present, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_ulp_distance_i64(1, 3, &mut out, &mut present, core::ptr::null_mut()), rm_verify_ulp_distance(1.0, 3.0, &mut plain_out, &mut plain_present, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
     assert_eq!(present, plain_present);
 }
@@ -560,7 +560,7 @@ pub unsafe extern "C" fn rm_verify_ulp_size_ratio(x: RmRatio, out: *mut f64, det
     let result = run(&[(false, "x"), (out.is_null(), "out")], &[&["x"], &["out"]], || {
         let x = ratio_real(x, "x")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_ulp_size(x, out, &mut forwarded) };
+        let code = unsafe { rm_verify_ulp_size(x, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -580,7 +580,7 @@ fn ulp_size_ratio_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_ulp_size_ratio(RmRatio { num: 1, den: 1 }, &mut out, core::ptr::null_mut()), super::rm_verify_ulp_size(1.0, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_ulp_size_ratio(RmRatio { num: 1, den: 1 }, &mut out, core::ptr::null_mut()), rm_verify_ulp_size(1.0, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }
 /// Checked i64 inputs for ulp_size.
@@ -593,7 +593,7 @@ pub unsafe extern "C" fn rm_verify_ulp_size_i64(x: i64, out: *mut f64, detail: *
     let result = run(&[(false, "x"), (out.is_null(), "out")], &[&["x"], &["out"]], || {
         let x = integer_real(x, "x")?;
         // SAFETY: output pointers were checked and the caller supplies valid storage.
-        let code = unsafe { super::rm_verify_ulp_size(x, out, &mut forwarded) };
+        let code = unsafe { rm_verify_ulp_size(x, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
     });
@@ -613,6 +613,6 @@ fn ulp_size_i64_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_ulp_size_i64(1, &mut out, core::ptr::null_mut()), super::rm_verify_ulp_size(1.0, &mut plain_out, core::ptr::null_mut())); }
+    unsafe { assert_eq!(rm_verify_ulp_size_i64(1, &mut out, core::ptr::null_mut()), rm_verify_ulp_size(1.0, &mut plain_out, core::ptr::null_mut())); }
     assert_eq!(out, plain_out);
 }

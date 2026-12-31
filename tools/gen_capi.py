@@ -1,7 +1,7 @@
 """Generate capi/include/ricemath_verify.h from capi/src/lib.rs (standard library only)."""
 
-import re
 import importlib.util
+import re
 import sys
 from pathlib import Path
 from typing import NoReturn
@@ -32,7 +32,10 @@ extern "C" {
 """
 WRITER = "typedef int32_t (*RmVerifyWriter)(void *, const uint8_t *, size_t); /* 0 is success. */"
 MIRROR = r'^mirror!\((\w+)(<T>)?, "(.*?)", \{(.*)\}\);$'
-FIXED = r"^/// ([^\n]*)(?:\n///[^\n]*)*\n#\[unsafe\(no_mangle\)\]\npub (?:unsafe )?extern \"C\" fn (\w+)\((.*?)\) -> (.+) \{$"
+FIXED = (
+    r"^/// ([^\n]*)(?:\n///[^\n]*)*\n#\[unsafe\(no_mangle\)\]"
+    r"\npub (?:unsafe )?extern \"C\" fn (\w+)\((.*?)\) -> (.+) \{$"
+)
 STRUCT = r"^/// ([^\n]*)\n#\[repr\(C\)\]\n(?:#\[derive[^\n]*\n)?pub struct (\w+) \{\n(.*?)^\}$"
 
 
@@ -149,14 +152,14 @@ def main(argv: list[str]) -> int:
     try:
         spec = importlib.util.spec_from_file_location("capi_forms", ROOT / "tools/capi_forms.py")
         if spec is None or spec.loader is None:
-            raise ValueError("cannot load the C forms renderer")
+            fail("cannot load the C forms renderer")
         renderer = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(renderer)
         forms = renderer.generate(rows(SOURCE.read_text(encoding="utf-8")))
         if not argv:
             renderer.OUTPUT.write_text(forms, encoding="utf-8")
         elif not renderer.OUTPUT.exists() or renderer.OUTPUT.read_text(encoding="utf-8") != forms:
-            raise ValueError("C number forms are not current")
+            fail("C number forms are not current")
         text = build()
     except ValueError as error:
         sys.stderr.write(f"gen_capi: {error}\n")
