@@ -22,8 +22,8 @@ def scalar_signature(params: list[tuple[str, str]]) -> bool:
     inputs = {"double", "float", "const RmVerifyTolerance *", "const RmVerifyTolerance_f32 *"}
     outputs = {f"{t} *" for t in TYPES}
     return any(n == "out" for _, n in params) and all(
-        t in outputs if n in {"out", "present"} else t in inputs for t, n in params if n != "detail"
-    )
+        t in outputs if n in {"out", "present"} else t in inputs
+        for t, n in params if n != "detail")
 
 
 def adapter(name: str, params: list[tuple[str, str]]) -> str:
@@ -33,10 +33,8 @@ def adapter(name: str, params: list[tuple[str, str]]) -> str:
     lines = [f"static mxArray *call_{name}(const mxArray *const *a, const mxArray *shape) {{"]
     if len(outputs) > 1:
         fields = ", ".join(f'"{n}"' for _, n in outputs)
-        lines += [
-            f"  const char *fields[] = {{{fields}}};",
-            f"  mxArray *result = mxCreateStructMatrix(1, 1, {len(outputs)}, fields);",
-        ]
+        lines += [f"  const char *fields[] = {{{fields}}};",
+                  f"  mxArray *result = mxCreateStructMatrix(1, 1, {len(outputs)}, fields);"]
     for t, n in outputs:
         lines += [f"  mxArray *{n}_array = numeric(shape, {TYPES[t]});"]
         if len(outputs) > 1:
@@ -47,11 +45,9 @@ def adapter(name: str, params: list[tuple[str, str]]) -> str:
         if "Tolerance" in t:
             base = t.removeprefix("const ").removesuffix(" *")
             scalar = "float" if name.endswith("_f32") else "double"
-            lines += [
-                f'    {base} tolerance = {{integer_field(a[{j}], "kind"),',
-                f'      ({scalar})field(a[{j}], "abs"),',
-                f'      ({scalar})field(a[{j}], "rel"), ulps_field(a[{j}])}};',
-            ]
+            lines += [f'    {base} tolerance = {{integer_field(a[{j}], "kind"),',
+                      f'      ({scalar})field(a[{j}], "abs"),',
+                      f'      ({scalar})field(a[{j}], "rel"), ulps_field(a[{j}])}};']
             args += ["&tolerance"]
         else:
             args += [f"({t})number(a[{j}], i)"]
@@ -60,9 +56,9 @@ def adapter(name: str, params: list[tuple[str, str]]) -> str:
     args += [f"&{n}" for _, n in outputs] + ["&detail"]
     lines += [f"    checked(rm_verify_{name}({', '.join(args)}), &detail);"]
     lines += [f"    (({t} *)mxGetData({n}_array))[i] = {n};" for t, n in outputs]
-    return "\n".join(
-        [*lines, "  }", f"  return {'result' if len(outputs) > 1 else 'out_array'};", "}"]
-    ).replace("(double)", "")
+    return "\n".join([
+        *lines, "  }", f"  return {'result' if len(outputs) > 1 else 'out_array'};",
+        "}"]).replace("(double)", "")
 
 
 def out_buffer(name: str, base: str) -> tuple[str, str]:
@@ -187,12 +183,10 @@ def slice_result(out: str, names: set[str], structs: dict) -> list[str]:
             ]
         for t, n in fields:
             value = f"out.{n}" if out in structs else "out"
-            lines.extend(
-                (
-                    f"  mxArray *{n}_array = mxCreateNumericMatrix(1, 1, {TYPES[t]}, mxREAL);",
-                    f"  (({t} *)mxGetData({n}_array))[0] = {value};",
-                )
-            )
+            lines.extend((
+                f"  mxArray *{n}_array = mxCreateNumericMatrix(1, 1, {TYPES[t]}, mxREAL);",
+                f"  (({t} *)mxGetData({n}_array))[0] = {value};",
+            ))
             if out in structs:
                 lines.append(f'mxSetField(result, 0, "{n}", {n}_array);')
         if out not in structs:
@@ -263,12 +257,14 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         if name.endswith("_f32") or name in {"parse_f32", "error_kind"}:
             continue
         params = parameters(signature)
+        # Caller-owned table batch outputs are exposed through C and Python.
+        if name.endswith("_batch"):
+            skipped.append(name)
+            continue
         reduction = any(n == "len" or n.endswith("_len") or n == "ctx" for _, n in params)
         # Nested text results and the standalone repr writer need dedicated adapters.
-        if (
-            name.endswith("_batch")
-            or name in {"parse_expect", "list", "write_repr_f64"}
-            or (not reduction and not scalar_signature(params))
+        if name in {"parse_expect", "list", "write_repr_f64"} or (
+            not reduction and not scalar_signature(params)
         ):
             skipped.append(name)
             continue
@@ -300,13 +296,11 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         doc = match[1]
         files[f"+ricemath/+verify/{name}.m"] = (
             f"function [result, err] = {name}(varargin)\n    % {name.upper()} {doc}\n"
-            f"    % Usage: result = ricemath.verify.{name}({arguments})\n"
-            + (
-                "    % Inputs: real vectors, text rows, or C structs; lengths are inferred.\n"
-                if reduction
-                else "    % Inputs: real arrays in C argument order; singleton dimensions broadcast.\n"
-            )
-            + f"    % Input units: {arguments} follow the C header description above.\n"
+            f"    % Usage: result = ricemath.verify.{name}({arguments})\n" +
+            ("    % Inputs: real vectors, text rows, or C structs; lengths are inferred.\n"
+             if reduction else
+             "    % Inputs: real arrays in C argument order; singleton dimensions broadcast.\n") +
+            f"    % Input units: {arguments} follow the C header description above.\n"
             "    % Output: typed numeric result or C struct; text is a uint8 column.\n"
             "    % Errors: ricemath:verify:<kind> contains the C error detail text.\n"
             "    % Two outputs: [result, err] returns the C status and detail in err"
@@ -317,18 +311,12 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             f"        result = ricemath_verify_call('{name}', varargin{{:}});\n"
             "    end\nend\n"
         )
-    parsed = [
-        ("const uint8_t *", "text"),
-        ("size_t", "len"),
-        ("float *", "out"),
-        ("RmVerifyErrorDetail *", "detail"),
-    ]
-    table.extend(
-        (
-            slice_adapter("parse_f32", parsed, structs),
-            'ENTRY("parse_f32", 1, -1, call_parse_f32, call_parse_f32),',
-        )
-    )
+    parsed = [("const uint8_t *", "text"), ("size_t", "len"),
+              ("float *", "out"), ("RmVerifyErrorDetail *", "detail")]
+    table.extend((
+        slice_adapter("parse_f32", parsed, structs),
+        'ENTRY("parse_f32", 1, -1, call_parse_f32, call_parse_f32),',
+    ))
     files["+ricemath/+verify/parse_f32.m"] = files["+ricemath/+verify/parse_f64.m"].replace(
         "parse_f64", "parse_f32"
     )
@@ -345,20 +333,10 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     functions = [s for s in table if not s.startswith("ENTRY")]
     entries = [s for s in table if s.startswith("ENTRY")]
     files["ricemath_verify_mex_table.h"] = re.sub(
-        r"\(double\)(?=(?:struct_)?number)",
-        "",
-        "\n".join(
-            [
-                "/* Generated; do not edit. */",
-                *functions,
-                "static const Entry entries[] = {",
-                *entries,
-                "};",
-                "static const char *names[] = {" + ", ".join(f'"{n}"' for n in bound) + "};",
-                "",
-            ]
-        ),
-    )
+        r"\(double\)(?=(?:struct_)?number)", "", "\n".join(
+            ["/* Generated; do not edit. */", *functions, "static const Entry entries[] = {",
+             *entries, "};", "static const char *names[] = {" +
+             ", ".join(f'"{n}"' for n in bound) + "};", ""]))
     files["miss_hit.cfg"] = "enable: false\n"
     return files, bound, skipped
 
@@ -382,17 +360,9 @@ def main() -> int:
             if "--check" in sys.argv:
                 if old == new:
                     print(f"--- {name}\n+++ /dev/null")
-                print(
-                    "".join(
-                        difflib.unified_diff(
-                            old.splitlines(keepends=True),
-                            new.splitlines(keepends=True),
-                            fromfile=name,
-                            tofile=name,
-                        )
-                    ),
-                    end="",
-                )
+                print("".join(difflib.unified_diff(
+                    old.splitlines(keepends=True), new.splitlines(keepends=True),
+                                                fromfile=name, tofile=name)), end="")
             elif name in files:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(new)

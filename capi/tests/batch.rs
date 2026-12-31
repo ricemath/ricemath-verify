@@ -13,9 +13,8 @@ type Call = unsafe extern "C" fn(
 ) -> i32;
 type Scalar = fn(f64, f64) -> Result<f64, Error>;
 
-#[test]
-fn c_batches_match_scalar_and_clear_details() {
-    let calls: [(Call, Scalar); 4] = [
+fn calls() -> [(Call, Scalar); 4] {
+    [
         (c::rm_verify_abs_error_batch, abs_error),
         (c::rm_verify_rel_error_batch, rel_error),
         (c::rm_verify_ulp_error_batch, fractional::ulp_error),
@@ -23,7 +22,12 @@ fn c_batches_match_scalar_and_clear_details() {
             c::rm_verify_signed_ulp_error_batch,
             fractional::signed_ulp_error,
         ),
-    ];
+    ]
+}
+
+#[test]
+fn c_batches_match_scalar_and_clear_details() {
+    let calls = calls();
     for len in [0, 1, 63, 64, 65, 200] {
         let expected = vec![1.0; len];
         let got = vec![1.0 + f64::EPSILON; len];
@@ -71,7 +75,11 @@ fn c_batches_match_scalar_and_clear_details() {
             assert_eq!(Ok(value.to_bits()), ulp_size(1.0).map(f64::to_bits));
         }
     }
-    for (call, scalar) in calls {
+}
+
+#[test]
+fn c_element_failures_and_length_errors() {
+    for (call, scalar) in calls() {
         for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
             let expected = [1.0, bad, bad, 1.0];
             let got = [2.0; 4];

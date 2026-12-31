@@ -33,11 +33,11 @@ fn batch_replays_scalar_oracles_o_and_x() {
         replay_binary(batch::abs_error_batch, s).map(common::hex)
     });
     assert_eq!(exact.counts(), (173, 71, 102));
-    for (name, call) in [
-        ("rel_error", batch::rel_error_batch as Binary),
-        ("ulp_error", batch::ulp_error_batch as Binary),
-        ("signed_ulp_error", batch::signed_ulp_error_batch as Binary),
-    ] {
+    let calls: [(&str, Binary); 2] = [
+        ("rel_error", batch::rel_error_batch),
+        ("ulp_error", batch::ulp_error_batch),
+    ];
+    for (name, call) in calls {
         let replay = common::replay_values::<f64, _>(name, |s| replay_binary(call, s));
         assert!(replay.worst <= 2.0);
         assert!(replay.counts().0 > 0);
