@@ -55,7 +55,7 @@ jobs:
           cargo test --release --locked -p "$LIB_CAPI_PACKAGE" --test soname
       - name: Test the unpacked package
         run: |
-          cargo package --no-verify --allow-dirty
+          cargo package --no-verify --allow-dirty --locked
           crates=(target/package/"$LIB_CRATE"-*.crate)
           if [ "${#crates[@]}" -ne 1 ] || [ ! -f "${crates[0]}" ]; then echo "expected exactly one .crate file"; exit 1; fi
           pkg_dir="$RUNNER_TEMP/unpacked"
