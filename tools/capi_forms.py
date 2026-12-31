@@ -35,7 +35,7 @@ def generate(exports: list) -> str:
         reals = [n for n, t in params if t in ("$float", "f64")]
         if not reals or any(t.startswith("*const") for _, t in params):
             continue
-        for column, suffix, kind in [("ratio", "ratio", "RmRatio"), ("integer", "i64", "i64")]:
+        for column, suffix, kind in (("ratio", "ratio", "RmRatio"), ("integer", "i64", "i64")):
             if row[column] == "-":
                 continue
             if row["ratio"] != "rounded":
