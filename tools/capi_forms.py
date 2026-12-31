@@ -131,5 +131,22 @@ def example(row: dict, params: list, reals: list, suffix: str, name: str) -> lis
         ),
     ]
     lines += [f"    assert_eq!({n}, plain_{n});" for n, _ in outputs]
+    bad = actual.copy()
+    first = next(i for i, (n, _) in enumerate(params) if n in reals)
+    bad[first] = (
+        "RmRatio { num: 9_007_199_254_740_993, den: 1 }"
+        if suffix == "ratio"
+        else "9_007_199_254_740_993"
+    )
+    lines += [
+        "    // SAFETY: the output storage remains valid.",
+        f"    unsafe {{ assert_ne!({name}({', '.join(bad)}), 0); }}",
+    ]
+    if suffix == "ratio":
+        bad[first] = "RmRatio { num: 1, den: 0 }"
+        lines += [
+            "    // SAFETY: the output storage remains valid.",
+            f"    unsafe {{ assert_ne!({name}({', '.join(bad)}), 0); }}",
+        ]
     lines += ["}"]
     return lines

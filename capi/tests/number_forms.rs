@@ -105,3 +105,110 @@ fn checked_integer_ratio_and_float_edges() {
         );
     }
 }
+
+#[test]
+fn float_forms_use_the_index_examples() {
+    use ricemath_verify_capi as c;
+    let detail = core::ptr::null_mut();
+    let mut out = 0.0_f32;
+    macro_rules! real {
+        ($name:ident, ($($arg:expr),*), $expected:expr) => {
+            // SAFETY: the output is a valid local object; inputs are local slices.
+            unsafe { assert_eq!(c::$name($($arg,)* &raw mut out, detail), 0); }
+            assert_eq!(out, $expected);
+        };
+    }
+    real!(
+        rm_verify_abs_error_f32,
+        (1.0, 1.5),
+        ricemath_verify::abs_error(1.0_f32, 1.5).unwrap()
+    );
+    real!(
+        rm_verify_rel_error_f32,
+        (4.0, 5.0),
+        ricemath_verify::rel_error(4.0_f32, 5.0).unwrap()
+    );
+    real!(
+        rm_verify_min_abs_f32,
+        (1.0, 1.25),
+        ricemath_verify::tolerance::min_abs(1.0_f32, 1.25).unwrap()
+    );
+    real!(
+        rm_verify_min_rel_f32,
+        (2.0, 3.0),
+        ricemath_verify::tolerance::min_rel(2.0_f32, 3.0).unwrap()
+    );
+    real!(
+        rm_verify_ulp_size_f32,
+        (1.0),
+        ricemath_verify::ulp_size(1.0_f32).unwrap()
+    );
+    let vector = [3.0_f32, -4.0];
+    real!(
+        rm_verify_l2_norm_f32,
+        (vector.as_ptr(), vector.len()),
+        ricemath_verify::vector::l2_norm(&vector).unwrap()
+    );
+    real!(
+        rm_verify_l1_norm_f32,
+        (vector.as_ptr(), vector.len()),
+        ricemath_verify::vector::l1_norm(&vector).unwrap()
+    );
+    let positive = [3.0_f32, 4.0];
+    real!(
+        rm_verify_rel_l2_error_f32,
+        (positive.as_ptr(), 2, positive.as_ptr(), 2),
+        0.0
+    );
+    real!(
+        rm_verify_rel_l1_error_f32,
+        (positive.as_ptr(), 2, positive.as_ptr(), 2),
+        0.0
+    );
+    real!(
+        rm_verify_rel_max_error_f32,
+        (positive.as_ptr(), 2, positive.as_ptr(), 2),
+        0.0
+    );
+    let mut tag = -1;
+    let mut distance = 0;
+    let mut present = 0;
+    let mut double = 0.0;
+    // SAFETY: every pointer refers to an initialized local with the required extent.
+    unsafe {
+        assert_eq!(
+            c::rm_verify_parse_f32(b"1.25".as_ptr(), 4, &raw mut out, detail),
+            0
+        );
+        assert_eq!(out, 1.25);
+        assert_eq!(c::rm_verify_class_f32(-0.0, &raw mut tag, detail), 0);
+        assert_eq!(tag, 4);
+        assert_eq!(
+            c::rm_verify_class_match_f32(1.0, 0.0, &raw mut tag, detail),
+            0
+        );
+        assert_eq!(tag, 0);
+        assert_eq!(
+            c::rm_verify_ulp_distance_f32(1.0, 1.5, &raw mut distance, &raw mut present, detail),
+            0
+        );
+        assert_eq!(Some(distance), ricemath_verify::ulp_distance(1.0_f32, 1.5));
+        assert_eq!(present, 1);
+        assert_eq!(
+            c::rm_verify_ulp_error_f32(1.0, 1.5, &raw mut double, detail),
+            0
+        );
+        assert_eq!(
+            double,
+            ricemath_verify::fractional::ulp_error(1.0, 1.5_f32).unwrap()
+        );
+        assert_eq!(
+            c::rm_verify_signed_ulp_error_f32(1.0, 1.5, &raw mut double, detail),
+            0
+        );
+        assert_eq!(
+            double,
+            ricemath_verify::fractional::signed_ulp_error(1.0, 1.5_f32).unwrap()
+        );
+    }
+}
