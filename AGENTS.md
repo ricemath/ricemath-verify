@@ -11,8 +11,8 @@ rows).
    are called by the generator and the harness only; their source is not read. No GPL library is read or
    run (D9).
 3. Write the Rust code new from the rules in the spec and the stub doc.
-4. Dependencies of the library: `libm` only. No other dependency, no dev-dependency and no other ricemath
-   crate without the owner's approval. Tests may call `libm`.
+4. Dependencies of the library: `libm` and the shared number crate (alias `num_core`), the checked copy in
+   `vendor/generated/num-core/`. No other dependency or dev-dependency. Tests may call `libm`.
 5. Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source
    works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and
    others), a draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace

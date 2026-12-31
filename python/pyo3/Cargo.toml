@@ -26,6 +26,9 @@ workspace = true
 
 # This package is excluded from the root workspace and is its own workspace root.
 # The lint tables below are a copy of the root Cargo.toml tables (lint standard v1).
+[patch.crates-io]
+ricemath-core = { path = "../../vendor/generated/num-core" }
+
 [workspace]
 
 [workspace.lints.rust]
