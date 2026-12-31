@@ -319,6 +319,21 @@ test('Given a cargo that exits 1, when the package step runs, then it fails', ()
   assert.match(result.stderr, /cargo package --list failed/);
 });
 
+test('Given repository enforcement, when package test environment is built, then it allows standalone builds', () => {
+  const start = gate.indexOf('    env = dict(os.environ, PATH=str(bin_dir), CARGO_TARGET_DIR=str(target))');
+  const end = gate.indexOf('    if "CARGO_HOME" not in env:', start);
+  assert.ok(start !== -1 && end > start, 'package test environment setup must exist');
+  const setup = gate.slice(start, end).split('\n').map(line => line.replace(/^ {4}/, '')).join('\n');
+  const result = spawnSync('python3', ['-I', '-c',
+    'import os\nbin_dir = "package-bin"\ntarget = "package-target"\n' + setup +
+    '\nassert "RICEMATH_REPO_TESTS" not in env\n' +
+    'assert env["PATH"] == bin_dir\nassert env["CARGO_TARGET_DIR"] == target\n' +
+    'assert os.environ["RICEMATH_REPO_TESTS"] == "1"\n'], {
+    env: { ...process.env, RICEMATH_REPO_TESTS: '1' }, encoding: 'utf8', timeout: 5000,
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+
 function checkReleaseWorkflow(workflow, ci) {
   assert.match(workflow, /^name: release$/m);
   assert.match(workflow, /^on:\n {2}push:\n {4}tags: \["v\*"\]\n {2}workflow_dispatch:\n\npermissions:/m);
