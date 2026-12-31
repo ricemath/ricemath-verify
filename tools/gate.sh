@@ -167,7 +167,7 @@ def allowed(path):
 
 
 result = subprocess.run(
-    ["cargo", "package", "--list", "--allow-dirty", "--offline"], capture_output=True, text=True, check=False
+    ["cargo", "package", "--list", "--allow-dirty", "--offline", "--config", f"patch.crates-io.ricemath-core.path='{Path.cwd() / 'vendor/generated/num-core'}'"], capture_output=True, text=True, check=False
 )
 if result.returncode != 0:
     fail(f"cargo package --list failed (exit {result.returncode}): {result.stderr.strip()}")
@@ -207,7 +207,7 @@ from pathlib import Path
 root = Path.cwd()
 target = root / "target" / "package-test"
 packed = subprocess.run(
-    ["cargo", "package", "--no-verify", "--allow-dirty", "--offline"], capture_output=True, text=True, check=False
+    ["cargo", "package", "--no-verify", "--allow-dirty", "--offline", "--config", f"patch.crates-io.ricemath-core.path='{root / 'vendor/generated/num-core'}'"], capture_output=True, text=True, check=False
 )
 if packed.returncode != 0:
     sys.exit(f"package test: cargo package failed: {packed.stderr.strip()}")
