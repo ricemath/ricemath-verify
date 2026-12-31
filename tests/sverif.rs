@@ -2505,6 +2505,8 @@ fn d1_11_spec_only_functions_are_public_and_documented() {
 fn d1_12_root_re_exports_and_module_paths() {
     let lib = read_repo("src/lib.rs");
     for name in [
+        "ExactNumber",
+        "Fraction",
         "Class",
         "class",
         "class_match",
