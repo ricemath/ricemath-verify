@@ -72,7 +72,7 @@ for source, expected_count, expected_fault in cases:
 fn given_no_ruff_when_lint_checker_runs_then_it_reports_missing_tool() {
     python(&[
         "-c",
-        r#"
+        r"
 import runpy
 checker = runpy.run_path('tools/lint/check_lints.py')
 checker['shutil'].which = lambda _: None
@@ -82,7 +82,7 @@ except ValueError as error:
     assert str(error) == 'MISSING TOOL: ruff', error
 else:
     raise AssertionError('missing ruff passed the lint checker')
-"#,
+",
     ]);
 }
 
