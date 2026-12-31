@@ -30,12 +30,14 @@ def check_batches() -> None:
             try:
                 batch(*inputs, output)
             except verify.InvalidInputError as error:
-                assert error.index == 1
+                failure_index = error.index
             else:
                 msg = "expected the scalar input error"
                 raise AssertionError(msg)
+            assert failure_index == 1
             assert math.isnan(output[1])
-            assert math.isfinite(output[0]) and math.isfinite(output[2])
+            assert math.isfinite(output[0])
+            assert math.isfinite(output[2])
         output = array("d", [-7.0] * 2)
         try:
             inputs = (
@@ -45,10 +47,11 @@ def check_batches() -> None:
             )
             batch(*inputs, output)
         except verify.InvalidInputError as error:
-            assert not hasattr(error, "index")
+            has_index = hasattr(error, "index")
         else:
             msg = "expected a length error"
             raise AssertionError(msg)
+        assert not has_index
         assert output.tobytes() == array("d", [-7.0] * 2).tobytes()
 
 
