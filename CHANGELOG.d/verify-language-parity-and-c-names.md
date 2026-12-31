@@ -1,0 +1,1 @@
+- New check `tools/check_language_functions.py` in the gate. It compares each language folder with the C header, and the header with the names that the C library exports. `docs/language-coverage.md` holds the exceptions with their reasons; `tools/language_gaps.txt` holds the functions that are not written yet. Tools only; no library change.
