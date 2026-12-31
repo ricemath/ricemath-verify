@@ -9,7 +9,7 @@ from array import array
 import pyrmathverify as verify
 
 
-def check(condition: bool) -> None:
+def check(condition: object) -> None:
     """Raise when a buffer contract fails, including under optimized Python."""
     if not condition:
         msg = "batch buffer contract failed"
