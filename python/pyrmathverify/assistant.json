@@ -1,0 +1,1861 @@
+{
+ "library": "pyrmathverify",
+ "groups": [
+  {
+   "id": "numbers",
+   "title": "Numbers and ULPs"
+  },
+  {
+   "id": "single",
+   "title": "Single values and tolerance"
+  },
+  {
+   "id": "lists",
+   "title": "Lists of numbers"
+  },
+  {
+   "id": "histogram",
+   "title": "Histograms"
+  },
+  {
+   "id": "score",
+   "title": "Scores and reports"
+  },
+  {
+   "id": "data",
+   "title": "Reading and writing test data"
+  }
+ ],
+ "functions": [
+  {
+   "function": "abs_error",
+   "summary": "Plain distance between a result and the expected value",
+   "other_names": [
+    "absolute error",
+    "absolute difference",
+    "ABS",
+    "difference"
+   ],
+   "group": "single",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "expected",
+     "unit": "input units",
+     "meaning": "the right value"
+    },
+    {
+     "name": "got",
+     "unit": "input units",
+     "meaning": "the value to check"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "input units",
+     "meaning": "distance |got - expected|"
+    }
+   ],
+   "forms": [
+    "abs_error_f32"
+   ],
+   "example": {
+    "arguments": {
+     "expected": 2.0,
+     "got": 2.5
+    },
+    "result": 0.5
+   },
+   "source": "abs_error"
+  },
+  {
+   "function": "check",
+   "summary": "Pass or fail of one result against a tolerance",
+   "other_names": [
+    "within tolerance",
+    "is close enough",
+    "pass fail",
+    "approximately equal",
+    "assert close"
+   ],
+   "group": "single",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "tolerance",
+     "unit": "1",
+     "meaning": "a Tolerance: kind 1 with ulps for steps, kind 0 with abs and rel"
+    },
+    {
+     "name": "expected",
+     "unit": "input units",
+     "meaning": "the right value"
+    },
+    {
+     "name": "got",
+     "unit": "input units",
+     "meaning": "the value to check"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "true when the result passes"
+    }
+   ],
+   "forms": [
+    "check_f32"
+   ],
+   "example": {
+    "arguments": {
+     "tolerance": {
+      "kind": 1,
+      "ulps": 4
+     },
+     "expected": 2.0,
+     "got": 2.0000000000000004
+    },
+    "result": true
+   },
+   "source": "check"
+  },
+  {
+   "function": "class_",
+   "summary": "Kind of a 64-bit number: zero, normal, tiny, infinite or NaN",
+   "other_names": [
+    "number class",
+    "fpclassify",
+    "is nan",
+    "is infinite",
+    "ISNUMBER"
+   ],
+   "group": "single",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "input units",
+     "meaning": "the number to look at"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "one of nine classes, such as PosZero or Nan"
+    }
+   ],
+   "forms": [
+    "class_f32"
+   ],
+   "example": {
+    "arguments": {
+     "x": 0.0
+    },
+    "result": "PosZero"
+   },
+   "source": "class"
+  },
+  {
+   "function": "class_f32",
+   "summary": "Kind of a 32-bit number: zero, normal, tiny, infinite or NaN",
+   "other_names": [
+    "number class single",
+    "fpclassify float",
+    "is nan single",
+    "is infinite single"
+   ],
+   "group": "single",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "input units",
+     "meaning": "the 32-bit number to look at"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "one of nine classes, such as PosZero or Nan"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": 1.5
+    },
+    "result": "PosNormal"
+   },
+   "source": "class"
+  },
+  {
+   "function": "class_match",
+   "summary": "Whether two numbers are the same kind, such as both NaN or both zero",
+   "other_names": [
+    "same class",
+    "both nan",
+    "same sign of zero",
+    "kind match"
+   ],
+   "group": "single",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "expected",
+     "unit": "input units",
+     "meaning": "the right value"
+    },
+    {
+     "name": "got",
+     "unit": "input units",
+     "meaning": "the value to check"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "true when the classes agree"
+    }
+   ],
+   "forms": [
+    "class_match_f32"
+   ],
+   "example": {
+    "arguments": {
+     "expected": 0.0,
+     "got": -0.0
+    },
+    "result": false
+   },
+   "source": "class_match"
+  },
+  {
+   "function": "error_bin",
+   "summary": "Group number of an error size counted in steps",
+   "other_names": [
+    "error bucket",
+    "histogram bin of error",
+    "log2 bucket",
+    "ULP bin"
+   ],
+   "group": "histogram",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "bins",
+     "unit": "1",
+     "meaning": "number of groups, 3 to 66"
+    },
+    {
+     "name": "ulps",
+     "unit": "ULP",
+     "meaning": "ULP distance, or null for no distance"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "group number from 0 to bins - 1"
+    }
+   ],
+   "forms": [
+    "error_bin_f32"
+   ],
+   "example": {
+    "arguments": {
+     "bins": 8,
+     "ulps": 5
+    },
+    "result": 3
+   },
+   "source": "error_bin"
+  },
+  {
+   "function": "error_quantile",
+   "summary": "First error group that holds a given share of the cases",
+   "other_names": [
+    "percentile of error",
+    "median error",
+    "quantile",
+    "99th percentile"
+   ],
+   "group": "score",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "axis",
+     "unit": "1",
+     "meaning": "scale of the inputs as [kind, lo, hi]: kind 0 is linear, 1 is logarithmic"
+    },
+    {
+     "name": "cases",
+     "unit": "1",
+     "meaning": "list of pairs [input value, ULP distance or null]"
+    },
+    {
+     "name": "num",
+     "unit": "1",
+     "meaning": "top of the share num / den"
+    },
+    {
+     "name": "den",
+     "unit": "1",
+     "meaning": "bottom of the share num / den"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "group number, or null when none"
+    }
+   ],
+   "forms": [
+    "error_quantile_f32"
+   ],
+   "example": {
+    "arguments": {
+     "axis": [
+      0,
+      0.0,
+      1.0
+     ],
+     "cases": [
+      [
+       0.1,
+       0
+      ],
+      [
+       0.5,
+       1
+      ],
+      [
+       0.9,
+       3
+      ]
+     ],
+     "num": 1,
+     "den": 2
+    },
+    "result": 1
+   },
+   "source": "error_quantile"
+  },
+  {
+   "function": "first_passing",
+   "summary": "Position of the first tolerance in a list that accepts a result",
+   "other_names": [
+    "strict normal loose grade",
+    "grade a result",
+    "first tier that passes",
+    "tolerance tiers"
+   ],
+   "group": "single",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "tiers",
+     "unit": "1",
+     "meaning": "list of tolerances from strict to loose"
+    },
+    {
+     "name": "expected",
+     "unit": "input units",
+     "meaning": "the right value"
+    },
+    {
+     "name": "got",
+     "unit": "input units",
+     "meaning": "the value to check"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "position from 0, or null when none accepts"
+    }
+   ],
+   "forms": [
+    "first_passing_f32"
+   ],
+   "example": {
+    "arguments": {
+     "tiers": [
+      {
+       "kind": 1,
+       "ulps": 0
+      },
+      {
+       "kind": 1,
+       "ulps": 4
+      }
+     ],
+     "expected": 2.0,
+     "got": 2.0000000000000004
+    },
+    "result": 1
+   },
+   "source": "first_passing"
+  },
+  {
+   "function": "growth_fit",
+   "summary": "How fast the error grows with the size of the problem",
+   "other_names": [
+    "error growth rate",
+    "scaling exponent",
+    "log log fit",
+    "error versus size"
+   ],
+   "group": "score",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "sizes",
+     "unit": "1",
+     "meaning": "sizes of the problem, above 0"
+    },
+    {
+     "name": "errors",
+     "unit": "1",
+     "meaning": "error at each size, above 0"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "exponent",
+     "unit": "1",
+     "meaning": "power of 2 by which the error grows"
+    },
+    {
+     "name": "intercept",
+     "unit": "1",
+     "meaning": "offset of the fit"
+    }
+   ],
+   "forms": [
+    "growth_fit_f32"
+   ],
+   "example": {
+    "arguments": {
+     "sizes": [
+      1.0,
+      2.0,
+      4.0,
+      8.0
+     ],
+     "errors": [
+      1.0,
+      2.0,
+      4.0,
+      8.0
+     ]
+    },
+    "result": {
+     "exponent": 1.0,
+     "intercept": 0.0
+    }
+   },
+   "source": "growth_fit"
+  },
+  {
+   "function": "histogram_total",
+   "summary": "Number of cases that a histogram holds, with the under, over and NaN counts",
+   "other_names": [
+    "count of cases",
+    "histogram size",
+    "total count",
+    "SUM of counts"
+   ],
+   "group": "score",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "axis",
+     "unit": "1",
+     "meaning": "scale of the inputs as [kind, lo, hi]: kind 0 is linear, 1 is logarithmic"
+    },
+    {
+     "name": "cases",
+     "unit": "1",
+     "meaning": "list of pairs [input value, ULP distance or null]"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "number of cases"
+    }
+   ],
+   "forms": [
+    "histogram_total_f32"
+   ],
+   "example": {
+    "arguments": {
+     "axis": [
+      0,
+      0.0,
+      1.0
+     ],
+     "cases": [
+      [
+       0.1,
+       0
+      ],
+      [
+       0.5,
+       1
+      ],
+      [
+       2.0,
+       null
+      ]
+     ]
+    },
+    "result": 3
+   },
+   "source": "histogram_total"
+  },
+  {
+   "function": "l1_norm",
+   "summary": "Sum of the sizes of all values in a list",
+   "other_names": [
+    "manhattan norm",
+    "taxicab norm",
+    "sum of absolute values",
+    "SUMPRODUCT abs"
+   ],
+   "group": "lists",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "input units",
+     "meaning": "the values, not empty"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "input units",
+     "meaning": "sum of |x_i|"
+    }
+   ],
+   "forms": [
+    "l1_norm_f32"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      3.0,
+      -4.0
+     ]
+    },
+    "result": 7.0
+   },
+   "source": "l1_norm"
+  },
+  {
+   "function": "l2_norm",
+   "summary": "Length of a list of numbers as an arrow in space",
+   "other_names": [
+    "euclidean norm",
+    "vector length",
+    "magnitude",
+    "root of sum of squares",
+    "SQRT SUMSQ"
+   ],
+   "group": "lists",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "input units",
+     "meaning": "the values, not empty"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "input units",
+     "meaning": "square root of the sum of squares"
+    }
+   ],
+   "forms": [
+    "l2_norm_f32"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      3.0,
+      4.0
+     ]
+    },
+    "result": 5.0
+   },
+   "source": "l2_norm"
+  },
+  {
+   "function": "list",
+   "summary": "Items of a text that has a list with commas or semicolons",
+   "other_names": [
+    "split text",
+    "split string",
+    "TEXTSPLIT",
+    "separate values"
+   ],
+   "group": "data",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "text",
+     "unit": "1",
+     "meaning": "text with items between separators; - is the empty list"
+    },
+    {
+     "name": "separator",
+     "unit": "1",
+     "meaning": "the character , or ;"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "items as texts"
+    }
+   ],
+   "forms": [
+    "list_f32"
+   ],
+   "example": {
+    "arguments": {
+     "text": "1,2,3",
+     "separator": ","
+    },
+    "result": [
+     "1",
+     "2",
+     "3"
+    ]
+   },
+   "source": "list"
+  },
+  {
+   "function": "max_abs_error",
+   "summary": "Largest plain error in a list and the place where it is",
+   "other_names": [
+    "most wrong value and where",
+    "worst absolute error",
+    "maximum difference",
+    "MAX of differences",
+    "infinity norm of error"
+   ],
+   "group": "lists",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "expected",
+     "unit": "input units",
+     "meaning": "the right values"
+    },
+    {
+     "name": "got",
+     "unit": "input units",
+     "meaning": "the values to check"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "input units",
+     "meaning": "largest |got_i - expected_i|"
+    },
+    {
+     "name": "index",
+     "unit": "1",
+     "meaning": "first position of it, from 0"
+    }
+   ],
+   "forms": [
+    "max_abs_error_f32"
+   ],
+   "example": {
+    "arguments": {
+     "expected": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "got": [
+      1.0,
+      2.5,
+      3.0
+     ]
+    },
+    "result": {
+     "value": 0.5,
+     "index": 1
+    }
+   },
+   "source": "max_abs_error"
+  },
+  {
+   "function": "max_ulp_distance",
+   "summary": "Largest count of steps between two lists and the place where it is",
+   "other_names": [
+    "worst ULP distance",
+    "maximum ULP difference",
+    "largest step count"
+   ],
+   "group": "lists",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "expected",
+     "unit": "input units",
+     "meaning": "the right values"
+    },
+    {
+     "name": "got",
+     "unit": "input units",
+     "meaning": "the values to check"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "ULP",
+     "meaning": "largest ULP distance"
+    },
+    {
+     "name": "index",
+     "unit": "1",
+     "meaning": "first position of it, from 0"
+    }
+   ],
+   "forms": [
+    "max_ulp_distance_f32"
+   ],
+   "example": {
+    "arguments": {
+     "expected": [
+      1.0,
+      2.0,
+      3.0
+     ],
+     "got": [
+      1.0,
+      2.0000000000000004,
+      3.0
+     ]
+    },
+    "result": {
+     "value": 1,
+     "index": 1
+    }
+   },
+   "source": "max_ulp_distance"
+  },
+  {
+   "function": "max_ulp_error",
+   "summary": "Largest error in steps with a fraction for a list and the place where it is",
+   "other_names": [
+    "worst ULP error",
+    "maximum fractional ULP error",
+    "accuracy in ULP"
+   ],
+   "group": "lists",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "oracle",
+     "unit": "input units",
+     "meaning": "the exact answers"
+    },
+    {
+     "name": "got",
+     "unit": "input units",
+     "meaning": "the values to check"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "value",
+     "unit": "ULP",
+     "meaning": "largest ULP error"
+    },
+    {
+     "name": "index",
+     "unit": "1",
+     "meaning": "first position of it, from 0"
+    }
+   ],
+   "forms": [
+    "max_ulp_error_f32"
+   ],
+   "example": {
+    "arguments": {
+     "oracle": [
+      1.0,
+      2.0
+     ],
+     "got": [
+      1.0,
+      2.0000000000000004
+     ]
+    },
+    "result": {
+     "value": 1.0,
+     "index": 1
+    }
+   },
+   "source": "max_ulp_error"
+  },
+  {
+   "function": "merge_histograms",
+   "summary": "Counts of two error histograms added into one",
+   "other_names": [
+    "combine histograms",
+    "join runs",
+    "add counts",
+    "sum of histograms"
+   ],
+   "group": "score",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "axis",
+     "unit": "1",
+     "meaning": "scale of the inputs as [kind, lo, hi]: kind 0 is linear, 1 is logarithmic"
+    },
+    {
+     "name": "cases",
+     "unit": "1",
+     "meaning": "list of pairs [input value, ULP distance or null]"
+    },
+    {
+     "name": "from_axis",
+     "unit": "1",
+     "meaning": "scale of the second histogram, the same as axis"
+    },
+    {
+     "name": "from_cases",
+     "unit": "1",
+     "meaning": "pairs of the second histogram"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "counts of the joined histogram: cells, then under, over and NaN"
+    }
+   ],
+   "forms": [
+    "merge_histograms_f32"
+   ],
+   "example": {
+    "arguments": {
+     "axis": [
+      0,
+      0.0,
+      1.0
+     ],
+     "cases": [
+      [
+       0.1,
+       0
+      ]
+     ],
+     "from_axis": [
+      0,
+      0.0,
+      1.0
+     ],
+     "from_cases": [
+      [
+       0.6,
+       2
+      ]
+     ]
+    },
+    "result": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "source": "merge_histograms"
+  },
+  {
+   "function": "min_abs",
+   "summary": "Smallest absolute limit of error that accepts a result",
+   "other_names": [
+    "needed absolute tolerance",
+    "least abs tol",
+    "atol needed"
+   ],
+   "group": "single",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "expected",
+     "unit": "input units",
+     "meaning": "the right value"
+    },
+    {
+     "name": "got",
+     "unit": "input units",
+     "meaning": "the value to check"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "input units",
+     "meaning": "smallest absolute tolerance that passes"
+    }
+   ],
+   "forms": [
+    "min_abs_f32"
+   ],
+   "example": {
+    "arguments": {
+     "expected": 1.0,
+     "got": 1.5
+    },
+    "result": 0.5
+   },
+   "source": "min_abs"
+  },
+  {
+   "function": "min_rel",
+   "summary": "Smallest relative limit of error that accepts a result",
+   "other_names": [
+    "needed relative tolerance",
+    "least rel tol",
+    "rtol needed"
+   ],
+   "group": "single",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "expected",
+     "unit": "input units",
+     "meaning": "the right value, not 0"
+    },
+    {
+     "name": "got",
+     "unit": "input units",
+     "meaning": "the value to check"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "smallest relative tolerance that passes"
+    }
+   ],
+   "forms": [
+    "min_rel_f32"
+   ],
+   "example": {
+    "arguments": {
+     "expected": 2.0,
+     "got": 2.5
+    },
+    "result": 0.25
+   },
+   "source": "min_rel"
+  },
+  {
+   "function": "parse_expect",
+   "summary": "Kind of error that a test case must give, from its word",
+   "other_names": [
+    "expected error word",
+    "read expected error",
+    "error name"
+   ],
+   "group": "data",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "text",
+     "unit": "1",
+     "meaning": "one of -, NoValue, Io, InvalidInput:name or Format:line"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "the matching expectation"
+    }
+   ],
+   "forms": [
+    "parse_expect_f32"
+   ],
+   "example": {
+    "arguments": {
+     "text": "NoValue"
+    },
+    "result": [
+     1,
+     null,
+     0
+    ]
+   },
+   "source": "parse_expect"
+  },
+  {
+   "function": "parse_f32",
+   "summary": "32-bit number read from decimal text",
+   "other_names": [
+    "string to float",
+    "float from text",
+    "atof single",
+    "VALUE single"
+   ],
+   "group": "data",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "text",
+     "unit": "1",
+     "meaning": "a number such as 1.5, -2e10, inf or nan"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "the nearest 32-bit number"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "text": "1.5"
+    },
+    "result": 1.5
+   },
+   "source": "parse_f32"
+  },
+  {
+   "function": "parse_f64",
+   "summary": "64-bit number read from decimal text",
+   "other_names": [
+    "string to double",
+    "float from text",
+    "atof",
+    "VALUE",
+    "strtod"
+   ],
+   "group": "data",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "text",
+     "unit": "1",
+     "meaning": "a number such as 1.5, -2e10, inf or nan"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "the nearest 64-bit number"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "text": "1.5"
+    },
+    "result": 1.5
+   },
+   "source": "parse_f64"
+  },
+  {
+   "function": "parse_table",
+   "summary": "Table of test data read from tab-separated text",
+   "other_names": [
+    "read TSV",
+    "load test cases",
+    "tab separated values",
+    "parse columns"
+   ],
+   "group": "data",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "text",
+     "unit": "1",
+     "meaning": "table text: header lines, a line of column names, then records"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "columns",
+     "unit": "1",
+     "meaning": "number of columns"
+    },
+    {
+     "name": "header",
+     "unit": "1",
+     "meaning": "number of header lines"
+    },
+    {
+     "name": "records",
+     "unit": "1",
+     "meaning": "number of records"
+    }
+   ],
+   "forms": [
+    "parse_table_f32"
+   ],
+   "example": {
+    "arguments": {
+     "text": "# demo\na\tb\n1\t2\n"
+    },
+    "result": {
+     "columns": 2,
+     "header": 1,
+     "records": 1
+    }
+   },
+   "source": "parse_table"
+  },
+  {
+   "function": "read_file",
+   "summary": "Text of a file read into memory",
+   "other_names": [
+    "load file",
+    "open file",
+    "file contents",
+    "FILE READ"
+   ],
+   "group": "data",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "path",
+     "unit": "1",
+     "meaning": "path of a UTF-8 file"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "the text of the file"
+    }
+   ],
+   "forms": [
+    "read_file_f32"
+   ],
+   "example": {
+    "arguments": {
+     "path": "docs/assistant/example.txt"
+    },
+    "result": "ricemath\n"
+   },
+   "source": "read_file"
+  },
+  {
+   "function": "rel_error",
+   "summary": "Error as a share of the expected value",
+   "other_names": [
+    "relative error",
+    "percent error",
+    "fractional error",
+    "relative difference"
+   ],
+   "group": "single",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "expected",
+     "unit": "input units",
+     "meaning": "the right value, not 0"
+    },
+    {
+     "name": "got",
+     "unit": "input units",
+     "meaning": "the value to check"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "|got - expected| / |expected|"
+    }
+   ],
+   "forms": [
+    "rel_error_f32"
+   ],
+   "example": {
+    "arguments": {
+     "expected": 2.0,
+     "got": 2.5
+    },
+    "result": 0.25
+   },
+   "source": "rel_error"
+  },
+  {
+   "function": "rel_l1_error",
+   "summary": "Error of a whole list as a share of the sum of the right values",
+   "other_names": [
+    "relative L1 error",
+    "relative manhattan error",
+    "mean relative error"
+   ],
+   "group": "lists",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "expected",
+     "unit": "input units",
+     "meaning": "the right values, not all 0"
+    },
+    {
+     "name": "got",
+     "unit": "input units",
+     "meaning": "the values to check"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "sum of |got - expected| over sum of |expected|"
+    }
+   ],
+   "forms": [
+    "rel_l1_error_f32"
+   ],
+   "example": {
+    "arguments": {
+     "expected": [
+      1.0,
+      2.0
+     ],
+     "got": [
+      1.0,
+      2.5
+     ]
+    },
+    "result": 0.16666666666666666
+   },
+   "source": "rel_l1_error"
+  },
+  {
+   "function": "rel_l2_error",
+   "summary": "Error of a whole transform or list as a share of the size of the right answers",
+   "other_names": [
+    "relative L2 error",
+    "how wrong is a transform",
+    "relative euclidean error",
+    "FFT accuracy",
+    "vector relative error"
+   ],
+   "group": "lists",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "expected",
+     "unit": "input units",
+     "meaning": "the right values, not all 0"
+    },
+    {
+     "name": "got",
+     "unit": "input units",
+     "meaning": "the values to check"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "length of the error over length of the right values"
+    }
+   ],
+   "forms": [
+    "rel_l2_error_f32"
+   ],
+   "example": {
+    "arguments": {
+     "expected": [
+      3.0,
+      4.0
+     ],
+     "got": [
+      3.0,
+      4.5
+     ]
+    },
+    "result": 0.1
+   },
+   "source": "rel_l2_error"
+  },
+  {
+   "function": "rel_max_error",
+   "summary": "Worst single error in a list as a share of the largest right value",
+   "other_names": [
+    "relative maximum error",
+    "relative infinity norm",
+    "worst relative error"
+   ],
+   "group": "lists",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "expected",
+     "unit": "input units",
+     "meaning": "the right values, not all 0"
+    },
+    {
+     "name": "got",
+     "unit": "input units",
+     "meaning": "the values to check"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "largest error over largest |expected|"
+    }
+   ],
+   "forms": [
+    "rel_max_error_f32"
+   ],
+   "example": {
+    "arguments": {
+     "expected": [
+      3.0,
+      4.0
+     ],
+     "got": [
+      3.0,
+      4.5
+     ]
+    },
+    "result": 0.125
+   },
+   "source": "rel_max_error"
+  },
+  {
+   "function": "signed_ulp_error",
+   "summary": "Error in steps with a fraction and a sign that tells too high or too low",
+   "other_names": [
+    "signed ULP",
+    "direction of error",
+    "bias in ULP",
+    "too high or too low"
+   ],
+   "group": "numbers",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "oracle",
+     "unit": "input units",
+     "meaning": "the exact answer"
+    },
+    {
+     "name": "got",
+     "unit": "input units",
+     "meaning": "the value to check"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "ULP",
+     "meaning": "positive when got is above oracle"
+    }
+   ],
+   "forms": [
+    "signed_ulp_error_f32"
+   ],
+   "example": {
+    "arguments": {
+     "oracle": 1.0,
+     "got": 1.0000000000000002
+    },
+    "result": 1.0
+   },
+   "source": "signed_ulp_error"
+  },
+  {
+   "function": "ulp_distance",
+   "summary": "Number of floats between two numbers",
+   "other_names": [
+    "ULP difference",
+    "step count",
+    "nextafter distance",
+    "floats apart"
+   ],
+   "group": "numbers",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "input units",
+     "meaning": "the first number"
+    },
+    {
+     "name": "b",
+     "unit": "input units",
+     "meaning": "the second number"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "ULP",
+     "meaning": "count of steps, or null when none"
+    }
+   ],
+   "forms": [
+    "ulp_distance_f32"
+   ],
+   "example": {
+    "arguments": {
+     "a": 2.0,
+     "b": 2.000000000000001
+    },
+    "result": 2
+   },
+   "source": "ulp_distance"
+  },
+  {
+   "function": "ulp_error",
+   "summary": "Error of a result in steps with a fraction",
+   "other_names": [
+    "fractional ULP error",
+    "accuracy in ULP",
+    "how many ULP off",
+    "ULP accuracy"
+   ],
+   "group": "numbers",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "oracle",
+     "unit": "input units",
+     "meaning": "the exact answer"
+    },
+    {
+     "name": "got",
+     "unit": "input units",
+     "meaning": "the value to check"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "ULP",
+     "meaning": "|got - oracle| over one step at oracle"
+    }
+   ],
+   "forms": [
+    "ulp_error_f32"
+   ],
+   "example": {
+    "arguments": {
+     "oracle": 1.0,
+     "got": 1.0000000000000002
+    },
+    "result": 1.0
+   },
+   "source": "ulp_error"
+  },
+  {
+   "function": "ulp_size",
+   "summary": "Size of one step between floats at a number",
+   "other_names": [
+    "unit in the last place",
+    "spacing",
+    "machine epsilon",
+    "gap to next float",
+    "nextafter gap"
+   ],
+   "group": "numbers",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "input units",
+     "meaning": "the number, finite"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "input units",
+     "meaning": "distance to the next larger float"
+    }
+   ],
+   "forms": [
+    "ulp_size_f32"
+   ],
+   "example": {
+    "arguments": {
+     "x": 1.0
+    },
+    "result": 2.220446049250313e-16
+   },
+   "source": "ulp_size"
+  },
+  {
+   "function": "write_markdown",
+   "summary": "Report of a score as a table for a person",
+   "other_names": [
+    "markdown table",
+    "print report",
+    "score table",
+    "test report"
+   ],
+   "group": "score",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "w",
+     "unit": "1",
+     "meaning": "function that takes bytes and receives the text"
+    },
+    {
+     "name": "title",
+     "unit": "1",
+     "meaning": "name of the table"
+    },
+    {
+     "name": "score",
+     "unit": "1",
+     "meaning": "a Score: three tiers, axis, lo, hi and cases"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "size",
+     "unit": "1",
+     "meaning": "number of bytes written"
+    },
+    {
+     "name": "text",
+     "unit": "1",
+     "meaning": "the Markdown table"
+    }
+   ],
+   "forms": [
+    "write_markdown_f32"
+   ],
+   "example": {
+    "arguments": {
+     "title": "demo",
+     "score": {
+      "tiers": [
+       {
+        "kind": 1,
+        "ulps": 0
+       },
+       {
+        "kind": 1,
+        "ulps": 4
+       },
+       {
+        "kind": 1,
+        "ulps": 16
+       }
+      ],
+      "axis": 0,
+      "lo": 1.0,
+      "hi": 10.0,
+      "cases": [
+       {
+        "index": 0,
+        "input": 2.0,
+        "expected": 2.0,
+        "got": 2.0000000000000004
+       }
+      ]
+     }
+    },
+    "result": {
+     "size": 569,
+     "text": "## demo\n\n| measure | value |\n|---|---|\n| cases | 1 |\n| tier 1: 0 ULP | 0 |\n| tier 2: 4 ULP | 1 |\n| tier 3: 16 ULP | 0 |\n| failed | 0 |\n| class mismatch | 0 |\n| no verdict | 0 |\n| largest ULP distance | 1 (case 0) |\n| largest absolute error | 4.440892098500626e-16 (case 0) |\n\n| input bin | e0 | e1 | e2 | e3 | e4 | e5 | e6 | e7 |\n|---|---|---|---|---|---|---|---|---|\n| 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |\n| 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n| 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n| 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |\n\noutside the input range: under 0, over 0, NaN 0\n"
+    }
+   },
+   "source": "write_markdown"
+  },
+  {
+   "function": "write_repr_f32",
+   "summary": "Shortest text that reads back as the same 32-bit number",
+   "other_names": [
+    "print float single",
+    "repr float",
+    "shortest digits single",
+    "float to string"
+   ],
+   "group": "data",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "w",
+     "unit": "1",
+     "meaning": "function that takes bytes and receives the text"
+    },
+    {
+     "name": "x",
+     "unit": "input units",
+     "meaning": "the 32-bit number"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "size",
+     "unit": "1",
+     "meaning": "number of bytes written"
+    },
+    {
+     "name": "text",
+     "unit": "1",
+     "meaning": "text such as 0.1 or 1e-05"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": 0.1
+    },
+    "result": {
+     "size": 3,
+     "text": "0.1"
+    }
+   },
+   "source": "write_repr_f32"
+  },
+  {
+   "function": "write_repr_f64",
+   "summary": "Shortest text that reads back as the same 64-bit number",
+   "other_names": [
+    "print float",
+    "repr float",
+    "shortest digits",
+    "float to string",
+    "double to string"
+   ],
+   "group": "data",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "w",
+     "unit": "1",
+     "meaning": "function that takes bytes and receives the text"
+    },
+    {
+     "name": "x",
+     "unit": "input units",
+     "meaning": "the 64-bit number"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "size",
+     "unit": "1",
+     "meaning": "number of bytes written"
+    },
+    {
+     "name": "text",
+     "unit": "1",
+     "meaning": "text such as 0.1 or 1e-05"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": 0.1
+    },
+    "result": {
+     "size": 3,
+     "text": "0.1"
+    }
+   },
+   "source": "write_repr_f64"
+  },
+  {
+   "function": "write_summary",
+   "summary": "Report of a score as one line of text for a program",
+   "other_names": [
+    "score line",
+    "machine readable summary",
+    "one line report",
+    "counts line"
+   ],
+   "group": "score",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "w",
+     "unit": "1",
+     "meaning": "function that takes bytes and receives the text"
+    },
+    {
+     "name": "score",
+     "unit": "1",
+     "meaning": "a Score: three tiers, axis, lo, hi and cases"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "size",
+     "unit": "1",
+     "meaning": "number of bytes written"
+    },
+    {
+     "name": "text",
+     "unit": "1",
+     "meaning": "one line with the counts and the worst errors"
+    }
+   ],
+   "forms": [
+    "write_summary_f32"
+   ],
+   "example": {
+    "arguments": {
+     "score": {
+      "tiers": [
+       {
+        "kind": 1,
+        "ulps": 0
+       },
+       {
+        "kind": 1,
+        "ulps": 4
+       },
+       {
+        "kind": 1,
+        "ulps": 16
+       }
+      ],
+      "axis": 0,
+      "lo": 1.0,
+      "hi": 10.0,
+      "cases": [
+       {
+        "index": 0,
+        "input": 2.0,
+        "expected": 2.0,
+        "got": 2.0000000000000004
+       }
+      ]
+     }
+    },
+    "result": {
+     "size": 123,
+     "text": "cases=1;passed=0,1,0;failed=0;class=0;unscored=0;max_ulps=1@0;max_abs=0x3cc0000000000000@0;cells=0:1:1;under=0;over=0;nan=0"
+    }
+   },
+   "source": "write_summary"
+  },
+  {
+   "function": "x_bin",
+   "summary": "Group of an input value on a linear or logarithmic scale",
+   "other_names": [
+    "input bucket",
+    "histogram bin",
+    "which bin",
+    "sort inputs into groups"
+   ],
+   "group": "histogram",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "axis",
+     "unit": "1",
+     "meaning": "scale of the inputs as [kind, lo, hi]: kind 0 is linear, 1 is logarithmic"
+    },
+    {
+     "name": "bins",
+     "unit": "1",
+     "meaning": "number of groups, 1 to 65536"
+    },
+    {
+     "name": "x",
+     "unit": "input units",
+     "meaning": "the input value"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "result",
+     "unit": "1",
+     "meaning": "a pair: kind and bin number; kind is the place of x"
+    }
+   ],
+   "forms": [
+    "x_bin_f32"
+   ],
+   "example": {
+    "arguments": {
+     "axis": [
+      0,
+      0.0,
+      10.0
+     ],
+     "bins": 5,
+     "x": 3.0
+    },
+    "result": [
+     0,
+     1
+    ]
+   },
+   "source": "x_bin"
+  }
+ ]
+}
