@@ -60,8 +60,8 @@ def generate(exports: list) -> str:
                 f"    let result = run(&[{checks}], &[{aliases}], || {{",
                 convert,
                 "        // SAFETY: checked outputs refer to caller-supplied valid storage.",
-                f"        let code = unsafe {{ rm_verify_{row['function']}("
-                f"{args.replace('detail', '&mut forwarded')}) }};",
+                (f"        let code = unsafe {{ rm_verify_{row['function']}("
+                f"{args.replace('detail', '&mut forwarded')}) }};"),
                 "        debug_assert_eq!(code, forwarded.code);",
                 "        Ok(())",
                 "    });",
@@ -112,8 +112,8 @@ def example(row: dict, params: list, reals: list, suffix: str, name: str) -> lis
         ]
     lines += [
         "    // SAFETY: all outputs are valid distinct local objects.",
-        f"    unsafe {{ assert_eq!({name}({', '.join(actual)}), "
-        f"rm_verify_{row['function']}({', '.join(expected)})); }}",
+        (f"    unsafe {{ assert_eq!({name}({', '.join(actual)}), "
+        f"rm_verify_{row['function']}({', '.join(expected)})); }}"),
     ]
     lines += [f"    assert_eq!({n}, plain_{n});" for n, _ in outputs]
     lines += ["}"]
