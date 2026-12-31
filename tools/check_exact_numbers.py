@@ -2,7 +2,8 @@
 # (an integer or a fraction with a power of two as denominator: 2.0, 0.125, 1e3) or carry a mark
 # in a `//` comment that starts with it: `cited: SOURCE` (one line), `cited-begin: SOURCE` ...
 # `cited-end` (many lines), `exact-ok: REASON` (a tolerance or a limit),
-# `exact-ok-begin: REASON` ... `exact-ok-end` (a table of constants with its formula). A mark needs text after the colon.
+# `exact-ok-begin: REASON` ... `exact-ok-end` (a table of constants with its formula).
+# A mark needs text after the colon.
 # Code after a line `#[cfg(test)]` is not read. Use: python3 -I tools/check_exact_numbers.py
 # with the option --self-test for the test.
 """Check that decimal literals in the Rust files of the exact scope are exact or marked."""
