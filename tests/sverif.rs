@@ -104,10 +104,10 @@ fn replay<T: Float>() -> (usize, Vec<String>) {
             "ulp_size" => {
                 let text = ulp_size(a[0]).map(common::hex);
                 if text.as_deref().ok() != Some(row.value.as_str())
-                    || row
-                        .upstream
-                        .as_ref()
-                        .is_some_and(|x| text.as_deref().ok() != Some(x.as_str()))
+                    || row.upstream.as_ref().is_some_and(|x| {
+                        text.as_deref().ok()
+                            != Some(common::hex(common::float::<T>(x).abs()).as_str())
+                    })
                 {
                     failed.push(format!(
                         "ulp_size {}: want {}, got {text:?}",
@@ -3519,4 +3519,29 @@ fn d3_16_saturated_histogram_add_merge_and_total() {
     ok(merge_histograms(&mut h, &saturated));
     assert_eq!(h, saturated);
     assert_eq!(histogram_total(&h), u64::MAX);
+}
+
+#[test]
+fn sverif_followups_cover_every_unresolved_statement() {
+    if !full_checkout() {
+        return;
+    }
+    let text = read_repo("docs/sverif/followups.md");
+    for id in [
+        "F5", "D3.1", "D3.16", "D5.9", "D5.10", "D5.13", "D6.7", "D7.4", "D7.7", "D8.14",
+    ] {
+        assert!(
+            text.lines()
+                .any(|line| line.starts_with(&format!("| {id} |"))
+                    && (line.contains("repaired") || line.contains("cannot be closed"))),
+            "missing disposition: {id}"
+        );
+    }
+    let dod = read_repo("docs/sverif/dod.md");
+    let statement = dod
+        .lines()
+        .find(|line| line.starts_with("| D5.13 |"))
+        .unwrap();
+    assert!(statement.contains("Go writer errors propagate unchanged"));
+    assert!(statement.contains("C callback"));
 }
