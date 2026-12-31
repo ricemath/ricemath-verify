@@ -157,7 +157,7 @@ fn python_buffers_match_scalar() {
         .current_dir(root)
         .env("PYTHONPATH", "python")
         .env("PYTHONDONTWRITEBYTECODE", "1")
-        .arg("python/tests/test_batch_buffers.py")
+        .arg("python/tests/batch_buffers/__init__.py")
         .status()
         .unwrap();
     assert!(status.success());
