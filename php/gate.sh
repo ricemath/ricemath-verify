@@ -7,7 +7,7 @@ command -v php >/dev/null 2>&1 || { echo "MISSING TOOL: php" >&2; exit 1; }
 
 echo "== PHP: version and FFI extension"
 php -r 'if (PHP_VERSION_ID < 80200) { fwrite(STDERR, "ERROR: PHP is older than 8.2: " . PHP_VERSION . "\n"); exit(1); }'
-php -r 'if (!extension_loaded("ffi")) { fwrite(STDERR, "ERROR: the PHP extension ffi is not loaded\n"); exit(1); }'
+php -r 'if (!extension_loaded("ffi")) { fwrite(STDERR, "MISSING TOOL: PHP extension ffi\n"); exit(1); }'
 
 echo "== PHP: declarations come from the headers"
 python3 -I tools/gen_php.py --check

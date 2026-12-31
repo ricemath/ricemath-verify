@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { symlinkSync, chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,8 +31,10 @@ function runGate({ missingTool, missingTools = [], missingTarget, rustupFails, m
         body = rustupFails ? 'exit 9' : `printf '%s\\n' ${targets.filter(t => t !== missingTarget).join(' ')}`;
       } else if (tool === 'perl' && module?.startsWith('Perl')) {
         body = `[[ "$1" != '-M${module.slice(5)}' ]]`;
-      } else if (tool === 'python3' && module === 'Python pytest') {
-        body = 'exit 1';
+      } else if (tool === 'python3' && module?.startsWith('Python ')) {
+        body = `[[ "$*" != ' -c import ${module.slice(7)}' && "$*" != '-c import ${module.slice(7)}' ]]`;
+      } else if (tool === 'Rscript' && module?.startsWith('R ')) {
+        body = `[[ \"$*\" != *\"'${module.slice(2)}'\"* ]]`;
       }
       writeFileSync(join(bin, tool), `#!/bin/bash\n${body}\n`);
       chmodSync(join(bin, tool), 0o755);
@@ -73,7 +75,7 @@ for (const pkg of ['@types/node', 'typescript-eslint']) {
   });
 }
 for (const target of targets) {
-  test(`Given no ${target}, when the gate runs, then it fails with an installation hint`, () => {
+  test(`Given no ${target}, when the gate runs, then it names the missing target`, () => {
     assertFailure(runGate({ missingTarget: target }),
       `MISSING TOOL: Rust target ${target}`);
   });
@@ -81,7 +83,7 @@ for (const target of targets) {
 test('Given failing rustup, when the gate runs, then it reports the target-list failure', () => {
   assertFailure(runGate({ rustupFails: true }), 'MISSING TOOL: Rust targets (rustup target list --installed failed)');
 });
-for (const module of ['Perl FFI::Platypus', 'Perl Test2::V0', 'Python pytest']) {
+for (const module of ['Perl FFI::Platypus', 'Perl Test2::V0', 'Python pytest', 'Python pip', 'Python venv', 'R testthat', 'R codetools']) {
   test(`Given no ${module}, when the gate runs, then it reports the missing module`, () => {
     assertFailure(runGate({ module }), `MISSING TOOL: ${module.split(' ')[0]} module ${module.split(' ')[1]}`);
   });
@@ -129,6 +131,21 @@ test('Given gate scripts, when searched, then no missing-tool skip remains', () 
     assert.doesNotMatch(readFileSync(join(root, path), 'utf8'), /SKIPPED/);
   }
 });
+
+for (const [folder, tool] of [['kotlin', 'kotlinc'], ['php', 'php'], ['swift', 'swift'], ['vb', 'dotnet']]) {
+  test(`Given no ${tool}, when the ${folder} gate runs, then it exits 1`, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'language-prerequisites-'));
+    try {
+      symlinkSync('/usr/bin/dirname', join(dir, 'dirname'));
+      const result = spawnSync('/bin/bash', [join(root, folder, 'gate.sh')], {
+        env: { PATH: dir, HOME: dir }, encoding: 'utf8', timeout: 5000,
+      });
+      assertFailure(result, `MISSING TOOL: ${tool}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+}
 
 function checkReleaseFiles(mutate = () => {}) {
   const dir = mkdtempSync(join(tmpdir(), 'gate-release-'));

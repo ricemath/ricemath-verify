@@ -4,6 +4,7 @@
 //! `docs/sverif/report.md`.
 
 mod common;
+mod tool_present;
 
 use ricemath_verify::Float;
 use ricemath_verify::Tolerance;
@@ -3345,12 +3346,7 @@ fn d5_8_go_errors_are_typed_without_cgo_or_unsafe() {
     ] {
         assert!(errors.contains(want), "go/errors.go lacks {want}");
     }
-    if std::process::Command::new("go")
-        .arg("version")
-        .output()
-        .is_err()
-    {
-        eprintln!("SKIPPED go test: no Go toolchain");
+    if !tool_present::tool_present("go", "version") {
         return;
     }
     let run = std::process::Command::new("go")

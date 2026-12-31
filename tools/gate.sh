@@ -836,29 +836,29 @@ XLL_CC=x86_64-w64-mingw32-gcc
 XLL_TARGET=x86_64-pc-windows-gnu
 XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
 step "XLL: capi static library (windows-gnu)"
-  cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-verify-capi
+cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-verify-capi
 step "XLL: cross build with -Werror"
-  mkdir -p target/xll
-  NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-verify-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
-  NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
-  for pair in src/xll.c:ricemath_verify.xll tests/harness.c:harness.exe; do
-    XLL_SHARED=
-    if [[ "$pair" == src/* ]]; then XLL_SHARED=-shared; fi
-    # Keep the emulated TLS runtime in the XLL; Excel does not ship MinGW DLLs.
-    XLL_SOURCES=("excel-xll/${pair%:*}")
-    if [[ "$pair" == tests/harness.c:* ]]; then XLL_SOURCES+=(excel-xll/tests/replay.c excel-xll/tests/docs.c); fi
-    $XLL_CC $XLL_FLAGS -static-libgcc $XLL_SHARED "${XLL_SOURCES[@]}" "target/$XLL_TARGET/release/libricemath_verify_capi.a" $NATIVE -o "target/xll/${pair#*:}"
-  done
+mkdir -p target/xll
+NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-verify-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
+NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
+for pair in src/xll.c:ricemath_verify.xll tests/harness.c:harness.exe; do
+  XLL_SHARED=
+  if [[ "$pair" == src/* ]]; then XLL_SHARED=-shared; fi
+  # Keep the emulated TLS runtime in the XLL; Excel does not ship MinGW DLLs.
+  XLL_SOURCES=("excel-xll/${pair%:*}")
+  if [[ "$pair" == tests/harness.c:* ]]; then XLL_SOURCES+=(excel-xll/tests/replay.c excel-xll/tests/docs.c); fi
+  $XLL_CC $XLL_FLAGS -static-libgcc $XLL_SHARED "${XLL_SOURCES[@]}" "target/$XLL_TARGET/release/libricemath_verify_capi.a" $NATIVE -o "target/xll/${pair#*:}"
+done
 step "XLL: clang-tidy and cppcheck"
-  XLL_INCLUDE=$($XLL_CC -print-sysroot)/mingw/include
-  if [ ! -d "$XLL_INCLUDE" ]; then XLL_INCLUDE=/usr/x86_64-w64-mingw32/include; fi
-  for f in excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/replay.c excel-xll/tests/docs.c; do
-      clang-tidy --config-file=excel-xll/.clang-tidy --quiet "$f" -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_INCLUDE"
-      cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src "$f"
-  done
+XLL_INCLUDE=$($XLL_CC -print-sysroot)/mingw/include
+if [ ! -d "$XLL_INCLUDE" ]; then XLL_INCLUDE=/usr/x86_64-w64-mingw32/include; fi
+for f in excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/replay.c excel-xll/tests/docs.c; do
+    clang-tidy --config-file=excel-xll/.clang-tidy --quiet "$f" -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_INCLUDE"
+    cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src "$f"
+done
 step "XLL: UDF harness under wine"
-    cargo run --offline --locked $J --quiet -p ricemath-verify-wasm --example fixture_results > target/xll/fixture_results.tsv
-    WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_verify.xll target/xll/fixture_results.tsv tests/fixtures
+cargo run --offline --locked $J --quiet -p ricemath-verify-wasm --example fixture_results > target/xll/fixture_results.tsv
+WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_verify.xll target/xll/fixture_results.tsv tests/fixtures
 
 step "Ada: build with warnings as errors (ada/)"
 RICEMATH_VERIFY_OBJ="${TMPDIR:-/tmp}/ricemath-verify-ada-obj"

@@ -1,0 +1,1 @@
+- Fail the gate before checks when required tools, Rust targets or language modules are missing, and report all missing prerequisites together. Require XLL and language checks to run; retain package-only Rust skips outside the repository gate.

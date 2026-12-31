@@ -1,4 +1,6 @@
 //! The review gate scope: the self-test of `tools/gate_scope.py` passes when python3 and the script are there.
+mod tool_present;
+
 use std::path::Path;
 use std::process::Command;
 
@@ -11,14 +13,10 @@ fn gate_scope_self_test_passes() {
         eprintln!("skipped: tools/gate_scope.py is not in this package");
         return;
     }
-    let python = match Command::new("python3").arg("--version").output() {
-        Ok(out) if out.status.success() => "python3",
-        _ => {
-            eprintln!("skipped: python3 is not installed");
-            return;
-        }
-    };
-    let out = Command::new(python)
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
+    let out = Command::new("python3")
         .args(["-I", "tools/gate_scope.py", "--self-test"])
         .current_dir(root)
         .output()
