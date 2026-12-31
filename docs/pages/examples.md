@@ -43,7 +43,7 @@ use ricemath_verify::ulp_distance;
 fn main() {
     let expected = 0.1_f64;
     let got = f64::from_bits(expected.to_bits() + 2);
-    println!("distance={:?} ULP steps", ulp_distance(expected, got));
+    println!("distance={} ULP steps", ulp_distance(expected, got).unwrap());
 }
 ```
 

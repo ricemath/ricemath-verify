@@ -393,7 +393,10 @@ fn worked_examples_run_and_print_the_documented_result() {
     let build = exe.ancestors().nth(4).unwrap();
     let mut deps = Vec::new();
     for krate in std::fs::read_dir(build).unwrap() {
-        for hash in std::fs::read_dir(krate.unwrap().path()).into_iter().flatten() {
+        for hash in std::fs::read_dir(krate.unwrap().path())
+            .into_iter()
+            .flatten()
+        {
             let out = hash.unwrap().path().join("out");
             if out.is_dir() {
                 deps.push(out);
@@ -405,12 +408,8 @@ fn worked_examples_run_and_print_the_documented_result() {
     let work = std::env::temp_dir().join(format!("worked_examples_{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
     let mut count = 0;
-    for (index, section) in page.split("## ").skip(1).enumerate() {
+    for (index, section) in page.split("## ").skip(2).enumerate() {
         let heading = section.lines().next().unwrap_or_default();
-        let (rust_tail, _) = section.split_once("```rust\n").unwrap_or_else(|| {
-            panic!("worked example {heading:?} has no Rust block")
-        });
-        let _ = rust_tail;
         let (rust_code, after_rust) = section
             .split_once("```rust\n")
             .unwrap()
@@ -436,9 +435,10 @@ fn worked_examples_run_and_print_the_documented_result() {
         let compile = Command::new("rustc")
             .args(["--edition", "2024", "-o"])
             .arg(&binary)
-            .args(deps.iter().flat_map(|dir| {
-                ["-L".to_string(), format!("dependency={}", dir.display())]
-            }))
+            .args(
+                deps.iter()
+                    .flat_map(|dir| ["-L".to_string(), format!("dependency={}", dir.display())]),
+            )
             .arg("--extern")
             .arg(format!("ricemath_verify={}", rlib.display()))
             .arg(&source)
@@ -450,12 +450,33 @@ fn worked_examples_run_and_print_the_documented_result() {
             String::from_utf8_lossy(&compile.stderr)
         );
         let rust_output = Command::new(&binary).output().unwrap();
-        assert!(rust_output.status.success(), "worked example {heading:?} fails in Rust");
-        assert_eq!(String::from_utf8_lossy(&rust_output.stdout), expected, "Rust output for {heading}");
-        let python_output = Command::new("python3").arg("-c").arg(python_code).output().unwrap();
-        assert!(python_output.status.success(), "worked example {heading:?} fails in Python");
-        assert_eq!(String::from_utf8_lossy(&python_output.stdout), expected, "Python output for {heading}");
-        assert!(python_output.stderr.is_empty(), "Python example {heading:?} writes to stderr");
+        assert!(
+            rust_output.status.success(),
+            "worked example {heading:?} fails in Rust"
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&rust_output.stdout),
+            expected,
+            "Rust output for {heading}"
+        );
+        let python_output = Command::new("python3")
+            .arg("-c")
+            .arg(python_code)
+            .output()
+            .unwrap();
+        assert!(
+            python_output.status.success(),
+            "worked example {heading:?} fails in Python"
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&python_output.stdout),
+            expected,
+            "Python output for {heading}"
+        );
+        assert!(
+            python_output.stderr.is_empty(),
+            "Python example {heading:?} writes to stderr"
+        );
         count += 1;
     }
     let _ = std::fs::remove_dir_all(&work);
