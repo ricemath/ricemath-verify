@@ -1,0 +1,1 @@
+- The gate checks the final Ada package fields (authors, maintainers) and the Go module name. Tools only; no library change.

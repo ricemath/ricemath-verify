@@ -5,7 +5,7 @@ tags = ["numerics", "verification", "floating-point", "ulp", "testing"]
 version = "0.1.2"
 licenses = "MIT OR Apache-2.0"
 authors = ["Kevin J. Rice"]
-maintainers = []
+maintainers = ["Kevin J. Rice <info@ricemath.com>"]
 maintainers-logins = []
 long-description = "Native Ada 2022 port of the ricemath_verify metrics. The library has no dependency."
 
