@@ -457,3 +457,8 @@ fn write_cells<W: core::fmt::Write, const X: usize, const Y: usize>(
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/score.rs"]
+mod forms;
+pub use forms::*;

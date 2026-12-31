@@ -169,3 +169,8 @@ fn checked_spacing<T: Float>(oracle: f64, got: T) -> Result<(f64, f64, f64), Err
     let u = Float::ldexp(1.0_f64, exponent - precision + 1);
     Ok((oracle, got.to_f64(), u))
 }
+
+#[rustfmt::skip]
+#[path = "generated/fractional.rs"]
+mod forms;
+pub use forms::*;

@@ -112,6 +112,11 @@ pub fn ulp_size<T: Float>(x: T) -> Result<T, Error> {
     Ok(T::from_bits_u64(bits))
 }
 
+#[rustfmt::skip]
+#[path = "generated/ulp.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::{ordinal, ulp_distance, ulp_size};

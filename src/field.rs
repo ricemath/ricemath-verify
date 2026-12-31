@@ -331,3 +331,8 @@ fn write_repr<W: core::fmt::Write, T: Float + core::fmt::LowerExp + core::fmt::D
         write!(w, "{mantissa}e{exponent:+03}")
     }
 }
+
+#[rustfmt::skip]
+#[path = "generated/field.rs"]
+mod forms;
+pub use forms::*;

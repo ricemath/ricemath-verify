@@ -336,3 +336,8 @@ fn next<T: Float>(value: T) -> T {
 fn pred<T: Float>(value: T) -> T {
     T::from_bits_u64(value.to_bits_u64() - 1)
 }
+
+#[rustfmt::skip]
+#[path = "generated/tolerance.rs"]
+mod forms;
+pub use forms::*;

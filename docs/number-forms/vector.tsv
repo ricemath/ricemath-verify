@@ -1,0 +1,8 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+l2_norm	yes	native	-	rounded	yes		&[3.0_f64, -4.0]	uncertain: to do
+rel_l2_error	yes	native	-	rounded	yes		&[3.0_f64, 4.0], &[3.0, 4.0]	uncertain: to do
+rel_max_error	yes	native	-	rounded	yes		&[3.0_f64, 4.0], &[3.0, 4.0]	uncertain: to do
+max_abs_error	yes	native	-	rounded	yes		&[1.0_f64, 2.0, 3.0], &[1.5, 2.0, 2.5]	uncertain: to do
+l1_norm	yes	native	-	rounded	yes		&[3.0_f64, -4.0]	uncertain: to do
+rel_l1_error	yes	native	-	rounded	yes		&[3.0_f64, 4.0], &[3.0, 4.0]	uncertain: to do
+max_ulp_distance	yes	native	-	rounded	yes		&[0.0_f64], &[-0.0]	uncertain: to do
