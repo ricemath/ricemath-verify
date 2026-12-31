@@ -318,3 +318,52 @@ fn float_structured_examples() {
         ricemath_verify::fractional::max_ulp_error(&oracle, &got).unwrap()
     );
 }
+
+#[test]
+fn float_tolerance_and_growth_examples() {
+    let detail = core::ptr::null_mut();
+    let tolerance = c::RmVerifyTolerance {
+        kind: 0,
+        abs: 0.25_f32,
+        rel: 0.0,
+        ulps: 0,
+    };
+    let mut passed = 0;
+    // SAFETY: the tolerance and output are valid disjoint objects.
+    let code =
+        unsafe { c::rm_verify_check_f32(&raw const tolerance, 1.0, 1.25, &raw mut passed, detail) };
+    assert_eq!(code, 0);
+    assert_eq!(passed, 1);
+    let mut tier = c::RmVerifyTier {
+        value: 99,
+        present: 0,
+    };
+    // SAFETY: the single-element tier list and the output are valid.
+    let code = unsafe {
+        c::rm_verify_first_passing_f32(&raw const tolerance, 1, 1.0, 1.25, &raw mut tier, detail)
+    };
+    assert_eq!(code, 0);
+    assert_eq!((tier.value, tier.present), (0, 1));
+    let sizes = [1.0_f32, 2.0, 4.0];
+    let errors = [2.0_f32, 4.0, 8.0];
+    let mut growth = c::RmVerifyGrowth {
+        exponent: 0.0_f32,
+        intercept: 0.0,
+    };
+    // SAFETY: both arrays have three elements and output is a valid local.
+    let code = unsafe {
+        c::rm_verify_growth_fit_f32(
+            sizes.as_ptr(),
+            3,
+            errors.as_ptr(),
+            3,
+            &raw mut growth,
+            detail,
+        )
+    };
+    assert_eq!(code, 0);
+    assert_eq!(
+        (growth.exponent, growth.intercept),
+        ricemath_verify::score::growth_fit(&sizes, &errors).unwrap()
+    );
+}

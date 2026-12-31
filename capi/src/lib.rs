@@ -689,11 +689,15 @@ fn ratio_real(value: RmRatio, name: &'static str) -> Result<f64, Error> {
             reason: "denominator must be nonzero",
         })?;
     if fraction.denom() == 1 {
-        let integer = i64::try_from(fraction.numer()).map_err(|_| Error::InvalidInput {
-            name,
-            reason: "integer does not fit int64_t",
-        })?;
-        integer_real(integer, name)
+        let integer = fraction.numer();
+        i64::try_from(integer)
+            .ok()
+            .and_then(ExactNumber::to_f64)
+            .or_else(|| u64::try_from(integer).ok().and_then(ExactNumber::to_f64))
+            .ok_or(Error::InvalidInput {
+                name,
+                reason: "integer is not exactly representable as double",
+            })
     } else {
         fraction.to_f64().ok_or(Error::NoValue {
             reason: "ratio has no double value",
