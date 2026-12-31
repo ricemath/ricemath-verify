@@ -203,3 +203,18 @@ are repaired; the fresh replay now rejects malformed and nonfinite values and ch
 absolute errors exactly. No ignored test remains in tests/sverif.rs.
 The full gate is reserved for the factory in this session; no GATE GREEN result is
 claimed here. Focused commands and remaining limits are recorded in followups.md.
+
+## Recheck 6
+
+Base: 0e095a0b72197c722b2ca91ff5cee51e52bed05f (2026-12-31). `cargo test --offline --test sverif` -> 96 passed, 0 failed, 0 ignored. No code is changed in this row.
+
+| Item | Result | Evidence |
+|---|---|---|
+| D5.13 | yes (closed part of F2) | `cargo test --offline --test sverif d5_13` -> 1 passed; go test -run TestWriterErrorsPropagate -> ok. |
+| D3.16 | yes (closed part of F2) | tests/sverif.rs d3_16_saturated_histogram_add_merge_and_total passes in the full run. |
+| F5 | open, limit | d6_5_citation_entries_have_fields passes as an inventory only; 16 of 19 entries still have no `work` key. The only registered work is ieee754-2019, and we may not read it; a key from it would be false provenance. Grade stays B. |
+| D3.1, D5.9, D5.10, D6.7, D7.4, D7.7, D8.14 | SKIPPED, open | Reasons are unchanged and are in the statement table above. D5.9 and D5.10 have no all-surface fresh-oracle harness; D3.1 lacks every argument role; D6.7 has a name inventory only; D7.7 has no retained mutation outcomes; D8.14 has no common payload round trip. |
+
+The lowest grade of the open findings (F2, F5) is B.
+
+SVERIF: B 2026-12-31 0e095a0b72197c722b2ca91ff5cee51e52bed05f
