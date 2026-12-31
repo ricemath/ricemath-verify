@@ -110,6 +110,10 @@ jobs:
           for platform in linux-x86_64 linux-aarch64 macos-x86_64 macos-aarch64 windows-x86_64; do
             test -n "$(ls target/java-native/native/$platform)"
           done
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Build the jar
         run: mvn --batch-mode --file java/pom.xml -DskipTests package
       - name: Replay from the jar with no library property and no library path
@@ -169,6 +173,11 @@ jobs:
           pattern: native-*
           merge-multiple: true
           path: target/java-native/native
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: env.SKIP != 'true'
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Sign and publish
         if: env.SKIP != 'true'
         run: |
