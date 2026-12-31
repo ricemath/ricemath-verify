@@ -87,6 +87,11 @@ fn binary(
 /// # Errors
 /// Returns [`BatchError::Length`] before writing, or the first [`BatchError::Element`]
 /// after writing every result. See the module documentation for failure outputs.
+///
+/// # References
+///
+/// - Method: `docs/methods/batch.md#abs_error_batch`.
+/// - Source: none; the method section states the definition.
 pub fn abs_error_batch(
     expected: &[f64],
     got: &[f64],
@@ -98,6 +103,11 @@ pub fn abs_error_batch(
 ///
 /// # Errors
 /// As [`abs_error_batch`]; zero expected values retain the scalar domain error.
+///
+/// # References
+///
+/// - Method: `docs/methods/batch.md#rel_error_batch`.
+/// - Source: none; the method section states the definition.
 pub fn rel_error_batch(
     expected: &[f64],
     got: &[f64],
@@ -109,6 +119,11 @@ pub fn rel_error_batch(
 ///
 /// # Errors
 /// As [`abs_error_batch`]; NaN and infinity retain the scalar input error.
+///
+/// # References
+///
+/// - Method: `docs/methods/batch.md#ulp_size_batch`.
+/// - Source: none; the method section states the definition.
 pub fn ulp_size_batch(x: &[f64], output: &mut [f64]) -> Result<(), BatchError> {
     length("output", x.len(), output.len())?;
     evaluate(x.iter().map(|&value| crate::ulp_size(value)), output)
@@ -117,6 +132,11 @@ pub fn ulp_size_batch(x: &[f64], output: &mut [f64]) -> Result<(), BatchError> {
 ///
 /// # Errors
 /// As [`abs_error_batch`], preserving the scalar oracle and got argument errors.
+///
+/// # References
+///
+/// - Method: `docs/methods/batch.md#ulp_error_batch`.
+/// - Source: none; the method section states the definition.
 pub fn ulp_error_batch(oracle: &[f64], got: &[f64], output: &mut [f64]) -> Result<(), BatchError> {
     binary(oracle, got, output, "got", crate::fractional::ulp_error)
 }
@@ -124,6 +144,11 @@ pub fn ulp_error_batch(oracle: &[f64], got: &[f64], output: &mut [f64]) -> Resul
 ///
 /// # Errors
 /// As [`ulp_error_batch`].
+///
+/// # References
+///
+/// - Method: `docs/methods/batch.md#signed_ulp_error_batch`.
+/// - Source: none; the method section states the definition.
 pub fn signed_ulp_error_batch(
     oracle: &[f64],
     got: &[f64],
