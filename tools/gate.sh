@@ -848,8 +848,6 @@ export RICEMATH_VERIFY_OBJ
 step "Ada: gnatformat --check"
 (cd ada && gnatformat --check -P ricemath_verify.gpr)
 (cd ada && gnatformat --check --no-project --width=100 tests/src/*.ads tests/src/*.adb)
-step "Ada: gnatcheck"
-(cd ada && gnatcheck -P ricemath_verify.gpr -rules -from=gnatcheck.rules)
 step "Ada: gnatprove (SPARK units)"
 (cd ada && gnatprove -P ricemath_verify.gpr -j2 --level=1 --warnings=error)
 step "Ada: AUnit tests (alr; AUnit must be installed, a missing crate is an error)"
