@@ -1,0 +1,2 @@
+- Harden the independent fresh-point replay: reject nonfinite crate/oracle values and malformed numbers, compare absolute errors exactly, and check ulp_size against the magnitude of signed upstream spacing. Previously a NaN result could pass the numeric comparison.
+- Prove histogram saturation through public merges, correct the Go writer-error statement, and record evidence or explicit limits for every outstanding independent-check finding without assigning a new grade.
