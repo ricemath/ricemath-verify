@@ -1,4 +1,5 @@
 //! Batch calls preserve scalar results and isolate element failures.
+mod common;
 use ricemath_verify::{Error, abs_error, batch, fractional, rel_error, ulp_size};
 
 type Binary = fn(&[f64], &[f64], &mut [f64]) -> Result<(), batch::BatchError>;
@@ -11,6 +12,50 @@ fn binary_calls() -> [(Binary, Scalar); 4] {
         (batch::ulp_error_batch, fractional::ulp_error),
         (batch::signed_ulp_error_batch, fractional::signed_ulp_error),
     ]
+}
+
+fn replay_binary(call: Binary, text: &str) -> Result<f64, Error> {
+    let inputs = common::floats::<f64>(text);
+    let mut output = [0.0];
+    call(&inputs[..1], &inputs[1..], &mut output).map_err(|error| match error {
+        batch::BatchError::Element { error, .. } => error,
+        batch::BatchError::Length { .. } => Error::InvalidInput {
+            name: "fixture",
+            reason: "wrong arity",
+        },
+    })?;
+    Ok(output[0])
+}
+
+#[test]
+fn batch_replays_scalar_oracles_o_and_x() {
+    let exact = common::replay_exact("abs_error", "f64", |s| {
+        replay_binary(batch::abs_error_batch, s).map(common::hex)
+    });
+    assert_eq!(exact.counts(), (173, 71, 102));
+    for (name, call) in [
+        ("rel_error", batch::rel_error_batch as Binary),
+        ("ulp_error", batch::ulp_error_batch as Binary),
+        ("signed_ulp_error", batch::signed_ulp_error_batch as Binary),
+    ] {
+        let replay = common::replay_values::<f64, _>(name, |s| replay_binary(call, s));
+        assert!(replay.worst <= 2.0);
+        assert!(replay.counts().0 > 0);
+    }
+    let replay = common::replay_exact("ulp_size", "f64", |s| {
+        let mut output = [0.0];
+        batch::ulp_size_batch(&[common::float::<f64>(s)], &mut output).map_err(
+            |error| match error {
+                batch::BatchError::Element { error, .. } => error,
+                batch::BatchError::Length { .. } => Error::InvalidInput {
+                    name: "fixture",
+                    reason: "wrong arity",
+                },
+            },
+        )?;
+        Ok(common::hex(output[0]))
+    });
+    assert_eq!(replay.counts(), (68, 8, 60));
 }
 
 #[test]

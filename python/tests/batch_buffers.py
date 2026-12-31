@@ -38,7 +38,11 @@ def check_batches() -> None:
             assert math.isfinite(output[0]) and math.isfinite(output[2])
         output = array("d", [-7.0] * 2)
         try:
-            inputs = (array("d", [1.0]),) if name == "ulp_size" else (array("d", [1.0]), array("d", [1.0]))
+            inputs = (
+                (array("d", [1.0]),)
+                if name == "ulp_size"
+                else (array("d", [1.0]), array("d", [1.0]))
+            )
             batch(*inputs, output)
         except verify.InvalidInputError as error:
             assert not hasattr(error, "index")
