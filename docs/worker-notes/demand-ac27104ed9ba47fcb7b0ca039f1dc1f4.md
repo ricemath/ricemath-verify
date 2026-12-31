@@ -32,3 +32,5 @@ Gate passed full source-package replay, pyo3 check/tests, Java and C# bindings, 
 Python ctypes suite passed 4704 tests; pyo3 tests passed 14; wheel build and final bindings are running.
 - 2026-12-31T06:29:57Z launcher: no commit for 60 s; 1132 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.d/number-types.md, Cargo.lock, Cargo.toml, docs/worker-notes/demand-ac27104ed9ba47fcb7b0ca039f1dc1f4.md, python/pyo3/Cargo.lock, python/pyo3/Cargo.toml, src/lib.rs, src/number.rs, tests/sverif.rs, tools/gate.sh, tools/lint/baseline.d/number-types.txt.
 - 2026-12-31T06:30:58Z launcher: no commit for 60 s; 1193 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.d/number-types.md, Cargo.lock, Cargo.toml, docs/worker-notes/demand-ac27104ed9ba47fcb7b0ca039f1dc1f4.md, python/pyo3/Cargo.lock, python/pyo3/Cargo.toml, src/lib.rs, src/number.rs, tests/sverif.rs, tools/gate.sh, tools/lint/baseline.d/number-types.txt.
+The gate passed Python, Perl (683 tests), R, MATLAB, Excel, XLL, and Ada proof checks.
+Ada AUnit could not create a temp file under the read-only runtime directory; I will rerun with a writable runtime directory.
