@@ -38,7 +38,6 @@ if _backend is not None:
     _ERRORS = [error.__name__ for error in _backend.ERRORS]
     _TYPES = "AbsMaximum Case Class Growth LibraryNotFoundError Score Table Tolerance UlpMaximum"
     _NAMES = [*_TYPES.split(), "VerifyError", "__version__", *_ERRORS, *_CALLS]
-    globals()["__all__"] = [str(name) for name in _NAMES]
     __version__ = _backend.__version__
     globals().update({error.__name__: error for error in _backend.ERRORS})
     globals().update({name: getattr(_backend, name) for name in _CALLS})
@@ -47,15 +46,15 @@ else:
     from ._errors import VerifyError as VerifyError
     from ._functions import FUNCTIONS
     from ._functions import factory as _factory
-    from ._functions import public_names as __all__
+    from ._functions import public_names as _NAMES
     from ._native import LIB
 
     __version__ = LIB.rm_verify_version().decode()
     globals().update({error.__name__: error for error in ERRORS})
     globals().update(
-        {name: _factory(name, FUNCTIONS[name]) for name in __all__ if name in FUNCTIONS},
+        {name: _factory(name, FUNCTIONS[name]) for name in _NAMES if name in FUNCTIONS},
     )
 
 if _backend is not None:
     _batch.ERROR_TYPES = _backend.ERRORS
-globals()["__all__"] = [str(name) for name in [*__all__, *(call.__name__ for call in _batch.CALLS)]]
+globals()["__all__"] = [str(name) for name in [*_NAMES, *(call.__name__ for call in _batch.CALLS)]]

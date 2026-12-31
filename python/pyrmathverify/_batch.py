@@ -1,9 +1,10 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Table calls over caller-owned double buffers, shared by both Python backends."""
 
+from __future__ import annotations
+
 import ctypes as c
 import sys
-from inspect import signature
 
 from ._errors import ERRORS
 from ._functions import Dyn
@@ -12,7 +13,7 @@ from ._native import LIB, TYPES
 ERROR_TYPES = ERRORS
 
 
-def _view(value: Dyn, *, writable: bool = False) -> memoryview:
+def _view(value: Dyn, *, writable: bool = False) -> memoryview[Dyn]:
     """Validate a one-dimensional native-double buffer before calling C."""
     view = memoryview(value)
     endian = "<" if sys.byteorder == "little" else ">"
@@ -94,5 +95,3 @@ def signed_ulp_error_batch(oracle: Dyn, got: Dyn, output: Dyn) -> None:
 
 
 CALLS = (abs_error_batch, rel_error_batch, ulp_size_batch, ulp_error_batch, signed_ulp_error_batch)
-for _call in CALLS:
-    _call.__signature__ = signature(_call)
