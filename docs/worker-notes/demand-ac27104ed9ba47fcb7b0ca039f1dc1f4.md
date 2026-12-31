@@ -28,3 +28,5 @@ I rerun the full gate to verify the final changes end to end.
 Final full gate passed Rust, no_std, Go, and Python source-package replay with 15 tests.
 Java checks and oracle replay pass; C# build and replay also pass in the current gate run.
 - 2026-12-31T06:28:25Z launcher: no commit for 61 s; 1040 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.d/number-types.md, Cargo.lock, Cargo.toml, docs/worker-notes/demand-ac27104ed9ba47fcb7b0ca039f1dc1f4.md, python/pyo3/Cargo.lock, python/pyo3/Cargo.toml, src/lib.rs, src/number.rs, tests/sverif.rs, tools/gate.sh, tools/lint/baseline.d/number-types.txt.
+Gate passed full source-package replay, pyo3 check/tests, Java and C# bindings, C, Fortran, COBOL, and wasm.
+Python ctypes suite passed 4704 tests; pyo3 tests passed 14; wheel build and final bindings are running.
