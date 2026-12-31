@@ -49,10 +49,23 @@ fn element_errors_keep_first_index_and_finish_output() {
                     }
                     let mut output = [0.0; 3];
                     let result = call(&expected, &got, &mut output);
-                    assert_eq!(result, scalar(expected[position], got[position]).map(|_| ()).map_err(|error| batch::BatchError::Element { index: position, error }));
-                    for (index, ((&e, &g), value)) in expected.iter().zip(&got).zip(output).enumerate() {
-                        if index == position { assert!(value.is_nan()); }
-                        else { assert_eq!(Ok(value.to_bits()), scalar(e, g).map(f64::to_bits)); }
+                    assert_eq!(
+                        result,
+                        scalar(expected[position], got[position])
+                            .map(|_| ())
+                            .map_err(|error| batch::BatchError::Element {
+                                index: position,
+                                error
+                            })
+                    );
+                    for (index, ((&e, &g), value)) in
+                        expected.iter().zip(&got).zip(output).enumerate()
+                    {
+                        if index == position {
+                            assert!(value.is_nan());
+                        } else {
+                            assert_eq!(Ok(value.to_bits()), scalar(e, g).map(f64::to_bits));
+                        }
                     }
                 }
             }
@@ -60,14 +73,27 @@ fn element_errors_keep_first_index_and_finish_output() {
         let mut output = [0.0; 3];
         let expected = [1.0, f64::NAN, f64::INFINITY];
         let result = call(&expected, &[2.0; 3], &mut output);
-        assert_eq!(result, scalar(f64::NAN, 2.0).map(|_| ()).map_err(|error| batch::BatchError::Element { index: 1, error }));
+        assert_eq!(
+            result,
+            scalar(f64::NAN, 2.0)
+                .map(|_| ())
+                .map_err(|error| batch::BatchError::Element { index: 1, error })
+        );
         assert!(output.iter().skip(1).all(|x| x.is_nan()));
     }
     for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         let mut output = [0.0; 3];
-        assert_eq!(batch::ulp_size_batch(&[1.0, invalid, 2.0], &mut output), ulp_size(invalid).map(|_| ()).map_err(|error| batch::BatchError::Element { index: 1, error }));
+        assert_eq!(
+            batch::ulp_size_batch(&[1.0, invalid, 2.0], &mut output),
+            ulp_size(invalid)
+                .map(|_| ())
+                .map_err(|error| batch::BatchError::Element { index: 1, error })
+        );
         assert!(output.get(1).unwrap().is_nan());
-        assert_eq!(output.get(2).map(|v| v.to_bits()), ulp_size(2.0).ok().map(f64::to_bits));
+        assert_eq!(
+            output.get(2).map(|v| v.to_bits()),
+            ulp_size(2.0).ok().map(f64::to_bits)
+        );
     }
 }
 
@@ -79,9 +105,14 @@ fn domain_overflow_and_signed_zero_match_scalar() {
         let mut output = [0.0; 5];
         let mut first = None;
         for (index, (&e, &g)) in expected.iter().zip(&got).enumerate() {
-            if let Err(error) = scalar(e, g) { first.get_or_insert(batch::BatchError::Element { index, error }); }
+            if let Err(error) = scalar(e, g) {
+                first.get_or_insert(batch::BatchError::Element { index, error });
+            }
         }
-        assert_eq!(call(&expected, &got, &mut output), first.map_or(Ok(()), Err));
+        assert_eq!(
+            call(&expected, &got, &mut output),
+            first.map_or(Ok(()), Err)
+        );
         for ((&e, &g), value) in expected.iter().zip(&got).zip(output) {
             match scalar(e, g) {
                 Ok(want) => assert_eq!(value.to_bits(), want.to_bits()),
@@ -94,15 +125,28 @@ fn domain_overflow_and_signed_zero_match_scalar() {
 #[test]
 fn length_errors_leave_output_unchanged() {
     for (call, _) in binary_calls() {
-        for (left, right, out_len) in [(0, 1, 1), (2, 1, 1), (1, 0, 1), (1, 2, 1), (1, 1, 0), (1, 1, 2)] {
+        for (left, right, out_len) in [
+            (0, 1, 1),
+            (2, 1, 1),
+            (1, 0, 1),
+            (1, 2, 1),
+            (1, 1, 0),
+            (1, 1, 2),
+        ] {
             let mut output = vec![-7.0; out_len];
-            assert!(matches!(call(&vec![1.0; left], &vec![2.0; right], &mut output), Err(batch::BatchError::Length { .. })));
+            assert!(matches!(
+                call(&vec![1.0; left], &vec![2.0; right], &mut output),
+                Err(batch::BatchError::Length { .. })
+            ));
             assert!(output.iter().all(|v| v.to_bits() == (-7.0_f64).to_bits()));
         }
     }
     for out_len in [0, 2] {
         let mut output = vec![-7.0; out_len];
-        assert!(matches!(batch::ulp_size_batch(&[1.0], &mut output), Err(batch::BatchError::Length { .. })));
+        assert!(matches!(
+            batch::ulp_size_batch(&[1.0], &mut output),
+            Err(batch::BatchError::Length { .. })
+        ));
         assert!(output.iter().all(|v| v.to_bits() == (-7.0_f64).to_bits()));
     }
 }
