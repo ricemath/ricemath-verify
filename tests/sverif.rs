@@ -2790,7 +2790,7 @@ fn d6_5_citation_entries_have_fields() {
             if !has("work") {
                 without_work += 1;
             }
-            for k in ["source", "locator", "read"] {
+            for k in ["source", "work", "locator", "read"] {
                 if !has(k) {
                     gaps.push(format!("{} lacks {k}", s.file));
                 }
@@ -2805,9 +2805,7 @@ fn d6_5_citation_entries_have_fields() {
         }
     }
     assert!(entries >= 18, "{entries} entries");
-    // Measured gap: the statement asks for a `work` key in every entry; most entries lack it
-    // (finding F5 in docs/sverif/report.md).
-    assert_eq!((entries, without_work), (19, 16));
+    assert_eq!(without_work, 0, "every citation must name its registered work");
     assert!(gaps.is_empty(), "{gaps:?}");
     no_verified_claims();
 }
