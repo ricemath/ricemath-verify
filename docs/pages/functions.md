@@ -6,6 +6,8 @@
 
 `ricemath-verify` is a small library that tells you how far a computer's answer is from the right answer. It also tells you if that error is small enough for your purpose.
 
+Each function `name` takes `f64`. Its `name_f32` form takes `f32` and rounds once; `name_u` takes measured numbers; `name_ratio` takes integers and exact ratios. A ratio result is exact when its list row gives an exact formula. Otherwise, it rounds each input once to `f64` and returns the plain function's result. For example, `abs_error(1.0_f64, 1.5)` returns `0.5`; `x_bin_f32(&Axis::Linear { lo: 0.0, hi: 8.0 }, 4, 1.0_f32)` returns `XBin::Bin(0)`; and `abs_error_ratio((1, 3), 1)` returns the plain result after input conversion. The `docs/number-forms.tsv` file has the complete list. A 64-bit integer that `f64` cannot hold exactly is an error.
+
 ### What you can do with it
 
 - Count the steps between two numbers with [`ulp_distance`](#ulp_distance).
