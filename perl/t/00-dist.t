@@ -140,19 +140,20 @@ my $tidy            = gate_step(q{perltidy -st shows no change});
 my $tests           = gate_step(q{tests under prove});
 my ($prerequisites) = $gate =~ /(^fail\(\).*?)(?=^step[ ]"gate[ ]prerequisite)/msx;
 croak q{Missing gate prerequisites} if !defined $prerequisites;
-my $available = "rustup() { printf '%s\\n' thumbv7em-none-eabihf wasm32-unknown-unknown; }\n"
-    . "perl() { :; }\npython3() { :; }\ncargo() { :; }\n";
+my $available = "perl() { :; }\npython3() { :; }\ncargo() { :; }\nRscript() { :; }\n"
+    . "JS_TOOLS=\$(mktemp -d)\nmkdir -p \"\$JS_TOOLS/node_modules/\@types/node\" \"\$JS_TOOLS/node_modules/typescript-eslint\"\n"
+    . "rustup() { printf '%s\\n' thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; }\n";
 for my $case ( [ perlcritic => $critic ], [ perltidy => $tidy ] ) {
     my $missing_tool = "command() { [[ \"\$2\" != '$case->[0]' ]]; }\n";
     is( run_shell( $available . $missing_tool . $prerequisites . $case->[1] ),
-        [ 1, "gate: ERROR: required tool $case->[0] is not installed\n" ],
+        [ 1, "MISSING TOOL: $case->[0]\n" ],
         "Missing $case->[0] fails before its step",
     );
 }
 for my $module (qw(FFI::Platypus Test2::V0)) {
     my $script = $available . "command() { :; }\n" . "perl() { [[ \"\$1\" != '-M$module' ]]; }\n";
     is( run_shell( $script . $prerequisites . $tests . "printf '\\nGATE GREEN\\n'\n" ),
-        [ 1, "gate: ERROR: required Perl module $module is missing\n" ],
+        [ 1, "MISSING TOOL: Perl module $module\n" ],
         "Missing $module fails before Perl tests",
     );
 }
