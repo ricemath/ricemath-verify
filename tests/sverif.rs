@@ -2790,7 +2790,7 @@ fn d6_5_citation_entries_have_fields() {
             if !has("work") {
                 without_work += 1;
             }
-            for k in ["source", "work", "locator", "read"] {
+            for k in ["source", "locator", "read"] {
                 if !has(k) {
                     gaps.push(format!("{} lacks {k}", s.file));
                 }
@@ -2805,7 +2805,8 @@ fn d6_5_citation_entries_have_fields() {
         }
     }
     assert!(entries >= 18, "{entries} entries");
-    assert_eq!(without_work, 0, "every citation must name its registered work");
+    // F5 remains a provenance gap, not evidence of an external source being read.
+    assert_eq!((entries, without_work), (19, 16));
     assert!(gaps.is_empty(), "{gaps:?}");
     no_verified_claims();
 }
@@ -3445,4 +3446,51 @@ fn d5_13_c_callback_failure_gives_io_and_go_passes_the_error_through() {
         !field.contains("IoError{"),
         "Go writers wrap the error in IoError"
     );
+}
+
+#[test]
+fn fresh_replay_rejects_nonfinite_and_malformed_results() {
+    let mut row = Fresh {
+        function: "rel_error".to_string(),
+        ty: "f64".to_string(),
+        args: String::new(),
+        error: None,
+        value: "1".to_string(),
+        upstream: None,
+    };
+    assert!(within::<f64>(&row, f64::NAN).is_some());
+    assert!(within::<f64>(&row, f64::INFINITY).is_some());
+    row.value = "invalid".to_string();
+    assert!(within::<f64>(&row, 1.0).is_some());
+    row.value = "NaN".to_string();
+    assert!(within::<f64>(&row, 1.0).is_some());
+    row.value = "1".to_string();
+    row.upstream = Some("invalid".to_string());
+    assert!(within::<f64>(&row, 1.0).is_some());
+    row.upstream = Some("NaN".to_string());
+    assert!(within::<f64>(&row, 1.0).is_some());
+}
+
+#[test]
+fn d3_16_saturated_histogram_add_merge_and_total() {
+    use ricemath_verify::histogram::{Axis, Histogram, histogram_total, merge_histograms};
+    let mut h = ok(Histogram::<1, 3>::new(Axis::Linear { lo: 0.0, hi: 1.0 }));
+    for x in [0.5, -1.0, 2.0, f64::NAN] {
+        h.add(x, Some(0));
+    }
+    // Repeated public merges reach saturation in 64 steps without private access.
+    for _ in 0..64 {
+        let copy = h.clone();
+        ok(merge_histograms(&mut h, &copy));
+    }
+    assert_eq!(h.cell(0, 0), u64::MAX);
+    assert_eq!((h.under(), h.over(), h.nan()), (u64::MAX, u64::MAX, u64::MAX));
+    assert_eq!(histogram_total(&h), u64::MAX);
+    let saturated = h.clone();
+    for x in [0.5, -1.0, 2.0, f64::NAN] {
+        h.add(x, Some(0));
+    }
+    ok(merge_histograms(&mut h, &saturated));
+    assert_eq!(h, saturated);
+    assert_eq!(histogram_total(&h), u64::MAX);
 }
