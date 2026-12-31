@@ -39,12 +39,13 @@ if _backend is not None:
 else:
     from ._errors import ERRORS
     from ._errors import VerifyError as VerifyError
-    from ._functions import FUNCTIONS, factory
+    from ._functions import FUNCTIONS
+from ._functions import factory as _factory
     from ._functions import public_names as __all__
     from ._native import LIB
 
     __version__ = LIB.rm_verify_version().decode()
     globals().update({error.__name__: error for error in ERRORS})
     globals().update(
-        {name: factory(name, FUNCTIONS[name]) for name in __all__ if name in FUNCTIONS},
+        {name: _factory(name, FUNCTIONS[name]) for name in __all__ if name in FUNCTIONS},
     )
