@@ -1,0 +1,36 @@
+how far is my answer from the right one in plain units	abs_error
+what is the percent error of my result	rel_error
+is this result close enough to the expected value	check
+is this number zero, infinite or not a number	class_
+do both values count as not a number	class_match
+how many floats lie between two numbers	ulp_distance
+what is the gap between a number and the next larger float	ulp_size
+how many units in the last place is my result off with a fraction	ulp_error
+is my result too high or too low in units in the last place	signed_ulp_error
+what is the length of a vector	l2_norm
+what is the sum of the absolute values of a vector	l1_norm
+how wrong is my transform as a share of the size of the right answers	rel_l2_error
+which value of my output is the most wrong and where	max_abs_error
+what is the worst relative error among all values	rel_max_error
+how many steps is the worst value off in a whole array	max_ulp_distance
+what is the largest fractional ULP error in an array and its place	max_ulp_error
+grade a result as strict, normal or loose	first_passing
+what is the smallest absolute tolerance that accepts my result	min_abs
+what is the smallest relative tolerance that accepts my result	min_rel
+how does the error grow when the problem gets bigger	growth_fit
+which group does this error size go into	error_bin
+which bin does this input value fall in on a log scale	x_bin
+add up the counts of two histograms from two runs	merge_histograms
+how many cases are in the histogram in all	histogram_total
+in which error group is the median of my cases	error_quantile
+read numbers from a file of test data with tab separated columns	parse_table
+load the text of a file	read_file
+turn the text 1.5 into a double precision number	parse_f64
+turn the text into a single precision number	parse_f32
+split a text with commas into items	list
+which error must this test case give, read from its word	parse_expect
+write my score as a table for a report	write_markdown
+write my score as one line for a program	write_summary
+print a double so it reads back exactly	write_repr_f64
+print a single precision float so it reads back exactly	write_repr_f32
+what kind of number is this single precision value	class_f32

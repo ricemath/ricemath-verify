@@ -48,5 +48,8 @@ module-name = "pyrmathverify._native_pyo3"
 manifest-path = "pyo3/Cargo.toml"
 python-source = "."
 python-packages = ["pyrmathverify"]
-include = [{ path = "pyrmathverify/_lib/*", format = "wheel" }]
+include = [
+    { path = "pyrmathverify/_lib/*", format = "wheel" },
+    { path = "pyrmathverify/assistant.json", format = "wheel" },
+]
 exclude = ["pyrmathverify/__pycache__/**"]
