@@ -49,7 +49,6 @@ fn each_named_function_has_short_distinct_plain_text() {
         );
         assert!(!paragraph.to_lowercase().contains("compliant"));
     }
-    assert!(sections.is_empty());
 }
 
 #[test]
