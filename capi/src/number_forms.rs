@@ -31,7 +31,11 @@ fn ulp_error_ratio_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_ulp_error_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &raw mut out, core::ptr::null_mut()), rm_verify_ulp_error(1.0, 1.5, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_ulp_error_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_ulp_error(1.0, 1.5, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_ulp_error_ratio(RmRatio { num: 9_007_199_254_740_993, den: 1 }, RmRatio { num: 3, den: 2 }, &raw mut out, core::ptr::null_mut()), 0); }
@@ -69,7 +73,11 @@ fn ulp_error_i64_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_ulp_error_i64(1, 3, &raw mut out, core::ptr::null_mut()), rm_verify_ulp_error(1.0, 3.0, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_ulp_error_i64(1, 3, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_ulp_error(1.0, 3.0, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_ulp_error_i64(9_007_199_254_740_993, 3, &raw mut out, core::ptr::null_mut()), 0); }
@@ -105,7 +113,11 @@ fn signed_ulp_error_ratio_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_signed_ulp_error_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &raw mut out, core::ptr::null_mut()), rm_verify_signed_ulp_error(1.0, 1.5, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_signed_ulp_error_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_signed_ulp_error(1.0, 1.5, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_signed_ulp_error_ratio(RmRatio { num: 9_007_199_254_740_993, den: 1 }, RmRatio { num: 3, den: 2 }, &raw mut out, core::ptr::null_mut()), 0); }
@@ -143,7 +155,11 @@ fn signed_ulp_error_i64_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_signed_ulp_error_i64(1, 3, &raw mut out, core::ptr::null_mut()), rm_verify_signed_ulp_error(1.0, 3.0, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_signed_ulp_error_i64(1, 3, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_signed_ulp_error(1.0, 3.0, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_signed_ulp_error_i64(9_007_199_254_740_993, 3, &raw mut out, core::ptr::null_mut()), 0); }
@@ -179,7 +195,11 @@ fn class_match_ratio_example() {
     let mut out: i32 = Default::default();
     let mut plain_out: i32 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_class_match_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 0, den: 1 }, &raw mut out, core::ptr::null_mut()), rm_verify_class_match(1.0, 0.0, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_class_match_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 0, den: 1 }, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_class_match(1.0, 0.0, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_class_match_ratio(RmRatio { num: 9_007_199_254_740_993, den: 1 }, RmRatio { num: 0, den: 1 }, &raw mut out, core::ptr::null_mut()), 0); }
@@ -217,7 +237,11 @@ fn class_match_i64_example() {
     let mut out: i32 = Default::default();
     let mut plain_out: i32 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_class_match_i64(1, 0, &raw mut out, core::ptr::null_mut()), rm_verify_class_match(1.0, 0.0, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_class_match_i64(1, 0, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_class_match(1.0, 0.0, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_class_match_i64(9_007_199_254_740_993, 0, &raw mut out, core::ptr::null_mut()), 0); }
@@ -253,7 +277,11 @@ fn abs_error_ratio_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_abs_error_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &raw mut out, core::ptr::null_mut()), rm_verify_abs_error(1.0, 1.5, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_abs_error_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_abs_error(1.0, 1.5, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_abs_error_ratio(RmRatio { num: 9_007_199_254_740_993, den: 1 }, RmRatio { num: 3, den: 2 }, &raw mut out, core::ptr::null_mut()), 0); }
@@ -291,7 +319,11 @@ fn abs_error_i64_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_abs_error_i64(1, 3, &raw mut out, core::ptr::null_mut()), rm_verify_abs_error(1.0, 3.0, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_abs_error_i64(1, 3, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_abs_error(1.0, 3.0, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_abs_error_i64(9_007_199_254_740_993, 3, &raw mut out, core::ptr::null_mut()), 0); }
@@ -327,7 +359,11 @@ fn rel_error_ratio_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_rel_error_ratio(RmRatio { num: 4, den: 1 }, RmRatio { num: 5, den: 1 }, &raw mut out, core::ptr::null_mut()), rm_verify_rel_error(4.0, 5.0, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_rel_error_ratio(RmRatio { num: 4, den: 1 }, RmRatio { num: 5, den: 1 }, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_rel_error(4.0, 5.0, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_rel_error_ratio(RmRatio { num: 9_007_199_254_740_993, den: 1 }, RmRatio { num: 5, den: 1 }, &raw mut out, core::ptr::null_mut()), 0); }
@@ -365,7 +401,11 @@ fn rel_error_i64_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_rel_error_i64(4, 5, &raw mut out, core::ptr::null_mut()), rm_verify_rel_error(4.0, 5.0, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_rel_error_i64(4, 5, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_rel_error(4.0, 5.0, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_rel_error_i64(9_007_199_254_740_993, 5, &raw mut out, core::ptr::null_mut()), 0); }
@@ -401,7 +441,11 @@ fn min_abs_ratio_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_min_abs_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 5, den: 4 }, &raw mut out, core::ptr::null_mut()), rm_verify_min_abs(1.0, 1.25, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_min_abs_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 5, den: 4 }, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_min_abs(1.0, 1.25, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_min_abs_ratio(RmRatio { num: 9_007_199_254_740_993, den: 1 }, RmRatio { num: 5, den: 4 }, &raw mut out, core::ptr::null_mut()), 0); }
@@ -439,7 +483,11 @@ fn min_abs_i64_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_min_abs_i64(1, 5, &raw mut out, core::ptr::null_mut()), rm_verify_min_abs(1.0, 5.0, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_min_abs_i64(1, 5, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_min_abs(1.0, 5.0, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_min_abs_i64(9_007_199_254_740_993, 5, &raw mut out, core::ptr::null_mut()), 0); }
@@ -475,7 +523,11 @@ fn min_rel_ratio_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_min_rel_ratio(RmRatio { num: 2, den: 1 }, RmRatio { num: 3, den: 1 }, &raw mut out, core::ptr::null_mut()), rm_verify_min_rel(2.0, 3.0, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_min_rel_ratio(RmRatio { num: 2, den: 1 }, RmRatio { num: 3, den: 1 }, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_min_rel(2.0, 3.0, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_min_rel_ratio(RmRatio { num: 9_007_199_254_740_993, den: 1 }, RmRatio { num: 3, den: 1 }, &raw mut out, core::ptr::null_mut()), 0); }
@@ -513,7 +565,11 @@ fn min_rel_i64_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_min_rel_i64(2, 3, &raw mut out, core::ptr::null_mut()), rm_verify_min_rel(2.0, 3.0, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_min_rel_i64(2, 3, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_min_rel(2.0, 3.0, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_min_rel_i64(9_007_199_254_740_993, 3, &raw mut out, core::ptr::null_mut()), 0); }
@@ -551,7 +607,11 @@ fn ulp_distance_ratio_example() {
     let mut present: i32 = Default::default();
     let mut plain_present: i32 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_ulp_distance_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &raw mut out, &raw mut present, core::ptr::null_mut()), rm_verify_ulp_distance(1.0, 1.5, &raw mut plain_out, &raw mut plain_present, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_ulp_distance_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &raw mut out, &raw mut present, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_ulp_distance(1.0, 1.5, &raw mut plain_out, &raw mut plain_present, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     assert_eq!(present, plain_present);
     // SAFETY: the output storage remains valid.
@@ -592,7 +652,11 @@ fn ulp_distance_i64_example() {
     let mut present: i32 = Default::default();
     let mut plain_present: i32 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_ulp_distance_i64(1, 3, &raw mut out, &raw mut present, core::ptr::null_mut()), rm_verify_ulp_distance(1.0, 3.0, &raw mut plain_out, &raw mut plain_present, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_ulp_distance_i64(1, 3, &raw mut out, &raw mut present, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_ulp_distance(1.0, 3.0, &raw mut plain_out, &raw mut plain_present, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     assert_eq!(present, plain_present);
     // SAFETY: the output storage remains valid.
@@ -628,7 +692,11 @@ fn ulp_size_ratio_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_ulp_size_ratio(RmRatio { num: 1, den: 1 }, &raw mut out, core::ptr::null_mut()), rm_verify_ulp_size(1.0, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_ulp_size_ratio(RmRatio { num: 1, den: 1 }, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_ulp_size(1.0, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_ulp_size_ratio(RmRatio { num: 9_007_199_254_740_993, den: 1 }, &raw mut out, core::ptr::null_mut()), 0); }
@@ -665,7 +733,11 @@ fn ulp_size_i64_example() {
     let mut out: f64 = Default::default();
     let mut plain_out: f64 = Default::default();
     // SAFETY: all outputs are valid distinct local objects.
-    unsafe { assert_eq!(rm_verify_ulp_size_i64(1, &raw mut out, core::ptr::null_mut()), rm_verify_ulp_size(1.0, &raw mut plain_out, core::ptr::null_mut())); }
+    let status = unsafe { rm_verify_ulp_size_i64(1, &raw mut out, core::ptr::null_mut()) };
+    // SAFETY: all outputs are valid distinct local objects.
+    let plain_status = unsafe { rm_verify_ulp_size(1.0, &raw mut plain_out, core::ptr::null_mut()) };
+    assert_eq!(status, plain_status);
+    assert_eq!(status, 0);
     assert_eq!(out, plain_out);
     // SAFETY: the output storage remains valid.
     unsafe { assert_ne!(rm_verify_ulp_size_i64(9_007_199_254_740_993, &raw mut out, core::ptr::null_mut()), 0); }

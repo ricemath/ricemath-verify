@@ -125,10 +125,11 @@ def example(row: dict, params: list, reals: list, suffix: str, name: str) -> lis
         ]
     lines += [
         "    // SAFETY: all outputs are valid distinct local objects.",
-        (
-            f"    unsafe {{ assert_eq!({name}({', '.join(actual)}), "
-            f"rm_verify_{row['function']}({', '.join(expected)})); }}"
-        ),
+        f"    let status = unsafe {{ {name}({', '.join(actual)}) }};",
+        "    // SAFETY: all outputs are valid distinct local objects.",
+        f"    let plain_status = unsafe {{ rm_verify_{row['function']}({', '.join(expected)}) }};",
+        "    assert_eq!(status, plain_status);",
+        "    assert_eq!(status, 0);",
     ]
     lines += [f"    assert_eq!({n}, plain_{n});" for n, _ in outputs]
     bad = actual.copy()

@@ -31,79 +31,100 @@ fn checked_integer_ratio_and_float_edges() {
     let mut out = -7.0;
     let mut detail = RmVerifyErrorDetail::default();
     // SAFETY: output and detail point to distinct writable local objects.
-    unsafe {
-        assert_eq!(
-            rm_verify_abs_error_i64(9_007_199_254_740_993, 1, &raw mut out, &raw mut detail) & 255,
-            RM_VERIFY_INVALID_INPUT
-        );
-        assert_eq!(out, -7.0);
-        assert_eq!(detail.code >> 8, 1);
-        assert_eq!(
+
+    assert_eq!(
+        // SAFETY: all non-null pointers refer to valid distinct local storage.
+        unsafe { rm_verify_abs_error_i64(9_007_199_254_740_993, 1, &raw mut out, &raw mut detail) }
+            & 255,
+        RM_VERIFY_INVALID_INPUT
+    );
+    assert_eq!(out, -7.0);
+    assert_eq!(detail.code >> 8, 1);
+    assert_eq!(
+        // SAFETY: all non-null pointers refer to valid distinct local storage.
+        unsafe {
             rm_verify_abs_error_ratio(
                 RmRatio {
                     num: 9_007_199_254_740_993,
-                    den: 1
+                    den: 1,
                 },
                 RmRatio { num: 1, den: 1 },
                 &raw mut out,
-                &raw mut detail
-            ) & 255,
-            RM_VERIFY_INVALID_INPUT
-        );
-        assert_eq!(
+                &raw mut detail,
+            )
+        } & 255,
+        RM_VERIFY_INVALID_INPUT
+    );
+    assert_eq!(
+        // SAFETY: all non-null pointers refer to valid distinct local storage.
+        unsafe {
             rm_verify_abs_error_ratio(
                 RmRatio { num: 1, den: 1 },
                 RmRatio { num: 1, den: 0 },
                 &raw mut out,
-                &raw mut detail
-            ) & 255,
-            RM_VERIFY_INVALID_INPUT
-        );
-        assert_eq!(detail.code >> 8, 2);
-        assert_eq!(
+                &raw mut detail,
+            )
+        } & 255,
+        RM_VERIFY_INVALID_INPUT
+    );
+    assert_eq!(detail.code >> 8, 2);
+    assert_eq!(
+        // SAFETY: all non-null pointers refer to valid distinct local storage.
+        unsafe {
             rm_verify_abs_error_i64(
                 i64::from(i32::MIN),
                 i64::from(i32::MAX),
                 &raw mut out,
-                &raw mut detail
-            ),
-            0
-        );
-        assert_eq!(out, f64::from(i32::MAX) - f64::from(i32::MIN));
-        assert_eq!(detail, RmVerifyErrorDetail::default());
-        let mut single = -7.0_f32;
-        assert_eq!(
-            rm_verify_abs_error_f32(-f32::MAX, f32::MAX, &raw mut single, &raw mut detail) & 255,
-            RM_VERIFY_NO_VALUE
-        );
-        assert_eq!(single, -7.0);
-        let mut plain_detail = RmVerifyErrorDetail::default();
-        let code = rm_verify_rel_error(0.0, 1.0, &raw mut out, &raw mut plain_detail);
-        assert_eq!(
-            rm_verify_rel_error_i64(0, 1, &raw mut out, &raw mut detail),
-            code
-        );
-        assert_eq!(detail, plain_detail);
-        assert_eq!(
+                &raw mut detail,
+            )
+        },
+        0
+    );
+    assert_eq!(out, f64::from(i32::MAX) - f64::from(i32::MIN));
+    assert_eq!(detail, RmVerifyErrorDetail::default());
+    let mut single = -7.0_f32;
+    assert_eq!(
+        // SAFETY: all non-null pointers refer to valid distinct local storage.
+        unsafe { rm_verify_abs_error_f32(-f32::MAX, f32::MAX, &raw mut single, &raw mut detail) }
+            & 255,
+        RM_VERIFY_NO_VALUE
+    );
+    assert_eq!(single, -7.0);
+    let mut plain_detail = RmVerifyErrorDetail::default();
+    let code = 
+// SAFETY: all non-null pointers refer to valid distinct local storage.
+unsafe { rm_verify_rel_error(0.0, 1.0, &raw mut out, &raw mut plain_detail) };
+    assert_eq!(
+        // SAFETY: all non-null pointers refer to valid distinct local storage.
+        unsafe { rm_verify_rel_error_i64(0, 1, &raw mut out, &raw mut detail) },
+        code
+    );
+    assert_eq!(detail, plain_detail);
+    assert_eq!(
+        // SAFETY: all non-null pointers refer to valid distinct local storage.
+        unsafe {
             rm_verify_abs_error_ratio(
                 RmRatio { num: 1, den: -2 },
                 RmRatio { num: -1, den: 2 },
                 &raw mut out,
-                &raw mut detail
-            ),
-            0
-        );
-        assert_eq!(out, 0.0);
-        assert_eq!(
+                &raw mut detail,
+            )
+        },
+        0
+    );
+    assert_eq!(out, 0.0);
+    assert_eq!(
+        // SAFETY: all non-null pointers refer to valid distinct local storage.
+        unsafe {
             rm_verify_abs_error_i64(
                 9_007_199_254_740_993,
                 1,
                 core::ptr::null_mut(),
-                &raw mut detail
-            ) & 255,
-            RM_VERIFY_NULL_POINTER
-        );
-    }
+                &raw mut detail,
+            )
+        } & 255,
+        RM_VERIFY_NULL_POINTER
+    );
 }
 
 #[test]
@@ -170,45 +191,62 @@ fn float_forms_use_the_index_examples() {
         (positive.as_ptr(), 2, positive.as_ptr(), 2),
         0.0
     );
+}
+
+#[test]
+fn float_class_and_fractional_examples() {
+    use ricemath_verify_capi as c;
+    let detail = core::ptr::null_mut();
+    let mut out = 0.0_f32;
     let mut tag = -1;
     let mut distance = 0;
     let mut present = 0;
     let mut double = 0.0;
     // SAFETY: every pointer refers to an initialized local with the required extent.
-    unsafe {
-        assert_eq!(
-            c::rm_verify_parse_f32(b"1.25".as_ptr(), 4, &raw mut out, detail),
-            0
-        );
-        assert_eq!(out, 1.25);
-        assert_eq!(c::rm_verify_class_f32(-0.0, &raw mut tag, detail), 0);
-        assert_eq!(tag, 4);
-        assert_eq!(
-            c::rm_verify_class_match_f32(1.0, 0.0, &raw mut tag, detail),
-            0
-        );
-        assert_eq!(tag, 0);
-        assert_eq!(
-            c::rm_verify_ulp_distance_f32(1.0, 1.5, &raw mut distance, &raw mut present, detail),
-            0
-        );
-        assert_eq!(Some(distance), ricemath_verify::ulp_distance(1.0_f32, 1.5));
-        assert_eq!(present, 1);
-        assert_eq!(
-            c::rm_verify_ulp_error_f32(1.0, 1.5, &raw mut double, detail),
-            0
-        );
-        assert_eq!(
-            double,
-            ricemath_verify::fractional::ulp_error(1.0, 1.5_f32).unwrap()
-        );
-        assert_eq!(
-            c::rm_verify_signed_ulp_error_f32(1.0, 1.5, &raw mut double, detail),
-            0
-        );
-        assert_eq!(
-            double,
-            ricemath_verify::fractional::signed_ulp_error(1.0, 1.5_f32).unwrap()
-        );
-    }
+
+    assert_eq!(
+        // SAFETY: all non-null pointers refer to valid distinct local storage.
+        unsafe { c::rm_verify_parse_f32(b"1.25".as_ptr(), 4, &raw mut out, detail) },
+        0
+    );
+    assert_eq!(out, 1.25);
+    assert_eq!(
+        // SAFETY: all non-null pointers refer to valid distinct local storage.
+        unsafe { c::rm_verify_class_f32(-0.0, &raw mut tag, detail) },
+        0
+    );
+    assert_eq!(tag, 4);
+    assert_eq!(
+        // SAFETY: all non-null pointers refer to valid distinct local storage.
+        unsafe { c::rm_verify_class_match_f32(1.0, 0.0, &raw mut tag, detail) },
+        0
+    );
+    assert_eq!(tag, 0);
+    assert_eq!(
+        // SAFETY: all non-null pointers refer to valid distinct local storage.
+        unsafe {
+            c::rm_verify_ulp_distance_f32(1.0, 1.5, &raw mut distance, &raw mut present, detail)
+        },
+        0
+    );
+    assert_eq!(Some(distance), ricemath_verify::ulp_distance(1.0_f32, 1.5));
+    assert_eq!(present, 1);
+    assert_eq!(
+        // SAFETY: all non-null pointers refer to valid distinct local storage.
+        unsafe { c::rm_verify_ulp_error_f32(1.0, 1.5, &raw mut double, detail) },
+        0
+    );
+    assert_eq!(
+        double,
+        ricemath_verify::fractional::ulp_error(1.0, 1.5_f32).unwrap()
+    );
+    assert_eq!(
+        // SAFETY: all non-null pointers refer to valid distinct local storage.
+        unsafe { c::rm_verify_signed_ulp_error_f32(1.0, 1.5, &raw mut double, detail) },
+        0
+    );
+    assert_eq!(
+        double,
+        ricemath_verify::fractional::signed_ulp_error(1.0, 1.5_f32).unwrap()
+    );
 }
