@@ -3,14 +3,6 @@
 
 use crate::{Error, ExactNumber, number};
 
-/// [`class`](super::class) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn class_ratio(x: impl ExactNumber) -> Result<Class, Error> {
-    Ok(super::class(number::real(x, "x")?))
-}
-
 /// [`class_match`](super::class_match) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
 ///
 /// # Errors
@@ -38,13 +30,6 @@ pub fn rel_error_ratio(expected: impl ExactNumber, got: impl ExactNumber) -> Res
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn class_forms() {
-        assert_eq!(class_ratio(0_i64), Ok(super::super::class(0.0)));
-        let big = class_ratio(9_007_199_254_740_993_i64);
-        assert_eq!(big.err(), Some(number::refused("x")));
-    }
 
     #[test]
     fn class_match_forms() {

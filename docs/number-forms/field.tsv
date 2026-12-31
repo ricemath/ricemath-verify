@@ -3,4 +3,4 @@ parse_f64	yes	rounded	-	-	-		"1.25"	no real parameter
 parse_f32	-	-	-	-	-			no real number
 parse_expect	-	-	-	-	-			no real number
 list	-	-	-	-	-			no real number
-write_repr_f64	yes	rounded	-	rounded	yes		&mut text, 0.1_f64	uncertain: to do
+write_repr_f64	yes	-	-	-	-			f32: write_repr_f32 is the f32 form; ratio and integer: the writer takes a text sink the generated code cannot build
