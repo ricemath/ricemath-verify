@@ -1,4 +1,5 @@
 //! Coverage of the C number forms against the shared index.
+use ricemath_verify_capi as c;
 use std::{fs, path::Path};
 
 #[test]
@@ -23,55 +24,51 @@ fn indexed_forms_have_an_export_or_a_page_reason() {
 
 #[test]
 fn checked_integer_ratio_and_float_edges() {
-    use ricemath_verify_capi::{
-        RM_VERIFY_INVALID_INPUT, RM_VERIFY_NO_VALUE, RM_VERIFY_NULL_POINTER, RmRatio,
-        RmVerifyErrorDetail, rm_verify_abs_error_f32, rm_verify_abs_error_i64,
-        rm_verify_abs_error_ratio, rm_verify_rel_error, rm_verify_rel_error_i64,
-    };
     let mut out = -7.0;
-    let mut detail = RmVerifyErrorDetail::default();
+    let mut detail = c::RmVerifyErrorDetail::default();
     // SAFETY: output and detail point to distinct writable local objects.
 
     assert_eq!(
         // SAFETY: all non-null pointers refer to valid distinct local storage.
-        unsafe { rm_verify_abs_error_i64(9_007_199_254_740_993, 1, &raw mut out, &raw mut detail) }
-            & 255,
-        RM_VERIFY_INVALID_INPUT
+        unsafe {
+            c::rm_verify_abs_error_i64(9_007_199_254_740_993, 1, &raw mut out, &raw mut detail)
+        } & 255,
+        c::RM_VERIFY_INVALID_INPUT
     );
     assert_eq!(out, -7.0);
     assert_eq!(detail.code >> 8, 1);
     assert_eq!(
         // SAFETY: all non-null pointers refer to valid distinct local storage.
         unsafe {
-            rm_verify_abs_error_ratio(
-                RmRatio {
+            c::rm_verify_abs_error_ratio(
+                c::RmRatio {
                     num: 9_007_199_254_740_993,
                     den: 1,
                 },
-                RmRatio { num: 1, den: 1 },
+                c::RmRatio { num: 1, den: 1 },
                 &raw mut out,
                 &raw mut detail,
             )
         } & 255,
-        RM_VERIFY_INVALID_INPUT
+        c::RM_VERIFY_INVALID_INPUT
     );
     assert_eq!(
         // SAFETY: all non-null pointers refer to valid distinct local storage.
         unsafe {
-            rm_verify_abs_error_ratio(
-                RmRatio { num: 1, den: 1 },
-                RmRatio { num: 1, den: 0 },
+            c::rm_verify_abs_error_ratio(
+                c::RmRatio { num: 1, den: 1 },
+                c::RmRatio { num: 1, den: 0 },
                 &raw mut out,
                 &raw mut detail,
             )
         } & 255,
-        RM_VERIFY_INVALID_INPUT
+        c::RM_VERIFY_INVALID_INPUT
     );
     assert_eq!(detail.code >> 8, 2);
     assert_eq!(
         // SAFETY: all non-null pointers refer to valid distinct local storage.
         unsafe {
-            rm_verify_abs_error_i64(
+            c::rm_verify_abs_error_i64(
                 i64::from(i32::MIN),
                 i64::from(i32::MAX),
                 &raw mut out,
@@ -81,31 +78,38 @@ fn checked_integer_ratio_and_float_edges() {
         0
     );
     assert_eq!(out, f64::from(i32::MAX) - f64::from(i32::MIN));
-    assert_eq!(detail, RmVerifyErrorDetail::default());
+    assert_eq!(detail, c::RmVerifyErrorDetail::default());
+}
+
+#[test]
+fn float_overflow_and_error_details() {
+    let mut out = -7.0;
+    let mut detail = c::RmVerifyErrorDetail::default();
     let mut single = -7.0_f32;
     assert_eq!(
         // SAFETY: all non-null pointers refer to valid distinct local storage.
-        unsafe { rm_verify_abs_error_f32(-f32::MAX, f32::MAX, &raw mut single, &raw mut detail) }
-            & 255,
-        RM_VERIFY_NO_VALUE
+        unsafe {
+            c::rm_verify_abs_error_f32(-f32::MAX, f32::MAX, &raw mut single, &raw mut detail)
+        } & 255,
+        c::RM_VERIFY_NO_VALUE
     );
     assert_eq!(single, -7.0);
-    let mut plain_detail = RmVerifyErrorDetail::default();
-    let code = 
+    let mut plain_detail = c::RmVerifyErrorDetail::default();
+    let code =
 // SAFETY: all non-null pointers refer to valid distinct local storage.
-unsafe { rm_verify_rel_error(0.0, 1.0, &raw mut out, &raw mut plain_detail) };
+unsafe { c::rm_verify_rel_error(0.0, 1.0, &raw mut out, &raw mut plain_detail) };
     assert_eq!(
         // SAFETY: all non-null pointers refer to valid distinct local storage.
-        unsafe { rm_verify_rel_error_i64(0, 1, &raw mut out, &raw mut detail) },
+        unsafe { c::rm_verify_rel_error_i64(0, 1, &raw mut out, &raw mut detail) },
         code
     );
     assert_eq!(detail, plain_detail);
     assert_eq!(
         // SAFETY: all non-null pointers refer to valid distinct local storage.
         unsafe {
-            rm_verify_abs_error_ratio(
-                RmRatio { num: 1, den: -2 },
-                RmRatio { num: -1, den: 2 },
+            c::rm_verify_abs_error_ratio(
+                c::RmRatio { num: 1, den: -2 },
+                c::RmRatio { num: -1, den: 2 },
                 &raw mut out,
                 &raw mut detail,
             )
@@ -116,20 +120,19 @@ unsafe { rm_verify_rel_error(0.0, 1.0, &raw mut out, &raw mut plain_detail) };
     assert_eq!(
         // SAFETY: all non-null pointers refer to valid distinct local storage.
         unsafe {
-            rm_verify_abs_error_i64(
+            c::rm_verify_abs_error_i64(
                 9_007_199_254_740_993,
                 1,
                 core::ptr::null_mut(),
                 &raw mut detail,
             )
         } & 255,
-        RM_VERIFY_NULL_POINTER
+        c::RM_VERIFY_NULL_POINTER
     );
 }
 
 #[test]
 fn float_forms_use_the_index_examples() {
-    use ricemath_verify_capi as c;
     let detail = core::ptr::null_mut();
     let mut out = 0.0_f32;
     macro_rules! real {
@@ -164,6 +167,19 @@ fn float_forms_use_the_index_examples() {
         (1.0),
         ricemath_verify::ulp_size(1.0_f32).unwrap()
     );
+}
+
+#[test]
+fn float_vector_examples() {
+    let detail = core::ptr::null_mut();
+    let mut out = 0.0_f32;
+    macro_rules! real {
+        ($name:ident, ($($arg:expr),*), $expected:expr) => {
+            // SAFETY: the output is a valid local object; inputs are local slices.
+            unsafe { assert_eq!(c::$name($($arg,)* &raw mut out, detail), 0); }
+            assert_eq!(out, $expected);
+        };
+    }
     let vector = [3.0_f32, -4.0];
     real!(
         rm_verify_l2_norm_f32,
@@ -195,7 +211,6 @@ fn float_forms_use_the_index_examples() {
 
 #[test]
 fn float_class_and_fractional_examples() {
-    use ricemath_verify_capi as c;
     let detail = core::ptr::null_mut();
     let mut out = 0.0_f32;
     let mut tag = -1;
