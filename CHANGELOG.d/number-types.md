@@ -1,0 +1,1 @@
+- Rust users can pass `i32`, `u32`, `i64`, `u64`, `Fraction`, and integer pairs to exact-number APIs; unrepresentable integers are rejected instead of rounded.

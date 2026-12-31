@@ -14,6 +14,8 @@
 //! is re-exported at the crate root, so `ricemath_verify::ulp_distance` and
 //! `ricemath_verify::ulp::ulp_distance` are the same function.
 //!
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
+//!
 //! The crate is `no_std` without the default feature `std` (the feature adds only the file
 //! reader of the module `table`). It allocates nothing. All float math that is not plain IEEE
 //! arithmetic goes through `libm`, so numbers, zeros and infinities have the same bits on every
@@ -51,6 +53,7 @@
 
 mod error;
 mod float;
+mod number;
 
 pub mod metric;
 pub mod ulp;
@@ -69,6 +72,7 @@ pub mod vector;
 pub use error::Error;
 pub use float::Float;
 pub use metric::Class;
+pub use number::{ExactNumber, Fraction};
 
 // Root-level re-exports of the public items of the modules.
 pub use field::{Expect, List, list, parse_expect, parse_f32, parse_f64, write_repr_f64};
