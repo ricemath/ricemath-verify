@@ -1,9 +1,9 @@
 //! Regression tests for independent language gap files and their checker.
 
+use core::sync::atomic::{AtomicU64, Ordering};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::sync::atomic::{AtomicU64, Ordering};
 
 const HEADER: &str =
     "# Functions of the C header that this language does not have yet. Write them; add no line.\n";
