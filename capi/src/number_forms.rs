@@ -25,6 +25,15 @@ pub unsafe extern "C" fn rm_verify_ulp_error_ratio(oracle: RmRatio, got: RmRatio
         finish(result, detail)
     }
 }
+#[cfg(test)]
+#[test]
+fn ulp_error_ratio_example() {
+    let mut out: f64 = Default::default();
+    let mut plain_out: f64 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_ulp_error_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &mut out, core::ptr::null_mut()), super::rm_verify_ulp_error(1.0, 1.5, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
+}
 /// Checked i64 inputs for ulp_error.
 ///
 /// # Safety
@@ -49,6 +58,15 @@ pub unsafe extern "C" fn rm_verify_ulp_error_i64(oracle: i64, got: i64, out: *mu
     } else {
         finish(result, detail)
     }
+}
+#[cfg(test)]
+#[test]
+fn ulp_error_i64_example() {
+    let mut out: f64 = Default::default();
+    let mut plain_out: f64 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_ulp_error_i64(1, 3, &mut out, core::ptr::null_mut()), super::rm_verify_ulp_error(1.0, 3.0, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
 }
 /// Checked ratio inputs for signed_ulp_error.
 ///
@@ -75,6 +93,15 @@ pub unsafe extern "C" fn rm_verify_signed_ulp_error_ratio(oracle: RmRatio, got: 
         finish(result, detail)
     }
 }
+#[cfg(test)]
+#[test]
+fn signed_ulp_error_ratio_example() {
+    let mut out: f64 = Default::default();
+    let mut plain_out: f64 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_signed_ulp_error_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &mut out, core::ptr::null_mut()), super::rm_verify_signed_ulp_error(1.0, 1.5, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
+}
 /// Checked i64 inputs for signed_ulp_error.
 ///
 /// # Safety
@@ -99,6 +126,15 @@ pub unsafe extern "C" fn rm_verify_signed_ulp_error_i64(oracle: i64, got: i64, o
     } else {
         finish(result, detail)
     }
+}
+#[cfg(test)]
+#[test]
+fn signed_ulp_error_i64_example() {
+    let mut out: f64 = Default::default();
+    let mut plain_out: f64 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_signed_ulp_error_i64(1, 3, &mut out, core::ptr::null_mut()), super::rm_verify_signed_ulp_error(1.0, 3.0, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
 }
 /// Checked ratio inputs for class_match.
 ///
@@ -125,6 +161,15 @@ pub unsafe extern "C" fn rm_verify_class_match_ratio(expected: RmRatio, got: RmR
         finish(result, detail)
     }
 }
+#[cfg(test)]
+#[test]
+fn class_match_ratio_example() {
+    let mut out: i32 = Default::default();
+    let mut plain_out: i32 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_class_match_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 0, den: 1 }, &mut out, core::ptr::null_mut()), super::rm_verify_class_match(1.0, 0.0, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
+}
 /// Checked i64 inputs for class_match.
 ///
 /// # Safety
@@ -149,6 +194,15 @@ pub unsafe extern "C" fn rm_verify_class_match_i64(expected: i64, got: i64, out:
     } else {
         finish(result, detail)
     }
+}
+#[cfg(test)]
+#[test]
+fn class_match_i64_example() {
+    let mut out: i32 = Default::default();
+    let mut plain_out: i32 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_class_match_i64(1, 0, &mut out, core::ptr::null_mut()), super::rm_verify_class_match(1.0, 0.0, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
 }
 /// Checked ratio inputs for abs_error.
 ///
@@ -175,6 +229,15 @@ pub unsafe extern "C" fn rm_verify_abs_error_ratio(expected: RmRatio, got: RmRat
         finish(result, detail)
     }
 }
+#[cfg(test)]
+#[test]
+fn abs_error_ratio_example() {
+    let mut out: f64 = Default::default();
+    let mut plain_out: f64 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_abs_error_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &mut out, core::ptr::null_mut()), super::rm_verify_abs_error(1.0, 1.5, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
+}
 /// Checked i64 inputs for abs_error.
 ///
 /// # Safety
@@ -199,6 +262,15 @@ pub unsafe extern "C" fn rm_verify_abs_error_i64(expected: i64, got: i64, out: *
     } else {
         finish(result, detail)
     }
+}
+#[cfg(test)]
+#[test]
+fn abs_error_i64_example() {
+    let mut out: f64 = Default::default();
+    let mut plain_out: f64 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_abs_error_i64(1, 3, &mut out, core::ptr::null_mut()), super::rm_verify_abs_error(1.0, 3.0, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
 }
 /// Checked ratio inputs for rel_error.
 ///
@@ -225,6 +297,15 @@ pub unsafe extern "C" fn rm_verify_rel_error_ratio(expected: RmRatio, got: RmRat
         finish(result, detail)
     }
 }
+#[cfg(test)]
+#[test]
+fn rel_error_ratio_example() {
+    let mut out: f64 = Default::default();
+    let mut plain_out: f64 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_rel_error_ratio(RmRatio { num: 4, den: 1 }, RmRatio { num: 5, den: 1 }, &mut out, core::ptr::null_mut()), super::rm_verify_rel_error(4.0, 5.0, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
+}
 /// Checked i64 inputs for rel_error.
 ///
 /// # Safety
@@ -249,6 +330,15 @@ pub unsafe extern "C" fn rm_verify_rel_error_i64(expected: i64, got: i64, out: *
     } else {
         finish(result, detail)
     }
+}
+#[cfg(test)]
+#[test]
+fn rel_error_i64_example() {
+    let mut out: f64 = Default::default();
+    let mut plain_out: f64 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_rel_error_i64(4, 5, &mut out, core::ptr::null_mut()), super::rm_verify_rel_error(4.0, 5.0, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
 }
 /// Checked ratio inputs for min_abs.
 ///
@@ -275,6 +365,15 @@ pub unsafe extern "C" fn rm_verify_min_abs_ratio(expected: RmRatio, got: RmRatio
         finish(result, detail)
     }
 }
+#[cfg(test)]
+#[test]
+fn min_abs_ratio_example() {
+    let mut out: f64 = Default::default();
+    let mut plain_out: f64 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_min_abs_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 5, den: 4 }, &mut out, core::ptr::null_mut()), super::rm_verify_min_abs(1.0, 1.25, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
+}
 /// Checked i64 inputs for min_abs.
 ///
 /// # Safety
@@ -299,6 +398,15 @@ pub unsafe extern "C" fn rm_verify_min_abs_i64(expected: i64, got: i64, out: *mu
     } else {
         finish(result, detail)
     }
+}
+#[cfg(test)]
+#[test]
+fn min_abs_i64_example() {
+    let mut out: f64 = Default::default();
+    let mut plain_out: f64 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_min_abs_i64(1, 5, &mut out, core::ptr::null_mut()), super::rm_verify_min_abs(1.0, 5.0, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
 }
 /// Checked ratio inputs for min_rel.
 ///
@@ -325,6 +433,15 @@ pub unsafe extern "C" fn rm_verify_min_rel_ratio(expected: RmRatio, got: RmRatio
         finish(result, detail)
     }
 }
+#[cfg(test)]
+#[test]
+fn min_rel_ratio_example() {
+    let mut out: f64 = Default::default();
+    let mut plain_out: f64 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_min_rel_ratio(RmRatio { num: 2, den: 1 }, RmRatio { num: 3, den: 1 }, &mut out, core::ptr::null_mut()), super::rm_verify_min_rel(2.0, 3.0, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
+}
 /// Checked i64 inputs for min_rel.
 ///
 /// # Safety
@@ -349,6 +466,15 @@ pub unsafe extern "C" fn rm_verify_min_rel_i64(expected: i64, got: i64, out: *mu
     } else {
         finish(result, detail)
     }
+}
+#[cfg(test)]
+#[test]
+fn min_rel_i64_example() {
+    let mut out: f64 = Default::default();
+    let mut plain_out: f64 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_min_rel_i64(2, 3, &mut out, core::ptr::null_mut()), super::rm_verify_min_rel(2.0, 3.0, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
 }
 /// Checked ratio inputs for ulp_distance.
 ///
@@ -375,6 +501,18 @@ pub unsafe extern "C" fn rm_verify_ulp_distance_ratio(a: RmRatio, b: RmRatio, ou
         finish(result, detail)
     }
 }
+#[cfg(test)]
+#[test]
+fn ulp_distance_ratio_example() {
+    let mut out: u64 = Default::default();
+    let mut plain_out: u64 = Default::default();
+    let mut present: i32 = Default::default();
+    let mut plain_present: i32 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_ulp_distance_ratio(RmRatio { num: 1, den: 1 }, RmRatio { num: 3, den: 2 }, &mut out, &mut present, core::ptr::null_mut()), super::rm_verify_ulp_distance(1.0, 1.5, &mut plain_out, &mut plain_present, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
+    assert_eq!(present, plain_present);
+}
 /// Checked i64 inputs for ulp_distance.
 ///
 /// # Safety
@@ -400,6 +538,18 @@ pub unsafe extern "C" fn rm_verify_ulp_distance_i64(a: i64, b: i64, out: *mut u6
         finish(result, detail)
     }
 }
+#[cfg(test)]
+#[test]
+fn ulp_distance_i64_example() {
+    let mut out: u64 = Default::default();
+    let mut plain_out: u64 = Default::default();
+    let mut present: i32 = Default::default();
+    let mut plain_present: i32 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_ulp_distance_i64(1, 3, &mut out, &mut present, core::ptr::null_mut()), super::rm_verify_ulp_distance(1.0, 3.0, &mut plain_out, &mut plain_present, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
+    assert_eq!(present, plain_present);
+}
 /// Checked ratio inputs for ulp_size.
 ///
 /// # Safety
@@ -424,6 +574,15 @@ pub unsafe extern "C" fn rm_verify_ulp_size_ratio(x: RmRatio, out: *mut f64, det
         finish(result, detail)
     }
 }
+#[cfg(test)]
+#[test]
+fn ulp_size_ratio_example() {
+    let mut out: f64 = Default::default();
+    let mut plain_out: f64 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_ulp_size_ratio(RmRatio { num: 1, den: 1 }, &mut out, core::ptr::null_mut()), super::rm_verify_ulp_size(1.0, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
+}
 /// Checked i64 inputs for ulp_size.
 ///
 /// # Safety
@@ -447,4 +606,13 @@ pub unsafe extern "C" fn rm_verify_ulp_size_i64(x: i64, out: *mut f64, detail: *
     } else {
         finish(result, detail)
     }
+}
+#[cfg(test)]
+#[test]
+fn ulp_size_i64_example() {
+    let mut out: f64 = Default::default();
+    let mut plain_out: f64 = Default::default();
+    // SAFETY: all outputs are valid distinct local objects.
+    unsafe { assert_eq!(rm_verify_ulp_size_i64(1, &mut out, core::ptr::null_mut()), super::rm_verify_ulp_size(1.0, &mut plain_out, core::ptr::null_mut())); }
+    assert_eq!(out, plain_out);
 }
