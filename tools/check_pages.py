@@ -115,7 +115,8 @@ def check_page(
     errors += [f"{rel}: banned text {w!r}" for w in BANNED if w in head]
     for line in head.splitlines():
         if not line.lstrip().startswith("|") and re.search(
-            r"\b(?:not\s+(?:yet\s+)?on|not\s+in)\b.*\b(?:NuGet|Maven Central|npm|CPAN|PyPI|crates\.io)\b",
+            r"\b(?:not\s+(?:yet\s+)?on|not\s+in)\b.*\b"
+            r"(?:NuGet|Maven Central|npm|CPAN|PyPI|crates\.io)\b",
             line,
             re.IGNORECASE,
         ):
