@@ -9,7 +9,13 @@ No third-party package is needed. It targets `net10.0`.
 
 ## Install
 
-Use a 64-bit .NET 10 SDK. The package is not on NuGet yet. Until then, build it from the source.
+Use a 64-bit .NET 10 SDK. Install the package from NuGet:
+
+```sh
+dotnet add package RiceMath.Verify --version 0.1.2
+```
+
+If the registry does not have this version, build it from the source:
 Run these steps in a clone of the repository:
 
 ```sh

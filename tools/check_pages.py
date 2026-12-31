@@ -113,6 +113,13 @@ def check_page(
     before, _, tail = text.rpartition("\n## Technical notes")
     head = before if before and "\n## " not in tail else text
     errors += [f"{rel}: banned text {w!r}" for w in BANNED if w in head]
+    for line in head.splitlines():
+        if not line.lstrip().startswith("|") and re.search(
+            r"\b(?:not\s+(?:yet\s+)?on|not\s+in)\b.*\b(?:NuGet|Maven Central|npm|CPAN|PyPI|crates\.io)\b",
+            line,
+            re.IGNORECASE,
+        ):
+            errors.append(f"{rel}: registry-absence text: {line.strip()}")
     if rel in LANG_PAGES and PREP in text:
         return
     mine = documented(text, names)
@@ -168,6 +175,7 @@ def self_test() -> int:
         ("changed words", f"### Foo\n\n{PLAIN} It bars.\n\n", FOOTER, "", "differs"),
         ("missing footer", good, MARKER, "", "footer"),
         ("banned text", good, FOOTER, "see PLAN.md", "banned"),
+        ("registry absence", good, FOOTER, "The package is not on NuGet yet.", "registry-absence"),
         ("not in language", "Not in this language: foo\n\n", FOOTER, "", None),
     ]
     for name, page_fn, footer, extra, want in cases:
