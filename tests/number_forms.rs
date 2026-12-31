@@ -38,7 +38,11 @@ fn tool(root: &Path, args: &[&str]) -> (bool, String) {
 #[test]
 fn the_check_finds_a_new_function_and_an_open_cell() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    if !tool_present::tool_present("python3", "--version") || !here.join("tools").is_dir() {
+    if !here.join("tools").is_dir() {
+        println!("no tools/ folder here (crate file): number forms tool test skipped");
+        return;
+    }
+    if !tool_present::tool_present("python3", "--version") {
         return;
     }
     let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("number-forms");
