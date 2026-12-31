@@ -1030,7 +1030,7 @@
     {
      "name": "result",
      "unit": "1",
-     "meaning": "the matching expectation"
+     "meaning": "the matching expectation as a tuple of kind, name and line number"
     }
    ],
    "forms": [
@@ -1834,7 +1834,7 @@
     {
      "name": "result",
      "unit": "1",
-     "meaning": "a pair: kind and bin number; kind is the place of x"
+     "meaning": "a pair (kind, bin): kind 0 bin, 1 under, 2 over, 3 NaN"
     }
    ],
    "forms": [

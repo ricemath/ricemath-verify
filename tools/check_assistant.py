@@ -109,7 +109,9 @@ def run(function: Function, entry: Entry) -> object:
     """Call the function with the arguments of the example."""
     kinds = typing.get_type_hints(function)
     arguments = entry["example"]["arguments"]
-    made = {k: build(kinds.get(k) or record(RECORD_ARGUMENTS.get(k)), v) for k, v in arguments.items()}
+    made = {
+        k: build(kinds.get(k) or record(RECORD_ARGUMENTS.get(k)), v) for k, v in arguments.items()
+    }
     if "w" not in inspect.signature(function).parameters:
         return simple(function(**made))
     chunks: list[bytes] = []  # a writer function takes bytes: the result is its size and text
