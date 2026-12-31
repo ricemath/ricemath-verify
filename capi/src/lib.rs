@@ -1251,10 +1251,12 @@ fn integer_real(value: i64, name: &'static str) -> Result<f64, Error> {
 }
 fn ratio_real(value: RmRatio, name: &'static str) -> Result<f64, Error> {
     use ricemath_verify::ExactNumber;
-    let fraction = (value.num, value.den).to_fraction().ok_or(Error::InvalidInput {
-        name,
-        reason: "denominator must be nonzero",
-    })?;
+    let fraction = (value.num, value.den)
+        .to_fraction()
+        .ok_or(Error::InvalidInput {
+            name,
+            reason: "denominator must be nonzero",
+        })?;
     if fraction.denom() == 1 {
         let integer = i64::try_from(fraction.numer()).map_err(|_| Error::InvalidInput {
             name,
@@ -1262,6 +1264,8 @@ fn ratio_real(value: RmRatio, name: &'static str) -> Result<f64, Error> {
         })?;
         integer_real(integer, name)
     } else {
-        fraction.to_f64().ok_or(Error::NoValue { reason: "ratio has no double value" })
+        fraction.to_f64().ok_or(Error::NoValue {
+            reason: "ratio has no double value",
+        })
     }
 }
