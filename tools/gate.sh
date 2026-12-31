@@ -271,6 +271,8 @@ try:
         stub.write_text(f"#!/bin/sh\necho '{tool} is not available in the package test' >&2\nexit 127\n")
         stub.chmod(0o755)
     env = dict(os.environ, PATH=str(bin_dir), CARGO_TARGET_DIR=str(target))
+    # This is a standalone package run, outside the repository prerequisite contract.
+    env.pop("RICEMATH_REPO_TESTS", None)
     if "CARGO_HOME" not in env:
         env["CARGO_HOME"] = str(Path.home() / ".cargo")
     if "RUSTUP_HOME" not in env and (Path.home() / ".rustup").is_dir():

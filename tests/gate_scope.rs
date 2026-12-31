@@ -1,4 +1,5 @@
 //! The review gate scope: the self-test of `tools/gate_scope.py` passes when python3 and the script are there.
+#[path = "support/tool_present.rs"]
 mod tool_present;
 
 use std::path::Path;

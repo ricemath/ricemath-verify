@@ -4,6 +4,7 @@
 //! `docs/sverif/report.md`.
 
 mod common;
+#[path = "support/tool_present.rs"]
 mod tool_present;
 
 use ricemath_verify::Float;

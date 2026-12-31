@@ -3,6 +3,7 @@
 use std::path::Path;
 use std::process::Command;
 
+#[path = "support/tool_present.rs"]
 mod tool_present;
 use tool_present::tool_present;
 

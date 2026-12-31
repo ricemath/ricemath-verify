@@ -1,6 +1,7 @@
 //! Regression coverage for the lint standard checker and its mutation tests.
 
 mod common;
+#[path = "support/tool_present.rs"]
 mod tool_present;
 
 use std::process::Command;
