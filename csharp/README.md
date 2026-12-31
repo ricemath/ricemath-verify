@@ -33,13 +33,7 @@ Set the environment variable `RICEMATH_VERIFY_LIB` to the full path of the C lib
 export RICEMATH_VERIFY_LIB="$PWD/target/release/libricemath_verify_capi.so"
 ```
 
-When the package is on NuGet, this command installs it:
-
-```sh
-dotnet add package RiceMath.Verify
-```
-
-The package then carries the C library in `runtimes/<rid>/native/` for these platforms: linux-x64, linux-arm64,
+The package carries the C library in `runtimes/<rid>/native/` for these platforms: linux-x64, linux-arm64,
 osx-x64, osx-arm64, win-x64 and win-arm64. Every one of them is built on a real runner by `.github/workflows/nuget.yml`.
 No platform is left out. On any other platform the load fails with an error that names the file it expected.
 
