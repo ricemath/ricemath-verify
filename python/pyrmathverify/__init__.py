@@ -57,4 +57,6 @@ else:
 
 if _backend is not None:
     _batch.ERROR_TYPES = _backend.ERRORS
-globals()["__all__"] = [str(name) for name in (*_public_names, *(call.__name__ for call in _batch.CALLS))]
+globals()["__all__"] = [
+    str(name) for name in (*_public_names, *(call.__name__ for call in _batch.CALLS))
+]
