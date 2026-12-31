@@ -13,7 +13,13 @@ This page is for VB.NET, with .NET 10 or newer. It does not cover VBA in Office.
 
 ## Install
 
-The package is not on NuGet yet. Use a 64-bit .NET 10 SDK and build from the source.
+Use a 64-bit .NET 10 SDK. Install the package from NuGet:
+
+```sh
+dotnet add package RiceMath.Verify --version 0.1.2
+```
+
+If the registry does not have this version, build it from the source:
 Run these steps in a clone of the repository:
 
 ```sh
