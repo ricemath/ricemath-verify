@@ -1,3 +1,3 @@
-I will inspect current number-core integration and repository part rules.
-I will add the number API and its focused tests while preserving project constraints.
-I will regenerate joined files as required, then run focused checks and the project gate.
+I inspected the repository rules and confirmed the shared number crate files exist.
+The working checkout lacks the dependency and patch entries despite the listed prerequisite.
+I will add the number API, exports, dependency wiring, notice output, and CHANGELOG part.
