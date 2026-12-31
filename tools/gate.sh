@@ -239,7 +239,7 @@ try:
     if "RUSTUP_HOME" not in env and (Path.home() / ".rustup").is_dir():
         env["RUSTUP_HOME"] = str(Path.home() / ".rustup")
     env["HOME"] = str(Path.home())
-    run = subprocess.run(["cargo", "test", "--offline"], cwd=unpacked[0], env=env, capture_output=True, text=True, check=False)
+    run = subprocess.run(["cargo", "test", "--offline", "--config", f"patch.crates-io.ricemath-core.path={root / 'vendor/generated/num-core'}"], cwd=unpacked[0], env=env, capture_output=True, text=True, check=False)
     if run.returncode != 0:
         print(run.stdout)
         print(run.stderr)
