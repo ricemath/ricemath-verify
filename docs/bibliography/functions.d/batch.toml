@@ -27,4 +27,3 @@ kind = "definition"
 method = "docs/methods/batch.md#signed_ulp_error_batch"
 refs = []
 note = "Table adapter defined by the existing scalar call; no new numerical formula."
-

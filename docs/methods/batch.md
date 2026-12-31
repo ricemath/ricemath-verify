@@ -39,4 +39,3 @@ Lengths must match before output is written. Failed elements receive NaN;
 the first zero-based failing index and the unchanged scalar error are returned
 after all entries are evaluated. Empty batches succeed. This adapter is a
 repository definition, with no new numerical formula or external source.
-
