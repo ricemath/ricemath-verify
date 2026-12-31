@@ -1,0 +1,19 @@
+["abs_error_batch"]
+kind = "same-as"
+of = "abs_error"
+
+["rel_error_batch"]
+kind = "same-as"
+of = "rel_error"
+
+["ulp_size_batch"]
+kind = "same-as"
+of = "ulp_size"
+
+["ulp_error_batch"]
+kind = "same-as"
+of = "ulp_error"
+
+["signed_ulp_error_batch"]
+kind = "same-as"
+of = "signed_ulp_error"

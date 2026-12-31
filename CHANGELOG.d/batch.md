@@ -1,0 +1,1 @@
+- Add allocation-free f64 table batch calls for absolute, relative and fractional ULP errors and ULP spacing, with C and Python buffer interfaces and documented SIMD decisions.
