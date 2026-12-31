@@ -377,10 +377,7 @@ fn readme_examples_run_and_print_the_block_after_them() {
 
 #[test]
 fn worked_examples_run_and_print_the_documented_result() {
-    use std::path::Path;
-    use std::process::Command;
-
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let folder = root.join("docs/pages");
     if !folder.is_dir() {
         println!("skipped: docs/pages is not in the unpacked crate");
@@ -407,78 +404,89 @@ fn worked_examples_run_and_print_the_documented_result() {
     let rlib = library_rlib(&deps);
     let work = std::env::temp_dir().join(format!("worked_examples_{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
-    let mut count = 0;
-    for (index, section) in page.split("## ").skip(1).enumerate() {
-        let heading = section.lines().next().unwrap_or_default();
-        let (rust_code, after_rust) = section
-            .split_once("```rust\n")
-            .unwrap()
-            .1
-            .split_once("```")
-            .unwrap();
-        let (python_code, after_python) = after_rust
-            .split_once("```python\n")
-            .unwrap_or_else(|| panic!("worked example {heading:?} has no Python block"))
-            .1
-            .split_once("```")
-            .unwrap();
-        let expected = after_python
-            .split_once("```text\n")
-            .unwrap_or_else(|| panic!("worked example {heading:?} has no result block"))
-            .1
-            .split_once("```")
-            .unwrap()
-            .0;
-        let source = work.join(format!("example_{index}.rs"));
-        let binary = work.join(format!("example_{index}"));
-        std::fs::write(&source, rust_code).unwrap();
-        let compile = Command::new("rustc")
-            .args(["--edition", "2024", "-o"])
-            .arg(&binary)
-            .args(
-                deps.iter()
-                    .flat_map(|dir| ["-L".to_string(), format!("dependency={}", dir.display())]),
-            )
-            .arg("--extern")
-            .arg(format!("ricemath_verify={}", rlib.display()))
-            .arg(&source)
-            .output()
-            .unwrap();
-        assert!(
-            compile.status.success(),
-            "worked example {heading:?} does not compile: {}",
-            String::from_utf8_lossy(&compile.stderr)
-        );
-        let rust_output = Command::new(&binary).output().unwrap();
-        assert!(
-            rust_output.status.success(),
-            "worked example {heading:?} fails in Rust"
-        );
-        assert_eq!(
-            String::from_utf8_lossy(&rust_output.stdout),
-            expected,
-            "Rust output for {heading}"
-        );
-        let python_output = Command::new("python3")
-            .arg("-c")
-            .arg(python_code)
-            .output()
-            .unwrap();
-        assert!(
-            python_output.status.success(),
-            "worked example {heading:?} fails in Python"
-        );
-        assert_eq!(
-            String::from_utf8_lossy(&python_output.stdout),
-            expected,
-            "Python output for {heading}"
-        );
-        assert!(
-            python_output.stderr.is_empty(),
-            "Python example {heading:?} writes to stderr"
-        );
-        count += 1;
+    let sections = page.split("## ").skip(1).collect::<Vec<_>>();
+    assert!(sections.len() >= 3, "page has fewer than three examples");
+    for (index, section) in sections.iter().enumerate() {
+        check_worked_example(section, index, &deps, &rlib, &work);
     }
-    let _ = std::fs::remove_dir_all(&work);
-    assert!(count >= 3, "only {count} worked examples ran");
+    let _ = std::fs::remove_dir_all(work);
+}
+
+fn check_worked_example(
+    section: &str,
+    index: usize,
+    deps: &[std::path::PathBuf],
+    rlib: &std::path::Path,
+    work: &std::path::Path,
+) {
+    use std::process::Command;
+
+    let heading = section.lines().next().unwrap_or_default();
+    let (rust_code, after_rust) = section
+        .split_once("```rust\n")
+        .unwrap_or_else(|| panic!("worked example {heading:?} has no Rust block"))
+        .1
+        .split_once("```")
+        .unwrap();
+    let (python_code, after_python) = after_rust
+        .split_once("```python\n")
+        .unwrap_or_else(|| panic!("worked example {heading:?} has no Python block"))
+        .1
+        .split_once("```")
+        .unwrap();
+    let expected = after_python
+        .split_once("```text\n")
+        .unwrap_or_else(|| panic!("worked example {heading:?} has no result block"))
+        .1
+        .split_once("```")
+        .unwrap()
+        .0;
+    let source = work.join(format!("example_{index}.rs"));
+    let binary = work.join(format!("example_{index}"));
+    std::fs::write(&source, rust_code).unwrap();
+    let compile = Command::new("rustc")
+        .args(["--edition", "2024", "-o"])
+        .arg(&binary)
+        .args(
+            deps.iter()
+                .flat_map(|dir| ["-L".to_string(), format!("dependency={}", dir.display())]),
+        )
+        .arg("--extern")
+        .arg(format!("ricemath_verify={}", rlib.display()))
+        .arg(&source)
+        .output()
+        .unwrap();
+    assert!(
+        compile.status.success(),
+        "worked example {heading:?} does not compile: {}",
+        String::from_utf8_lossy(&compile.stderr)
+    );
+    let rust_output = Command::new(&binary).output().unwrap();
+    assert!(
+        rust_output.status.success(),
+        "worked example {heading:?} fails in Rust"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&rust_output.stdout),
+        expected,
+        "Rust output for {heading}"
+    );
+    let python_output = Command::new("python3")
+        .arg("-c")
+        .arg(python_code)
+        .output()
+        .unwrap();
+    assert!(
+        python_output.status.success(),
+        "worked example {heading:?} fails in Python"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&python_output.stdout),
+        expected,
+        "Python output for {heading}"
+    );
+    assert!(
+        python_output.stderr.is_empty(),
+        "Python example {heading:?} writes to stderr"
+    );
 }
