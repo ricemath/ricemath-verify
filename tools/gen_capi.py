@@ -31,7 +31,10 @@ extern "C" {
 """
 WRITER = "typedef int32_t (*RmVerifyWriter)(void *, const uint8_t *, size_t); /* 0 is success. */"
 MIRROR = r'^mirror!\((\w+)(<T>)?, "(.*?)", \{(.*)\}\);$'
-FIXED = r"^/// ([^\n]*)(?:\n///[^\n]*)*\n#\[unsafe\(no_mangle\)\]\npub extern \"C\" fn (\w+)\((.*?)\) -> (.+) \{$"
+FIXED = (
+    r"^/// ([^\n]*)(?:\n///[^\n]*)*\n#\[unsafe\(no_mangle\)\]\n"
+    r'pub (?:unsafe )?extern "C" fn (\w+)\(([\s\S]*?)\) -> ([^\n{]+) \{'
+)
 STRUCT = r"^/// ([^\n]*)\n#\[repr\(C\)\]\n(?:#\[derive[^\n]*\n)?pub struct (\w+) \{\n(.*?)^\}$"
 
 
@@ -112,8 +115,11 @@ def rows(src: str) -> list[tuple[str, str, str, list[tuple[str, str]], bool]]:
         params = [(n, arms[k]) for n, _, k in pairs] + [("detail", "*mut RmVerifyErrorDetail")]
         result += [(doc, "i32", plain, params, False), (doc, "i32", twin, params, True)]
     for doc, name, plist, ret in re.findall(FIXED, src, M):
-        pairs = [part.partition(": ") for part in filter(None, plist.split(", "))]
-        result.append((doc, ret, name, [(n, t) for n, _, t in pairs], False))
+        pairs = [
+            part.partition(": ")
+            for part in filter(None, re.split(r",\s*", plist.strip().rstrip(",")))
+        ]
+        result.append((doc, ret, name, [(n.strip(), t.strip()) for n, _, t in pairs], False))
     return result
 
 

@@ -5,7 +5,7 @@ import ctypes as c
 import sys
 from inspect import signature
 
-from ._errors import ERRORS, VerifyError
+from ._errors import ERRORS
 from ._functions import Dyn
 from ._native import LIB, TYPES
 
@@ -16,9 +16,17 @@ def _view(value: Dyn, *, writable: bool = False) -> memoryview:
     """Validate a one-dimensional native-double buffer before calling C."""
     view = memoryview(value)
     endian = "<" if sys.byteorder == "little" else ">"
-    if view.ndim != 1 or view.itemsize != c.sizeof(c.c_double) or view.format not in {
-        "d", "@d", "=d", endian + "d",
-    }:
+    if (
+        view.ndim != 1
+        or view.itemsize != c.sizeof(c.c_double)
+        or view.format
+        not in {
+            "d",
+            "@d",
+            "=d",
+            endian + "d",
+        }
+    ):
         msg = "expected a one-dimensional native-double buffer"
         raise TypeError(msg)
     if writable and view.readonly:

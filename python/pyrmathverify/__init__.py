@@ -10,15 +10,12 @@ including x_bin, error_bin, parse_expect, list, write_repr_f64 and write_repr_f3
 
 import importlib
 
-
 from . import _batch
 from ._batch import abs_error_batch as abs_error_batch
 from ._batch import rel_error_batch as rel_error_batch
 from ._batch import signed_ulp_error_batch as signed_ulp_error_batch
 from ._batch import ulp_error_batch as ulp_error_batch
 from ._batch import ulp_size_batch as ulp_size_batch
-
-
 from ._types import AbsMaximum as AbsMaximum
 from ._types import Case as Case
 from ._types import Class as Class
@@ -61,4 +58,4 @@ else:
 
 if _backend is not None:
     _batch.ERROR_TYPES = _backend.ERRORS
-__all__ = [*__all__, *[call.__name__ for call in _batch.CALLS]]
+__all__.extend(str(call.__name__) for call in _batch.CALLS)

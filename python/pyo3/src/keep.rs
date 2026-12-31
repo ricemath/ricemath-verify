@@ -9,7 +9,7 @@ use ricemath_verify_capi as capi;
 
 /// One pointer for each exported C function.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 71] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 76] = [
     AtomicPtr::new(capi::rm_verify_class as *mut ()),
     AtomicPtr::new(capi::rm_verify_class_f32 as *mut ()),
     AtomicPtr::new(capi::rm_verify_class_match as *mut ()),
@@ -81,4 +81,9 @@ pub(crate) static KEEP: [AtomicPtr<()>; 71] = [
     AtomicPtr::new(capi::rm_verify_error_kind as *mut ()),
     AtomicPtr::new(capi::rm_verify_error_kind_name as *mut ()),
     AtomicPtr::new(capi::rm_verify_version as *mut ()),
+    AtomicPtr::new(capi::rm_verify_abs_error_batch as *mut ()),
+    AtomicPtr::new(capi::rm_verify_rel_error_batch as *mut ()),
+    AtomicPtr::new(capi::rm_verify_ulp_error_batch as *mut ()),
+    AtomicPtr::new(capi::rm_verify_signed_ulp_error_batch as *mut ()),
+    AtomicPtr::new(capi::rm_verify_ulp_size_batch as *mut ()),
 ];
