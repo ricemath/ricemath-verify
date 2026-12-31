@@ -142,7 +142,7 @@ Surfaces present on the base: C (capi/), wasm (wasm/), Go pure (go/), Python cty
 | D5.10 | Each binding replays tests/fixtures/ (exact.tsv, values.tsv) within the route tolerances, using the shared table format, with no row skipped. | task text D5; tests/fixtures/MANIFEST | CMD: each binding's replay command; compare the row count with the TSV record count |
 | D5.11 | `f32` entry points narrow the argument exactly: a double that is not exact in `f32` is not accepted by a `_f32` function through a silent round in any binding (the binding takes `float`, not `double`). | header lines with `float` parameters | READ: signatures in all five bindings |
 | D5.12 | The version string of each binding equals the Rust crate version, or the binding documents its own version. | capi `rm_verify_version`; wasm `rm_verify_wasm_version`; Go and Python manifests | CMD: print and compare |
-| D5.13 | Writers cross the C boundary through a callback `RmVerifyWriter` that returns 0 for success. A callback failure gives the `Io` kind in C, wasm, Python and Go. | header typedef line 158 | CMD: failing callback probe in each binding |
+| D5.13 | A C callback `RmVerifyWriter` returns 0 for success; callback failure gives the C `Io` kind. Go writer errors propagate unchanged, including short writes. Wasm and Python return writer output as text and expose no caller-supplied writer callback. | capi/include/ricemath_verify.h; go/field.go; binding call signatures | CMD: tests/sverif.rs d5_13_c_callback_failure_gives_io_and_go_passes_the_error_through; go TestWriterErrorsPropagate |
 
 ## D6 Docs
 
