@@ -660,6 +660,47 @@ static VERSION: &[u8] = concat!(env!("CARGO_PKG_VERSION"), "\0").as_bytes();
 pub extern "C" fn rm_verify_version() -> *const c_char {
     VERSION.as_ptr().cast()
 }
+#[rustfmt::skip]
+mod number_forms;
+pub use number_forms::*;
+
+/// An exact signed ratio; denominator must be nonzero.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmRatio {
+    /// Signed numerator.
+    pub num: i64,
+    /// Signed denominator.
+    pub den: i64,
+}
+fn integer_real(value: i64, name: &'static str) -> Result<f64, Error> {
+    use ricemath_verify::ExactNumber;
+    value.to_f64().ok_or(Error::InvalidInput {
+        name,
+        reason: "integer is not exactly representable as double",
+    })
+}
+fn ratio_real(value: RmRatio, name: &'static str) -> Result<f64, Error> {
+    use ricemath_verify::ExactNumber;
+    let fraction = (value.num, value.den)
+        .to_fraction()
+        .ok_or(Error::InvalidInput {
+            name,
+            reason: "denominator must be nonzero",
+        })?;
+    if fraction.denom() == 1 {
+        let integer = i64::try_from(fraction.numer()).map_err(|_| Error::InvalidInput {
+            name,
+            reason: "integer does not fit int64_t",
+        })?;
+        integer_real(integer, name)
+    } else {
+        fraction.to_f64().ok_or(Error::NoValue {
+            reason: "ratio has no double value",
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1227,45 +1268,4 @@ mod tests {
     layout!(case_f32_layout,RmVerifyCase<f32>,24,index:0,input:8,expected:16,got:20);
     layout!(score_f64_layout,RmVerifyScore<f64>,136,tiers:0,axis:96,lo:104,hi:112,cases:120,len:128);
     layout!(score_f32_layout,RmVerifyScore<f32>,112,tiers:0,axis:72,lo:80,hi:88,cases:96,len:104);
-}
-
-#[rustfmt::skip]
-mod number_forms;
-pub use number_forms::*;
-
-/// An exact signed ratio; denominator must be nonzero.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RmRatio {
-    /// Signed numerator.
-    pub num: i64,
-    /// Signed denominator.
-    pub den: i64,
-}
-fn integer_real(value: i64, name: &'static str) -> Result<f64, Error> {
-    use ricemath_verify::ExactNumber;
-    value.to_f64().ok_or(Error::InvalidInput {
-        name,
-        reason: "integer is not exactly representable as double",
-    })
-}
-fn ratio_real(value: RmRatio, name: &'static str) -> Result<f64, Error> {
-    use ricemath_verify::ExactNumber;
-    let fraction = (value.num, value.den)
-        .to_fraction()
-        .ok_or(Error::InvalidInput {
-            name,
-            reason: "denominator must be nonzero",
-        })?;
-    if fraction.denom() == 1 {
-        let integer = i64::try_from(fraction.numer()).map_err(|_| Error::InvalidInput {
-            name,
-            reason: "integer does not fit int64_t",
-        })?;
-        integer_real(integer, name)
-    } else {
-        fraction.to_f64().ok_or(Error::NoValue {
-            reason: "ratio has no double value",
-        })
-    }
 }

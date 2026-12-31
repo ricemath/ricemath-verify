@@ -14,6 +14,10 @@ typedef struct RmVerifyUlpMaximum {
   double value;
   size_t index;
 } RmVerifyUlpMaximum;
+typedef struct rm_ratio {
+  int64_t num;
+  int64_t den;
+} rm_ratio;
 typedef struct RmVerifyTolerance {
   int32_t kind;
   double abs;
