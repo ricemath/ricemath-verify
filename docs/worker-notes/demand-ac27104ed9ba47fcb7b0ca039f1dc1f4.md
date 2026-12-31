@@ -20,3 +20,6 @@ The gate is now checking Go cross builds and remaining project language packages
 - 2026-12-31T06:21:17Z launcher: no commit for 60 s; 612 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.d/number-types.md, Cargo.lock, Cargo.toml, docs/worker-notes/demand-ac27104ed9ba47fcb7b0ca039f1dc1f4.md, python/pyo3/Cargo.lock, python/pyo3/Cargo.toml, src/lib.rs, src/number.rs, tests/sverif.rs, tools/lint/baseline.d/number-types.txt.
 The corrected package override passed: all 328 unpacked crate tests passed in the gate.
 Lint checks and package metadata checks pass; full Rust and language integration checks continue.
+The source-package check now passes after creating a temporary vendor symlink in its unpacked tree.
+Maturin built and installed the package; replay loaded the bundled pyo3 module as expected.
+I rerun the full gate to verify the final changes end to end.
