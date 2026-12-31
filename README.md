@@ -1214,7 +1214,7 @@ A function that can fail returns `Error`. `Error` has four variants:
 
 ## Number types
 
-Each function `name` takes `f64`. Its `name_f32` form takes `f32` and rounds once; `name_u` takes measured numbers; `name_ratio` takes integers and exact ratios. A ratio result is exact when its list row gives an exact formula. Otherwise, the form rounds each input once to `f64` and returns the plain function's result. For example, `abs_error(1.0_f64, 1.5)` returns `0.5`; `x_bin_f32(&Axis::Linear { lo: 0.0, hi: 8.0 }, 4, 1.0_f32)` returns `XBin::Bin(0)`; `abs_error_ratio((1, 3), 1)` returns the same `f64` result as the plain form after input conversion. `docs/number-forms.tsv` has the complete list.
+Each function `name` takes `f64`. Its `name_f32` form takes `f32` and rounds once; `name_u` takes measured numbers; `name_ratio` takes integers and exact ratios. A ratio result is exact when its list row gives an exact formula. Otherwise, the form rounds each input once to `f64` and returns the plain function's result. For example, `abs_error(1.0_f64, 1.5)` returns `0.5`; `x_bin_f32(&Axis::Linear { lo: 0.0, hi: 8.0 }, 4, 1.0_f32)` returns `XBin::Bin(0)`; `abs_error_ratio((1, 3), 1)` returns `0.6666666666666667` after input conversion. `docs/number-forms.tsv` has the complete list.
 
 A 64-bit integer that `f64` cannot hold exactly is an error. A ratio with denominator zero is also an error.
 
