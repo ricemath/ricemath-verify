@@ -28,7 +28,8 @@ def generate(exports: list) -> str:
             if row[column] == "-":
                 continue
             if row["ratio"] != "rounded":
-                raise ValueError("an exact result needs an rm_ratio output adapter")
+                message = "an exact result needs an rm_ratio output adapter"
+                raise ValueError(message)
             name = "rm_verify_" + row["function"] + "_" + suffix
             signature = ", ".join(
                 f"{n}: {kind if n in reals else t.replace('$float', 'f64')}" for n, t in params
@@ -58,8 +59,9 @@ def generate(exports: list) -> str:
                 "    let mut forwarded = RmVerifyErrorDetail::default();",
                 f"    let result = run(&[{checks}], &[{aliases}], || {{",
                 convert,
-                "        // SAFETY: output pointers were checked and the caller supplies valid storage.",
-                f"        let code = unsafe {{ rm_verify_{row['function']}({args.replace('detail', '&mut forwarded')}) }};",
+                "        // SAFETY: checked outputs refer to caller-supplied valid storage.",
+                f"        let code = unsafe {{ rm_verify_{row['function']}("
+                f"{args.replace('detail', '&mut forwarded')}) }};",
                 "        debug_assert_eq!(code, forwarded.code);",
                 "        Ok(())",
                 "    });",
@@ -74,38 +76,45 @@ def generate(exports: list) -> str:
                 "    }",
                 "}",
             ]
-            values = [
-                Fraction(x.strip().replace("_f64", "").replace("_", ""))
-                for x in row["example"].split(",")
-            ]
-            numbers = iter(values)
-            actual, expected, outputs = [], [], []
-            for n, t in params:
-                if n in reals:
-                    v = next(numbers)
-                    if suffix == "ratio":
-                        actual.append(f"RmRatio {{ num: {v.numerator}, den: {v.denominator} }}")
-                        expected.append(str(float(v)))
-                    else:
-                        actual.append(str(v.numerator))
-                        expected.append(str(float(v.numerator)))
-                elif n == "detail":
-                    actual.append("core::ptr::null_mut()")
-                    expected.append("core::ptr::null_mut()")
-                else:
-                    outputs.append((n, t.removeprefix("*mut ").replace("$float", "f64")))
-                    actual.append("&mut " + n)
-                    expected.append("&mut plain_" + n)
-            lines += ["#[cfg(test)]", "#[test]", f"fn {row['function']}_{suffix}_example() {{"]
-            for n, t in outputs:
-                lines += [
-                    f"    let mut {n}: {t} = Default::default();",
-                    f"    let mut plain_{n}: {t} = Default::default();",
-                ]
-            lines += [
-                "    // SAFETY: all outputs are valid distinct local objects.",
-                f"    unsafe {{ assert_eq!({name}({', '.join(actual)}), rm_verify_{row['function']}({', '.join(expected)})); }}",
-            ]
-            lines += [f"    assert_eq!({n}, plain_{n});" for n, _ in outputs]
-            lines += ["}"]
+            lines += example(row, params, reals, suffix, name)
     return "\n".join(lines) + "\n"
+
+
+def example(row: dict, params: list, reals: list, suffix: str, name: str) -> list[str]:
+    """Render one indexed example, comparing it with the existing C entry point."""
+    lines = []
+    values = [
+        Fraction(x.strip().replace("_f64", "").replace("_", "")) for x in row["example"].split(",")
+    ]
+    numbers = iter(values)
+    actual, expected, outputs = [], [], []
+    for n, t in params:
+        if n in reals:
+            v = next(numbers)
+            if suffix == "ratio":
+                actual.append(f"RmRatio {{ num: {v.numerator}, den: {v.denominator} }}")
+                expected.append(str(float(v)))
+            else:
+                actual.append(str(v.numerator))
+                expected.append(str(float(v.numerator)))
+        elif n == "detail":
+            actual.append("core::ptr::null_mut()")
+            expected.append("core::ptr::null_mut()")
+        else:
+            outputs.append((n, t.removeprefix("*mut ").replace("$float", "f64")))
+            actual.append("&mut " + n)
+            expected.append("&mut plain_" + n)
+    lines += ["#[cfg(test)]", "#[test]", f"fn {row['function']}_{suffix}_example() {{"]
+    for n, t in outputs:
+        lines += [
+            f"    let mut {n}: {t} = Default::default();",
+            f"    let mut plain_{n}: {t} = Default::default();",
+        ]
+    lines += [
+        "    // SAFETY: all outputs are valid distinct local objects.",
+        f"    unsafe {{ assert_eq!({name}({', '.join(actual)}), "
+        f"rm_verify_{row['function']}({', '.join(expected)})); }}",
+    ]
+    lines += [f"    assert_eq!({n}, plain_{n});" for n, _ in outputs]
+    lines += ["}"]
+    return lines

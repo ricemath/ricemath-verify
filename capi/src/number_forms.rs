@@ -10,7 +10,7 @@ pub unsafe extern "C" fn rm_verify_ulp_error_ratio(oracle: RmRatio, got: RmRatio
     let result = run(&[(false, "oracle"), (false, "got"), (out.is_null(), "out")], &[&["oracle"], &["got"], &["out"]], || {
         let oracle = ratio_real(oracle, "oracle")?;
         let got = ratio_real(got, "got")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_ulp_error(oracle, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -44,7 +44,7 @@ pub unsafe extern "C" fn rm_verify_ulp_error_i64(oracle: i64, got: i64, out: *mu
     let result = run(&[(false, "oracle"), (false, "got"), (out.is_null(), "out")], &[&["oracle"], &["got"], &["out"]], || {
         let oracle = integer_real(oracle, "oracle")?;
         let got = integer_real(got, "got")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_ulp_error(oracle, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -78,7 +78,7 @@ pub unsafe extern "C" fn rm_verify_signed_ulp_error_ratio(oracle: RmRatio, got: 
     let result = run(&[(false, "oracle"), (false, "got"), (out.is_null(), "out")], &[&["oracle"], &["got"], &["out"]], || {
         let oracle = ratio_real(oracle, "oracle")?;
         let got = ratio_real(got, "got")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_signed_ulp_error(oracle, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -112,7 +112,7 @@ pub unsafe extern "C" fn rm_verify_signed_ulp_error_i64(oracle: i64, got: i64, o
     let result = run(&[(false, "oracle"), (false, "got"), (out.is_null(), "out")], &[&["oracle"], &["got"], &["out"]], || {
         let oracle = integer_real(oracle, "oracle")?;
         let got = integer_real(got, "got")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_signed_ulp_error(oracle, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -146,7 +146,7 @@ pub unsafe extern "C" fn rm_verify_class_match_ratio(expected: RmRatio, got: RmR
     let result = run(&[(false, "expected"), (false, "got"), (out.is_null(), "out")], &[&["expected"], &["got"], &["out"]], || {
         let expected = ratio_real(expected, "expected")?;
         let got = ratio_real(got, "got")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_class_match(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -180,7 +180,7 @@ pub unsafe extern "C" fn rm_verify_class_match_i64(expected: i64, got: i64, out:
     let result = run(&[(false, "expected"), (false, "got"), (out.is_null(), "out")], &[&["expected"], &["got"], &["out"]], || {
         let expected = integer_real(expected, "expected")?;
         let got = integer_real(got, "got")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_class_match(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -214,7 +214,7 @@ pub unsafe extern "C" fn rm_verify_abs_error_ratio(expected: RmRatio, got: RmRat
     let result = run(&[(false, "expected"), (false, "got"), (out.is_null(), "out")], &[&["expected"], &["got"], &["out"]], || {
         let expected = ratio_real(expected, "expected")?;
         let got = ratio_real(got, "got")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_abs_error(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -248,7 +248,7 @@ pub unsafe extern "C" fn rm_verify_abs_error_i64(expected: i64, got: i64, out: *
     let result = run(&[(false, "expected"), (false, "got"), (out.is_null(), "out")], &[&["expected"], &["got"], &["out"]], || {
         let expected = integer_real(expected, "expected")?;
         let got = integer_real(got, "got")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_abs_error(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -282,7 +282,7 @@ pub unsafe extern "C" fn rm_verify_rel_error_ratio(expected: RmRatio, got: RmRat
     let result = run(&[(false, "expected"), (false, "got"), (out.is_null(), "out")], &[&["expected"], &["got"], &["out"]], || {
         let expected = ratio_real(expected, "expected")?;
         let got = ratio_real(got, "got")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_rel_error(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -316,7 +316,7 @@ pub unsafe extern "C" fn rm_verify_rel_error_i64(expected: i64, got: i64, out: *
     let result = run(&[(false, "expected"), (false, "got"), (out.is_null(), "out")], &[&["expected"], &["got"], &["out"]], || {
         let expected = integer_real(expected, "expected")?;
         let got = integer_real(got, "got")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_rel_error(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -350,7 +350,7 @@ pub unsafe extern "C" fn rm_verify_min_abs_ratio(expected: RmRatio, got: RmRatio
     let result = run(&[(false, "expected"), (false, "got"), (out.is_null(), "out")], &[&["expected"], &["got"], &["out"]], || {
         let expected = ratio_real(expected, "expected")?;
         let got = ratio_real(got, "got")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_min_abs(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -384,7 +384,7 @@ pub unsafe extern "C" fn rm_verify_min_abs_i64(expected: i64, got: i64, out: *mu
     let result = run(&[(false, "expected"), (false, "got"), (out.is_null(), "out")], &[&["expected"], &["got"], &["out"]], || {
         let expected = integer_real(expected, "expected")?;
         let got = integer_real(got, "got")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_min_abs(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -418,7 +418,7 @@ pub unsafe extern "C" fn rm_verify_min_rel_ratio(expected: RmRatio, got: RmRatio
     let result = run(&[(false, "expected"), (false, "got"), (out.is_null(), "out")], &[&["expected"], &["got"], &["out"]], || {
         let expected = ratio_real(expected, "expected")?;
         let got = ratio_real(got, "got")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_min_rel(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -452,7 +452,7 @@ pub unsafe extern "C" fn rm_verify_min_rel_i64(expected: i64, got: i64, out: *mu
     let result = run(&[(false, "expected"), (false, "got"), (out.is_null(), "out")], &[&["expected"], &["got"], &["out"]], || {
         let expected = integer_real(expected, "expected")?;
         let got = integer_real(got, "got")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_min_rel(expected, got, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -486,7 +486,7 @@ pub unsafe extern "C" fn rm_verify_ulp_distance_ratio(a: RmRatio, b: RmRatio, ou
     let result = run(&[(false, "a"), (false, "b"), (out.is_null(), "out"), (present.is_null(), "present")], &[&["a"], &["b"], &["out"], &["present"]], || {
         let a = ratio_real(a, "a")?;
         let b = ratio_real(b, "b")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_ulp_distance(a, b, out, present, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -523,7 +523,7 @@ pub unsafe extern "C" fn rm_verify_ulp_distance_i64(a: i64, b: i64, out: *mut u6
     let result = run(&[(false, "a"), (false, "b"), (out.is_null(), "out"), (present.is_null(), "present")], &[&["a"], &["b"], &["out"], &["present"]], || {
         let a = integer_real(a, "a")?;
         let b = integer_real(b, "b")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_ulp_distance(a, b, out, present, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -559,7 +559,7 @@ pub unsafe extern "C" fn rm_verify_ulp_size_ratio(x: RmRatio, out: *mut f64, det
     let mut forwarded = RmVerifyErrorDetail::default();
     let result = run(&[(false, "x"), (out.is_null(), "out")], &[&["x"], &["out"]], || {
         let x = ratio_real(x, "x")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_ulp_size(x, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())
@@ -592,7 +592,7 @@ pub unsafe extern "C" fn rm_verify_ulp_size_i64(x: i64, out: *mut f64, detail: *
     let mut forwarded = RmVerifyErrorDetail::default();
     let result = run(&[(false, "x"), (out.is_null(), "out")], &[&["x"], &["out"]], || {
         let x = integer_real(x, "x")?;
-        // SAFETY: output pointers were checked and the caller supplies valid storage.
+        // SAFETY: checked outputs refer to caller-supplied valid storage.
         let code = unsafe { rm_verify_ulp_size(x, out, &mut forwarded) };
         debug_assert_eq!(code, forwarded.code);
         Ok(())

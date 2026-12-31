@@ -1,0 +1,1 @@
+- Generate checked scalar C ratio and int64 forms from the number-form index, preserving the existing float and double API.
