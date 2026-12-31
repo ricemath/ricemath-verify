@@ -28,6 +28,27 @@ the plain function, and outputs stay untouched on invalid input.
 A finite calculation outside the range of `float` gives a no-value error in
 fallible float forms; the existing mixed-precision outputs remain `double`.
 
+
+```c
+#include <stdio.h>
+#include "ricemath_verify.h"
+int main(void) {
+  float single = 0.0f;
+  double ratio = 0.0, integer = 0.0;
+  if (rm_verify_abs_error_f32(1.0f, 1.5f, &single, NULL) != 0) return 1;
+  if (rm_verify_abs_error_ratio((rm_ratio){1, 1}, (rm_ratio){3, 2}, &ratio, NULL) != 0) return 1;
+  if (rm_verify_abs_error_i64(4, 5, &integer, NULL) != 0) return 1;
+  printf("float %g, ratio %g, integer %g\n", (double)single, ratio, integer);
+  return 0;
+}
+```
+
+Output:
+
+```text
+float 0.5, ratio 0.5, integer 1
+```
+
 These indexed forms have no added C entry point:
 
 - `rm_verify_parse_f64_f32`: use `rm_verify_parse_f32`, the existing float parser.

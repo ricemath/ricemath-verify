@@ -26,8 +26,6 @@ fn indexed_forms_have_an_export_or_a_page_reason() {
 fn checked_integer_ratio_and_float_edges() {
     let mut out = -7.0;
     let mut detail = c::RmVerifyErrorDetail::default();
-    // SAFETY: output and detail point to distinct writable local objects.
-
     assert_eq!(
         // SAFETY: all non-null pointers refer to valid distinct local storage.
         unsafe {
@@ -95,9 +93,8 @@ fn float_overflow_and_error_details() {
     );
     assert_eq!(single, -7.0);
     let mut plain_detail = c::RmVerifyErrorDetail::default();
-    let code =
-// SAFETY: all non-null pointers refer to valid distinct local storage.
-unsafe { c::rm_verify_rel_error(0.0, 1.0, &raw mut out, &raw mut plain_detail) };
+    // SAFETY: output and detail are valid distinct local objects.
+    let code = unsafe { c::rm_verify_rel_error(0.0, 1.0, &raw mut out, &raw mut plain_detail) };
     assert_eq!(
         // SAFETY: all non-null pointers refer to valid distinct local storage.
         unsafe { c::rm_verify_rel_error_i64(0, 1, &raw mut out, &raw mut detail) },
@@ -263,5 +260,61 @@ fn float_class_and_fractional_examples() {
     assert_eq!(
         double,
         ricemath_verify::fractional::signed_ulp_error(1.0, 1.5_f32).unwrap()
+    );
+}
+
+#[test]
+fn float_structured_examples() {
+    let detail = core::ptr::null_mut();
+    let expected = [1.0_f32, 2.0, 3.0];
+    let got = [1.5_f32, 2.0, 2.5];
+    let mut maximum = c::RmVerifyAbsMaximum {
+        value: 0.0_f32,
+        index: 0,
+    };
+    // SAFETY: the slices and output have valid extents and are disjoint.
+    let code = unsafe {
+        c::rm_verify_max_abs_error_f32(
+            expected.as_ptr(),
+            3,
+            got.as_ptr(),
+            3,
+            &raw mut maximum,
+            detail,
+        )
+    };
+    assert_eq!(code, 0);
+    assert_eq!(
+        (maximum.value, maximum.index),
+        ricemath_verify::vector::max_abs_error(&expected, &got).unwrap()
+    );
+    let mut distance = c::RmVerifyDistanceMaximum { value: 1, index: 1 };
+    // SAFETY: both input arrays and the output are valid local objects.
+    let code = unsafe {
+        c::rm_verify_max_ulp_distance_f32(
+            [0.0_f32].as_ptr(),
+            1,
+            [-0.0_f32].as_ptr(),
+            1,
+            &raw mut distance,
+            detail,
+        )
+    };
+    assert_eq!(code, 0);
+    assert_eq!((distance.value, distance.index), (0, 0));
+    let oracle = [1.0_f64, 2.0];
+    let got = [1.5_f32, 2.0];
+    let mut ulps = c::RmVerifyUlpMaximum {
+        value: 0.0,
+        index: 0,
+    };
+    // SAFETY: input lengths match the local arrays and output is writable.
+    let code = unsafe {
+        c::rm_verify_max_ulp_error_f32(oracle.as_ptr(), 2, got.as_ptr(), 2, &raw mut ulps, detail)
+    };
+    assert_eq!(code, 0);
+    assert_eq!(
+        (ulps.value, ulps.index),
+        ricemath_verify::fractional::max_ulp_error(&oracle, &got).unwrap()
     );
 }
