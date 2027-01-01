@@ -1,5 +1,10 @@
 //! Fresh Rust results for the native Blood replay; only inputs are retained here.
 use std::fmt;
+
+#[path = "blood_table/score.rs"]
+mod score;
+#[path = "blood_table/score_inputs.rs"]
+mod score_inputs;
 use std::io::{self, Write};
 
 use ricemath_verify::{
@@ -296,6 +301,7 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
     module_lines(&mut out)?;
     table_lines(&mut out)?;
     histogram_lines(&mut out)?;
+    score::score_lines(&mut out)?;
     vector_edge_lines::<f64>(&mut out, "")?;
     vector_edge_lines::<f32>(&mut out, "_f32")?;
     out.flush()?;
@@ -1568,6 +1574,9 @@ fn vector_result<T: Float>(name: &str, args: &str) -> Result<String, Box<dyn cor
 }
 
 fn modules_route(name: &str, args: &str) -> Option<Result<String, Box<dyn core::error::Error>>> {
+    if let Some(r) = score::score_result(name, args) {
+        return Some(r);
+    }
     if TABLE_NAMES.contains(&name) {
         return Some(table_result(name, args));
     }
