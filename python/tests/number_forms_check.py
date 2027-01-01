@@ -64,9 +64,11 @@ def _coverage() -> None:
         has_f32, ratio, integer, composite = FORMS[name]
         assert has_f32 == (row["f32"] != "-")
         if row["ratio"] != "-" and not ratio:
-            assert composite and f"`{name}`" in page
+            assert composite
+            assert f"`{name}`" in page
         if row["integer"] != "-" and not integer:
-            assert composite and f"`{name}`" in page
+            assert composite
+            assert f"`{name}`" in page
         if not row["example"]:
             continue  # Record writers are covered by the existing fixture replay.
         args = _examples(name, row["example"])

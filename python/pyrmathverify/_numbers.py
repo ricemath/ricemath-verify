@@ -106,8 +106,10 @@ def _wrap(
         bound = signature.bind(*args, **kwargs)
         values = list(bound.arguments.values())
         leaves = [x for value in values for x in _leaves(value)]
-        for value in leaves:
-            _checked(value, narrow=forced == "f32")
+        for index, value in enumerate(values):
+            narrow_input = forced == "f32" and not (index == 0 and "ulp_error" in name)
+            for leaf in _leaves(value):
+                _checked(leaf, narrow=narrow_input)
         if forced == "i64" and any(type(x) is not int for x in leaves):
             msg = "integer arguments required"
             raise TypeError(msg)
@@ -131,14 +133,15 @@ def _wrap(
 
     call.__name__ = name.rstrip("_") + "_" + forced if forced else name
     call.__doc__ = f"Call C {call.__name__}; raise VerifyError on failure."
-    setattr(call, "__signature__", signature)
+    for key, value in (("__signature__", signature),):
+        setattr(call, key, value)
     return call
 
 
 def _install(namespace: dict[str, Dyn]) -> None:
     """Install generated forms after either backend has populated the public API."""
     exports = list(namespace["__all__"])
-    for name, (has_f32, ratio, integer, composite) in FORMS.items():
+    for name, (has_f32, ratio, integer, _composite) in FORMS.items():
         if name not in namespace:
             continue
         plain = namespace[name]
@@ -146,14 +149,10 @@ def _install(namespace: dict[str, Dyn]) -> None:
         narrow = namespace.get(narrow_name) if has_f32 else None
         namespace[name] = _wrap(name, plain, narrow, ratio=ratio)
         if narrow is not None:
-            namespace[narrow_name] = _wrap(
-                name, narrow, narrow, ratio=False, forced="f32"
-            )
+            namespace[narrow_name] = _wrap(name, narrow, narrow, ratio=False, forced="f32")
         for ending, exists in (("ratio", ratio), ("i64", integer)):
             if exists:
                 export = name + "_" + ending
-                namespace[export] = _wrap(
-                    name, plain, narrow, ratio=ratio, forced=ending
-                )
+                namespace[export] = _wrap(name, plain, narrow, ratio=ratio, forced=ending)
                 exports.append(export)
     namespace["__all__"] = exports
