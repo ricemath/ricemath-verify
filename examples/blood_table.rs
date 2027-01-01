@@ -3,7 +3,7 @@ use std::fmt;
 use std::io::{self, Write};
 
 use ricemath_verify::{
-    Error, Float, Tolerance, batch, field, fractional, metric, tolerance, ulp, vector,
+    Error, Float, Tolerance, batch, field, fractional, metric, table, tolerance, ulp, vector,
 };
 
 fn escape(s: &str) -> String {
@@ -293,6 +293,7 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
     logarithms(&mut out)?;
     tolerance_lines(&mut out)?;
     module_lines(&mut out)?;
+    table_lines(&mut out)?;
     vector_edge_lines::<f64>(&mut out, "")?;
     vector_edge_lines::<f32>(&mut out, "_f32")?;
     out.flush()?;
@@ -1565,6 +1566,9 @@ fn vector_result<T: Float>(name: &str, args: &str) -> Result<String, Box<dyn cor
 }
 
 fn modules_route(name: &str, args: &str) -> Option<Result<String, Box<dyn core::error::Error>>> {
+    if TABLE_NAMES.contains(&name) {
+        return Some(table_result(name, args));
+    }
     let base = name.strip_suffix("_f32").unwrap_or(name);
     if VECTOR_NAMES.contains(&base) {
         return Some(if name.ends_with("_f32") {
@@ -2010,6 +2014,145 @@ fn vector_edge_lines<T: Float>(
                     format!("{}|{}", hex(&a), hex(&b))
                 };
                 emit(out, &format!("{name}{suffix}"), &args)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+// Table texts copied mechanically from the parse_table lines of tests/fixtures/exact.tsv (escaped as there).
+const TABLE_TEXTS: [&str; 20] = [
+    "# generator: x\\n# columns: a b\\nfunction\\ttype\\targs\\nulp_size\\tf64\\t0x1\\nulp_size\\tf32\\t0x2\\n",
+    "function\\ttype\\targs\\nulp_size\\tf64\\t0x1",
+    "a\\r\\nb1\\r\\n",
+    "# h1\\r\\n# h2\\r\\nx\\ty\\r\\n1\\t2\\r\\n# comment\\r\\n3\\t4\\r\\n",
+    "a\\tb\\n1\\t\\n\\t2\\n",
+    "",
+    "# only\\n# header\\n",
+    "a\\t\\tb\\n1\\t2\\t3\\n",
+    "a\\tb\\ta\\n1\\t2\\t3\\n",
+    "a\\tb\\n1\\t2\\n1\\n",
+    "a\\tb\\n1\\t2\\n\\n3\\t4\\n",
+    "a\\tb\\n1\\t2\\n\\n",
+    "a\\n\\n",
+    "\\n",
+    "a\\tb\\n1\\t2\\t3\\n",
+    "#\\nc\\n#\\n",
+    "#x\\n#y\\nk\\nv1\\nv2\\nv3\\nv4\\nv5\\n",
+    "one column\\nwith space\\n",
+    "\\ta\\n1\\t2\\n",
+    "a\\tb\\n1\\t2\\r\\r\\n",
+];
+
+const TABLE_NAMES: [&str; 11] = [
+    "parse_table",
+    "header_lines",
+    "header",
+    "column_count",
+    "column",
+    "column_name",
+    "record_count",
+    "records",
+    "line",
+    "field",
+    "get",
+];
+
+fn opt(v: Option<&str>) -> String {
+    v.map_or_else(|| "none".into(), |s| format!("some:{s}"))
+}
+
+// Argument layout: the parameters, then the table text last; `|` separates them.
+fn table_result(name: &str, args: &str) -> Result<String, Box<dyn core::error::Error>> {
+    let params = match name {
+        "column" | "column_name" | "line" => 1,
+        "field" | "get" => 2,
+        _ => 0,
+    };
+    let mut parts = args.splitn(params + 1, '|');
+    let first = parts.next().unwrap_or("");
+    let second = if params == 2 { parts.next() } else { None };
+    let text = parts.next().unwrap_or(first);
+    let (first, text) = if params == 0 {
+        (first, args)
+    } else {
+        (first, text)
+    };
+    let table = match table::parse_table(text) {
+        Ok(t) => t,
+        Err(e) => return Ok(error(e)),
+    };
+    let record = |n: &str| {
+        table
+            .records()
+            .nth(n.parse::<usize>().unwrap_or(usize::MAX))
+    };
+    Ok(match name {
+        "parse_table" => "ok".into(),
+        "header_lines" => table.header_lines().to_string(),
+        "header" => {
+            let h: Vec<_> = table.header().collect();
+            format!("{}:{}", h.len(), h.join("|"))
+        }
+        "column_count" => table.column_count().to_string(),
+        "column" => opt(table.column(first).map(|i| i.to_string()).as_deref()),
+        "column_name" => opt(first.parse().ok().and_then(|i| table.column_name(i))),
+        "record_count" => table.record_count().to_string(),
+        "records" => {
+            let r: Vec<_> = table
+                .records()
+                .map(|r| {
+                    format!(
+                        "{}@{}",
+                        r.line(),
+                        (0..)
+                            .map_while(|i| r.field(i))
+                            .collect::<Vec<_>>()
+                            .join("\t")
+                    )
+                })
+                .collect();
+            format!("{}:{}", r.len(), r.join("|"))
+        }
+        "line" => record(first).map_or_else(|| "none".into(), |r| r.line().to_string()),
+        "field" => record(first).map_or_else(
+            || "none".into(),
+            |r| opt(second.and_then(|i| i.parse().ok()).and_then(|i| r.field(i))),
+        ),
+        "get" => record(first).map_or_else(
+            || "none".into(),
+            |r| opt(second.and_then(|n| r.get(&table, n))),
+        ),
+        _ => return Err("unknown table function".into()),
+    })
+}
+
+fn table_lines(out: &mut impl Write) -> Result<(), Box<dyn core::error::Error>> {
+    for text in TABLE_TEXTS {
+        let text = unescape(text);
+        for name in [
+            "parse_table",
+            "header_lines",
+            "header",
+            "column_count",
+            "record_count",
+            "records",
+        ] {
+            emit(out, name, &text)?;
+        }
+        for column in ["a", "b", "x", "function", "y", "", "missing"] {
+            emit(out, "column", &format!("{column}|{text}"))?;
+        }
+        for index in [0, 1, 2, 9] {
+            emit(out, "column_name", &format!("{index}|{text}"))?;
+        }
+        for record in [0, 1, 4, 9] {
+            emit(out, "line", &format!("{record}|{text}"))?;
+            for index in [0, 1, 2] {
+                emit(out, "field", &format!("{record}|{index}|{text}"))?;
+            }
+            for column in ["a", "x", "function", "missing"] {
+                emit(out, "get", &format!("{record}|{column}|{text}"))?;
             }
         }
     }

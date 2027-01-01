@@ -317,10 +317,73 @@ priv fn batch_replay(name: str, args: str) -> str fails { ReplayError, std.Malfo
     out
 }
 
+priv fn some_text(v: Option<str>) -> str {
+    match v { .Some(x) => { let out = "some:"; out.push(x); out }, .None => "none" }
+}
+
+priv fn table_replay(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error } {
+    let params: u64 = match name { "column" | "column_name" | "line" => 1, "field" | "get" => 2, _ => 0 }
+    let parts = std.text.split(args, "|")
+    let text = if params == 0 { args } else { parts[params] }
+    let table = ricemath_verify.parse_table(text)?
+    if name == "parse_table" { return "ok" }
+    let record_at = |n: str| -> Option<ricemath_verify.Record> {
+        let records = table.records()
+        let wanted = std.num.parse_u64(n) catch { std.Malformed | std.Overflow => { return .None } }
+        let at: u64 = 0
+        while records.next() is .Some(r) {
+            if at == wanted { return .Some(r) }
+            at = at + 1
+        }
+        .None
+    }
+    match name {
+        "header_lines" => decimal(table.header_lines()),
+        "header" => {
+            let h = table.header()
+            let out = decimal(h.len())
+            out.push(":")
+            for i in 0u64..h.len() { if i != 0 { out.push("|") }; out.push(h[i]) }
+            out
+        },
+        "column_count" => decimal(table.column_count()),
+        "column" => match table.column(parts[0]) { .Some(i) => { let out = "some:"; out.push(decimal(i)); out }, .None => "none" },
+        "column_name" => match std.num.parse_u64(parts[0]) {
+            .Ok(i) => some_text(table.column_name(i)),
+            .Err(_) => "none"
+        },
+        "record_count" => decimal(table.record_count()),
+        "records" => {
+            let records = table.records()
+            let joined = ""
+            let count: u64 = 0
+            while records.next() is .Some(r) {
+                if count != 0 { joined.push("|") }
+                joined.push(decimal(r.line())); joined.push("@")
+                let i: u64 = 0
+                while r.field(i) is .Some(f) { if i != 0 { joined.push("\t") }; joined.push(f); i = i + 1 }
+                count = count + 1
+            }
+            let out = decimal(count)
+            out.push(":")
+            out.push(joined)
+            out
+        },
+        "line" => match record_at(parts[0]) { .Some(r) => decimal(r.line()), .None => "none" },
+        "field" => match record_at(parts[0]) {
+            .Some(r) => match std.num.parse_u64(parts[1]) { .Ok(i) => some_text(r.field(i)), .Err(_) => "none" },
+            .None => "none"
+        },
+        "get" => match record_at(parts[0]) { .Some(r) => some_text(r.get(table, parts[1])), .None => "none" },
+        _ => { fail .Invalid }
+    }
+}
+
 priv fn compute(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error, ricemath_verify.WriteError } {
     match name {
         "l1_norm" | "l2_norm" | "rel_l1_error" | "rel_l2_error" | "rel_max_error" | "max_abs_error" | "max_ulp_distance" => { return vector_replay(name, args)? },
         "l1_norm_f32" | "l2_norm_f32" | "rel_l1_error_f32" | "rel_l2_error_f32" | "rel_max_error_f32" | "max_abs_error_f32" | "max_ulp_distance_f32" => { return vector_replay_f32(name, args)? },
+        "parse_table" | "header_lines" | "header" | "column_count" | "column" | "column_name" | "record_count" | "records" | "line" | "field" | "get" => { return table_replay(name, args)? },
         "abs_error_batch" | "rel_error_batch" | "ulp_error_batch" | "signed_ulp_error_batch" | "ulp_size_batch" => { return batch_replay(name, args)? },
         _ => {}
     }
