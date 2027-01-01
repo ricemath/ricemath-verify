@@ -99,7 +99,7 @@ static const XLOPER12 *invoke(HMODULE module, unsigned f, double *a, size_t n, i
     case 30: {
         uint64_t bits = 0; memcpy(&bits, &a[1], sizeof(bits));
         char digits[32]; (void)snprintf(digits, sizeof(digits), "%llu", (unsigned long long)bits);
-        double codes[32]; size_t len = strlen(digits);
+        double codes[32] = {0}; size_t len = strlen(digits);
         for (size_t i = 0; i < len; ++i) { codes[i] = (double)(unsigned char)digits[i]; }
         left = range(codes, len, cells);
         XLOPER12 *(WINAPI *error_fn)(double, XLOPER12 *, double);
@@ -143,13 +143,8 @@ static int matches_hist(const XLOPER12 *v, const double *expected, size_t n) {
     }
     return 1;
 }
-static int matches(const XLOPER12 *v, double *expected, size_t n, int status, unsigned f) {
-    if (f == 4 && status == 0) {
-        if (n != 2) { return 0; }
-        if (expected[1] == 0) { status = RM_VERIFY_NO_VALUE; }
-        else { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; n = 1; }
-    }
-    if (f == 27 && status == 0 && v != NULL && v->xltype == xltypeMulti) {
+static int matches_expect(const XLOPER12 *v, const double *expected, size_t n) {
+    if (v == NULL || v->xltype != xltypeMulti) { return 0; }
         const XLOPER12 *cells = v->val.array.lparray;
         if (v->val.array.columns < 2 || n == 0 || same_number(cells, expected[0]) == 0) { return 0; }
         if (expected[0] == 2) {
@@ -158,7 +153,14 @@ static int matches(const XLOPER12 *v, double *expected, size_t n, int status, un
             return 1;
         }
         return n == 1 || (n == 2 && same_number(cells + 1, expected[1]) != 0);
+}
+static int matches(const XLOPER12 *v, double *expected, size_t n, int status, unsigned f) {
+    if (f == 4 && status == 0) {
+        if (n != 2) { return 0; }
+        if (expected[1] == 0) { status = RM_VERIFY_NO_VALUE; }
+        else { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; n = 1; }
     }
+    if (f == 27 && status == 0) { return matches_expect(v, expected, n); }
     if (f == 33 && status == 0) { return matches_hist(v, expected, n); }
     if (((f == 25 && n == 2) || (f == 34 && n == 1)) && status == 0) { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; }
     if (v == NULL) { return 0; }

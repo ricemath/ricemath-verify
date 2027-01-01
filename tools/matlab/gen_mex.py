@@ -133,6 +133,13 @@ def slice_adapter(name: str, params: list[tuple[str, str]], structs: dict) -> st
             )
             args.append(scalar_input(t, slot))
     lines.append(f"  int32_t code = rm_verify_{name}({', '.join(args)});")
+    return "\n".join([*lines, *slice_finish(name, params, frees, structs)])
+
+
+def slice_finish(name: str, params: list[tuple[str, str]], frees: list[str],
+                 structs: dict) -> list[str]:
+    """Copy borrowed outputs before releasing their input storage."""
+    lines = []
     if name.startswith("parse_expect"):
         lines += [
             '  const char *fields[] = {"kind", "name", "line"};',
@@ -142,12 +149,12 @@ def slice_adapter(name: str, params: list[tuple[str, str]], structs: dict) -> st
             '  add_number(result, "line", mxUINT64_CLASS, &out.line, sizeof(out.line));',
         ]
         lines += [f"  {line}" for line in frees]
-        return "\n".join([*lines, "  checked(code, &detail);", "  return result;", "}"])
+        return [*lines, "  checked(code, &detail);", "  return result;", "}"]
     lines += [f"  {line}" for line in frees]
     lines.append("  checked(code, &detail);")
     out = next(t.removesuffix(" *") for t, n in params if n == "out")
     lines += out_result(name, out, {n for _, n in params}, structs)
-    return "\n".join([*lines, "  return result;", "}"])
+    return [*lines, "  return result;", "}"]
 
 
 def slice_pointer(base: str, n: str, slot: int, structs: dict) -> tuple[list, list, str]:
