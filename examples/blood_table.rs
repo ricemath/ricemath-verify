@@ -61,6 +61,8 @@ fn compute(name: &str, args: &str) -> Result<String, Box<dyn core::error::Error>
     let hex64 = |x: f64| format!("{:016x}", x.to_bits());
     let hex32 = |x: f32| format!("{:08x}", x.to_bits());
     Ok(match name {
+        "log10" => hex64(libm::log10(bits64(a)?)),
+        "log2" => hex64(libm::log2(bits64(a)?)),
         "ulp_distance" => ulp::ulp_distance(bits64(a)?, bits64(b)?)
             .map_or_else(|| "none".into(), |x| x.to_string()),
         "ulp_distance_f32" => ulp::ulp_distance(bits32(a)?, bits32(b)?)
@@ -142,6 +144,54 @@ fn emit(out: &mut impl Write, name: &str, args: &str) -> Result<(), Box<dyn core
     Ok(())
 }
 
+// Input encodings come from the locked log10/log2 branch comparisons and reduction.
+// Results are always computed by libm; no reference output is retained here.
+fn logarithms(out: &mut impl Write) -> Result<(), Box<dyn core::error::Error>> {
+    let mut inputs = vec![
+        0,
+        1,
+        2,
+        0x8000_0000_0000_0000,
+        0x8000_0000_0000_0001,
+        0xbff0_0000_0000_0000,
+        0x7fef_ffff_ffff_ffff,
+        0x7ff0_0000_0000_0000,
+        0xfff0_0000_0000_0000,
+        0x7ff8_0000_0000_0000,
+        0x7ff8_0000_0000_0123,
+        0x7ff0_0000_0000_0001,
+        0xfff8_0000_0000_0123,
+        0xfff0_0000_0000_0001,
+    ];
+    for boundary in [
+        0x0010_0000_0000_0000_u64,
+        0x3ff0_0000_0000_0000,
+        0x3ff0_0001_0000_0000,
+        0x7ff0_0000_0000_0000,
+        0x8000_0000_0000_0000,
+        0x0006_a09e_0000_0000,
+    ] {
+        inputs.extend([boundary - 1, boundary, boundary + 1]);
+    }
+    // Reduction changes branch at this significand in every normal binade.
+    for exponent in 1..2047_u64 {
+        let boundary = (exponent << 52) | 0x0006_a09e_0000_0000;
+        inputs.extend([boundary - 1, boundary, boundary + 1]);
+    }
+    // Two fixed significands in every finite exponent, including subnormals.
+    // This is an arithmetic sequence of encodings, not a seeded random stream.
+    for index in 0..4094_u64 {
+        let fraction = index.wrapping_mul(0x0009_e377_9b97_f4a7) & 0x000f_ffff_ffff_ffff;
+        inputs.push(((index / 2) << 52) | fraction);
+    }
+    for name in ["log10", "log2"] {
+        for bits in &inputs {
+            emit(out, name, &format!("{bits:016x}"))?;
+        }
+    }
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn core::error::Error>> {
     let mut out = io::BufWriter::new(io::stdout().lock());
     for &(name, inputs) in INPUTS {
@@ -216,6 +266,7 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
             emit(&mut out, "list", &format!("{}|{text}", u32::from(sep)))?;
         }
     }
+    logarithms(&mut out)?;
     out.flush()?;
     Ok(())
 }

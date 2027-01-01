@@ -63,8 +63,18 @@ export function checkPackage(root) {
   exact('blood/workspace.blood', 'Workspace { members: ["verify", "check"], toolchain: "0.0.25" }');
   exact('blood/verify/package.blood', `Package { name: "ricemath_verify", version: "${version}", caps: [] }`);
   exact('blood/check/package.blood', 'Package { name: "check", entry: "check.main", deps: [Dep { name: "ricemath_verify" }], caps: [.Env, .Fs, .Stdio] }');
+  // Package-private copies let the standalone replay compile without exporting math functions.
+  // Compare the complete source so a replay-only arithmetic change cannot hide a library defect.
+  for (const name of ['log10', 'log2']) {
+    const original = read(`blood/verify/math_${name}.blood`);
+    const file = `blood/check/math_${name}.blood`;
+    requireThat(original.startsWith('namespace ricemath_verify '), file, 'unexpected private namespace');
+    requireThat(read(file) === original.replace(/^namespace ricemath_verify /, 'namespace check '), file, 'private replay copy differs from library source');
+  }
   let count = 0;
-  for (const path of files(join(root, 'blood')).filter(p => p.endsWith('.blood'))) {
+  for (const path of files(join(root, 'blood'))) {
+    requireThat(!/\.(?:c|h|cc|cpp|rs|a|o|so(?:\.\d+)*|dylib|dll|lib)$/i.test(path), path, 'foreign source or library in native package');
+    if (!path.endsWith('.blood')) continue;
     const text = readFileSync(path, 'utf8');
     const code = tokens(text);
     requireThat(!code.includes('extern'), path, 'foreign extern declaration');

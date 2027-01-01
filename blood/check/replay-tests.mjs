@@ -51,6 +51,42 @@ for (const name of ['ulp_distance', 'ulp_distance_f32', 'ulp_size', 'ulp_size_f3
 for (const key of ['ulp_size\t0020000000000000', 'ulp_size_f32\t7f7fffff', 'class_f32\t807fffff', 'class_f32\tff800000', 'class\t7ff0000000000001', 'class_match\t7ff0000000000000,7fefffffffffffff', 'abs_error_f32\t3f800000,7f800000']) {
   assert.ok(inputs.has(key), `Rust unit-test edge: ${key}`);
 }
+// Given fresh logarithm rows, every branch boundary and the fixed exponent sweep must be present.
+for (const name of ['log10', 'log2']) {
+  const selected = rows.filter(row => row.startsWith(`${name}\t`));
+  assert.ok(selected.length >= 2000, `${name}: missing fixed-sequence inputs`);
+  for (const row of selected) {
+    const [, arg, result] = row.split('\t');
+    assert.match(arg, /^[0-9a-f]{16}$/);
+    assert.match(result, /^[0-9a-f]{16}$/);
+  }
+  for (const value of [0n, 1n, 2n, 0x8000000000000000n, 0x7fefffffffffffffn,
+    0x7ff8000000000000n, 0x7ff0000000000001n, 0xfff0000000000000n,
+    0xfff8000000000123n, 0xfff0000000000001n, 0xbff0000000000000n]) {
+    assert.ok(inputs.has(`${name}\t${value.toString(16).padStart(16, '0')}`));
+  }
+  for (const boundary of [0x0010000000000000n, 0x3ff0000000000000n,
+    0x3ff0000100000000n, 0x7ff0000000000000n, 0x8000000000000000n,
+    0x0006a09e00000000n, 0x0016a09e00000000n, 0x3fe6a09e00000000n,
+    0x3ff6a09e00000000n, 0x4006a09e00000000n, 0x7fe6a09e00000000n]) {
+    for (const offset of [-1n, 0n, 1n]) {
+      assert.ok(inputs.has(`${name}\t${(boundary + offset).toString(16).padStart(16, '0')}`));
+    }
+  }
+  const exponents = new Set(selected.map(row => Number((BigInt(`0x${row.split('\t')[1]}`) >> 52n) & 2047n)));
+  for (let exponent = 0; exponent < 2047; exponent++) assert.ok(exponents.has(exponent));
+  // Verify the entire fixed sequence, so duplicated rows cannot satisfy the input minimum.
+  for (let index = 0n; index < 4094n; index++) {
+    const bits = ((index / 2n) << 52n) | ((index * 0x0009e3779b97f4a7n) & 0x000fffffffffffffn);
+    assert.ok(inputs.has(`${name}\t${bits.toString(16).padStart(16, '0')}`));
+  }
+  for (let exponent = 1n; exponent < 2047n; exponent++) {
+    for (const offset of [-1n, 0n, 1n]) {
+      const bits = (exponent << 52n) + 0x0006a09e00000000n + offset;
+      assert.ok(inputs.has(`${name}\t${bits.toString(16).padStart(16, '0')}`));
+    }
+  }
+}
 const directory = mkdtempSync(join(tmpdir(), 'blood-replay-'));
 function replay(name, lines, success) {
   const path = join(directory, `${name}.tsv`);
@@ -63,11 +99,21 @@ function replay(name, lines, success) {
     process.stdout.write(output);
   } catch (error) {
     if (success || !error.status) throw error;
-    const output = error.stderr.toString().trimEnd().split('\n').at(-1);
+    const stderr = error.stderr.toString();
+    if (name.endsWith('-changed-bit')) {
+      assert.match(stderr, new RegExp(`mismatch ${name.split('-')[0]} inputs=3ff0000000000000 expected=0000000000000001 got=0000000000000000`));
+    }
+    const output = stderr.trimEnd().split('\n').at(-1);
     assert.match(output, /^ERROR: the Blood functions and the table/);
   }
   assert.ok(performance.now() - start < 60000);
   console.log(`PASS ${name}`);
+}
+// Given the replay build, it uses exactly the private implementation with only its namespace changed.
+for (const name of ['log10', 'log2']) {
+  const original = readFileSync(`blood/verify/math_${name}.blood`, 'utf8');
+  const copied = readFileSync(join(resolve(executable, '..'), `work/check/math_${name}.blood`), 'utf8');
+  assert.equal(copied, original.replace(/^namespace ricemath_verify /, 'namespace check '));
 }
 replay('fresh', rows, true);
 replay('removed-line', rows.slice(1), false);
@@ -84,3 +130,13 @@ const badReason = [...rows];
 badReason[reason] += ' changed reason';
 replay('changed-reason', badReason, false);
 console.log(`PASS coverage and representation: ${rows.length} rows, ${counts.size} forms`);
+
+// Given a one-bit change to either logarithm result, replay must fail on that row.
+for (const name of ['log10', 'log2']) {
+  const changed = [...rows];
+  const index = rows.findIndex(row => row.startsWith(`${name}\t3ff0000000000000\t`));
+  const [fn, arg, result] = changed[index].split('\t');
+  changed[index] = `${fn}\t${arg}\t${(BigInt(`0x${result}`) ^ 1n).toString(16).padStart(16, '0')}`;
+  replay(`${name}-changed-bit`, changed, false);
+  replay(`${name}-missing`, rows.filter(row => !row.startsWith(`${name}\t`)), false);
+}

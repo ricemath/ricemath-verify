@@ -1,6 +1,6 @@
 // Given invalid package copies or test summaries, the offline gate must reject them.
 import assert from 'node:assert/strict';
-import { mkdtempSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, cpSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -26,6 +26,7 @@ for (const summary of [
   });
 }
 const mutations = [
+  ...['log10', 'log2'].map(name => [`check/math_${name}.blood`, s => s.replace('input: f64', 'input: f32')]),
   ['verify/package.blood', s => s.replace('caps: []', 'caps: [.Fs]')],
   ['verify/package.blood', s => s.replace('0.1.2', '9.9.9')],
   ['verify/package.blood', s => s.replace('caps:', 'deps: [], caps:')],
@@ -33,7 +34,10 @@ const mutations = [
   ['verify/package.blood', s => s.replace('caps:', 'ffi: [], caps:')],
   ['check/package.blood', s => s.replace('caps:', 'ffi: [], caps:')],
   ['workspace.blood', s => s.replace('toolchain: "0.0.25"', '')],
-  ['verify/metric.blood', s => s + '\nextern fn foreign()\n'],
+  ...['verify/metric.blood', 'check/main.blood'].flatMap(file => [
+    [file, s => s + '\nextern fn foreign()\n'],
+    [file, s => s + '\nextern service Foreign {}\n'],
+  ]),
   ['verify/metric.blood', s => s + '\npriv fn denied() needs { std.sys.Fs } {}\n'],
   ...['exp', 'exp2', 'expm1', 'ln', 'log1p', 'log2', 'log10', 'pow', 'sin', 'cos',
     'sin_cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh', 'tanh', 'cbrt',
@@ -119,3 +123,46 @@ for (const name of ['log10', 'log2']) {
     assert.equal((text.match(/\.to_bits\(\) == 0x[0-9a-f]{16}/g) ?? []).length, inputs.size);
   });
 }
+
+// Given the gate commands, all compilation remains Blood-only with bounded offline invocations.
+test('Blood gate builds no foreign library and keeps every invocation offline', { timeout: 1000 }, () => {
+  const part = readFileSync('tools/gate.d/65-blood.sh', 'utf8');
+  assert.doesNotMatch(part, /(?:LD_LIBRARY_PATH|DYLD_LIBRARY_PATH|LIBRARY_PATH|RUSTFLAGS|capi\/|\brustc\b|\b(?:cc|gcc|clang)\b|cargo\s+build)/);
+  const calls = part.split('\n').filter(line => /\bblood (?:check|test|lint|build)\b/.test(line));
+  assert.equal(calls.length, 4);
+  for (const line of calls) {
+    assert.ok(line.includes('ulimit -v 8388608'));
+    assert.ok(line.includes('BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood'));
+  }
+  assert.equal((part.match(/--example blood_table/g) ?? []).length, 2);
+  assert.match(part, /^cmp target\/blood\/table.tsv target\/blood\/table-again.tsv$/m);
+});
+
+// Given a foreign artifact or linker entry in any package, boundary validation rejects it before compilation.
+for (const [file, text] of [
+  ['verify/foreign.rs', 'pub fn foreign() {}'],
+  ['check/foreign.c', 'void foreign(void) {}'],
+  ['example/libforeign.a', 'foreign archive'],
+  ['example/libforeign.so', 'foreign shared object'],
+  ['example/package.blood', 'Package { name: "foreign", ffi: ["foreign"] }'],
+]) {
+  test(`reject foreign linkage input ${file}`, { timeout: 1000 }, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'blood-link-'));
+    cpSync(join(root, 'blood'), join(dir, 'blood'), { recursive: true, filter: p => !p.split('/').includes('.blood') });
+    for (const name of ['Cargo.toml', '.gitignore']) cpSync(join(root, name), join(dir, name));
+    const path = join(dir, 'blood', file);
+    mkdirSync(join(path, '..'), { recursive: true });
+    writeFileSync(path, text);
+    assert.throws(() => checkPackage(dir), error => error.message.includes(file));
+  });
+}
+
+// Given the change-log parts, joining includes this change exactly once even in a fresh checkout.
+test('logarithm change-log entry joins exactly once', { timeout: 1000 }, () => {
+  const entry = readFileSync('CHANGELOG.d/blood-logarithms-replay.md', 'utf8').trim();
+  const joined = spawnSync('python3', ['-I', 'tools/parts.py', '--show', 'CHANGELOG.md'], {
+    encoding: 'utf8', timeout: 1000,
+  });
+  assert.equal(joined.status, 0, joined.stderr);
+  assert.equal(joined.stdout.split(entry).length - 1, 1);
+});

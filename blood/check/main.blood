@@ -83,6 +83,8 @@ priv fn compute(name: str, args: str) -> str fails { ReplayError, std.Malformed,
     let a = pair[0]
     let b = if pair.len() == 2 { pair[1] } else { a }
     match name {
+        "log10" => hex(log10(std.f64.from_bits(bits(a)?)).to_bits(), 16),
+        "log2" => hex(log2(std.f64.from_bits(bits(a)?)).to_bits(), 16),
         "ulp_distance" => match ricemath_verify.ulp_distance(std.f64.from_bits(bits(a)?), std.f64.from_bits(bits(b)?)) {
             .Some(n) => decimal(n), .None => "none"
         },
@@ -218,9 +220,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     0
 }
 
-priv const INPUT_COUNT: u64 = 5333
-priv const INPUT_FINGERPRINT: u64 = 2385325019539954893
-priv const COVERAGE: [(str, u64); 20] = [
+priv const INPUT_COUNT: u64 = 25861
+priv const INPUT_FINGERPRINT: u64 = 6529496016077136191
+priv const COVERAGE: [(str, u64); 22] = [
     ("ulp_distance", 867),
     ("ulp_distance_f32", 866),
     ("ulp_size", 71),
@@ -241,4 +243,6 @@ priv const COVERAGE: [(str, u64); 20] = [
     ("parse_f64_f32", 85),
     ("write_repr_f32", 169),
     ("error", 4),
+    ("log10", 10264),
+    ("log2", 10264),
 ]
