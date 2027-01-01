@@ -9,6 +9,7 @@ priv fn pow2(k: i64) -> f64 {
     else { std.f64.from_bits(1u64 << (k + 1074).to_u64()) }
 }
 
+@derive(Copy)
 priv struct Spacing { oracle: f64, got: f64, u: f64 }
 
 priv fn checked_spacing(oracle: f64, got: f64) -> Spacing fails { Error } {
@@ -56,6 +57,7 @@ pub fn max_ulp_error(oracle: [f64], got: [f64]) -> (f64, u64) fails { Error } {
     (best, at)
 }
 
+@derive(Copy)
 priv struct Spacing_f32 { oracle: f64, got: f64, u: f64 }
 
 priv fn checked_spacing_f32(oracle: f64, got: f32) -> Spacing_f32 fails { Error } {

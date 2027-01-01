@@ -72,7 +72,7 @@ test "fractional ulp_error_f32" {
 test "fractional signed_ulp_error_f32" {
     assert(signed_ulp_error_f32(1.0, 1.0f32)? == 0.0)
     assert(signed_ulp_error_f32(1.0 + std.f32.EPSILON.to_f64() / 4.0, 1.0f32)? == -0.25)
-    assert(signed_ulp_error_f32(1.0 - std.f32.EPSILON.to_f64() / 2.0, 1.0f32)? == 0.5)
+    assert(signed_ulp_error_f32(1.0 - std.f32.EPSILON.to_f64() / 2.0, 1.0f32)? == 1.0)
     let got = try signed_ulp_error_f32(1.0, std.f32.NAN)
     assert(got == .Err(Error.InvalidInput { name: "got", reason: "must be finite" }))
     let oracle = try signed_ulp_error_f32(std.f64.NEG_INFINITY, 1.0f32)
