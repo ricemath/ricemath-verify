@@ -4,10 +4,48 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
+#[path = "support/tool_present.rs"]
 mod tool_present;
 use tool_present::tool_present;
 
 type Entry = Vec<(String, String)>;
+
+/// Given the package file list, when a test uses the tool helper, then its module is packaged.
+#[test]
+fn packaged_tests_include_their_tool_helper() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let output = Command::new("cargo")
+        .args(["package", "--list", "--allow-dirty", "--offline"])
+        .current_dir(root)
+        .output()
+        .expect("cargo package lists files");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let files = String::from_utf8(output.stdout).expect("UTF-8 package file list");
+    for file in files.lines().filter(|name| {
+        name.starts_with("tests/")
+            && Path::new(name)
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("rs"))
+    }) {
+        let source = fs::read_to_string(root.join(file)).expect("packaged test source");
+        if source.contains("mod tool_present;") {
+            assert!(
+                files
+                    .lines()
+                    .any(|name| name == "tests/support/tool_present.rs"),
+                "{file} needs the packaged tool helper"
+            );
+            assert!(
+                source.contains("#[path = \"support/tool_present.rs\"]"),
+                "{file} must resolve the packaged tool helper"
+            );
+        }
+    }
+}
 
 fn read(path: &str) -> String {
     fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(path))

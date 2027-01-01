@@ -2,6 +2,7 @@
 
 use std::process::{Command, Output};
 
+#[path = "support/tool_present.rs"]
 mod tool_present;
 use tool_present::tool_present;
 

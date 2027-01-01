@@ -4,6 +4,7 @@ use core::time::Duration;
 use std::process::Command;
 use std::time::Instant;
 
+#[path = "support/tool_present.rs"]
 mod tool_present;
 use tool_present::tool_present;
 
