@@ -156,3 +156,13 @@ for (const [file, text] of [
     assert.throws(() => checkPackage(dir), error => error.message.includes(file));
   });
 }
+
+// Given the change-log parts, joining includes this change exactly once even in a fresh checkout.
+test('logarithm change-log entry joins exactly once', { timeout: 1000 }, () => {
+  const entry = readFileSync('CHANGELOG.d/blood-logarithms-replay.md', 'utf8').trim();
+  const joined = spawnSync('python3', ['-I', 'tools/parts.py', '--show', 'CHANGELOG.md'], {
+    encoding: 'utf8', timeout: 1000,
+  });
+  assert.equal(joined.status, 0, joined.stderr);
+  assert.equal(joined.stdout.split(entry).length - 1, 1);
+});
