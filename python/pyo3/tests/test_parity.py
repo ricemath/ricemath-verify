@@ -11,8 +11,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import pyrmathverify as verify
 import pytest
 from pyrmathverify import _errors, _functions, _native_pyo3
+from pyrmathverify._number_forms import FORMS
 from pyrmathverify._types import Case, Score, Tolerance
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -196,7 +198,7 @@ def _origin(*, hide: bool) -> list[str]:
         fresh = importlib.import_module("pyrmathverify")
         source = getattr(fresh.l2_norm, "__module__", None)
         native = sys.modules.get("pyrmathverify._native_pyo3")
-        same = native is not None and fresh.l2_norm is native.l2_norm
+        same = native is not None and inspect.unwrap(fresh.l2_norm) is native.l2_norm
         return [str(source), str(same), fresh.InvalidInputError.__module__]
     finally:
         for key in [k for k in sys.modules if k.startswith("pyrmathverify")]:
@@ -221,7 +223,14 @@ def test_stubs_match() -> None:
         if isinstance(node, ast.FunctionDef) and node.name not in CTYPES_ONLY | {"__getattr__"}
     }
     native = {n for n, v in vars(_native_pyo3).items() if type(v) is type(len)}
-    check(set(stubs) == native, set(stubs) ^ native)
+    shared = {
+        name + suffix
+        for name, (_, ratio, integer, _) in FORMS.items()
+        for suffix, present in (("_ratio", ratio), ("_i64", integer))
+        if present
+    }
+    check(set(stubs) == native | shared, set(stubs) ^ (native | shared))
     for name, params in stubs.items():
-        mine = [p.name for p in inspect.signature(getattr(_native_pyo3, name)).parameters.values()]
+        owner = verify if name in shared else _native_pyo3
+        mine = [p.name for p in inspect.signature(getattr(owner, name)).parameters.values()]
         check(params == mine, name)

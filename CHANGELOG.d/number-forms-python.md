@@ -1,0 +1,1 @@
+- Python dispatches scalar integers and fractions through checked ratio forms and numpy.float32 inputs through existing f32 forms. Generated metadata, hints, coverage checks and documented ABI exclusions follow the number-form inventory.

@@ -81,9 +81,15 @@ def test_package() -> None:
     for name, node in declarations.items():
         if isinstance(node, ast.FunctionDef):
             function = getattr(verify, name)
-            equal(inspect.signature(function), function.__signature__)
-            equal(function.__doc__, f"Call C {name}; raise VerifyError on failure.")
-            equal(list(function.__signature__.parameters), [a.arg for a in node.args.args])
+            signature = inspect.signature(function)
+            equal(signature, getattr(function, "__signature__", signature))
+            expected_doc = (
+                f"Call `{name}`; raise `VerifyError` on failure."
+                if inspect.isbuiltin(function)
+                else f"Call C {name}; raise VerifyError on failure."
+            )
+            equal(function.__doc__, expected_doc)
+            equal(list(signature.parameters), [a.arg for a in node.args.args])
     version = (ROOT / "Cargo.toml").read_text().split('version = "')[1].split('"')[0]
     equal(verify.__version__, version)
 
