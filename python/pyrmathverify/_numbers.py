@@ -96,10 +96,10 @@ def _wrap(
     narrow: Callable[..., Dyn] | None,
     *,
     ratio: bool,
-    composite: bool,
     forced: str = "",
 ) -> Callable[..., Dyn]:
     """Preserve the public signature while selecting an available number form."""
+    composite = FORMS[name][3]
     signature = inspect.signature(plain)
 
     def call(*args: Dyn, **kwargs: Dyn) -> Dyn:
@@ -131,7 +131,7 @@ def _wrap(
 
     call.__name__ = name.rstrip("_") + "_" + forced if forced else name
     call.__doc__ = f"Call C {call.__name__}; raise VerifyError on failure."
-    call.__signature__ = signature
+    setattr(call, "__signature__", signature)
     return call
 
 
@@ -144,16 +144,16 @@ def _install(namespace: dict[str, Dyn]) -> None:
         plain = namespace[name]
         narrow_name = name.rstrip("_") + "_f32"
         narrow = namespace.get(narrow_name) if has_f32 else None
-        namespace[name] = _wrap(name, plain, narrow, ratio=ratio, composite=composite)
+        namespace[name] = _wrap(name, plain, narrow, ratio=ratio)
         if narrow is not None:
             namespace[narrow_name] = _wrap(
-                name, narrow, narrow, ratio=False, composite=composite, forced="f32"
+                name, narrow, narrow, ratio=False, forced="f32"
             )
         for ending, exists in (("ratio", ratio), ("i64", integer)):
             if exists:
                 export = name + "_" + ending
                 namespace[export] = _wrap(
-                    name, plain, narrow, ratio=ratio, composite=composite, forced=ending
+                    name, plain, narrow, ratio=ratio, forced=ending
                 )
                 exports.append(export)
     namespace["__all__"] = exports

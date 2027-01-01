@@ -56,7 +56,9 @@ def main() -> None:
     )
     template = template.replace(
         "class LibraryNotFoundError",
-        "class _Float32(Protocol):\n    dtype: object\n    def __float__(self) -> float: ...\n\nNumber = float | int | Fraction | _Float32\n\nclass LibraryNotFoundError",
+        "class _Float32(Protocol):\n    dtype: object\n"
+        "    def __float__(self) -> float: ...\n\n"
+        "Number = float | int | Fraction | _Float32\n\nclass LibraryNotFoundError",
     )
     for row in rows:
         name = "class_" if row["function"] == "class" else row["function"]
