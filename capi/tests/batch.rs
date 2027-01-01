@@ -205,13 +205,7 @@ fn c_unary_lengths_and_nulls_are_checked_before_writing() {
     for (pointer, parameter) in [(core::ptr::null(), 1), (input.as_ptr(), 3)] {
         // SAFETY: null pointers must be rejected before slices are constructed.
         let code = unsafe {
-            c::rm_verify_ulp_size_batch(
-                pointer,
-                0,
-                core::ptr::null_mut(),
-                0,
-                core::ptr::null_mut(),
-            )
+            c::rm_verify_ulp_size_batch(pointer, 0, core::ptr::null_mut(), 0, core::ptr::null_mut())
         };
         assert_eq!(code, c::RM_VERIFY_NULL_POINTER + parameter * 256);
     }
