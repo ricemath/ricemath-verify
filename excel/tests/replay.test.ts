@@ -164,6 +164,14 @@ await test("Given fixture results, when bound functions run, then bits and Excel
   assert.ok(replayed > 0);
   assert.deepEqual(Object.fromEntries(unbound), {}, "every R line needs a custom function");
   for (const member of Object.keys(wrapper.f64).filter((m): boolean => m !== "call")) {
+    // Excel cells carry numbers and text, not bigint or ratio records. The sheet uses plain
+    // double precision members; precision suffixes belong to the JavaScript package.
+    const base = member.replace(/(?:F32|Ratio|I64)$/u, "");
+    if (base !== member && typeof Reflect.get(wrapper.f64, base) === "function") {
+      const plain = base.replace(/[A-Z]/gu, (c): string => `_${c.toLowerCase()}`);
+      assert.equal(typeof Reflect.get(functions, plain), "function");
+      continue;
+    }
     const name = member.replace(/[A-Z]/gu, (c): string => `_${c.toLowerCase()}`);
     const fn: unknown = Reflect.get(functions, name);
     assert.equal(typeof fn, "function", `wrapper member ${member} has no custom function`);

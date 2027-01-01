@@ -1066,10 +1066,68 @@ To correct an error, read `code` and `input`, then change that argument as the s
 
 ## Number types
 
-- Arguments and results are JavaScript numbers.
-- A `u64` value, such as a ULP bound, a distance or a total, is a `bigint`.
-- The `f32` members round float arguments to `f32` in the module and return JavaScript numbers.
-- Use one instance for each thread.
+Plain members take JavaScript numbers. A distance or another unsigned 64-bit count
+is a `bigint`. Use one instance for each thread.
+
+The `F32` ending rounds each real input with `Math.fround`, uses the single
+precision core, and rounds real results to single precision. Integer fields and
+text keep their types. The existing `f32` object keeps its original behavior.
+
+The `Ratio` ending accepts a `bigint` or `{ num, den }` for each real input,
+including mixed calls. Numerators and integer inputs must fit a signed 64-bit
+integer. Denominators may be signed 64-bit or unsigned 64-bit integers. A zero denominator
+is an error. An integer must fit a JavaScript number exactly; for example,
+`2n ** 53n + 1n` throws `VerifyError`. A ratio is rounded once before the core
+call. These forms have rounded results in the shared list, so real results are
+numbers. Flags and distances keep the plain result types. The `I64` ending
+accepts only `bigint` inputs and applies the same integer checks.
+
+```js
+console.log(m.f64.absError(1, 1.5));
+console.log(m.f64.absErrorF32(1, 1.5));
+console.log(m.f64.absErrorI64(1n, 2n));
+console.log(m.f64.absErrorRatio(1n, { num: 3n, den: 2n }));
+```
+
+Output:
+
+```text
+0.5
+0.5
+1
+0.5
+```
+
+Only the forms marked present in the shared list have suffix members. Lists and
+structures keep the forms carried by the existing slot ABI. These forms cannot
+carry integer or ratio records without another library buffer:
+
+<!-- number-form reasons -->
+- `maxUlpErrorRatio`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `maxUlpErrorI64`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `xBinRatio`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `xBinI64`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `growthFitRatio`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `growthFitI64`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `checkRatio`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `checkI64`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `firstPassingRatio`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `firstPassingI64`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `l2NormRatio`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `l2NormI64`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `relL2ErrorRatio`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `relL2ErrorI64`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `relMaxErrorRatio`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `relMaxErrorI64`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `maxAbsErrorRatio`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `maxAbsErrorI64`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `l1NormRatio`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `l1NormI64`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `relL1ErrorRatio`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `relL1ErrorI64`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `maxUlpDistanceRatio`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+- `maxUlpDistanceI64`: the slot ABI carries floating lists and structures, not integer or ratio records; converting them needs a separate buffer.
+<!-- end number-form reasons -->
 
 ## Accuracy
 

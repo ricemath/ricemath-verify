@@ -1,6 +1,7 @@
 // JavaScript wrapper of the ricemath-verify WebAssembly module (ES module).
 // Only load() with no argument reads the packaged module file (Node) or fetches it (browser).
-// The wrapper computes nothing: every number comes from the module.
+// Plain calls use the module; generated forms also convert their number arguments.
+import { installNumberForms } from './number-types.js';
 
 /** The status codes: the kinds of the C library and the status of a bad call. */
 export const STATUS = Object.freeze({
@@ -221,14 +222,19 @@ export async function load(source) {
         return DECODE[result](Array.from(out), bits);
       };
     }
-    return Object.freeze(api);
+    return api;
   };
 
+  const f64 = make('rm_verify_wasm_call');
+  const f32 = make('rm_verify_wasm_call_f32');
+  const invalid = (/** @type {string} */ input, /** @type {string} */ reason) =>
+    new VerifyError(STATUS.INVALID_INPUT, 'invalid_input', input, reason);
+  for (const api of [f64, f32]) installNumberForms(api, f64, f32, invalid);
   return Object.freeze({
     version: cstr(x.rm_verify_wasm_version()),
     exports: x,
     functionNames,
-    f64: make('rm_verify_wasm_call'),
-    f32: make('rm_verify_wasm_call_f32'),
+    f64: Object.freeze(f64),
+    f32: Object.freeze(f32),
   });
 }

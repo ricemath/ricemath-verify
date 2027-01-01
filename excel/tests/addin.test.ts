@@ -67,6 +67,8 @@ await test("Given sources, when built, then output retains imports and every run
     "excel/src/engine.js",
     "excel/src/functions.js",
     "wasm/js/verify.js",
+    "wasm/js/number-types.js",
+    "wasm/js/number-forms.js",
     "excel/src/functions.html",
     "excel/generated/functions.json",
     "manifest.xml",
