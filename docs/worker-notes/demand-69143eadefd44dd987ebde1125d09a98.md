@@ -1,3 +1,4 @@
 I will verify the existing batch implementation and the retained C documentation and Java coverage findings.
 I will preserve the batch scope and fix only missing documentation, coverage reasons, or related checks.
 I will run focused tests through the available test runner; the full gate is prohibited in this run.
+The retained C documentation and Java gap fixes are present; focused mw-test attempts rejected cargo's unsupported --collect-only argument. I am checking Java coverage and Python lint directly while finding a supported focused runner invocation.
