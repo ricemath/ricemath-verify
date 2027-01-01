@@ -172,7 +172,7 @@ def _batch_forms() -> None:
         scalar = getattr(v, name.removesuffix("_batch"))
         _require(
             [x.hex() for x in output]
-            == [scalar(*values).hex() for values in zip(*inputs, strict=True)]
+            == [scalar(*values).hex() for values in zip(*inputs, strict=True)],
         )
         _refused(function, [Fraction(1, 2)], *inputs[1:], output)
         _refused(function, array("f", [1, 2]), *inputs[1:], output)
