@@ -23,6 +23,27 @@ fn an_integer_that_f64_cannot_hold_is_refused() {
     assert_eq!((1, 0).to_f64(), None);
 }
 
+#[test]
+fn wasm_check_skips_functions_without_generated_forms() {
+    // Given batch functions with no generated number forms or Wasm bindings,
+    // when the Wasm inventory check runs, then existing generated files still match.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools").is_dir() || !tool_present::tool_present("python3", "--version") {
+        return;
+    }
+    let output = Command::new("python3")
+        .args(["-I", "tools/gen_wasm_number_forms.py", "--check"])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
 fn tool(root: &Path, args: &[&str]) -> (bool, String) {
     let path = root.join("tools/gen_number_forms.py");
     let run = Command::new("python3")
