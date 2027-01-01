@@ -85,4 +85,4 @@ end
 %! [status, skipped] = system('python3 -I tools/matlab/gen_mex.py --list-skipped');
 %! assert(status, 0);
 %! assert(sort(strsplit(strtrim(skipped))), ...
-%!        sort({'parse_expect', 'list', 'write_repr_f64', 'x_bin', 'error_bin'}));
+%!        {'list'});

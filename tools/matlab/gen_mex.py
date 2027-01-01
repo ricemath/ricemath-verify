@@ -122,8 +122,22 @@ def slice_adapter(name: str, params: list[tuple[str, str]], structs: dict) -> st
             lines.append(
                 f'  if (mxGetNumberOfElements(a[{slot}]) != 1) {{ invalid("Expected scalar"); }}'
             )
-            args.append(f"({t})number(a[{slot}], 0)")
+            args.append(
+                f'unsigned_scalar(a[{slot}])' if t in {"size_t", "uint64_t"}
+                else f'integer(number(a[{slot}], 0))' if t == "int32_t"
+                else f"({t})number(a[{slot}], 0)"
+            )
     lines.append(f"  int32_t code = rm_verify_{name}({', '.join(args)});")
+    if name.startswith("parse_expect"):
+        lines += [
+            '  const char *fields[] = {"kind", "name", "line"};',
+            '  mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);',
+            '  add_number(result, "kind", mxINT32_CLASS, &out.kind, sizeof(out.kind));',
+            '  mxSetField(result, 0, "name", byte_column(out.name.data, out.name.len));',
+            '  add_number(result, "line", mxUINT64_CLASS, &out.line, sizeof(out.line));',
+        ]
+        lines += [f"  {line}" for line in frees]
+        return "\n".join([*lines, "  checked(code, &detail);", "  return result;", "}"])
     lines += [f"  {line}" for line in frees]
     lines.append("  checked(code, &detail);")
     out = next(t.removesuffix(" *") for t, n in params if n == "out")
@@ -257,9 +271,10 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         if name.endswith("_f32") or name in {"parse_f32", "error_kind"}:
             continue
         params = parameters(signature)
-        reduction = any(n == "len" or n.endswith("_len") or n == "ctx" for _, n in params)
+        reduction = name in {"x_bin", "error_bin"} or any(
+            n == "len" or n.endswith("_len") or n == "ctx" for _, n in params)
         # Nested text results and the standalone repr writer need dedicated adapters.
-        if name in {"parse_expect", "list", "write_repr_f64"} or (
+        if name in {"list"} or (
             not reduction and not scalar_signature(params)
         ):
             skipped.append(name)
@@ -270,8 +285,8 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             if n not in {"out", "present", "detail", "len", "capacity", "buffer", "ctx", "w"}
             and not n.endswith("_len")
         ]
-        for export in (name,) if name == "parse_f64" else (name, name + "_f32"):
-            typed = dict(declarations)[export]
+        for export in (name,) if name == "parse_f64" else (name, "write_repr_f32" if name == "write_repr_f64" else name + "_f32"):
+            typed = dict(declarations)["write_repr_f32" if export == "write_repr_f64_f32" else export]
             table.append(
                 (slice_adapter if reduction else adapter)(
                     export,
@@ -282,7 +297,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         shape = -1 if reduction else next(i for i, (t, _) in enumerate(inputs) if "*" not in t)
         table.append(
             f'ENTRY("{name}", {len(inputs)}, {shape}, call_{name}, '
-            f"call_{name if name == 'parse_f64' else name + '_f32'}),"
+            f"call_{name if name == 'parse_f64' else 'write_repr_f32' if name == 'write_repr_f64' else name + '_f32'}),"
         )
         bound.append(name)
         arguments = ", ".join(n for _, n in inputs)
