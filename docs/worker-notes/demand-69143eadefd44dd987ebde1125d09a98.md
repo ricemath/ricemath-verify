@@ -1,0 +1,4 @@
+I will continue the existing batch implementation and resolve the retained C documentation and Java coverage findings.
+I will read the repository plan and applicable rules, then inspect the batch tests and coverage checks.
+I will change only the missing task material and run focused tests through the available test runner.
+The full gate is reserved for merge tests by the session instructions.
