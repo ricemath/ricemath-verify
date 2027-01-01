@@ -80,6 +80,6 @@ test "batch all nonfinite arguments retain first failure and finish" {
     }
     let output = [0.0f64, 0.0f64, 0.0f64]
     let zero = try rel_error_batch([1.0f64, 0.0f64, 2.0f64], [2.0f64, 1.0f64, 4.0f64], mut output)
-    assert(zero == .Err(BatchError.Element { index: 1, error: Error.InvalidInput { name: "expected", reason: "must not be 0 for a relative error" } }))
+    assert(zero == .Err(BatchError.Element { index: 1, error: Error.InvalidInput { name: "expected", reason: "must not be 0 for a relative error; use abs_error" } }))
     assert(output[0] == 1.0f64); assert(std.f64.is_nan(output[1])); assert(output[2] == 1.0f64)
 }

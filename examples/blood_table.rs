@@ -63,6 +63,10 @@ fn compute(name: &str, args: &str) -> Result<String, Box<dyn core::error::Error>
     if let Some(routed) = modules_route(name, args) {
         return routed;
     }
+    seed_compute(name, args)
+}
+
+fn seed_compute(name: &str, args: &str) -> Result<String, Box<dyn core::error::Error>> {
     let (a, b) = args.split_once(',').unwrap_or((args, args));
     let bits64 = |s: &str| u64::from_str_radix(s, 16).map(f64::from_bits);
     let bits32 = |s: &str| u32::from_str_radix(s, 16).map(f32::from_bits);
@@ -1617,16 +1621,16 @@ fn module_lines(out: &mut impl Write) -> Result<(), Box<dyn core::error::Error>>
                         let mut e = a.clone();
                         let mut g = b.clone();
                         if argument == 0 {
-                            e[position] = invalid;
+                            *e.get_mut(position).ok_or("error position")? = invalid;
                         } else {
-                            g[position] = invalid;
+                            *g.get_mut(position).ok_or("error position")? = invalid;
                         }
                         emit_batch(out, name, &e, &g, &vec![-7.0; a.len()])?;
                     }
                 }
             }
             let mut zero = a.clone();
-            zero[a.len() / 2] = 0.0;
+            *zero.get_mut(a.len() / 2).ok_or("zero position")? = 0.0;
             emit_batch(out, name, &zero, &b, &vec![-7.0; a.len()])?;
         }
         for (left, right, output) in [
