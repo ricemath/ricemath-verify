@@ -26,7 +26,7 @@ fn generate(option: &str) -> Option<Output> {
 fn supported_c_exports_are_bound_and_borrowed_lists_are_skipped() {
     // Given scalar, structured, text and borrowed-list exports, when the MATLAB
     // generator classifies the header, then supported exports are bound and
-    // borrowed lists remain skipped until an array-of-slices adapter exists.
+    // borrowed lists and the separate ratio/integer forms remain skipped.
     if !repository_present() || !tool_present("python3", "--version") {
         return;
     }
@@ -46,7 +46,31 @@ fn supported_c_exports_are_bound_and_borrowed_lists_are_skipped() {
     );
     let bound = String::from_utf8(bound.stdout).expect("UTF-8 binding names");
     let skipped = String::from_utf8(skipped.stdout).expect("UTF-8 skipped names");
-    assert_eq!(skipped.lines().collect::<Vec<_>>(), ["list"]);
+    let header = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("capi/include/ricemath_verify.h"),
+    )
+    .expect("C header");
+    let mut expected = std::collections::BTreeSet::from(["list"]);
+    for line in header.lines() {
+        let Some((name, _)) = line
+            .strip_prefix("int32_t rm_verify_")
+            .and_then(|declaration| declaration.split_once('('))
+        else {
+            continue;
+        };
+        if let Some(plain) = name
+            .strip_suffix("_ratio")
+            .or_else(|| name.strip_suffix("_i64"))
+        {
+            assert!(header.contains(&format!("int32_t rm_verify_{plain}(")));
+            expected.insert(name);
+            assert!(!bound.lines().any(|line| line == name), "{name}");
+        }
+    }
+    assert_eq!(
+        skipped.lines().collect::<std::collections::BTreeSet<_>>(),
+        expected
+    );
     assert!(!bound.lines().any(|line| line == "list"));
     for name in [
         "x_bin",
