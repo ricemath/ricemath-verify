@@ -140,7 +140,8 @@ my $tidy            = gate_step(q{perltidy -st shows no change});
 my $tests           = gate_step(q{tests under prove});
 my ($prerequisites) = $gate =~ /(^fail\(\).*?)(?=^step[ ]"gate[ ]prerequisite)/msx;
 croak q{Missing gate prerequisites} if !defined $prerequisites;
-my $available = "perl() { :; }\npython3() { :; }\ncargo() { :; }\nRscript() { :; }\n"
+my $available
+    = "perl() { :; }\npython3() { :; }\ncargo() { :; }\nRscript() { :; }\n"
     . "JS_TOOLS=\$(mktemp -d)\nmkdir -p \"\$JS_TOOLS/node_modules/\@types/node\" \"\$JS_TOOLS/node_modules/typescript-eslint\"\n"
     . "rustup() { printf '%s\\n' thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; }\n";
 for my $case ( [ perlcritic => $critic ], [ perltidy => $tidy ] ) {

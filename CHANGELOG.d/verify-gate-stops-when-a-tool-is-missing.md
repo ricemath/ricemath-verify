@@ -1,2 +1,3 @@
 - Fail the gate before checks when required tools, Rust targets or language modules are missing, and report all missing prerequisites together. Require XLL and language checks to run; retain package-only Rust skips outside the repository gate.
 - Include the shared tool-check helper in packaged Rust tests and clear repository-only prerequisite enforcement when checking the standalone package.
+- Format the Perl prerequisite regression with its configured profile and resolve the number forms test helper from its packaged support path.
