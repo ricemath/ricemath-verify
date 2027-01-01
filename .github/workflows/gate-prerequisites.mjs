@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { symlinkSync, chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { symlinkSync, chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -127,8 +127,12 @@ test('Given several absent tools, when preflight runs, then every missing tool i
 });
 
 test('Given gate scripts, when searched, then no missing-tool skip remains', () => {
-  for (const path of ['tools/gate.sh', 'kotlin/gate.sh', 'php/gate.sh', 'swift/gate.sh', 'vb/gate.sh']) {
-    assert.doesNotMatch(readFileSync(join(root, path), 'utf8'), /SKIPPED/);
+  const scripts = readdirSync(join(root, 'tools'), { recursive: true })
+    .filter(path => path.endsWith('.sh'))
+    .map(path => join('tools', path));
+  scripts.push('kotlin/gate.sh', 'php/gate.sh', 'swift/gate.sh', 'vb/gate.sh');
+  for (const path of scripts) {
+    assert.doesNotMatch(readFileSync(join(root, path), 'utf8'), /SKIPPED/, path);
   }
 });
 
