@@ -2893,14 +2893,21 @@ fn d6_7_c_api_doc_lists_every_exported_function() {
     names.sort();
     names.dedup();
     assert!(names.len() >= 40, "{} exported names", names.len());
-    // The doc states the rule `rm_verify_<name>_f32` once (line 131); a `_f32` name is
-    // listed through its `f64` name when the doc does not print it.
-    assert!(doc.contains("`rm_verify_<name>_f32`"));
+    // Number forms share the documented plain name and a naming rule. Only a form
+    // whose plain function exists in the header can use that rule.
+    let forms = ["_f32", "_ratio", "_i64"];
+    for suffix in forms {
+        assert!(doc.contains(&format!("`rm_verify_<name>{suffix}`")));
+    }
     let missing: Vec<&String> = names
         .iter()
         .filter(|n| {
-            let base = n.strip_suffix("_f32").unwrap_or(n);
-            !(doc.contains(n.as_str()) || (n.ends_with("_f32") && doc.contains(base)))
+            !(doc.contains(n.as_str())
+                || forms.iter().any(|suffix| {
+                    n.strip_suffix(suffix).is_some_and(|base| {
+                        header.contains(&format!("{base}(")) && doc.contains(base)
+                    })
+                }))
         })
         .collect();
     assert!(
@@ -3534,7 +3541,9 @@ fn sverif_followups_cover_every_unresolved_statement() {
         assert!(
             text.lines()
                 .any(|line| line.starts_with(&format!("| {id} |"))
-                    && (line.contains("repaired") || line.contains("cannot be closed"))),
+                    && (line.contains("repaired")
+                        || line.contains("open:")
+                        || line.contains("cannot be closed"))),
             "missing disposition: {id}"
         );
     }

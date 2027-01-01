@@ -280,6 +280,10 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     structs, converters = struct_adapters(header)
     files, table, bound, skipped = {}, converters, [], []
     for name, signature in declarations:
+        if name.endswith(("_ratio", "_i64")) and name.rsplit("_", 1)[0] in dict(declarations):
+            # The forms of this language come with its own task.
+            skipped.append(name)
+            continue
         if name.endswith("_f32") or name in {"parse_f32", "error_kind"}:
             continue
         params = parameters(signature)
