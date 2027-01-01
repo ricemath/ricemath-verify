@@ -10,7 +10,7 @@ from dataclasses import fields, is_dataclass
 from fractions import Fraction
 from typing import Any, TypeAlias
 
-from ._errors import check
+from ._errors import VerifyError, check
 from ._native import LIB, TYPES
 from ._number_forms import FORMS
 
@@ -37,7 +37,10 @@ def _leaves(value: Dyn) -> list[Dyn]:
             in {"abs", "rel", "input", "expected", "got", "tiers", "lo", "hi", "cases"}
             for x in _leaves(getattr(value, field.name))
         ]
-    if isinstance(value, (list, tuple)):
+    numpy = sys.modules.get("numpy")
+    if isinstance(value, (list, tuple)) or (
+        numpy is not None and isinstance(value, numpy.ndarray) and value.ndim > 0
+    ):
         return [x for item in value for x in _leaves(item)]
     return [value]
 
@@ -84,7 +87,15 @@ def _ratio_call(name: str, values: list[Dyn]) -> Dyn:
         native.argtypes += [c.POINTER(c.c_int32)]
     native.argtypes += [c.POINTER(TYPES["Detail"])]
     native.restype = c.c_int32
-    check(native(*inputs, *outputs, c.byref(detail)), detail)
+    try:
+        check(native(*inputs, *outputs, c.byref(detail)), detail)
+    except VerifyError as error:
+        error_type = getattr(sys.modules[__package__], type(error).__name__)
+        if isinstance(error, error_type):
+            raise
+        public = error_type(str(error))
+        vars(public).update(vars(error))
+        raise public from None
     if name == "ulp_distance":
         return result.value if present.value else None
     return bool(result.value) if name == "class_match" else result.value

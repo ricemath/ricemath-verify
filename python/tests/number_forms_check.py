@@ -53,6 +53,19 @@ def _map(value: object, convert: object) -> object:
     return convert(value) if isinstance(value, float) else value
 
 
+def _narrow_example(name: str, args: tuple, numpy: object, *, has_f32: bool) -> None:
+    """Compare explicit and automatic binary32 calls to the existing binding."""
+    plain = getattr(v, name)
+    if has_f32:
+        narrow = getattr(v, name.rstrip("_") + "_f32")
+        narrow_name = name.rstrip("_") + "_f32"
+        direct = factory(narrow_name, FUNCTIONS[narrow_name])
+        assert narrow(*args) == direct(*args), name
+        if numpy is not None:
+            converted = tuple(_map(x, numpy.float32) for x in args)
+            assert plain(*converted) == direct(*converted), name
+
+
 def _coverage() -> None:
     """Every listed form has a callable example or a documented ABI exclusion."""
     page = (ROOT / "python/README.md").read_text()
@@ -81,14 +94,7 @@ def _coverage() -> None:
         args = _examples(name, row["example"])
         plain = getattr(v, name)
         expected = plain(*args)
-        if has_f32:
-            narrow = getattr(v, name.rstrip("_") + "_f32")
-            narrow_name = name.rstrip("_") + "_f32"
-            direct = factory(narrow_name, FUNCTIONS[narrow_name])
-            assert narrow(*args) == direct(*args), name
-            if numpy is not None:
-                converted = tuple(_map(x, numpy.float32) for x in args)
-                assert plain(*converted) == direct(*converted), name
+        _narrow_example(name, args, numpy, has_f32=has_f32)
         if ratio:
             fractions = tuple(Fraction(x) for x in args)
             assert plain(*fractions) == expected
