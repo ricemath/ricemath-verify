@@ -1,3 +1,3 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-growth_fit	yes	native	-	rounded	yes		&[1.0_f64, 2.0, 4.0], &[2.0, 4.0, 8.0]	uncertain: to do
+growth_fit	yes	native	-	rounded	yes		&[1.0_f64, 2.0, 4.0], &[2.0, 4.0, 8.0]	uncertain: list input, use Monte Carlo of the caller
 write_summary	yes	native	-	-	-			uncertain: the result is text; ratio and integer: the result is text
