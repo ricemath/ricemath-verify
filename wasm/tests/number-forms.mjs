@@ -100,7 +100,8 @@ test('ratios round once at halfway points and near the 64-bit bounds', () => {
   assert.equal(m.f64.absErrorRatio({ num: 2n ** 63n - 1n, den: 2n ** 64n - 1n }, 0n), 0.5);
   // Division of separately rounded components would incorrectly produce 1 here.
   assert.equal(m.f64.absErrorRatio({ num: half + 1n, den: half + 3n }, 1n), 2 ** -52);
-  for (const bad of [1, null, { num: 1, den: 2n }, { num: 1n, den: -1n }])
+  for (const bad of [1, null, { num: 1, den: 2n }])
     assert.throws(() => m.f64.absErrorRatio(bad, 0n), VerifyError);
+  assert.equal(m.f64.absErrorRatio({ num: 1n, den: -2n }, 0n), 0.5);
   assert.throws(() => m.f64.absErrorI64({ num: 1n, den: 1n }, 0n), VerifyError);
 });

@@ -154,6 +154,8 @@ function build(out) {
     ...resources,
     "manifest.xml": "manifest.xml",
     "wasm/js/verify.js": "../wasm/js/verify.js",
+    "wasm/js/number-types.js": "../wasm/js/number-types.js",
+    "wasm/js/number-forms.js": "../wasm/js/number-forms.js",
   };
   for (const [dest, source] of Object.entries(files)) {
     if (source.endsWith(".ts")) continue;

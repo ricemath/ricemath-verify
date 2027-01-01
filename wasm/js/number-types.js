@@ -56,8 +56,9 @@ function rounded(value, input, fail) {
     return result;
   }
   const n = component(value?.num, -(2n ** 63n), 2n ** 63n - 1n, input, fail);
-  const d = component(value?.den, 1n, 2n ** 64n - 1n, input, fail);
-  return nearest(n, d);
+  const d = component(value?.den, -(2n ** 63n), 2n ** 64n - 1n, input, fail);
+  if (d === 0n) throw fail(input, 'denominator must not be zero');
+  return d < 0n ? nearest(-n, -d) : nearest(n, d);
 }
 
 /** Install only the forms declared by the shared inventory.

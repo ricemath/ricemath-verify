@@ -1075,7 +1075,7 @@ text keep their types. The existing `f32` object keeps its original behavior.
 
 The `Ratio` ending accepts a `bigint` or `{ num, den }` for each real input,
 including mixed calls. Numerators and integer inputs must fit a signed 64-bit
-integer. Denominators are positive unsigned 64-bit integers. A zero denominator
+integer. Denominators may be signed 64-bit or unsigned 64-bit integers. A zero denominator
 is an error. An integer must fit a JavaScript number exactly; for example,
 `2n ** 53n + 1n` throws `VerifyError`. A ratio is rounded once before the core
 call. These forms have rounded results in the shared list, so real results are
