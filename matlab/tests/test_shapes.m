@@ -97,4 +97,4 @@ end
 %! batches = cellfun(@(entry) entry{1}, batches, 'UniformOutput', false);
 %! assert(numel(batches), 5);
 %! assert(sort(strsplit(strtrim(skipped))), ...
-%!        sort([{'parse_expect', 'list', 'write_repr_f64', 'x_bin', 'error_bin'}, forms, batches]));
+%!        sort([{'list'}, forms, batches]));

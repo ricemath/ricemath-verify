@@ -139,7 +139,7 @@ Words to know:
 | [`parse_f32`](#parse_f32) | Reads a decimal number from text and gives a 32-bit float. |
 | [`growth_fit`](#growth_fit) | Fits a line to the error of a function against the size of the problem, on a log scale. |
 
-Not in this language: parse_expect, list, write_repr_f64, x_bin, error_bin
+
 
 These five functions have no export in the C library.
 
@@ -1161,6 +1161,36 @@ slope = 1, intercept = 1
 
 - **Method:** It makes a least-squares line through the points (log2 size, log2 error).
 
+### `error_bin`
+
+**In plain words:** Tells you in which group an error size falls. Use it to sort errors by size: 0 steps, 1 step, 2 to 3 steps, 4 to 7 steps, and so on.
+
+`error_bin($bins, $ulps, $present)` returns a zero-based error bin. Supply a bin count from 3 to 66 and an unsigned 64-bit distance; presence 0 means no distance and 1 means a present distance. Invalid bin counts raise `InvalidInput`.
+
+### `x_bin`
+
+**In plain words:** Tells you in which group an input value falls. Use it to sort test inputs on a scale.
+
+`x_bin({kind => 0, lo => 0, hi => 1}, $bins, $x)` returns `{kind, index}`. Axis kind 0 is linear and 1 is log10. Result kinds are bin (0), under (1), over (2), and NaN (3); the index is zero-based. Invalid endpoints or bin counts raise `InvalidInput`.
+
+### `parse_expect`
+
+**In plain words:** Reads the word that tells which error a test case must give. Use it when a test checks an error and not a value.
+
+`parse_expect($text)` returns `{kind, name, line}`. Kinds are value (0), NoValue (1), InvalidInput (2), Format (3), and Io (4). The borrowed C name is copied into a Perl string. Invalid tokens raise `InvalidInput`.
+
+### `list`
+
+**In plain words:** Splits a text that holds a list into its items. Use it for a list in one field of a data table.
+
+`list($text, $separator)` takes a Unicode separator code point and returns an array reference of copied strings. `-` means an empty list. Invalid separators and malformed lists raise library errors with the failing field.
+
+### `write_repr_f64`
+
+**In plain words:** Writes a float as the shortest text that gives the same float back. Use it to print numbers that you can read in again without loss.
+
+`write_repr_f64($writer, $x)` sends UTF-8 chunks to the writer callback and returns the byte count. It accepts all doubles, including signed zero, infinities and NaN. A callback failure raises `Format`.
+
 ## Errors
 
 A call that fails throws an object. Catch it with `eval`, then test it with `->isa`. A wrong number of arguments dies with a `croak` message that is not an object.
@@ -1219,7 +1249,7 @@ This part is for people who work on the module.
 - The gate runs these steps over every `.pm`, `.t`, `.pl` and `Makefile.PL` file under `perl/`: `perl -c` and `podchecker`; `perlcritic` at severity 3 with `perl/.perlcriticrc`; `perltidy` with `perl/.perltidyrc` (no change); and `prove -I perl/lib -r perl/t`.
 - A lint exception is written as `## no critic (Policy::Name) -- reason`, with a named policy and a reason. The gate rejects an exception without them.
 - `perl/t/20-docs.t` runs the first example and compares its output with the block after the marker. `perl/t/22-pages.t` runs each other example block of this page and compares its output with the block after it. `perl/t/21-dist.t` runs `perl Makefile.PL`, `make distcheck` and `make dist` in a temporary copy.
-- The unbound Rust operations are `parse_expect`, `list`, `write_repr_f64`, `write_repr_f32`, `x_bin`, `error_bin`, `merge_histograms`, `histogram_total` and `error_quantile`. They have no C export.
+- The standalone binary32 representation writer has no Perl wrapper. Histogram operations are replayed separately from their shared data.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

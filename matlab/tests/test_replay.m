@@ -14,11 +14,9 @@ end
 %!endfunction
 %!function reasons = excluded()
 %! % Operations without a MATLAB wrapper, with the reason.
-%! none = 'no generated wrapper (tools/matlab/gen_mex.py --list-skipped)';
-%! hist = 'no C API contract for the histogram operations (docs/c-api.md)';
+%! none = 'borrowed text slices require a dedicated list adapter';
 %! merged = 'replayed by test_histogram.m from tests/data/histogram_merge.tsv';
-%! reasons = struct('list', none, 'parse_expect', none, 'write_repr_f64', none, ...
-%!                  'write_repr_f32', none, 'error_bin', hist, 'x_bin', hist, ...
+%! reasons = struct('list', none, 'write_repr_f32', 'binary32 repr has a separate transcript', ...
 %!                  'merge_histograms', merged, 'histogram_total', merged, ...
 %!                  'error_quantile', merged);
 %!endfunction
@@ -71,7 +69,7 @@ end
 %!         args = {typed(a(1), ty), typed(a(2), ty)};
 %!     case {'ulp_error', 'signed_ulp_error'}
 %!         args = {a(1), typed(a(2), ty)};
-%!     case {'parse_f64', 'parse_f32', 'parse_table', 'read_file'}
+%!     case {'parse_f64', 'parse_f32', 'parse_table', 'read_file', 'parse_expect'}
 %!         args = {char(a)};
 %!     case 'check'
 %!         args = {tier(a(1:4)), typed(a(5), ty), typed(a(6), ty)};
@@ -90,6 +88,12 @@ end
 %!         args = {typed(a(2:1 + n), ty), typed(a(2 + n:end), ty)};
 %!     case {'l2_norm', 'l1_norm'}
 %!         args = {typed(a, ty)};
+%!     case 'error_bin'
+%!         args = {a(1), typecast(a(2), 'uint64'), a(3)};
+%!     case 'x_bin'
+%!         args = {struct('kind', a(1), 'lo', a(2), 'hi', a(3)), a(4), a(5)};
+%!     case 'write_repr_f64'
+%!         args = {a(1)};
 %!     case 'write_summary'
 %!         args = {score(a, ty)};
 %!     case 'write_markdown'
@@ -106,6 +110,15 @@ end
 %!         out = [typecast(uint64(r.out), 'double'), double(r.present)];
 %!     case 'max_ulp_error'
 %!         out = [r.value, double(r.index)];
+%!     case 'parse_expect'
+%!         out = double(r.kind);
+%!         if r.kind == 2
+%!             out = [out, double(r.name(:).')];
+%!         elseif r.kind == 3
+%!             out = [out, double(r.line)];
+%!         end
+%!     case 'x_bin'
+%!         out = [double(r.kind), double(r.index)];
 %!     case 'parse_table'
 %!         out = double([r.columns, r.header, r.records]);
 %!     case 'first_passing'
