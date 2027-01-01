@@ -891,8 +891,12 @@ if [ -f swift/gate.sh ]; then bash swift/gate.sh; else echo "Swift: no swift/gat
 step "Visual Basic package tests"
 if [ -f vb/gate.sh ]; then bash vb/gate.sh; else echo "Visual Basic: no vb/gate.sh, the package is in preparation"; fi
 
+# Blood runs after the language tests and before the final repository checks.
+. ./tools/gate.d/65-blood.sh
+
 # A step of a task is a file of its own: tools/gate.d/NN-WRITER.sh, in the order of the numbers. It runs in a shell of its own.
 for part in tools/gate.d/[0-9][0-9]-*.sh; do
+    [ "$part" != tools/gate.d/65-blood.sh ] || continue
     [ -f "$part" ] || continue
     (. "./$part")
 done

@@ -1,0 +1,1 @@
+- Add the offline Blood gate with native package checks, fresh test counts and replay fault checks.
