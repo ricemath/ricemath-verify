@@ -58,9 +58,9 @@ test('missing Blood fails before package checks with no skip or pass', () => {
   const requireTool = gate.split('\n').find(line => line.startsWith('require_tool()'));
   const empty = mkdtempSync(join(tmpdir(), 'blood-path-'));
   const result = spawnSync('/bin/bash', ['-euo', 'pipefail', '-c', `${requireTool}\nstep() { :; }\n. tools/gate.d/65-blood.sh`], {
-    env: { ...process.env, PATH: empty }, encoding: 'utf8', timeout: 1000,
+    env: { PATH: empty }, encoding: 'utf8', timeout: 1000,
   });
-  assert.equal(result.status, 1);
+  assert.equal(result.status, 1, result.stderr);
   assert.equal(result.stderr, 'MISSING TOOL: blood\n');
   assert.equal(result.stdout, '');
 });
