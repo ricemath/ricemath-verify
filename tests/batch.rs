@@ -128,6 +128,10 @@ fn element_errors_keep_first_index_and_finish_output() {
         );
         assert!(output.iter().skip(1).all(|x| x.is_nan()));
     }
+}
+
+#[test]
+fn unary_element_errors_keep_scalar_bits_at_each_length() {
     for len in [1, 63, 64, 65, 200] {
         for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
             let position = len / 2;
@@ -151,6 +155,12 @@ fn element_errors_keep_first_index_and_finish_output() {
                 }
             }
         }
+    }
+}
+
+#[test]
+fn isolated_zero_domain_error_at_each_length() {
+    for len in [1, 63, 64, 65, 200] {
         let mut expected = vec![1.0; len];
         expected[len / 2] = 0.0;
         let mut output = vec![0.0; len];
