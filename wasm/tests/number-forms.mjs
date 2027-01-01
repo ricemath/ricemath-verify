@@ -105,3 +105,45 @@ test('ratios round once at halfway points and near the 64-bit bounds', () => {
   assert.equal(m.f64.absErrorRatio({ num: 1n, den: -2n }, 0n), 0.5);
   assert.throws(() => m.f64.absErrorI64({ num: 1n, den: 1n }, 0n), VerifyError);
 });
+
+test('generator check rejects a missing form and inventory changes', async () => {
+  const { execFileSync, spawnSync } = await import('node:child_process');
+  const { copyFile, mkdir, mkdtemp, rm, writeFile } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const root = new URL('../../', import.meta.url);
+  const temp = await mkdtemp(join(tmpdir(), 'verify-wasm-forms-'));
+  const files = ['tools/gen_wasm_number_forms.py', 'tools/wasm/verify.d.ts.in',
+    'docs/number-forms.tsv', 'wasm/js/verify.js', 'wasm/js/verify.d.ts',
+    'wasm/js/number-forms.js', 'wasm/js/README.md'];
+  try {
+    for (const file of files) {
+      await mkdir(join(temp, file.substring(0, file.lastIndexOf('/'))), { recursive: true });
+      await copyFile(new URL(file, root), join(temp, file));
+    }
+    const run = mode => spawnSync('python3', ['-I', 'tools/gen_wasm_number_forms.py', mode],
+      { cwd: temp, encoding: 'utf8', timeout: 5000 });
+    assert.equal(run('--check').status, 0);
+    const descriptors = await readFile(join(temp, 'wasm/js/number-forms.js'), 'utf8');
+    await writeFile(join(temp, 'wasm/js/number-forms.js'), descriptors.replace('absErrorF32', 'lost'));
+    const missing = run('--check');
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /number-forms.js: regenerate/u);
+    assert.equal(run('--write').status, 0);
+    assert.equal(run('--check').status, 0);
+    const index = await readFile(join(temp, 'docs/number-forms.tsv'), 'utf8');
+    await writeFile(join(temp, 'docs/number-forms.tsv'),
+      index.replace('metric\tabs_error\tyes\tnative', 'metric\tabs_error\tyes\t-'));
+    assert.equal(run('--check').status, 1);
+    assert.equal(run('--write').status, 0);
+    const output = await readFile(join(temp, 'wasm/js/number-forms.js'), 'utf8');
+    assert(!output.includes('absErrorF32'));
+    // The type file must follow the same inventory change.
+    const types = await readFile(join(temp, 'wasm/js/verify.d.ts'), 'utf8');
+    assert(!types.includes('absErrorF32('));
+    assert.equal(execFileSync('python3', ['-I', 'tools/gen_wasm_number_forms.py', '--check'],
+      { cwd: temp, encoding: 'utf8', timeout: 5000 }).trim(), 'wasm number forms: good');
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});
