@@ -73,7 +73,7 @@ export function checkPackage(root) {
     }
     if (path.startsWith(join(root, 'blood/verify') + '/')) {
       if (!path.endsWith('_tests.blood')) {
-        requireThat(!/\bstd\.sys\./.test(code.join('')), path, 'host capability in library');
+        requireThat(!code.some((word, i) => word === 'std' && code[i + 1] === '.' && code[i + 2] === 'sys' && code[i + 3] === '.'), path, 'host capability in library');
       }
       // Qualified standard symbols and imports are rejected, private functions are allowed.
       for (let i = 0; i < code.length; i++) {

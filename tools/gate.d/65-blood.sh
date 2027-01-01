@@ -1,6 +1,6 @@
 step "Blood: offline native package, fresh tests and bit-for-bit replay"
 require_tool blood
-node --test blood/check/gate-tests.mjs
+node --test --test-reporter=dot blood/check/gate-tests.mjs
 blood_tests=$(node tools/blood_gate.mjs --check)
 node tools/blood_gate.mjs --prepare
 nice -n 10 cargo run --offline --locked --quiet -j 2 --example blood_table > target/blood/table.tsv
