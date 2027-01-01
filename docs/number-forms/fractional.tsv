@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-ulp_error	yes	native	-	rounded	yes		1.0, 1.5_f64	uncertain: to do
-signed_ulp_error	yes	native	-	rounded	yes		1.0, 1.5_f64	uncertain: to do
-max_ulp_error	yes	native	-	rounded	yes		&[1.0, 2.0], &[1.5_f64, 2.0]	uncertain: to do
+ulp_error	yes	native	-	rounded	yes		1.0, 1.5_f64	uncertain: the result counts rounding steps, a step function of the inputs with no single slope
+signed_ulp_error	yes	native	-	rounded	yes		1.0, 1.5_f64	uncertain: the result counts rounding steps, a step function of the inputs with no single slope
+max_ulp_error	yes	native	-	rounded	yes		&[1.0, 2.0], &[1.5_f64, 2.0]	uncertain: the result counts rounding steps, a step function of the inputs with no single slope
