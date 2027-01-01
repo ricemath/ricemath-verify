@@ -195,6 +195,18 @@ fn logarithms(out: &mut impl Write) -> Result<(), Box<dyn core::error::Error>> {
     Ok(())
 }
 
+fn tolerance_lines(out: &mut impl Write) -> Result<(), Box<dyn core::error::Error>> {
+    for &(name, inputs) in TOLERANCE_INPUTS {
+        for args in inputs.lines() {
+            emit(out, name, args)?;
+        }
+    }
+    for &(name, args) in TOLERANCE_CASES {
+        emit(out, name, args)?;
+    }
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn core::error::Error>> {
     let mut out = io::BufWriter::new(io::stdout().lock());
     for &(name, inputs) in INPUTS {
@@ -270,14 +282,7 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
         }
     }
     logarithms(&mut out)?;
-    for &(name, inputs) in TOLERANCE_INPUTS {
-        for args in inputs.lines() {
-            emit(&mut out, name, args)?;
-        }
-    }
-    for &(name, args) in TOLERANCE_CASES {
-        emit(&mut out, name, args)?;
-    }
+    tolerance_lines(&mut out)?;
     out.flush()?;
     Ok(())
 }
@@ -968,7 +973,11 @@ const INPUTS: &[(&str, &str)] = &[
 // Tolerance and fractional forms. Both precisions share one macro; the name has the
 // suffix `_f32` for the f32 form. Tiers are `absrel:<abs bits>:<rel bits>` or `ulps:<n>`.
 fn split_list(s: &str) -> Vec<&str> {
-    if s.is_empty() { Vec::new() } else { s.split(',').collect() }
+    if s.is_empty() {
+        Vec::new()
+    } else {
+        s.split(',').collect()
+    }
 }
 
 macro_rules! tolerance_forms {
@@ -996,16 +1005,27 @@ macro_rules! tolerance_forms {
             };
             let list = split_list;
             let parts = list(args);
+            let arg = |i: usize| -> Result<&str, Boxed> {
+                parts
+                    .get(i)
+                    .copied()
+                    .ok_or_else(|| "missing argument".into())
+            };
             Ok(match name {
-                "abs_rel" => result(Tolerance::abs_rel(value(parts[0])?, value(parts[1])?), show),
-                "ulps" => show(Tolerance::<$t>::ulps(parts[0].parse()?)),
+                "abs_rel" => result(Tolerance::abs_rel(value(arg(0)?)?, value(arg(1)?)?), show),
+                "ulps" => show(Tolerance::<$t>::ulps(arg(0)?.parse()?)),
                 "check" | "first_passing" => {
                     if parts.len() < 2 {
                         return Err("expected and got".into());
                     }
                     let (tiers, tail) = parts.split_at(parts.len() - 2);
-                    let tiers = tiers.iter().map(|s| tier(s)).collect::<Result<Vec<_>, _>>()?;
-                    let (expected, got) = (value(tail[0])?, value(tail[1])?);
+                    let tiers = tiers
+                        .iter()
+                        .map(|s| tier(s))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    let mut t = tail.iter();
+                    let mut next = || value(t.next().ok_or("expected and got")?);
+                    let (expected, got) = (next()?, next()?);
                     if name == "check" {
                         let first = *tiers.first().ok_or("one tier")?;
                         result(tolerance::check(&first, expected, got), |b| b.to_string())
@@ -1015,11 +1035,11 @@ macro_rules! tolerance_forms {
                         })
                     }
                 }
-                "min_abs" => result(tolerance::min_abs(value(parts[0])?, value(parts[1])?), hex),
-                "min_rel" => result(tolerance::min_rel(value(parts[0])?, value(parts[1])?), hex),
+                "min_abs" => result(tolerance::min_abs(value(arg(0)?)?, value(arg(1)?)?), hex),
+                "min_rel" => result(tolerance::min_rel(value(arg(0)?)?, value(arg(1)?)?), hex),
                 "ulp_error" | "signed_ulp_error" => {
-                    let oracle = f64::from_bits(u64::from_str_radix(parts[0], 16)?);
-                    let got = value(parts[1])?;
+                    let oracle = f64::from_bits(u64::from_str_radix(arg(0)?, 16)?);
+                    let got = value(arg(1)?)?;
                     let r = if name == "ulp_error" {
                         fractional::ulp_error(oracle, got)
                     } else {
@@ -1033,7 +1053,10 @@ macro_rules! tolerance_forms {
                         .into_iter()
                         .map(|s| Ok(f64::from_bits(u64::from_str_radix(s, 16)?)))
                         .collect::<Result<Vec<f64>, Boxed>>()?;
-                    let got = list(g).into_iter().map(value).collect::<Result<Vec<$t>, _>>()?;
+                    let got = list(g)
+                        .into_iter()
+                        .map(value)
+                        .collect::<Result<Vec<$t>, _>>()?;
                     result(fractional::max_ulp_error(&oracle, &got), |(x, i)| {
                         format!("{:016x}:{i}", x.to_bits())
                     })
@@ -1066,7 +1089,11 @@ fn tolerance_route(name: &str, args: &str) -> Option<Result<String, Box<dyn core
     if !TOLERANCE_NAMES.contains(&base) && base != "max_ulp_error" {
         return None;
     }
-    Some(if single { tolerance_f32(base, args) } else { tolerance_f64(base, args) })
+    Some(if single {
+        tolerance_f32(base, args)
+    } else {
+        tolerance_f64(base, args)
+    })
 }
 
 // Error cases and edge values of the Rust unit tests of both modules. Bits are given
@@ -1087,14 +1114,38 @@ const TOLERANCE_CASES: &[(&str, &str)] = &[
     ("ulps_f32", "0"),
     ("ulps_f32", "4"),
     ("ulps_f32", "18446744073709551615"),
-    ("check", "absrel:3fd0000000000000:0000000000000000,3ff0000000000000,3ff4000000000000"),
-    ("check", "absrel:3fd0000000000000:0000000000000000,3ff0000000000000,3ff8000000000000"),
-    ("check", "absrel:bff0000000000000:0000000000000000,3ff0000000000000,3ff0000000000000"),
-    ("check", "absrel:0000000000000000:7ff8000000000000,7ff8000000000000,7ff8000000000000"),
-    ("check", "absrel:0000000000000000:3ff0000000000000,0000000000000000,3ff0000000000000"),
-    ("check", "absrel:0000000000000000:3ff0000000000000,8000000000000000,3ff0000000000000"),
-    ("check", "absrel:7fefffffffffffff:7fefffffffffffff,3ff0000000000000,7fefffffffffffff"),
-    ("check", "absrel:0000000000000000:0000000000000000,7fefffffffffffff,ffefffffffffffff"),
+    (
+        "check",
+        "absrel:3fd0000000000000:0000000000000000,3ff0000000000000,3ff4000000000000",
+    ),
+    (
+        "check",
+        "absrel:3fd0000000000000:0000000000000000,3ff0000000000000,3ff8000000000000",
+    ),
+    (
+        "check",
+        "absrel:bff0000000000000:0000000000000000,3ff0000000000000,3ff0000000000000",
+    ),
+    (
+        "check",
+        "absrel:0000000000000000:7ff8000000000000,7ff8000000000000,7ff8000000000000",
+    ),
+    (
+        "check",
+        "absrel:0000000000000000:3ff0000000000000,0000000000000000,3ff0000000000000",
+    ),
+    (
+        "check",
+        "absrel:0000000000000000:3ff0000000000000,8000000000000000,3ff0000000000000",
+    ),
+    (
+        "check",
+        "absrel:7fefffffffffffff:7fefffffffffffff,3ff0000000000000,7fefffffffffffff",
+    ),
+    (
+        "check",
+        "absrel:0000000000000000:0000000000000000,7fefffffffffffff,ffefffffffffffff",
+    ),
     ("check", "ulps:1,3ff0000000000000,3ff0000000000001"),
     ("check", "ulps:0,3ff0000000000000,3ff0000000000001"),
     ("check", "ulps:0,7ff0000000000000,7ff0000000000000"),
@@ -1106,11 +1157,20 @@ const TOLERANCE_CASES: &[(&str, &str)] = &[
     ("check_f32", "absrel:00000000:3f800000,00000000,3f800000"),
     ("check_f32", "ulps:1,3f800000,3f800001"),
     ("check_f32", "ulps:0,7f800000,ff800000"),
-    ("first_passing", "ulps:0,ulps:4,3ff0000000000000,3ff0000000000001"),
+    (
+        "first_passing",
+        "ulps:0,ulps:4,3ff0000000000000,3ff0000000000001",
+    ),
     ("first_passing", "ulps:0,3ff0000000000000,3ff0000000000001"),
     ("first_passing", "3ff0000000000000,3ff0000000000000"),
-    ("first_passing", "ulps:0,absrel:bff0000000000000:0000000000000000,3ff0000000000000,3ff0000000000000"),
-    ("first_passing", "absrel:bff0000000000000:0000000000000000,ulps:0,3ff0000000000000,3ff0000000000000"),
+    (
+        "first_passing",
+        "ulps:0,absrel:bff0000000000000:0000000000000000,3ff0000000000000,3ff0000000000000",
+    ),
+    (
+        "first_passing",
+        "absrel:bff0000000000000:0000000000000000,ulps:0,3ff0000000000000,3ff0000000000000",
+    ),
     ("first_passing_f32", "ulps:0,ulps:4,3f800000,3f800001"),
     ("first_passing_f32", "3f800000,3f800000"),
     ("first_passing_f32", "ulps:0,3f800000,40000000"),
@@ -1165,17 +1225,38 @@ const TOLERANCE_CASES: &[(&str, &str)] = &[
     ("signed_ulp_error_f32", "3ff0000000000000,3f7fffff"),
     ("signed_ulp_error_f32", "3ff0000000000000,3f800001"),
     ("signed_ulp_error_f32", "47f0000000000000,7f7fffff"),
-    ("max_ulp_error", "3ff0000000000000,3ff0000000000000|3ff0000000000000,3ff0000000000001"),
-    ("max_ulp_error", "3ff0000000000000,3ff0000000000000|3ff0000000000001,3ff0000000000001"),
-    ("max_ulp_error", "3ff0000000000000|3ff0000000000001,3ff0000000000001"),
+    (
+        "max_ulp_error",
+        "3ff0000000000000,3ff0000000000000|3ff0000000000000,3ff0000000000001",
+    ),
+    (
+        "max_ulp_error",
+        "3ff0000000000000,3ff0000000000000|3ff0000000000001,3ff0000000000001",
+    ),
+    (
+        "max_ulp_error",
+        "3ff0000000000000|3ff0000000000001,3ff0000000000001",
+    ),
     ("max_ulp_error", "|"),
     ("max_ulp_error", "3ff0000000000000|"),
-    ("max_ulp_error", "3ff0000000000000,7ff8000000000000|3ff0000000000000,3ff0000000000000"),
-    ("max_ulp_error", "3ff0000000000000,3ff0000000000000|3ff0000000000000,7ff8000000000000"),
-    ("max_ulp_error_f32", "3ff0000000000000,3ff0000000000000|3f800000,3f800001"),
+    (
+        "max_ulp_error",
+        "3ff0000000000000,7ff8000000000000|3ff0000000000000,3ff0000000000000",
+    ),
+    (
+        "max_ulp_error",
+        "3ff0000000000000,3ff0000000000000|3ff0000000000000,7ff8000000000000",
+    ),
+    (
+        "max_ulp_error_f32",
+        "3ff0000000000000,3ff0000000000000|3f800000,3f800001",
+    ),
     ("max_ulp_error_f32", "3ff0000000000000|3f800001,3f800001"),
     ("max_ulp_error_f32", "|"),
-    ("max_ulp_error_f32", "3ff0000000000000,47f0000000000000|3f800000,7f7fffff"),
+    (
+        "max_ulp_error_f32",
+        "3ff0000000000000,47f0000000000000|3f800000,7f7fffff",
+    ),
 ];
 
 // Fixture arguments only, transcribed mechanically by a script; no results are retained.
