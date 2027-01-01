@@ -1,22 +1,124 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Assertions driven by the Rust number-form integration test."""
 
+import ast
+import csv
+import ctypes as c
+import inspect
+import math
+import re
+import sys
 from fractions import Fraction
+from pathlib import Path
 
 import pyrmathverify as v
+from pyrmathverify import _numbers
+from pyrmathverify._number_forms import FORMS
 
-assert v.abs_error(Fraction(1, 2), Fraction(3, 4)) == 0.25
-assert v.abs_error_ratio(Fraction(1, 2), Fraction(3, 4)) == 0.25
-for call in (
-    lambda: v.abs_error(2**53 + 1, 0),
-    lambda: v.abs_error(2**53 + 1, 0.0),
-    lambda: v.abs_error(expected=True, got=0.0),
-):
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _refused(function: object, *args: object) -> None:
+    """Require a Python conversion or arithmetic error for an invalid input."""
     try:
-        call()
+        function(*args)
     except (TypeError, ValueError, ArithmeticError):
-        pass
-    else:
-        msg = "lossy or boolean input accepted"
-        raise AssertionError(msg)
-print("Python number forms: edges pass")
+        return
+    message = "invalid input accepted"
+    raise AssertionError(message)
+
+
+def _examples(name: str, text: str) -> tuple:
+    """Translate the inventory's limited Rust example syntax without evaluating code."""
+    text = re.sub(r"_f(?:32|64)\b", "", text).replace("&", "")
+    text = re.sub(r"Axis::Linear \{ lo: (.*?), hi: (.*?) \}", r"(0, \1, \2)", text)
+    text = re.sub(r"Tolerance::AbsRel \{ abs: (.*?), rel: (.*?) \}", r"(0, \1, \2)", text)
+    values = ast.literal_eval("(" + text + ",)")
+    if name == "check":
+        values = (v.Tolerance(*values[0]), *values[1:])
+    if name == "first_passing":
+        values = ([v.Tolerance(*x) for x in values[0]], *values[1:])
+    return values
+
+
+def _map(value: object, convert: object) -> object:
+    """Convert only real leaves, preserving structural indices and record layout."""
+    if isinstance(value, list):
+        return [_map(x, convert) for x in value]
+    if isinstance(value, v.Tolerance):
+        return v.Tolerance(value.kind, convert(value.abs), convert(value.rel), value.ulps)
+    return convert(value) if isinstance(value, float) else value
+
+
+def _coverage() -> None:
+    """Every listed form has a callable example or a documented ABI exclusion."""
+    page = (ROOT / "python/README.md").read_text()
+    with (ROOT / "docs/number-forms.tsv").open() as source:
+        rows = list(csv.DictReader(source, delimiter="\t"))
+    for row in rows:
+        name = "class_" if row["function"] == "class" else row["function"]
+        assert callable(getattr(v, name))
+        if row["f64"] != "yes" or name in {"parse_f64", "write_repr_f64"}:
+            continue
+        assert name in FORMS
+        has_f32, ratio, integer, composite = FORMS[name]
+        assert has_f32 == (row["f32"] != "-")
+        if row["ratio"] != "-" and not ratio:
+            assert composite and f"`{name}`" in page
+        if row["integer"] != "-" and not integer:
+            assert composite and f"`{name}`" in page
+        if not row["example"]:
+            continue  # Record writers are covered by the existing fixture replay.
+        args = _examples(name, row["example"])
+        plain = getattr(v, name)
+        expected = plain(*args)
+        if has_f32:
+            narrow = getattr(v, name.rstrip("_") + "_f32")
+            assert narrow(*args) == expected
+            import numpy as np
+
+            converted = tuple(_map(x, np.float32) for x in args)
+            assert plain(*converted) == narrow(*converted)
+        if ratio:
+            fractions = tuple(Fraction(x) for x in args)
+            assert plain(*fractions) == expected
+            assert getattr(v, name + "_ratio")(*fractions) == expected
+            assert inspect.signature(getattr(v, name + "_ratio")) == inspect.signature(plain)
+            big = (2**53 + 1, *fractions[1:])
+            _refused(getattr(v, name + "_ratio"), *big)
+            _refused(plain, *big)
+        if integer:
+            integers = tuple(int(x) for x in args)
+            wanted = plain(*(float(x) for x in integers))
+            assert plain(*integers) == wanted
+            assert getattr(v, name + "_i64")(*integers) == wanted
+    assert "numpy" not in sys.modules or _numbers._is_float32(sys.modules["numpy"].float32(1))
+
+
+def _edges() -> None:
+    """Conversion boundaries reject loss, zero denominators, booleans, and overflow."""
+    assert v.abs_error(Fraction(1, 2), Fraction(3, 4)) == 0.25
+    assert v.abs_error(1, 1.5) == 0.5
+    assert v.abs_error(Fraction(1, 2), 0.75) == 0.25
+    assert v.abs_error(2**53, 0) == float(2**53)
+    for name in ("abs_error", "abs_error_ratio", "abs_error_i64"):
+        function = getattr(v, name)
+        _refused(function, 2**53 + 1, 0)
+        _refused(function, True, 0.0)
+    _refused(v.abs_error, 2**53 + 1, 0.0)
+    _refused(Fraction, 1, 0)
+    _refused(v.abs_error_f32, 0.0, sys.float_info.max)
+    _refused(v.ulp_size_f32, 2**128)
+    raw = _numbers._Ratio(1, 0)
+    result = c.c_double()
+    detail = _numbers.TYPES["Detail"]()
+    native = _numbers.LIB.rm_verify_ulp_size_ratio
+    native.argtypes = [_numbers._Ratio, c.POINTER(c.c_double), c.POINTER(type(detail))]
+    assert native(raw, c.byref(result), c.byref(detail)) != 0
+    assert math.copysign(1, v.abs_error(-0.0, -0.0)) == 1
+
+
+assert "numpy" not in sys.modules  # Importing the package must not import numpy.
+_coverage()
+_edges()
+print("Python number forms: inventory examples and conversion edges pass")
