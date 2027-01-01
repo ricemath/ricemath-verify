@@ -293,6 +293,8 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
     logarithms(&mut out)?;
     tolerance_lines(&mut out)?;
     module_lines(&mut out)?;
+    vector_edge_lines::<f64>(&mut out, "")?;
+    vector_edge_lines::<f32>(&mut out, "_f32")?;
     out.flush()?;
     Ok(())
 }
@@ -1966,3 +1968,50 @@ const MODULE_INPUTS: &[(&str, &str)] = &[
         ),
     ),
 ];
+
+// Explicit vectors and scales from tests/vector.rs and tests/vector_l1.rs.
+fn vector_edge_lines<T: Float>(
+    out: &mut impl Write,
+    suffix: &str,
+) -> Result<(), Box<dyn core::error::Error>> {
+    let cases: &[&[f64]] = &[
+        &[0.1, -7.5, 3.25, 1e-3, 42.0, -0.7, 0.0],
+        &[0.3, -1.7, 5.0, 0.0, 1e-2],
+        &[1.0, -2.5, 0.0],
+        &[1e300, 1e300, -1e300],
+        &[5e-324; 3],
+        &[0.1, -3.0e30, 7.0e-40],
+        &[1.0, -2.0, 3.0, 0.5],
+        &[1.1, -2.0, 2.7, 0.5],
+        &[0.1, -5.0, 2.0e20, 0.0, 7.0],
+        &[0.3, -4.0, 2.1e20, -1.0, 7.0],
+    ];
+    let hex = |v: &[T]| {
+        v.iter()
+            .map(|x| {
+                format!(
+                    "{:0width$x}",
+                    x.to_bits_u64(),
+                    width = if T::MANTISSA_DIGITS == 24 { 8 } else { 16 }
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",")
+    };
+    for values in cases {
+        let x: Vec<_> = values.iter().map(|&v| T::from_f64(v)).collect();
+        for exponent in [0, -60, -7, 1, 13, 80] {
+            let a: Vec<_> = x.iter().map(|&v| v * T::ONE.ldexp(exponent)).collect();
+            let b: Vec<_> = a.iter().map(|&v| v * T::TWO).collect();
+            for name in VECTOR_NAMES {
+                let args = if name.ends_with("norm") {
+                    hex(&a)
+                } else {
+                    format!("{}|{}", hex(&a), hex(&b))
+                };
+                emit(out, &format!("{name}{suffix}"), &args)?;
+            }
+        }
+    }
+    Ok(())
+}
