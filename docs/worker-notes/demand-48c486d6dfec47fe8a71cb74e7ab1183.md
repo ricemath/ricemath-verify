@@ -6,3 +6,6 @@ The prior documentation fix is retained; MATLAB replay reports status-position d
 The mw-test launcher currently treats Rust targets as pytest arguments; checking a supported focused invocation before changing test code.
 Strengthened indexed-form coverage so unavailable forms need a reason in both C pages.
 mw-test cannot execute Rust tests: it appends --collect-only to cargo test; using the equivalent focused Cargo commands for evidence.
+Focused C verification passed: 53 library tests and 8 number-form integration tests, including indexed coverage and 2^53+1 rejection.
+Formatting, lint-standard checker and focused Python lint passed; generator checks are current. Checking the retained MATLAB diagnostic directly next.
+The documentation regression test passes. Focused C clippy is running; investigating MATLAB skipped-name expectations after generator filtering.
