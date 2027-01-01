@@ -27,7 +27,7 @@ fn generate(option: &str) -> Option<Output> {
 fn supported_c_exports_are_bound_and_borrowed_lists_are_skipped() {
     // Given scalar, structured, text and borrowed-list exports, when the MATLAB
     // generator classifies the header, then supported exports are bound and
-    // borrowed lists and the separate ratio/integer forms remain skipped.
+    // borrowed lists, caller-owned batches and separate ratio/integer forms remain skipped.
     if !repository_present() || !tool_present("python3", "--version") {
         return;
     }
