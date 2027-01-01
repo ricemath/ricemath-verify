@@ -1,0 +1,185 @@
+namespace ricemath_verify
+
+// Not ported: x_bin_ratio: it takes an ExactNumber (an integer or a ratio) from the number module, which has no Blood port.
+
+// The input axis of a histogram: the range lo..=hi and its scale.
+@derive(Copy)
+pub enum Axis {
+    Linear { lo: f64, hi: f64 },
+    Log10 { lo: f64, hi: f64 }
+}
+
+// The place of an input value on an Axis.
+@derive(Copy, Eq)
+pub enum XBin {
+    Bin { index: u64 },
+    Under,
+    Over,
+    Nan
+}
+
+priv fn axis_lo(axis: Axis) -> f64 { match axis { .Linear { lo, hi } => lo, .Log10 { lo, hi } => lo } }
+priv fn axis_hi(axis: Axis) -> f64 { match axis { .Linear { lo, hi } => hi, .Log10 { lo, hi } => hi } }
+priv fn axis_is_linear(axis: Axis) -> bool { match axis { .Linear { lo, hi } => true, .Log10 { lo, hi } => false } }
+
+priv fn axis_same(a: Axis, b: Axis) -> bool {
+    axis_is_linear(a) == axis_is_linear(b) && axis_lo(a) == axis_lo(b) && axis_hi(a) == axis_hi(b)
+}
+
+// The ends of a valid axis, or the error of the first rule that fails.
+priv fn axis_ends(axis: Axis) -> (f64, f64) fails { Error } {
+    let lo = finite_input("lo", axis_lo(axis))?
+    if !axis_is_linear(axis) && lo <= 0.0 {
+        fail .InvalidInput { name: "lo", reason: "must be greater than 0" }
+    }
+    let hi = finite_input("hi", axis_hi(axis))?
+    if hi <= lo { fail .InvalidInput { name: "hi", reason: "must be greater than lo" } }
+    if axis_is_linear(axis) && !std.f64.is_finite(hi - lo) {
+        fail .InvalidInput { name: "hi", reason: "hi - lo must be finite" }
+    }
+    (lo, hi)
+}
+
+// The number of input bins, when 1 <= bins <= 65536.
+priv fn x_count(bins: u64) -> u64 fails { Error } {
+    if bins < 1 || bins > 65536 { fail .InvalidInput { name: "bins", reason: "must be from 1 to 65536" } }
+    bins
+}
+
+// The integer value of a whole number from 0 to 65535, read from the bit pattern of 2^52 + v.
+priv fn whole(v: f64) -> u64 {
+    let two52: f64 = 4503599627370496.0
+    std.f64.to_bits(v + two52) - std.f64.to_bits(two52)
+}
+
+pub fn x_bin(axis: Axis, bins: u64, x: f64) -> XBin fails { Error } {
+    let (lo, hi) = axis_ends(axis)?
+    let count = x_count(bins)?
+    if std.f64.is_nan(x) { return .Nan }
+    if x < lo { return .Under }
+    if x > hi { return .Over }
+    let t: f64 = if x >= hi { 1.0 }
+        else if axis_is_linear(axis) { (x - lo) / (hi - lo) }
+        else {
+            let start = log10(lo)
+            (log10(x) - start) / (log10(hi) - start)
+        }
+    let i = std.f64.floor(t * count.to_f64())
+    let top = (count - 1).to_f64()
+    // A NaN goes to the first bin, as `max` before `min` does in Rust.
+    if !(i > 0.0) { i = 0.0 }
+    if i > top { i = top }
+    .Bin { index: whole(i) }
+}
+
+pub fn x_bin_f32(axis: Axis, bins: u64, x: f32) -> XBin fails { Error } {
+    x_bin(axis, bins, x.to_f64())?
+}
+
+pub fn error_bin(bins: u64, ulps: Option<u64>) -> u64 fails { Error } {
+    if bins < 3 || bins > 66 { fail .InvalidInput { name: "bins", reason: "must be from 3 to 66" } }
+    match ulps {
+        .None => bins - 1,
+        .Some(d) => {
+            let length: u64 = 0
+            let rest = d
+            loop {
+                if rest == 0 { break }
+                rest = rest >> 1
+                length = length + 1
+            }
+            if length > bins - 2 { bins - 2 } else { length }
+        }
+    }
+}
+
+// The counts of a heat map: x input bins on an Axis by y error bins, and the inputs in no input bin.
+// A count stays at the largest u64 when it gets there.
+pub struct Histogram { priv axis: Axis, priv x: u64, priv y: u64, priv cells: Vec<u64>, priv under: u64, priv over: u64, priv nan: u64 }
+
+priv fn saturating_add(a: u64, b: u64) -> u64 {
+    if b > std.u64.MAX - a { std.u64.MAX } else { a + b }
+}
+
+pub fn Histogram.new(axis: Axis, x: u64, y: u64) -> Histogram fails { Error } {
+    axis_ends(axis)?
+    x_count(x)?
+    error_bin(y, .None)?
+    let cells: Vec<u64> = Vec.new()
+    for k in 0u64..x * y { cells.push(0) }
+    Histogram { axis, x, y, cells, under: 0, over: 0, nan: 0 }
+}
+
+pub fn Histogram.add(mut h: Histogram, x: f64, ulps: Option<u64>) {
+    // new checked the axis, x and y, so neither function gives an error here.
+    let place = try x_bin(h.axis, h.x, x)
+    match place {
+        .Ok(.Bin { index }) => {
+            match try error_bin(h.y, ulps) {
+                .Ok(j) => {
+                    let k = index * h.y + j
+                    h.cells[k] = saturating_add(h.cells[k], 1)
+                },
+                .Err(e) => {}
+            }
+        },
+        .Ok(.Under) => { h.under = saturating_add(h.under, 1) },
+        .Ok(.Over) => { h.over = saturating_add(h.over, 1) },
+        .Ok(.Nan) => { h.nan = saturating_add(h.nan, 1) },
+        .Err(e) => {}
+    }
+}
+
+pub fn Histogram.axis(h: Histogram) -> Axis { h.axis }
+
+pub fn Histogram.cell(h: Histogram, i: u64, j: u64) -> u64 {
+    if i >= h.x || j >= h.y { return 0 }
+    h.cells[i * h.y + j]
+}
+
+pub fn Histogram.under(h: Histogram) -> u64 { h.under }
+pub fn Histogram.over(h: Histogram) -> u64 { h.over }
+pub fn Histogram.nan(h: Histogram) -> u64 { h.nan }
+
+pub fn merge_histograms(mut into: Histogram, from: Histogram) fails { Error } {
+    if !axis_same(into.axis, from.axis) {
+        fail .InvalidInput { name: "from", reason: "must have the same axis" }
+    }
+    for k in 0u64..into.cells.len() { into.cells[k] = saturating_add(into.cells[k], from.cells[k]) }
+    into.under = saturating_add(into.under, from.under)
+    into.over = saturating_add(into.over, from.over)
+    into.nan = saturating_add(into.nan, from.nan)
+}
+
+pub fn histogram_total(h: Histogram) -> u64 {
+    let total: u64 = 0
+    for k in 0u64..h.cells.len() { total = saturating_add(total, h.cells[k]) }
+    total = saturating_add(total, h.under)
+    total = saturating_add(total, h.over)
+    saturating_add(total, h.nan)
+}
+
+// A sum of u64 values in 128 bits; it cannot overflow for 65536 * 66 values.
+priv fn wide_plus(a: Wide, v: u64) -> Wide {
+    match wide_add(a, Wide { lo: v }) { .Some(w) => w, .None => a }
+}
+
+pub fn error_quantile(h: Histogram, num: u64, den: u64) -> Option<u64> fails { Error } {
+    if den == 0 { fail .InvalidInput { name: "den", reason: "must be nonzero" } }
+    if num > den { fail .InvalidInput { name: "num", reason: "must not exceed den" } }
+    let n = Wide {}
+    for k in 0u64..h.cells.len() { n = wide_plus(n, h.cells[k]) }
+    // Split before multiplication: n can exceed u64, but n % den and num cannot.
+    let (whole_part, rest) = wide_div(n, den)
+    let scaled = wide_mul_u64(whole_part, num) ?? whole_part
+    let (ceil_part, ceil_rest) = wide_div(wide_mul_full(rest, num), den)
+    let bump: u64 = if ceil_rest != 0 { 1 } else { 0 }
+    let rank = wide_plus(wide_plus(scaled, ceil_part.lo), bump)
+    if rank.hi == 0 && rank.lo == 0 { rank = Wide { lo: 1 } }
+    let cumulative = Wide {}
+    for j in 0u64..h.y {
+        for i in 0u64..h.x { cumulative = wide_plus(cumulative, h.cells[i * h.y + j]) }
+        if wide_ge(cumulative, rank) { return .Some(j) }
+    }
+    .None
+}

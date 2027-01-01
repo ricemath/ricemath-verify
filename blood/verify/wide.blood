@@ -50,3 +50,38 @@ priv fn ordinal_distance(a: u64, b: u64, sign: u64) -> Option<u64> {
         else if x.lo >= y.lo { wide_sub(x, y) } else { wide_sub(y, x) }
     match magnitude { .Some(v) if v.hi == 0 => .Some(v.lo), _ => .None }
 }
+
+// Full 128-bit product of two 64-bit words, from four 32-bit partial products.
+@overflow(wrap)
+priv fn wide_mul_full(a: u64, b: u64) -> Wide {
+    let mask: u64 = 0xffffffff
+    let a0 = a & mask
+    let a1 = a >> 32
+    let b0 = b & mask
+    let b1 = b >> 32
+    let p00 = a0 * b0
+    let p01 = a0 * b1
+    let p10 = a1 * b0
+    let p11 = a1 * b1
+    let mid = p01 + p10
+    let mid_carry: u64 = if mid < p01 { 1 } else { 0 }
+    let lo = p00 + (mid << 32)
+    let lo_carry: u64 = if lo < p00 { 1 } else { 0 }
+    let hi = p11 + (mid >> 32) + (mid_carry << 32) + lo_carry
+    Wide { hi, lo }
+}
+
+// Wide times a 64-bit word; None when the product does not fit in 128 bits.
+@overflow(wrap)
+priv fn wide_mul_u64(a: Wide, b: u64) -> Option<Wide> {
+    let low = wide_mul_full(a.lo, b)
+    let high = wide_mul_full(a.hi, b)
+    if high.hi != 0 { return .None }
+    let top = high.lo + low.hi
+    if top < high.lo { return .None }
+    .Some(Wide { hi: top, lo: low.lo })
+}
+
+priv fn wide_ge(a: Wide, b: Wide) -> bool {
+    a.hi > b.hi || (a.hi == b.hi && a.lo >= b.lo)
+}

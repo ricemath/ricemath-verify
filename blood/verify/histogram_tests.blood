@@ -1,0 +1,125 @@
+namespace ricemath_verify
+
+@timeout(ms: 1000)
+test "x_bin linear normal cases and edges" {
+    let axis = Axis.Linear { lo: 0.0, hi: 8.0 }
+    assert(x_bin(axis, 4, 5.0)? == .Bin { index: 2 })
+    assert(x_bin(axis, 4, 8.0)? == .Bin { index: 3 })
+    assert(x_bin(axis, 4, 0.0)? == .Bin { index: 0 })
+    assert(x_bin(axis, 4, -1.0)? == .Under)
+    assert(x_bin(axis, 4, 9.0)? == .Over)
+    assert(x_bin(axis, 4, std.f64.from_bits(0x7ff8000000000000))? == .Nan)
+    assert(x_bin(axis, 4, std.f64.from_bits(0xfff0000000000000))? == .Under)
+    assert(x_bin(axis, 4, std.f64.from_bits(0x7ff0000000000000))? == .Over)
+    assert(x_bin_f32(axis, 4, 5.0f32)? == .Bin { index: 2 })
+}
+
+@timeout(ms: 1000)
+test "x_bin log10 axis" {
+    let axis = Axis.Log10 { lo: 1.0, hi: 100.0 }
+    assert(x_bin(axis, 2, 5.0)? == .Bin { index: 0 })
+    assert(x_bin(axis, 2, 50.0)? == .Bin { index: 1 })
+    assert(x_bin(axis, 2, 100.0)? == .Bin { index: 1 })
+    assert(x_bin(axis, 2, 0.0)? == .Under)
+    assert(x_bin(axis, 2, -3.0)? == .Under)
+    assert(x_bin(axis, 2, 101.0)? == .Over)
+}
+
+@timeout(ms: 1000)
+test "x_bin error cases in rule order" {
+    let inf = std.f64.from_bits(0x7ff0000000000000)
+    assert((try x_bin(Axis.Linear { lo: inf, hi: 1.0 }, 4, 0.0)) == .Err(Error.InvalidInput { name: "lo", reason: "must be finite" }))
+    assert((try x_bin(Axis.Linear { lo: 0.0, hi: inf }, 4, 0.0)) == .Err(Error.InvalidInput { name: "hi", reason: "must be finite" }))
+    assert((try x_bin(Axis.Linear { lo: 1.0, hi: 1.0 }, 4, 0.0)) == .Err(Error.InvalidInput { name: "hi", reason: "must be greater than lo" }))
+    let big = std.f64.MAX
+    assert((try x_bin(Axis.Linear { lo: -big, hi: big }, 4, 0.0)) == .Err(Error.InvalidInput { name: "hi", reason: "hi - lo must be finite" }))
+    assert((try x_bin(Axis.Log10 { lo: 0.0, hi: 1.0 }, 4, 0.5)) == .Err(Error.InvalidInput { name: "lo", reason: "must be greater than 0" }))
+    assert((try x_bin(Axis.Linear { lo: 0.0, hi: 1.0 }, 0, 0.5)) == .Err(Error.InvalidInput { name: "bins", reason: "must be from 1 to 65536" }))
+    assert((try x_bin(Axis.Linear { lo: 0.0, hi: 1.0 }, 65537, 0.5)) == .Err(Error.InvalidInput { name: "bins", reason: "must be from 1 to 65536" }))
+    assert(x_bin(Axis.Linear { lo: 0.0, hi: 1.0 }, 65536, 0.5)? == .Bin { index: 32768 })
+}
+
+@timeout(ms: 1000)
+test "error_bin bit length and limits" {
+    assert(error_bin(8, .Some(0))? == 0)
+    assert(error_bin(8, .Some(1))? == 1)
+    assert(error_bin(8, .Some(3))? == 2)
+    assert(error_bin(8, .Some(4))? == 3)
+    assert(error_bin(8, .None)? == 7)
+    assert(error_bin(8, .Some(std.u64.MAX))? == 6)
+    assert(error_bin(66, .Some(std.u64.MAX))? == 64)
+    assert(error_bin(3, .Some(5))? == 1)
+    assert((try error_bin(2, .None)) == .Err(Error.InvalidInput { name: "bins", reason: "must be from 3 to 66" }))
+    assert((try error_bin(67, .None)) == .Err(Error.InvalidInput { name: "bins", reason: "must be from 3 to 66" }))
+}
+
+@timeout(ms: 1000)
+test "histogram new add and counts" {
+    let h = Histogram.new(Axis.Linear { lo: 0.0, hi: 4.0 }, 4, 8)?
+    assert(h.cell(0, 0) == 0)
+    h.add(1.5, .Some(0))
+    h.add(1.5, .Some(0))
+    h.add(-1.0, .Some(5))
+    h.add(9.0, .None)
+    h.add(std.f64.from_bits(0x7ff8000000000000), .Some(1))
+    h.add(3.0, .None)
+    assert(h.cell(1, 0) == 2)
+    assert(h.cell(3, 7) == 1)
+    assert(h.cell(4, 0) == 0)
+    assert(h.cell(0, 8) == 0)
+    assert(h.under() == 1 && h.over() == 1 && h.nan() == 1)
+    assert(histogram_total(h) == 6)
+    assert(axis_lo(h.axis()) == 0.0 && axis_hi(h.axis()) == 4.0 && axis_is_linear(h.axis()))
+}
+
+@timeout(ms: 1000)
+test "histogram new error cases" {
+    assert((try Histogram.new(Axis.Linear { lo: 1.0, hi: 0.0 }, 4, 8)) is Err)
+    assert((try Histogram.new(Axis.Linear { lo: 0.0, hi: 1.0 }, 0, 8)) is Err)
+    assert((try Histogram.new(Axis.Linear { lo: 0.0, hi: 1.0 }, 4, 2)) is Err)
+}
+
+@timeout(ms: 1000)
+test "merge histograms and axis mismatch" {
+    let a = Histogram.new(Axis.Linear { lo: 0.0, hi: 4.0 }, 4, 8)?
+    let b = Histogram.new(Axis.Linear { lo: 0.0, hi: 4.0 }, 4, 8)?
+    a.add(0.5, .Some(0))
+    b.add(0.5, .Some(0))
+    b.add(-1.0, .None)
+    merge_histograms(mut a, b)?
+    assert(a.cell(0, 0) == 2 && a.under() == 1)
+    let c = Histogram.new(Axis.Log10 { lo: 1.0, hi: 4.0 }, 4, 8)?
+    assert((try merge_histograms(mut a, c)) == .Err(Error.InvalidInput { name: "from", reason: "must have the same axis" }))
+}
+
+@timeout(ms: 1000)
+test "error_quantile ranks and errors" {
+    let h = Histogram.new(Axis.Linear { lo: 0.0, hi: 4.0 }, 4, 8)?
+    assert(error_quantile(h, 1, 2)? == .None)
+    h.add(0.5, .Some(0))
+    h.add(0.5, .Some(1))
+    h.add(0.5, .Some(3))
+    h.add(0.5, .Some(3))
+    assert(error_quantile(h, 0, 1)? == .Some(0))
+    assert(error_quantile(h, 1, 4)? == .Some(0))
+    assert(error_quantile(h, 1, 2)? == .Some(1))
+    assert(error_quantile(h, 1, 1)? == .Some(2))
+    assert((try error_quantile(h, 1, 0)) == .Err(Error.InvalidInput { name: "den", reason: "must be nonzero" }))
+    assert((try error_quantile(h, 2, 1)) == .Err(Error.InvalidInput { name: "num", reason: "must not exceed den" }))
+}
+
+@timeout(ms: 1000)
+test "histogram counts saturate and quantile uses wide sums" {
+    let h = Histogram.new(Axis.Linear { lo: 0.0, hi: 4.0 }, 2, 4)?
+    h.cells[0] = std.u64.MAX
+    h.cells[1] = std.u64.MAX
+    h.cells[4] = std.u64.MAX
+    h.add(0.5, .Some(0))
+    assert(h.cell(0, 0) == std.u64.MAX)
+    assert(histogram_total(h) == std.u64.MAX)
+    // n = 3 * (2^64 - 1) does not fit in 64 bits: column 0 holds 2 of the 3 parts.
+    assert(error_quantile(h, 1, 1)? == .Some(1))
+    assert(error_quantile(h, 1, 2)? == .Some(0))
+    assert(error_quantile(h, 2, 3)? == .Some(0))
+    assert(error_quantile(h, 3, 4)? == .Some(1))
+}

@@ -20,3 +20,23 @@ test "wide division including full remainder width" {
     assert(wide_div(Wide { lo: 7 }, 3) == (Wide { lo: 2 }, 1u64))
     assert(wide_div(Wide {}, 3) == (Wide {}, 0u64))
 }
+
+@timeout(ms: 1000)
+test "wide full product carry and largest values" {
+    let max = std.u64.MAX
+    assert(wide_mul_full(max, max) == Wide { hi: max - 1, lo: 1 })
+    assert(wide_mul_full(0, max) == Wide {})
+    assert(wide_mul_full(0x100000000, 0x100000000) == Wide { hi: 1, lo: 0 })
+    assert(wide_mul_full(3, 5) == Wide { lo: 15 })
+    assert(wide_mul_u64(Wide { hi: 1 }, 2) == .Some(Wide { hi: 2 }))
+    assert(wide_mul_u64(Wide { hi: max }, 2) == .None)
+    assert(wide_mul_u64(Wide { lo: max }, max) == .Some(Wide { hi: max - 1, lo: 1 }))
+    assert(wide_mul_u64(Wide { hi: max, lo: max }, 1) == .Some(Wide { hi: max, lo: max }))
+}
+
+@timeout(ms: 1000)
+test "wide comparison" {
+    assert(wide_ge(Wide { hi: 1 }, Wide { lo: std.u64.MAX }))
+    assert(!wide_ge(Wide { lo: 1 }, Wide { lo: 2 }))
+    assert(wide_ge(Wide { lo: 2 }, Wide { lo: 2 }))
+}
