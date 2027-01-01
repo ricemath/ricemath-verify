@@ -65,19 +65,20 @@ package body Gap_Checks is
       end Oracles;
 
       procedure Scan (Name : String) is
-         File : Ada.Text_IO.File_Type;
-         Directory : constant String := Ada.Directories.Containing_Directory (Fixture_Dir) & "/data/";
+         File      : Ada.Text_IO.File_Type;
+         Directory : constant String :=
+           Ada.Directories.Containing_Directory (Fixture_Dir) & "/data/";
       begin
          Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Directory & Name);
          while not Ada.Text_IO.End_Of_File (File) loop
             declare
-               Line : constant String := Ada.Text_IO.Get_Line (File);
-               Fn : constant String := Field (Line, 1);
-               Args : constant String := Field (Line, 3);
-               Label : constant String := Type_Name & " " & Fn & " " & Args;
+               Line   : constant String := Ada.Text_IO.Get_Line (File);
+               Fn     : constant String := Field (Line, 1);
+               Args   : constant String := Field (Line, 3);
+               Label  : constant String := Type_Name & " " & Fn & " " & Args;
                Signed : constant Boolean := Name = "fractional_signed.tsv";
-               Err : constant String := (if Signed then Field (Line, 8) else Field (Line, 4));
-               Want : constant String := Field (Line, (if Signed then 4 else 5));
+               Err    : constant String := (if Signed then Field (Line, 8) else Field (Line, 4));
+               Want   : constant String := Field (Line, (if Signed then 4 else 5));
 
                procedure Error_Row (Ok : Boolean; Failure : Error) is
                begin
@@ -94,12 +95,15 @@ package body Gap_Checks is
                      Check (V.To_Bits (R.Value) = Hex (Want), Label);
                   else
                      declare
-                        O : constant Long_Float := Long_Float'Value (Want);
-                        K : constant Long_Float := Long_Float'Value (Field (Line, 6));
-                        Tiny : constant Long_Float := Long_Float'Scaling (1.0, Real'Machine_Emin - 1);
+                        O    : constant Long_Float := Long_Float'Value (Want);
+                        K    : constant Long_Float := Long_Float'Value (Field (Line, 6));
+                        Tiny : constant Long_Float :=
+                          Long_Float'Scaling (1.0, Real'Machine_Emin - 1);
                      begin
-                        Check (abs (Long_Float (R.Value) - O) <=
-                          K * (Long_Float (Real'Model_Epsilon) * abs O + Tiny), Label);
+                        Check
+                          (abs (Long_Float (R.Value) - O)
+                           <= K * (Long_Float (Real'Model_Epsilon) * abs O + Tiny),
+                           Label);
                      end;
                   end if;
                end Value_Row;
@@ -110,33 +114,41 @@ package body Gap_Checks is
                      Value_Row (W.L1_Norm (List (Args)));
                   elsif Fn = "rel_l1_error" then
                      Rows (2) := Rows (2) + 1;
-                     Value_Row (W.Rel_L1_Error (List (Item (Args, '|', 1)), List (Item (Args, '|', 2))));
+                     Value_Row
+                       (W.Rel_L1_Error (List (Item (Args, '|', 1)), List (Item (Args, '|', 2))));
                   elsif Fn = "max_ulp_distance" then
                      Rows (3) := Rows (3) + 1;
                      declare
-                        R : constant W.Distance_Max_Result := W.Max_Ulp_Distance
-                          (List (Item (Args, '|', 1)), List (Item (Args, '|', 2)));
+                        R : constant W.Distance_Max_Result :=
+                          W.Max_Ulp_Distance
+                            (List (Item (Args, '|', 1)), List (Item (Args, '|', 2)));
                      begin
                         if Err /= "-" then
                            Error_Row (R.Ok, (if R.Ok then Invalid ("", "") else R.Failure));
                         else
-                           Check (R.Ok and then R.Value = Interfaces.Unsigned_64'Value (Item (Want, '@', 1))
-                             and then R.Position = Natural'Value (Item (Want, '@', 2)), Label);
+                           Check
+                             (R.Ok
+                              and then R.Value = Interfaces.Unsigned_64'Value (Item (Want, '@', 1))
+                              and then R.Position = Natural'Value (Item (Want, '@', 2)),
+                              Label);
                         end if;
                      end;
                   elsif Fn = "min_abs" or else Fn = "min_rel" then
                      if Fn = "min_abs" then
                         Rows (4) := Rows (4) + 1;
-                        Value_Row (T.Min_Abs (Arg (Item (Args, ',', 1)), Arg (Item (Args, ',', 2))), True);
+                        Value_Row
+                          (T.Min_Abs (Arg (Item (Args, ',', 1)), Arg (Item (Args, ',', 2))), True);
                      else
                         Rows (5) := Rows (5) + 1;
-                        Value_Row (T.Min_Rel (Arg (Item (Args, ',', 1)), Arg (Item (Args, ',', 2))), True);
+                        Value_Row
+                          (T.Min_Rel (Arg (Item (Args, ',', 1)), Arg (Item (Args, ',', 2))), True);
                      end if;
                   elsif Fn = "signed_ulp_error" then
                      Rows (6) := Rows (6) + 1;
                      declare
-                        R : constant V.Long_Result := V.Signed_Ulp_Error
-                          (Long_Arg (Item (Args, ',', 1)), Arg (Item (Args, ',', 2)));
+                        R : constant V.Long_Result :=
+                          V.Signed_Ulp_Error
+                            (Long_Arg (Item (Args, ',', 1)), Arg (Item (Args, ',', 2)));
                      begin
                         if Err /= "ok" then
                            Error_Row (R.Ok, (if R.Ok then Invalid ("", "") else R.Failure));
@@ -147,33 +159,40 @@ package body Gap_Checks is
                   elsif Fn = "max_ulp_error" then
                      Rows (7) := Rows (7) + 1;
                      declare
-                        R : constant W.Ulp_Max_Result := W.Max_Ulp_Error
-                          (Oracles (Item (Args, '|', 1)), List (Item (Args, '|', 2)));
+                        R : constant W.Ulp_Max_Result :=
+                          W.Max_Ulp_Error
+                            (Oracles (Item (Args, '|', 1)), List (Item (Args, '|', 2)));
                      begin
                         if Err /= "ok" then
                            Error_Row (R.Ok, (if R.Ok then Invalid ("", "") else R.Failure));
                         else
-                           Check (R.Ok and then R.Value = Long_Arg (Want)
-                             and then R.Position = Natural'Value (Field (Line, 7)), Label);
+                           Check
+                             (R.Ok
+                              and then R.Value = Long_Arg (Want)
+                              and then R.Position = Natural'Value (Field (Line, 7)),
+                              Label);
                         end if;
                      end;
                   elsif Fn = "growth_fit" then
                      Rows (8) := Rows (8) + 1;
                      declare
-                        R : constant W.Fit_Result := W.Growth_Fit
-                          (List (Item (Args, '|', 1)), List (Item (Args, '|', 2)));
+                        R : constant W.Fit_Result :=
+                          W.Growth_Fit (List (Item (Args, '|', 1)), List (Item (Args, '|', 2)));
                      begin
                         if Err /= "-" then
                            Error_Row (R.Ok, (if R.Ok then Invalid ("", "") else R.Failure));
                         else
                            if R.Ok then
                               declare
-                                 O : constant Long_Float := Long_Float'Value (Want);
-                                 K : constant Long_Float := Long_Float'Value (Field (Line, 6));
-                                 Value : constant Real := (if Field (Line, 8) = "0" then R.P else R.C);
+                                 O     : constant Long_Float := Long_Float'Value (Want);
+                                 K     : constant Long_Float := Long_Float'Value (Field (Line, 6));
+                                 Value : constant Real :=
+                                   (if Field (Line, 8) = "0" then R.P else R.C);
                               begin
-                                 Check (abs (Long_Float (Value) - O) <=
-                                   K * Long_Float (Real'Model_Epsilon) * (abs O + 1.0), Label);
+                                 Check
+                                   (abs (Long_Float (Value) - O)
+                                    <= K * Long_Float (Real'Model_Epsilon) * (abs O + 1.0),
+                                    Label);
                               end;
                            else
                               Check (False, Label & " " & Message (R.Failure));
@@ -197,12 +216,20 @@ package body Gap_Checks is
       Ada.Text_IO.Put_Line (Type_Name & " eight gap functions replayed");
    end Replay_Type;
 
-   procedure Replay_Single is new Replay_Type
-     (Float, Ricemath_Verify.Single, Ricemath_Verify.Single_Tolerance,
-      Ricemath_Verify.Single_Vector, "f32");
-   procedure Replay_Double is new Replay_Type
-     (Long_Float, Ricemath_Verify.Double, Ricemath_Verify.Double_Tolerance,
-      Ricemath_Verify.Double_Vector, "f64");
+   procedure Replay_Single is new
+     Replay_Type
+       (Float,
+        Ricemath_Verify.Single,
+        Ricemath_Verify.Single_Tolerance,
+        Ricemath_Verify.Single_Vector,
+        "f32");
+   procedure Replay_Double is new
+     Replay_Type
+       (Long_Float,
+        Ricemath_Verify.Double,
+        Ricemath_Verify.Double_Tolerance,
+        Ricemath_Verify.Double_Vector,
+        "f64");
 
    function Replay return Natural is
    begin

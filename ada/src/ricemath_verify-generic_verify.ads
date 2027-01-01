@@ -66,7 +66,8 @@ package Ricemath_Verify.Generic_Verify is
    function Rel_Error (Expected, Got : Real) return Real_Result;
    function Ulp_Distance (A, B : Real) return Distance_Result;
    function Ulp_Size (X : Real) return Real_Result;
-   function Signed_Ulp_Error (Oracle : Long_Float; Got : Real) return Long_Result;
+   function Signed_Ulp_Error
+     (Oracle : Long_Float; Got : Real) return Long_Result;
    function Ulp_Error (Oracle : Long_Float; Got : Real) return Long_Result;
 
 end Ricemath_Verify.Generic_Verify;

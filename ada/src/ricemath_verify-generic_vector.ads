@@ -28,8 +28,9 @@ package Ricemath_Verify.Generic_Vector is
    type Distance_Max_Result (Ok : Boolean := False) is record
       case Ok is
          when True =>
-            Value : Interfaces.Unsigned_64;
+            Value    : Interfaces.Unsigned_64;
             Position : Natural;
+
          when False =>
             Failure : Error;
       end case;
@@ -39,8 +40,9 @@ package Ricemath_Verify.Generic_Vector is
    type Ulp_Max_Result (Ok : Boolean := False) is record
       case Ok is
          when True =>
-            Value : Long_Float;
+            Value    : Long_Float;
             Position : Natural;
+
          when False =>
             Failure : Error;
       end case;
@@ -50,6 +52,7 @@ package Ricemath_Verify.Generic_Vector is
       case Ok is
          when True =>
             P, C : Real;
+
          when False =>
             Failure : Error;
       end case;
@@ -57,8 +60,10 @@ package Ricemath_Verify.Generic_Vector is
 
    function L1_Norm (X : Vector) return V.Real_Result;
    function Rel_L1_Error (Expected, Got : Vector) return V.Real_Result;
-   function Max_Ulp_Distance (Expected, Got : Vector) return Distance_Max_Result;
-   function Max_Ulp_Error (Oracle : Oracle_Vector; Got : Vector) return Ulp_Max_Result;
+   function Max_Ulp_Distance
+     (Expected, Got : Vector) return Distance_Max_Result;
+   function Max_Ulp_Error
+     (Oracle : Oracle_Vector; Got : Vector) return Ulp_Max_Result;
    --  Fits log2(error) = P * log2(size) + C with centered sums in binary64.
    function Growth_Fit (Sizes, Errors : Vector) return Fit_Result;
 

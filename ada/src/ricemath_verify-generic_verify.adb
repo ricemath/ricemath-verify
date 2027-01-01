@@ -155,7 +155,9 @@ package body Ricemath_Verify.Generic_Verify is
       return (Ok => True, Value => From_Bits (Bits));
    end Ulp_Size;
 
-   function Signed_Ulp_Error (Oracle : Long_Float; Got : Real) return Long_Result is
+   function Signed_Ulp_Error
+     (Oracle : Long_Float; Got : Real) return Long_Result
+   is
       Emin      : constant Integer := Real'Machine_Emin - 1;
       Precision : constant Integer := Real'Machine_Mantissa;
    begin
