@@ -1,7 +1,7 @@
 //! SVERIF-2 checks: the replay of the fresh oracle points of
 //! `tests/sverif/generated/fresh_points.tsv` and the tests of the statements of
-//! `docs/sverif/dod.md` that had no test before. An ignored test names a finding of
-//! `docs/sverif/report.md`.
+//! `docs/sverif/dod.md` that had no test before. Remaining proof gaps are recorded
+//! in `docs/sverif/followups.md`.
 
 mod common;
 #[path = "support/tool_present.rs"]
@@ -47,18 +47,34 @@ fn fresh_rows() -> Vec<Fresh> {
         .collect()
 }
 
-/// Checks `y` against the oracle `o` with the bound `4 (eps |o| + tiny)` of the route
-/// tolerances (and route X with `bound + |x - o|`); returns a failure text.
+/// Compare finite oracle values using the route bound; absolute errors are exact.
+/// The factor 4 and `MIN_POSITIVE` follow `spec/metric_rel.yaml` and the shared
+/// replay helper. This finite-sample bound is not a worst-case accuracy proof.
 fn within<T: Float>(row: &Fresh, y: f64) -> Option<String> {
-    let o: f64 = row.value.parse().unwrap_or(f64::NAN);
-    let bound = 4.0 * (T::EPSILON.to_f64() * o.abs() + T::MIN_POSITIVE.to_f64());
+    let Ok(o) = row.value.parse::<f64>() else {
+        return Some(format!("invalid oracle value: {}", row.value));
+    };
+    if !y.is_finite() || !o.is_finite() {
+        return Some(format!("nonfinite result or oracle: {y}, {o}"));
+    }
+    let bound = if row.function == "abs_error" {
+        0.0
+    } else {
+        4.0 * (T::EPSILON.to_f64() * o.abs() + T::MIN_POSITIVE.to_f64())
+    };
     if (y - o).abs() > bound {
         return Some(format!(
             "{} {} {}: want {o:e}, got {y:e}",
             row.function, row.ty, row.args
         ));
     }
-    let x = row.upstream.as_ref()?.parse::<f64>().ok()?;
+    let x = row.upstream.as_ref()?;
+    let Ok(x) = x.parse::<f64>() else {
+        return Some(format!("invalid upstream value: {x}"));
+    };
+    if !x.is_finite() {
+        return Some(format!("nonfinite upstream value: {x}"));
+    }
     ((y - x).abs() > bound + (x - o).abs()).then(|| {
         format!(
             "{} {} {}: upstream {x:e}, got {y:e}",
@@ -89,7 +105,12 @@ fn replay<T: Float>() -> (usize, Vec<String>) {
             }
             "ulp_size" => {
                 let text = ulp_size(a[0]).map(common::hex);
-                if text.as_deref().ok() != Some(row.value.as_str()) {
+                if text.as_deref().ok() != Some(row.value.as_str())
+                    || row.upstream.as_ref().is_some_and(|x| {
+                        text.as_deref().ok()
+                            != Some(common::hex(common::float::<T>(x).abs()).as_str())
+                    })
+                {
                     failed.push(format!(
                         "ulp_size {}: want {}, got {text:?}",
                         row.args, row.value
@@ -107,10 +128,7 @@ fn replay<T: Float>() -> (usize, Vec<String>) {
         match (&row.error, got) {
             (Some(want), Err(e)) if common::token(&e) == *want => {}
             (None, Ok(y)) if is_ulp_error => {
-                let o: f64 = row.value.parse().unwrap_or(f64::NAN);
-                if (y - o).abs() > 4.0 * (f64::EPSILON * o.abs() + f64::MIN_POSITIVE) {
-                    failed.push(format!("ulp_error {}: want {o:e}, got {y:e}", row.args));
-                }
+                failed.extend(within::<f64>(row, y));
             }
             (None, Ok(y)) => failed.extend(within::<T>(row, y)),
             (want, got) => failed.push(format!(
@@ -2807,8 +2825,7 @@ fn d6_5_citation_entries_have_fields() {
         }
     }
     assert!(entries >= 18, "{entries} entries");
-    // Measured gap: the statement asks for a `work` key in every entry; most entries lack it
-    // (finding F5 in docs/sverif/report.md).
+    // F5 remains a provenance gap, not evidence of an external source being read.
     assert_eq!((entries, without_work), (19, 16));
     assert!(gaps.is_empty(), "{gaps:?}");
     no_verified_claims();
@@ -3444,4 +3461,85 @@ fn d5_13_c_callback_failure_gives_io_and_go_passes_the_error_through() {
         !field.contains("IoError{"),
         "Go writers wrap the error in IoError"
     );
+}
+
+#[test]
+fn fresh_replay_rejects_nonfinite_and_malformed_results() {
+    let mut row = Fresh {
+        function: "rel_error".to_string(),
+        ty: "f64".to_string(),
+        args: String::new(),
+        error: None,
+        value: "1".to_string(),
+        upstream: None,
+    };
+    assert!(within::<f64>(&row, f64::NAN).is_some());
+    assert!(within::<f64>(&row, f64::INFINITY).is_some());
+    row.value = "invalid".to_string();
+    assert!(within::<f64>(&row, 1.0).is_some());
+    row.value = "NaN".to_string();
+    assert!(within::<f64>(&row, 1.0).is_some());
+    row.value = "1".to_string();
+    row.upstream = Some("invalid".to_string());
+    assert!(within::<f64>(&row, 1.0).is_some());
+    row.upstream = Some("NaN".to_string());
+    assert!(within::<f64>(&row, 1.0).is_some());
+    row.upstream = None;
+    assert!(within::<f64>(&row, 1.0).is_none());
+    row.function = "abs_error".to_string();
+    assert!(within::<f64>(&row, 1.0 + f64::EPSILON).is_some());
+    assert!(within::<f32>(&row, 1.0 + f64::from(f32::EPSILON)).is_some());
+}
+
+#[test]
+fn d3_16_saturated_histogram_add_merge_and_total() {
+    use ricemath_verify::histogram::{Axis, Histogram, histogram_total, merge_histograms};
+    let mut h = ok(Histogram::<1, 3>::new(Axis::Linear { lo: 0.0, hi: 1.0 }));
+    for x in [0.5, -1.0, 2.0, f64::NAN] {
+        h.add(x, Some(0));
+    }
+    // Repeated public merges reach saturation in 64 steps without private access.
+    for _ in 0..64 {
+        let copy = h.clone();
+        ok(merge_histograms(&mut h, &copy));
+    }
+    assert_eq!(h.cell(0, 0), u64::MAX);
+    assert_eq!(
+        (h.under(), h.over(), h.nan()),
+        (u64::MAX, u64::MAX, u64::MAX)
+    );
+    assert_eq!(histogram_total(&h), u64::MAX);
+    let saturated = h.clone();
+    for x in [0.5, -1.0, 2.0, f64::NAN] {
+        h.add(x, Some(0));
+    }
+    ok(merge_histograms(&mut h, &saturated));
+    assert_eq!(h, saturated);
+    assert_eq!(histogram_total(&h), u64::MAX);
+}
+
+#[test]
+fn sverif_followups_cover_every_unresolved_statement() {
+    if !full_checkout() {
+        return;
+    }
+    let text = read_repo("docs/sverif/followups.md");
+    for id in [
+        "F2", "F5", "D3.1", "D3.16", "D5.9", "D5.10", "D5.13", "D6.5", "D6.7", "D7.4", "D7.7",
+        "D8.14",
+    ] {
+        assert!(
+            text.lines()
+                .any(|line| line.starts_with(&format!("| {id} |"))
+                    && (line.contains("repaired") || line.contains("cannot be closed"))),
+            "missing disposition: {id}"
+        );
+    }
+    let dod = read_repo("docs/sverif/dod.md");
+    let statement = dod
+        .lines()
+        .find(|line| line.starts_with("| D5.13 |"))
+        .unwrap();
+    assert!(statement.contains("Go writer errors propagate unchanged"));
+    assert!(statement.contains("C callback"));
 }
