@@ -1,0 +1,1 @@
+- Lists docs/number-forms/: 20 functions now give a reason in place of `uncertain: to do`; no new `_u` form.
