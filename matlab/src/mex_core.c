@@ -21,6 +21,15 @@ static double number(const mxArray *a, size_t i) {
   return mxIsSingle(a) ? (double)((const float *)mxGetData(a))[i] :
     ((const double *)mxGetData(a))[i];
 }
+static uint64_t unsigned_scalar(const mxArray *a) {
+  if (mxGetNumberOfElements(a) != 1 || mxIsComplex(a)) { invalid("Expected unsigned scalar"); }
+  if (mxIsUint64(a)) { return ((const uint64_t *)mxGetData(a))[0]; }
+  double x = number(a, 0);
+  if (!(x >= 0 && x < 18446744073709551616.0) || trunc(x) != x) {
+    invalid("Expected unsigned integer");
+  }
+  return (uint64_t)x;
+}
 static double field(const mxArray *a, const char *name) {
   if (!mxIsStruct(a) || mxGetNumberOfElements(a) != 1) { invalid("Expected scalar tolerance"); }
   const mxArray *value = mxGetField(a, 0, name);

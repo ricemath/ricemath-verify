@@ -66,8 +66,8 @@ is( [ sort { $a <=> $b } keys %seen ],
 my @bound
     = grep { Replay::is_bound( ( Replay::names() )[$_] ) } 0 .. scalar( () = Replay::names() ) - 1;
 is( [ sort { $a <=> $b } keys %replayed ], \@bound, 'every bound function was replayed' );
-is( $unbound,                              1115,    'only the known unbound rows were skipped' );
-is( $translated, 167, 'only the known C parameter positions were translated' );
+is( $unbound,                              78,      'only the known unbound rows were skipped' );
+is( $translated, 175, 'only the known C parameter positions were translated' );
 note "replayed lines: ", $count - $unbound, ' of ', $count,
     "; lines of unbound functions: $unbound";
 note "differences: ", scalar @differences;

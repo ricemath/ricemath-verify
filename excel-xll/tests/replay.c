@@ -96,7 +96,17 @@ static const XLOPER12 *invoke(HMODULE module, unsigned f, double *a, size_t n, i
     XLOPER12 *(WINAPI *slice)(XLOPER12 *); XLOPER12 *(WINAPI *pair)(XLOPER12 *, XLOPER12 *);
     XLOPER12 *(WINAPI *tier)(XLOPER12 *, double, double);
     switch (f) {
-    case 0: case 5: LOAD(one, symbol); return one(a[0]);
+    case 30: {
+        uint64_t bits = 0; memcpy(&bits, &a[1], sizeof(bits));
+        char digits[32]; (void)snprintf(digits, sizeof(digits), "%llu", (unsigned long long)bits);
+        double codes[32] = {0}; size_t len = strlen(digits);
+        for (size_t i = 0; i < len; ++i) { codes[i] = (double)(unsigned char)digits[i]; }
+        left = range(codes, len, cells);
+        XLOPER12 *(WINAPI *error_fn)(double, XLOPER12 *, double);
+        LOAD(error_fn, symbol); return error_fn(a[0], &left, a[2]);
+    }
+    case 31: left = range(a, 3, cells); LOAD(tier, symbol); return tier(&left, a[3], a[4]);
+    case 0: case 5: case 29: LOAD(one, symbol); return one(a[0]);
     case 1: case 2: case 3: case 4: case 7: case 8: case 14: case 15: LOAD(two, symbol); return two(a[0], a[1]);
     case 9: case 16: case 21: case 22: case 23: case 24: case 25: {
         size_t k = (size_t)a[0]; if (k > n - 1) { exit(EXIT_FAILURE); }
@@ -133,16 +143,32 @@ static int matches_hist(const XLOPER12 *v, const double *expected, size_t n) {
     }
     return 1;
 }
+static int matches_expect(const XLOPER12 *v, const double *expected, size_t n) {
+    if (v == NULL || v->xltype != xltypeMulti) { return 0; }
+        const XLOPER12 *cells = v->val.array.lparray;
+        if (v->val.array.columns < 2 || n == 0 || same_number(cells, expected[0]) == 0) { return 0; }
+        if (expected[0] == 2) {
+            if (v->val.array.columns != (int32_t)(n + 1)) { return 0; }
+            for (size_t i = 1; i < n; ++i) { if (same_number(cells + i + 1, expected[i]) == 0) { return 0; } }
+            return 1;
+        }
+        return n == 1 || (n == 2 && same_number(cells + 1, expected[1]) != 0);
+}
+static int matches_error(const XLOPER12 *v, int status) {
+    int kind = status & 255;
+    return v->xltype == xltypeErr && v->val.err == (kind == 1 || kind == 2 ? xlerrNum : xlerrValue);
+}
 static int matches(const XLOPER12 *v, double *expected, size_t n, int status, unsigned f) {
     if (f == 4 && status == 0) {
         if (n != 2) { return 0; }
         if (expected[1] == 0) { status = RM_VERIFY_NO_VALUE; }
         else { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; n = 1; }
     }
+    if (f == 27 && status == 0) { return matches_expect(v, expected, n); }
     if (f == 33 && status == 0) { return matches_hist(v, expected, n); }
     if (((f == 25 && n == 2) || (f == 34 && n == 1)) && status == 0) { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; }
     if (v == NULL) { return 0; }
-    if (status != 0) { int kind = status & 255; return v->xltype == xltypeErr && v->val.err == (kind == 1 || kind == 2 ? xlerrNum : xlerrValue); }
+    if (status != 0) { return matches_error(v, status); }
     return same_values(v, expected, n);
 }
 static size_t columns_of(char *line, char **fields) {

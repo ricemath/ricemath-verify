@@ -19,6 +19,11 @@ static unsigned freed;
 static unsigned calls;
 static int reject;
 static const struct { const char *procedure, *name, *type, *help; } rows[] = {
+#define EXPECT_fixed_version "Q$"
+#define EXPECT_repr_writer "QB$"
+#define EXPECT_expect_text "QQ$"
+#define EXPECT_bin_error "QBQB$"
+#define EXPECT_bin_input "QQBB$"
 #define EXPECT_unary_tag "QB$"
 #define EXPECT_binary_tag "QBB$"
 #define EXPECT_binary_num "QBB$"
@@ -116,8 +121,8 @@ static unsigned docs_run(HMODULE module, const char *path) {
     return docs_check(module, path, names, sizeof(rows) / sizeof(rows[0]));
 }
 static void coverage(HMODULE module) {
-    for (size_t i = 0; i <= 28; ++i) {
-        if (i == 26 || i == 27) { continue; }
+    for (size_t i = 0; i <= 35; ++i) {
+        if (i == 26 || i == 32) { continue; }
         char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", replay_name(i));
         size_t row = 0; while (row < sizeof(rows) / sizeof(rows[0]) && strcmp(rows[row].procedure, symbol) != 0) { ++row; }
         if (row == sizeof(rows) / sizeof(rows[0]) || GetProcAddress(module, symbol) == NULL) { fprintf(stderr, "missing UDF: rm_verify_%s\n", replay_name(i)); ++failures; }
@@ -183,6 +188,14 @@ int main(int argc, char **argv) {
     failures += docs_run(module, "docs/excel-xll.md");
     coverage(module); failures += replay(module, argv[2]);
     test_histograms(module);
+    XLOPER12 *(WINAPI *version_fn)(void);
+    LOAD(version_fn, "xll_version");
+    const XLOPER12 *v = version_fn();
+    const char *core_version = rm_verify_version();
+    check(v != NULL && v->xltype == xltypeMulti && v->val.array.columns == (int32_t)strlen(core_version));
+    if (v != NULL && v->xltype == xltypeMulti && v->val.array.columns == (int32_t)strlen(core_version)) {
+        for (size_t i = 0; i < strlen(core_version); ++i) { numeric(&v->val.array.lparray[i], (double)(unsigned char)core_version[i]); }
+    }
     LOAD(unary, "xll_class");
     const double values[] = {1.25, -0.0, 0.0, NAN, INFINITY, -INFINITY, DBL_MIN / 2};
     for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); ++i) {

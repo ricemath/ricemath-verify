@@ -29,3 +29,8 @@ UDF(max_ulp_distance, MAX_ULP_DISTANCE, pair_distance, "Largest ULP steps and fi
 UDF(merge_histograms, MERGE_HISTOGRAMS, hist_merge, "Merge two packed 4x8 histograms; 35 counts (32 cells, under, over, nan).")
 UDF(histogram_total, HISTOGRAM_TOTAL, hist_total, "Total count of a packed 4x8 histogram.")
 UDF(error_quantile, ERROR_QUANTILE, hist_quantile, "First error bin at rank num/den of a packed 4x8 histogram; bin and presence.")
+UDF(version, VERSION, fixed_version, "Core version as UTF-8 bytes.")
+UDF(write_repr_f64, WRITE_REPR_F64, repr_writer, "Shortest round-trip double representation as UTF-8 bytes.")
+UDF(parse_expect, PARSE_EXPECT, expect_text, "Expectation tag, line number, and borrowed name copied as UTF-8 bytes.")
+UDF(error_bin, ERROR_BIN, bin_error, "Error bin from bin count, decimal distance text, and presence flag.")
+UDF(x_bin, X_BIN, bin_input, "Axis kind/lo/hi, bin count, input; returns kind and zero-based index.")
