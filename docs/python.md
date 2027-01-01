@@ -104,6 +104,15 @@ Array arguments accept sequences; text arguments accept `str` encoded as UTF-8.
 | `merge_histograms`, `merge_histograms_f32` | `merge_histograms`, `merge_histograms_f32` | `tuple` of 35 `int`: 32 cells row by row, then under, over, NaN |
 | `histogram_total`, `histogram_total_f32` | `histogram_total`, `histogram_total_f32` | `int`, the saturating total |
 | `error_quantile`, `error_quantile_f32` | `error_quantile`, `error_quantile_f32` | error bin `int` or `None` |
+| `ulp_error_ratio`, `ulp_error_i64` | `ulp_error` | same result as `ulp_error`; argument forms in `Number types` of `python/README.md` |
+| `signed_ulp_error_ratio`, `signed_ulp_error_i64` | `signed_ulp_error` | same result as `signed_ulp_error`; argument forms in `Number types` of `python/README.md` |
+| `class_match_ratio`, `class_match_i64` | `class_match` | same result as `class_match`; argument forms in `Number types` of `python/README.md` |
+| `abs_error_ratio`, `abs_error_i64` | `abs_error` | same result as `abs_error`; argument forms in `Number types` of `python/README.md` |
+| `rel_error_ratio`, `rel_error_i64` | `rel_error` | same result as `rel_error`; argument forms in `Number types` of `python/README.md` |
+| `min_abs_ratio`, `min_abs_i64` | `min_abs` | same result as `min_abs`; argument forms in `Number types` of `python/README.md` |
+| `min_rel_ratio`, `min_rel_i64` | `min_rel` | same result as `min_rel`; argument forms in `Number types` of `python/README.md` |
+| `ulp_distance_ratio`, `ulp_distance_i64` | `ulp_distance` | same result as `ulp_distance`; argument forms in `Number types` of `python/README.md` |
+| `ulp_size_ratio`, `ulp_size_i64` | `ulp_size` | same result as `ulp_size`; argument forms in `Number types` of `python/README.md` |
 | `Class` | class tag | Enum: Nan, NegInfinite, NegNormal, NegSubnormal, NegZero, PosZero, PosSubnormal, PosNormal, PosInfinite |
 | `AbsMaximum` | AbsMaximum structure | Frozen record: `value: float`, `index: int` |
 | `UlpMaximum` | Maximum or DistanceMaximum structure | Frozen record: `value`, `index: int` |

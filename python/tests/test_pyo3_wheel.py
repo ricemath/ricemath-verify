@@ -57,7 +57,8 @@ def test_installed_wheel_uses_compiled_module() -> None:
     ):
         pytest.fail(f"pyrmathverify._native_pyo3 is not the installed compiled module: {location}")
     for name in ("check", "check_f32"):
-        if getattr(package, name) is not getattr(native, name):
+        public = getattr(package, name)
+        if getattr(public, "__wrapped__", public) is not getattr(native, name):
             pytest.fail(f"pyrmathverify.{name} is not the pyo3 function")
 
 
