@@ -60,6 +60,7 @@ function replay(name, lines, success) {
     const output = execFileSync('bash', ['-c', 'ulimit -v 8388608 && exec nice -n 10 "$1" "$2"', 'blood-replay', executable, path], { encoding: 'utf8', timeout: 10000, stdio: ['ignore', 'pipe', 'pipe'] });
     assert.ok(success, `${name}: accepted corruption`);
     assert.equal(output, `compared ${rows.length} lines\n`);
+    process.stdout.write(output);
   } catch (error) {
     if (success || !error.status) throw error;
     const output = error.stderr.toString().trimEnd().split('\n').at(-1);
