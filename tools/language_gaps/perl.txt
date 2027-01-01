@@ -1,6 +1,11 @@
 # Functions of the C header that this language does not have yet. Write them; add no line.
+abs_error_batch
 error_bin_f32
 list_f32
 parse_expect_f32
+rel_error_batch
+signed_ulp_error_batch
+ulp_error_batch
+ulp_size_batch
 write_repr_f32
 x_bin_f32

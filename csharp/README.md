@@ -749,6 +749,14 @@ string Version()
 
 ## Functions without a method
 
+These table batch wrappers remain open work in `tools/language_gaps/csharp.txt`:
+
+- `rm_verify_abs_error_batch` — the C# caller-owned table buffer wrapper is not implemented.
+- `rm_verify_rel_error_batch` — the C# caller-owned table buffer wrapper is not implemented.
+- `rm_verify_signed_ulp_error_batch` — the C# caller-owned table buffer wrapper is not implemented.
+- `rm_verify_ulp_error_batch` — the C# caller-owned table buffer wrapper is not implemented.
+- `rm_verify_ulp_size_batch` — the C# caller-owned table buffer wrapper is not implemented.
+
 These functions of the C library have no method of their own:
 
 - `rm_verify_error_kind`: it turns a status code into a kind. A status code never goes back to the caller as a number, so the `Kind` of `VerifyException` replaces it.

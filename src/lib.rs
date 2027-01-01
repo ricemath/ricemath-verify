@@ -55,6 +55,7 @@ mod error;
 mod float;
 mod number;
 
+pub mod batch;
 pub mod metric;
 pub mod ulp;
 

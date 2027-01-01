@@ -77,6 +77,17 @@ the `float` forms are `absRelF32` and `ulpsF32`. An axis is made with `linearAxi
 A score takes exactly three tiers, an axis, and a list of cases. The page does not need a standard
 deviation: this library has no call that returns a value with a standard deviation and its note.
 
+## Pending table batch calls
+
+These C calls have no wrapper in this package yet. Use the scalar calls for now.
+Their buffer wrappers remain open work in `not-in-this-package.tsv`.
+
+- `rm_verify_abs_error_batch`
+- `rm_verify_rel_error_batch`
+- `rm_verify_signed_ulp_error_batch`
+- `rm_verify_ulp_error_batch`
+- `rm_verify_ulp_size_batch`
+
 ## Functions
 
 ### abs_error

@@ -1,3 +1,4 @@
+src/batch.rs
 src/error.rs
 src/field.rs
 src/float.rs

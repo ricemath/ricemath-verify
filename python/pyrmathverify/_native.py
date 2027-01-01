@@ -70,6 +70,9 @@ for _row in _ABI.replace("\n", " ").split("|"):
         if _suffix and _name in {"parse_f64", "write_repr_f64"}:
             _export = _name.replace("f64", "f32")
         PROTOTYPES[_export] = _schema.replace("F", _scalar).replace("@", _suffix) + " *Detail -> i"
+for _name in ("abs_error_batch", "rel_error_batch", "ulp_error_batch", "signed_ulp_error_batch"):
+    PROTOTYPES[_name] = "*d n *d n *d n *Detail -> i"
+PROTOTYPES["ulp_size_batch"] = "*d n *d n *Detail -> i"
 PROTOTYPES.update(error_kind="i -> i", error_kind_name="i -> text", version=" -> text")
 
 

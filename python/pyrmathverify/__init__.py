@@ -10,6 +10,12 @@ including x_bin, error_bin, parse_expect, list, write_repr_f64 and write_repr_f3
 
 import importlib
 
+from . import _batch
+from ._batch import abs_error_batch as abs_error_batch
+from ._batch import rel_error_batch as rel_error_batch
+from ._batch import signed_ulp_error_batch as signed_ulp_error_batch
+from ._batch import ulp_error_batch as ulp_error_batch
+from ._batch import ulp_size_batch as ulp_size_batch
 from ._types import AbsMaximum as AbsMaximum
 from ._types import Case as Case
 from ._types import Class as Class
@@ -31,8 +37,7 @@ if _backend is not None:
     _CALLS = [name for name, value in vars(_backend).items() if type(value) is type(len)]
     _ERRORS = [error.__name__ for error in _backend.ERRORS]
     _TYPES = "AbsMaximum Case Class Growth LibraryNotFoundError Score Table Tolerance UlpMaximum"
-    _NAMES = [*_TYPES.split(), "VerifyError", "__version__", *_ERRORS, *_CALLS]
-    globals()["__all__"] = [str(name) for name in _NAMES]
+    _public_names = [*_TYPES.split(), "VerifyError", "__version__", *_ERRORS, *_CALLS]
     __version__ = _backend.__version__
     globals().update({error.__name__: error for error in _backend.ERRORS})
     globals().update({name: getattr(_backend, name) for name in _CALLS})
@@ -41,14 +46,20 @@ else:
     from ._errors import VerifyError as VerifyError
     from ._functions import FUNCTIONS
     from ._functions import factory as _factory
-    from ._functions import public_names as __all__
+    from ._functions import public_names as _public_names
     from ._native import LIB
 
     __version__ = LIB.rm_verify_version().decode()
     globals().update({error.__name__: error for error in ERRORS})
     globals().update(
-        {name: _factory(name, FUNCTIONS[name]) for name in __all__ if name in FUNCTIONS},
+        {name: _factory(name, FUNCTIONS[name]) for name in _public_names if name in FUNCTIONS},
     )
+
+if _backend is not None:
+    _batch.ERROR_TYPES = _backend.ERRORS
+globals()["__all__"] = [
+    str(name) for name in (*_public_names, *(call.__name__ for call in _batch.CALLS))
+]
 
 # Preserve the complete Python API when the optional backend has fewer C bindings.
 if _backend is not None:

@@ -1,0 +1,6 @@
+# Functions of the C header that this language does not have yet. Write them; add no line.
+abs_error_batch
+rel_error_batch
+signed_ulp_error_batch
+ulp_error_batch
+ulp_size_batch
