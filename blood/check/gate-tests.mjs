@@ -12,7 +12,11 @@ test('clean native package and exact live summary', () => {
   assert.ok(checkPackage(root) > 0);
   checkSummary('ok listed=0 picked=7 executed=7 passed=7 failed=0 skipped=0 refused=0\n', 7);
 });
-for (const summary of ['', 'picked=0 executed=0 passed=0 failed=0 skipped=0 refused=0',
+for (const summary of [
+  'picked=6 executed=6 passed=6 failed=0 skipped=0 refused=0',
+  'ok listed=1 picked=7 executed=7 passed=7 failed=0 skipped=0 refused=0',
+  'picked=7 executed=7 passed=7 failed=0 skipped=0 refused=0\npicked=7 executed=7 passed=7 failed=0 skipped=0 refused=0',
+  '', 'picked=0 executed=0 passed=0 failed=0 skipped=0 refused=0',
   'picked=7 executed=0 cached=7', 'picked=7 executed=7 passed=6 failed=1 skipped=0 refused=0',
   'picked=7 executed=7 passed=7 failed=0 skipped=1 refused=0',
   'picked=7 executed=7 passed=7 failed=0 skipped=0 refused=1',
