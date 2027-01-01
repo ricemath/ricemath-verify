@@ -14,3 +14,5 @@ Fresh Blood check, all 54 native tests, lint (zero findings) and standalone buil
 Replay compares all 29,114 rows exactly and rejects removed, duplicated and bit-changed rows. Combined diff is 2,568 added lines and 10 new files, with fixtures and Rust APIs unchanged.
 Workspace Rust tests and all native replay corruption tests pass. The broad language lint run reported Perl::Critic::Command missing; checking the declared gate environment before classifying this as unavailable.
 All source code is complete; full tools/gate.sh remains intentionally unrun under the session rule and is reserved for review.
+Final evidence: workspace cargo tests exit 0; native check/test/lint/build and 29,114-row replay pass; all generator, page, fixture, spec and name checks pass. No new compiler faults or unported functions.
+Retried broad language lint with the gate-declared PERL5LIB; no dependency installation or source workaround was needed.
