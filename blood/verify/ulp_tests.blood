@@ -1,0 +1,6 @@
+namespace ricemath_verify
+
+test "ULP zeros and adjacent values" {
+    assert(ulp_distance(0.0, -0.0) == .Some(0))
+    assert(ulp_distance(1.0, std.f64.from_bits(0x3ff0000000000001)) == .Some(1))
+}
