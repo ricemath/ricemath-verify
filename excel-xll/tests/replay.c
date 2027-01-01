@@ -154,6 +154,10 @@ static int matches_expect(const XLOPER12 *v, const double *expected, size_t n) {
         }
         return n == 1 || (n == 2 && same_number(cells + 1, expected[1]) != 0);
 }
+static int matches_error(const XLOPER12 *v, int status) {
+    int kind = status & 255;
+    return v->xltype == xltypeErr && v->val.err == (kind == 1 || kind == 2 ? xlerrNum : xlerrValue);
+}
 static int matches(const XLOPER12 *v, double *expected, size_t n, int status, unsigned f) {
     if (f == 4 && status == 0) {
         if (n != 2) { return 0; }
@@ -164,7 +168,7 @@ static int matches(const XLOPER12 *v, double *expected, size_t n, int status, un
     if (f == 33 && status == 0) { return matches_hist(v, expected, n); }
     if (((f == 25 && n == 2) || (f == 34 && n == 1)) && status == 0) { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; }
     if (v == NULL) { return 0; }
-    if (status != 0) { int kind = status & 255; return v->xltype == xltypeErr && v->val.err == (kind == 1 || kind == 2 ? xlerrNum : xlerrValue); }
+    if (status != 0) { return matches_error(v, status); }
     return same_values(v, expected, n);
 }
 static size_t columns_of(char *line, char **fields) {
