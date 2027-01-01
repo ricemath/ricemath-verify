@@ -1,5 +1,5 @@
 // Offline native-package boundaries and live Blood test accounting.
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -119,6 +119,12 @@ if (import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
     rmSync('target/blood', { recursive: true, force: true });
     mkdirSync('target/blood', { recursive: true });
     cpSync('blood', 'target/blood/work', { recursive: true, filter: p => !p.split('/').includes('.blood') });
+    // Compile the exact private source in the replay package, without exporting a library API.
+    for (const name of ['log10', 'log2']) {
+      const source = readFileSync(`blood/verify/math_${name}.blood`, 'utf8');
+      requireThat(source.startsWith('namespace ricemath_verify '), name, 'unexpected namespace');
+      writeFileSync(`target/blood/work/check/math_${name}.blood`, source.replace(/^namespace ricemath_verify /, 'namespace check '));
+    }
   } else if (mode === '--check') {
     console.log(checkPackage(resolve(arg ?? '.')));
   } else {

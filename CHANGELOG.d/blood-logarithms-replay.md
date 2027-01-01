@@ -1,0 +1,1 @@
+- Replay private Blood log10 and log2 against deterministic locked libm bits across all finite exponents and reduction boundaries; reject one-bit changes.
