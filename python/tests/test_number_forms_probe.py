@@ -21,6 +21,13 @@ from pyrmathverify._numbers import _Ratio as Ratio
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def _require(condition: object) -> None:
+    """Fail the Rust-driven check when an observable condition is false."""
+    if not condition:
+        message = "number-form criterion failed"
+        raise AssertionError(message)
+
+
 def _refused(function: object, *args: object) -> None:
     """Require a Python conversion or arithmetic error for an invalid input."""
     try:
@@ -60,10 +67,10 @@ def _narrow_example(name: str, args: tuple, numpy: object, *, has_f32: bool) -> 
         narrow = getattr(v, name.rstrip("_") + "_f32")
         narrow_name = name.rstrip("_") + "_f32"
         direct = factory(narrow_name, FUNCTIONS[narrow_name])
-        assert narrow(*args) == direct(*args), name
+        _require(narrow(*args) == direct(*args))
         if numpy is not None:
             converted = tuple(_map(x, numpy.float32) for x in args)
-            assert plain(*converted) == direct(*converted), name
+            _require(plain(*converted) == direct(*converted))
 
 
 def _coverage() -> None:
@@ -77,18 +84,18 @@ def _coverage() -> None:
         numpy = None
     for row in rows:
         name = "class_" if row["function"] == "class" else row["function"]
-        assert callable(getattr(v, name))
+        _require(callable(getattr(v, name)))
         if row["f64"] != "yes" or name in {"parse_f64", "write_repr_f64"}:
             continue
-        assert name in FORMS
+        _require(name in FORMS)
         has_f32, ratio, integer, composite = FORMS[name]
-        assert has_f32 == (row["f32"] != "-")
+        _require(has_f32 == (row["f32"] != "-"))
         if row["ratio"] != "-" and not ratio:
-            assert composite
-            assert f"`{name}`" in page
+            _require(composite)
+            _require(f"`{name}`" in page)
         if row["integer"] != "-" and not integer:
-            assert composite
-            assert f"`{name}`" in page
+            _require(composite)
+            _require(f"`{name}`" in page)
         if not row["example"]:
             continue  # Record writers are covered by the existing fixture replay.
         args = _examples(name, row["example"])
@@ -97,25 +104,25 @@ def _coverage() -> None:
         _narrow_example(name, args, numpy, has_f32=has_f32)
         if ratio:
             fractions = tuple(Fraction(x) for x in args)
-            assert plain(*fractions) == expected
-            assert getattr(v, name + "_ratio")(*fractions) == expected
-            assert inspect.signature(getattr(v, name + "_ratio")) == inspect.signature(plain)
+            _require(plain(*fractions) == expected)
+            _require(getattr(v, name + "_ratio")(*fractions) == expected)
+            _require(inspect.signature(getattr(v, name + "_ratio")) == inspect.signature(plain))
             big = (2**53 + 1, *fractions[1:])
             _refused(getattr(v, name + "_ratio"), *big)
             _refused(plain, *big)
         if integer:
             integers = tuple(int(x) for x in args)
             wanted = plain(*(float(x) for x in integers))
-            assert plain(*integers) == wanted
-            assert getattr(v, name + "_i64")(*integers) == wanted
+            _require(plain(*integers) == wanted)
+            _require(getattr(v, name + "_i64")(*integers) == wanted)
 
 
 def _edges() -> None:
     """Conversion boundaries reject loss, zero denominators, booleans, and overflow."""
-    assert v.abs_error(Fraction(1, 2), Fraction(3, 4)) == 0.25
-    assert v.abs_error(1, 1.5) == 0.5
-    assert v.abs_error(Fraction(1, 2), 0.75) == 0.25
-    assert v.abs_error(2**53, 0) == float(2**53)
+    _require(v.abs_error(Fraction(1, 2), Fraction(3, 4)) == 0.25)
+    _require(v.abs_error(1, 1.5) == 0.5)
+    _require(v.abs_error(Fraction(1, 2), 0.75) == 0.25)
+    _require(v.abs_error(2**53, 0) == float(2**53))
     for name in ("abs_error", "abs_error_ratio", "abs_error_i64"):
         function = getattr(v, name)
         _refused(function, 2**53 + 1, 0)
@@ -129,11 +136,11 @@ def _edges() -> None:
     detail = TYPES["Detail"]()
     native = LIB.rm_verify_ulp_size_ratio
     native.argtypes = [Ratio, c.POINTER(c.c_double), c.POINTER(type(detail))]
-    assert native(raw, c.byref(result), c.byref(detail)) != 0
-    assert math.copysign(1, v.abs_error(-0.0, -0.0)) == 1
+    _require(native(raw, c.byref(result), c.byref(detail)) != 0)
+    _require(math.copysign(1, v.abs_error(-0.0, -0.0)) == 1)
 
 
-assert "numpy" not in sys.modules  # Importing the package must not import numpy.
-_coverage()
-_edges()
-print("Python number forms: inventory examples and conversion edges pass")
+if __name__ == "__main__":
+    _require("numpy" not in sys.modules)
+    _coverage()
+    _edges()

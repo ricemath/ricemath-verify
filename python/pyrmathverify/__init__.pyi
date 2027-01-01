@@ -5,7 +5,7 @@ import builtins
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
-from typing import Literal, Protocol
+from typing import Literal, Protocol, TypeAlias
 
 from ._errors import VerifyError as VerifyError
 from ._types import Class as Class
@@ -59,7 +59,7 @@ class _Float32(Protocol):
     dtype: object
     def __float__(self) -> float: ...
 
-Number = float | int | Fraction | _Float32
+Number: TypeAlias = float | int | Fraction | _Float32
 
 class LibraryNotFoundError(OSError): ...
 class InvalidInputError(VerifyError, ValueError): ...

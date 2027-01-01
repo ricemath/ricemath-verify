@@ -55,10 +55,13 @@ def main() -> None:
         "from dataclasses import dataclass\nfrom fractions import Fraction",
     )
     template = template.replace(
+        "from typing import Literal, Protocol", "from typing import Literal, Protocol, TypeAlias"
+    )
+    template = template.replace(
         "class LibraryNotFoundError",
         "class _Float32(Protocol):\n    dtype: object\n"
         "    def __float__(self) -> float: ...\n\n"
-        "Number = float | int | Fraction | _Float32\n\nclass LibraryNotFoundError",
+        "Number: TypeAlias = float | int | Fraction | _Float32\n\nclass LibraryNotFoundError",
     )
     for row in rows:
         name = "class_" if row["function"] == "class" else row["function"]
