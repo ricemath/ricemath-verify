@@ -1,0 +1,64 @@
+namespace ricemath_verify
+
+@timeout(ms: 1000)
+test "metric classes and names at Rust edges" {
+    assert(class(std.f64.from_bits(0x0010000000000000)) == .PosNormal)
+    assert(class_f32(-std.f32.from_bits(0x007fffff)) == .NegSubnormal)
+    assert(class_f32(std.f32.NEG_INFINITY) == .NegInfinite)
+    assert(class(std.f64.from_bits(0x7ff0000000000001)) == .Nan)
+    assert(Class.PosZero.name() == "+zero")
+    assert(Class.NegInfinite.name() == "-inf")
+    assert(class(-0.0) == .NegZero)
+    assert(class_f32(0.0f32) == .PosZero)
+    assert(class(std.f64.from_bits(1)) == .PosSubnormal)
+    assert(class(-1.0) == .NegNormal)
+    assert(class(std.f64.INFINITY) == .PosInfinite)
+}
+
+@timeout(ms: 1000)
+test "metric class match special rules both precisions" {
+    assert(class_match(std.f64.NAN, -std.f64.NAN))
+    assert(class_match(std.f64.INFINITY, std.f64.INFINITY))
+    assert(!class_match(std.f64.INFINITY, std.f64.MAX))
+    assert(!class_match(-0.0, 0.0))
+    assert(class_match(-0.0, -0.0))
+    assert(class_match(1.0, 0.0))
+    assert(!class_match_f32(2.0f32, std.f32.NAN))
+    assert(class_match_f32(std.f32.NAN, -std.f32.NAN))
+    assert(!class_match_f32(-0.0f32, 0.0f32))
+    assert(class_match_f32(1.0f32, 0.0f32))
+}
+
+@timeout(ms: 1000)
+test "metric errors precedence overflow and native precision" {
+    assert(abs_error(1.0, 1.5)? == 0.5)
+    assert(rel_error(4.0, 5.0)? == 0.25)
+    assert(abs_error_f32(1.0f32, 1.5f32)? == 0.5f32)
+    assert(rel_error_f32(4.0f32, 5.0f32)? == 0.25f32)
+    assert(rel_error(std.f64.MAX, -std.f64.MAX)? == 2.0)
+    assert(rel_error_f32(std.f32.MAX, -std.f32.MAX)? == 2.0f32)
+    let overflow = Error.NoValue { reason: "the result is not a finite value of the type" }
+    assert((try abs_error(std.f64.MAX, -std.f64.MAX)) == .Err(overflow.clone()))
+    assert((try rel_error(1e-300, 1e300)) == .Err(overflow.clone()))
+    assert((try abs_error_f32(std.f32.MAX, -std.f32.MAX)) == .Err(overflow.clone()))
+    assert((try rel_error_f32(1e-30f32, 1e30f32)) == .Err(overflow.clone()))
+    for bad in [std.f64.NAN, std.f64.INFINITY, std.f64.NEG_INFINITY] {
+        let first = Error.InvalidInput { name: "expected", reason: "must be finite" }
+        let second = Error.InvalidInput { name: "got", reason: "must be finite" }
+        assert((try abs_error(bad, bad)) == .Err(first.clone()))
+        assert((try rel_error(bad, bad)) == .Err(first.clone()))
+        assert((try abs_error(1.0, bad)) == .Err(second.clone()))
+        assert((try rel_error(0.0, bad)) == .Err(second.clone()))
+        assert((try abs_error_f32(bad.to_f32(), bad.to_f32())) == .Err(first.clone()))
+        assert((try rel_error_f32(bad.to_f32(), bad.to_f32())) == .Err(first.clone()))
+        assert((try abs_error_f32(1.0f32, bad.to_f32())) == .Err(second.clone()))
+        assert((try rel_error_f32(0.0f32, bad.to_f32())) == .Err(second.clone()))
+    }
+    for zero in [0.0f64, -0.0] {
+        let error = Error.InvalidInput { name: "expected", reason: "must not be 0 for a relative error; use abs_error" }
+        assert((try rel_error(zero, 1.0)) == .Err(error.clone()))
+        assert((try rel_error_f32(zero.to_f32(), 1.0f32)) == .Err(error.clone()))
+    }
+    // Rounded subtraction is performed in f32 before dividing.
+    assert(std.f32.to_bits(rel_error_f32(std.f32.from_bits(0x3f800001), 4.0f32)?) == 0x403fffff)
+}

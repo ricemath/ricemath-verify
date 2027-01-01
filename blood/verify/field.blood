@@ -5,15 +5,19 @@ pub enum Expect { Value, NoValue, InvalidInput(str), Format(u64), Io }
 
 /// Parse directly in the destination precision, without an intermediate f64.
 pub fn parse_f64(text: str) -> f64 fails { Error } {
-    std.num.parse_f64(text) catch {
+    let value = std.num.parse_f64(text) catch {
         std.Malformed => { fail .InvalidInput { name: "text", reason: "invalid f64 text" } }
     }
+    if std.f64.is_nan(value) && text.starts_with("-") { return std.f64.from_bits(0xfff8000000000000) }
+    value
 }
 
 pub fn parse_f32(text: str) -> f32 fails { Error } {
-    std.num.parse_f32(text) catch {
+    let value = std.num.parse_f32(text) catch {
         std.Malformed => { fail .InvalidInput { name: "text", reason: "invalid f32 text" } }
     }
+    if std.f32.is_nan(value) && text.starts_with("-") { return std.f32.from_bits(0xffc00000) }
+    value
 }
 
 /// Generated Rust form: parse as f64, then round once and reject finite overflow.

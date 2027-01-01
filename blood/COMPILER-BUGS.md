@@ -42,3 +42,28 @@ Use this demonstration in a separate workspace member with
 Shortest-digit formatting uses the native standard-library formatter and then
 applies the Rust notation cutoffs. Blood strings own their storage, so this
 adaptation does not provide Rust's fixed-stack-buffer allocation behavior.
+
+## Decimal NaN sign adaptation (standard library behavior)
+
+This is a parity adaptation, not a confirmed compiler fault. The native decimal
+parser canonicalizes `-nan` to a positive quiet NaN. Rust preserves its sign.
+The field wrappers restore the sign bit after a successful NaN parse. Both
+precisions have regression assertions, and replay compares their exact bits.
+
+Small demonstration (no dependencies or host capabilities):
+
+```blood
+namespace demo
+pub fn main() {
+    let x = std.num.parse_f64("-nan") catch { std.Malformed => { return } }
+    assert(std.f64.to_bits(x) == 0x7ff8000000000000)
+}
+```
+
+```blood
+Package { name: "demo", entry: "demo.main", caps: [] }
+```
+
+The observed result above is Blood 0.0.25 behavior. The port returns
+`0xfff8000000000000` for f64 and `0xffc00000` for f32, matching the fresh Rust
+computation. No function is omitted.
