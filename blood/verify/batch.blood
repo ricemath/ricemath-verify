@@ -1,0 +1,76 @@
+namespace ricemath_verify
+
+// Native translation of src/batch.rs: validate lengths before any writes.
+@derive(Eq)
+pub enum BatchError {
+    Length { name: str, expected: u64, found: u64 },
+    Element { index: u64, error: Error },
+}
+
+impl std.Show for BatchError {
+    fn show(e: BatchError, mut s: str) {
+        match e {
+            .Length { name, expected, found } => {
+                s.push(name); s.push(" length "); std.text.push_u64(mut s, found)
+                s.push("; expected "); std.text.push_u64(mut s, expected)
+            },
+            .Element { index, error } => {
+                s.push("element "); std.text.push_u64(mut s, index); s.push(": ")
+                std.Show.show(error, mut s)
+            }
+        }
+    }
+}
+
+priv fn batch_length(name: str, expected: u64, found: u64) fails { BatchError } {
+    if expected != found { fail .Length { name: name.clone(), expected, found } }
+}
+
+// The selector is private; every branch is the unchanged scalar operation.
+priv fn batch_scalar(a: f64, b: f64, kind: u8) -> f64 fails { Error } {
+    match kind {
+        0 => abs_error(a, b)?,
+        1 => rel_error(a, b)?,
+        2 => ulp_error(a, b)?,
+        3 => signed_ulp_error(a, b)?,
+        _ => ulp_size(a)?
+    }
+}
+
+priv fn batch_evaluate(first: [f64], second: [f64], mut output: [f64], kind: u8) fails { BatchError } {
+    if kind != 4 { batch_length("got", first.len(), second.len())? }
+    batch_length("output", first.len(), output.len())?
+    let failure: Option<BatchError> = .None
+    for i in 0u64..first.len() {
+        let b = if kind == 4 { 0.0f64 } else { second[i] }
+        let value = match try batch_scalar(first[i], b, kind) {
+            .Ok(value) => value,
+            .Err(error) => {
+                if failure is .None { failure = .Some(.Element { index: i, error: error.clone() }) }
+                std.f64.NAN
+            }
+        }
+        output[i] = value
+    }
+    if failure is .Some(e) { fail e }
+}
+
+pub fn abs_error_batch(expected: [f64], got: [f64], mut output: [f64]) fails { BatchError } {
+    batch_evaluate(expected, got, mut output, 0)?
+}
+
+pub fn rel_error_batch(expected: [f64], got: [f64], mut output: [f64]) fails { BatchError } {
+    batch_evaluate(expected, got, mut output, 1)?
+}
+
+pub fn ulp_error_batch(oracle: [f64], got: [f64], mut output: [f64]) fails { BatchError } {
+    batch_evaluate(oracle, got, mut output, 2)?
+}
+
+pub fn signed_ulp_error_batch(oracle: [f64], got: [f64], mut output: [f64]) fails { BatchError } {
+    batch_evaluate(oracle, got, mut output, 3)?
+}
+
+pub fn ulp_size_batch(x: [f64], mut output: [f64]) fails { BatchError } {
+    batch_evaluate(x, x, mut output, 4)?
+}

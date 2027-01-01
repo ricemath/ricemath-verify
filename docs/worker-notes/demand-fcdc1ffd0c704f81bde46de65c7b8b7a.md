@@ -2,3 +2,4 @@ I will inspect the repository rules, current native Blood ports, and required of
 I will extend batch/vector and four-module replay only within the authorized scope.
 I will run focused native and Rust checks; full-gate acceptance remains with review.
 I will stop if a required tool is missing, as the task explicitly requires.
+Added initial failing native tests and translated batch/vector operations; next check compilation and expand edge coverage.
