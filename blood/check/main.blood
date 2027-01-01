@@ -321,22 +321,28 @@ priv fn some_text(v: Option<str>) -> str {
     match v { .Some(x) => { let out = "some:"; out.push(x); out }, .None => "none" }
 }
 
+priv fn parse_index(n: str) -> Option<u64> {
+    let value = std.num.parse_u64(n) catch { std.Malformed | std.Overflow => { return .None } }
+    .Some(value)
+}
+
+priv fn record_at(table: ricemath_verify.Table, n: str) -> Option<ricemath_verify.Record> {
+    let records = table.records()
+    let .Some(wanted) = parse_index(n) else { return .None }
+    let at: u64 = 0
+    while records.next() is .Some(r) {
+        if at == wanted { return .Some(r) }
+        at = at + 1
+    }
+    .None
+}
+
 priv fn table_replay(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error } {
     let params: u64 = match name { "column" | "column_name" | "line" => 1, "field" | "get" => 2, _ => 0 }
     let parts = std.text.split(args, "|")
     let text = if params == 0 { args } else { parts[params] }
     let table = ricemath_verify.parse_table(text)?
     if name == "parse_table" { return "ok" }
-    let record_at = |n: str| -> Option<ricemath_verify.Record> {
-        let records = table.records()
-        let wanted = std.num.parse_u64(n) catch { std.Malformed | std.Overflow => { return .None } }
-        let at: u64 = 0
-        while records.next() is .Some(r) {
-            if at == wanted { return .Some(r) }
-            at = at + 1
-        }
-        .None
-    }
     match name {
         "header_lines" => decimal(table.header_lines()),
         "header" => {
@@ -348,9 +354,9 @@ priv fn table_replay(name: str, args: str) -> str fails { ReplayError, std.Malfo
         },
         "column_count" => decimal(table.column_count()),
         "column" => match table.column(parts[0]) { .Some(i) => { let out = "some:"; out.push(decimal(i)); out }, .None => "none" },
-        "column_name" => match std.num.parse_u64(parts[0]) {
-            .Ok(i) => some_text(table.column_name(i)),
-            .Err(_) => "none"
+        "column_name" => match parse_index(parts[0]) {
+            .Some(i) => some_text(table.column_name(i)),
+            .None => "none"
         },
         "record_count" => decimal(table.record_count()),
         "records" => {
@@ -369,12 +375,12 @@ priv fn table_replay(name: str, args: str) -> str fails { ReplayError, std.Malfo
             out.push(joined)
             out
         },
-        "line" => match record_at(parts[0]) { .Some(r) => decimal(r.line()), .None => "none" },
-        "field" => match record_at(parts[0]) {
-            .Some(r) => match std.num.parse_u64(parts[1]) { .Ok(i) => some_text(r.field(i)), .Err(_) => "none" },
+        "line" => match record_at(table, parts[0]) { .Some(r) => decimal(r.line()), .None => "none" },
+        "field" => match record_at(table, parts[0]) {
+            .Some(r) => match parse_index(parts[1]) { .Some(i) => some_text(r.field(i)), .None => "none" },
             .None => "none"
         },
-        "get" => match record_at(parts[0]) { .Some(r) => some_text(r.get(table, parts[1])), .None => "none" },
+        "get" => match record_at(table, parts[0]) { .Some(r) => some_text(r.get(table, parts[1])), .None => "none" },
         _ => { fail .Invalid }
     }
 }
@@ -529,9 +535,20 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     0
 }
 
-priv const INPUT_COUNT: u64 = 29954
-priv const INPUT_FINGERPRINT: u64 = 5938499977470613122
-priv const COVERAGE: [(str, u64); 59] = [
+priv const INPUT_COUNT: u64 = 30934
+priv const INPUT_FINGERPRINT: u64 = 10724495108992200685
+priv const COVERAGE: [(str, u64); 70] = [
+    ("parse_table", 20),
+    ("header_lines", 20),
+    ("header", 20),
+    ("column_count", 20),
+    ("column", 140),
+    ("column_name", 80),
+    ("record_count", 20),
+    ("records", 20),
+    ("line", 80),
+    ("field", 240),
+    ("get", 320),
     ("ulp_distance", 867),
     ("ulp_distance_f32", 866),
     ("ulp_size", 71),
