@@ -17,3 +17,6 @@ All source code is complete; full tools/gate.sh remains intentionally unrun unde
 Final evidence: workspace cargo tests exit 0; native check/test/lint/build and 29,114-row replay pass; all generator, page, fixture, spec and name checks pass. No new compiler faults or unported functions.
 Retried broad language lint with the gate-declared PERL5LIB; no dependency installation or source workaround was needed.
 C header/export names also match; JavaScript and shell syntax checks run separately. Full-gate/archive/cross-target and unrelated runtime steps remain reserved for review.
+All language lints pass with the declared gate environment. Added the explicit Rust vector property inputs/scales and native quotient-overflow cases before the final replay.
+Final source review: all 21 functions and 37 required forms are implemented; fixtures, core Rust and other language APIs are unchanged. All written code/tests are complete; full-gate acceptance belongs to review.
+Final native run: 56/56 executed and passed, no skips/refusals; live-summary check passes, lint has zero findings, build succeeds. Final replay and Node acceptance rerun completed; full gate was not invoked.
