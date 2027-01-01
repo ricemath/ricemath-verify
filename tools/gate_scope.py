@@ -226,8 +226,11 @@ def self_test() -> int:
         )
         if kept(files) != want
     ]
+    blood_step = "Blood: offline native package, fresh tests and bit-for-bit replay"
     for lang in LANGUAGES:
         short, left_out = shorten(text, {lang})
+        if (blood_step in short) != (lang == "blood"):
+            errors.append(f"{lang}: wrong inclusion of the Blood part")
         if not valid(short):
             errors.append(f"{lang}: the shell cannot read the shorter gate")
         if any(language(title) == lang for title in left_out):
