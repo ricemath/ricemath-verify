@@ -81,3 +81,41 @@ test('Blood part runs once after languages and before repository checks', () => 
   assert.equal((part.match(/^step "Blood/gm) ?? []).length, 1);
   assert.ok(readFileSync('CHANGELOG.d/verify-blood-gate.md', 'utf8').startsWith('- '));
 });
+
+// Given the private logarithm ports, inspection proves attribution and package visibility.
+for (const name of ['log10', 'log2']) {
+  test(`private ${name} port retains libm source attribution`, { timeout: 1000 }, () => {
+    const text = readFileSync(`blood/verify/math_${name}.blood`, 'utf8');
+    const header = text.split(`priv fn ${name}(`)[0];
+    assert.ok(header.includes(`origin: FreeBSD /usr/src/lib/msun/src/e_${name}.c`));
+    for (const line of [
+      'Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.',
+      'Developed at SunSoft, a Sun Microsystems, Inc. business.',
+      'Permission to use, copy, modify, and distribute this',
+      'software is freely granted, provided that this notice',
+      'is preserved.',
+    ]) assert.ok(header.includes(line));
+    assert.ok(text.includes(`priv fn ${name}(input: f64) -> f64`));
+    assert.ok(!text.includes('pub fn'));
+    assert.ok(!text.includes('Not ported:'));
+    assert.ok(readFileSync('PROVENANCE.d/blood-logarithms.libm.md', 'utf8').includes(`src/math/${name}.rs`));
+    assert.ok(readFileSync('NOTICE', 'utf8').includes(`math_${name}.blood`));
+  });
+  test(`${name} exact-bit tests retain special inputs and boundary neighbors`, { timeout: 1000 }, () => {
+    const text = readFileSync(`blood/verify/math_${name}_tests.blood`, 'utf8');
+    assert.ok(text.includes('@timeout(ms: 1000)'));
+    const inputs = new Set([...text.matchAll(/from_bits\(0x([0-9a-f]{16})\)/g)].map(m => BigInt(`0x${m[1]}`)));
+    for (const bits of [0n, 1n, 2n, 0x8000000000000000n, 0x8000000000000001n,
+      0x7fefffffffffffffn, 0x7ff0000000000000n, 0xfff0000000000000n,
+      0x7ff8000000000000n, 0x7ff8000000000123n, 0x7ff0000000000001n,
+      0xfff8000000000123n, 0xfff0000000000001n, 0xbff0000000000000n]) assert.ok(inputs.has(bits));
+    for (const bits of [0x0010000000000000n, 0x3ff0000000000000n,
+      0x3ff0000100000000n, 0x7ff0000000000000n, 0x8000000000000000n,
+      0x0006a09e00000000n, 0x0016a09e00000000n, 0x3fe6a09e00000000n,
+      0x3ff6a09e00000000n, 0x4006a09e00000000n, 0x7fe6a09e00000000n]) {
+      for (const offset of [-1n, 0n, 1n]) assert.ok(inputs.has(bits + offset));
+    }
+    assert.equal((text.match(/assert\(/g) ?? []).length, inputs.size);
+    assert.equal((text.match(/\.to_bits\(\) == 0x[0-9a-f]{16}/g) ?? []).length, inputs.size);
+  });
+}
