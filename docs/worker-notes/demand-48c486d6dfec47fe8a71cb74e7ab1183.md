@@ -12,3 +12,5 @@ The documentation regression test passes. Focused C clippy is running; investiga
 Reproduced a concrete MATLAB failure: test_shapes expected five skipped names but the generator reports 23 after adding C forms.
 Updated that strict comparison to include only ratio/i64 names from the header with existing plain functions; all other skips still need the original explicit entries.
 The skipped-name regression was observed before the fix (23 reported versus 5 expected). Building the native MATLAB gateway for focused replay and shape tests.
+C documentation examples passed (6 tests), including compiled number-form examples. The API-name test is running.
+MATLAB test_shapes passes style, lint and metric checks. Native gateway is built; focused shape and transcript tests are running.

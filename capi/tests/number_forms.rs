@@ -4,6 +4,7 @@ use std::{fs, path::Path};
 
 #[test]
 fn indexed_forms_have_an_export_or_a_page_reason() {
+    // Given the shared index, when checked, then each form is exported or explained on both pages.
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let index = fs::read_to_string(root.join("docs/number-forms.tsv")).unwrap();
     let header = fs::read_to_string(root.join("capi/include/ricemath_verify.h")).unwrap();
@@ -28,6 +29,7 @@ fn indexed_forms_have_an_export_or_a_page_reason() {
 
 #[test]
 fn checked_integer_ratio_and_float_edges() {
+    // Given 2^53 + 1, when passed to rounded forms, then both reject it without writing output.
     let mut out = -7.0;
     let mut detail = c::RmVerifyErrorDetail::default();
     assert_eq!(
