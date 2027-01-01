@@ -50,6 +50,16 @@ else:
         {name: _factory(name, FUNCTIONS[name]) for name in __all__ if name in FUNCTIONS},
     )
 
+# Preserve the complete Python API when the optional backend has fewer C bindings.
+if _backend is not None:
+    from ._functions import FUNCTIONS
+    from ._functions import factory as _factory
+
+    for _name, _parameters in FUNCTIONS.items():
+        if _name not in globals():
+            globals()[_name] = _factory(_name, _parameters)
+            globals()["__all__"].append(_name)
+
 from ._numbers import _install
 
 _install(globals())
