@@ -83,7 +83,12 @@ def test_package() -> None:
             function = getattr(verify, name)
             signature = inspect.signature(function)
             equal(signature, getattr(function, "__signature__", signature))
-            equal(function.__doc__, f"Call C {name}; raise VerifyError on failure.")
+            expected_doc = (
+                f"Call `{name}`; raise `VerifyError` on failure."
+                if inspect.isbuiltin(function)
+                else f"Call C {name}; raise VerifyError on failure."
+            )
+            equal(function.__doc__, expected_doc)
             equal(list(signature.parameters), [a.arg for a in node.args.args])
     version = (ROOT / "Cargo.toml").read_text().split('version = "')[1].split('"')[0]
     equal(verify.__version__, version)
