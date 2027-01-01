@@ -1,0 +1,75 @@
+namespace ricemath_verify
+
+@timeout(ms: 1000)
+test "field numbers normal special grammar and invalid input" {
+    assert(parse_f64("1.25")? == 1.25)
+    assert(parse_f32("1.5")? == 1.5f32)
+    assert(parse_f64_f32("1.25")? == 1.25f32)
+    assert(std.f64.to_bits(parse_f64("-0")?) == 0x8000000000000000)
+    assert(std.f32.to_bits(parse_f32("-0")?) == 0x80000000)
+    assert(std.f64.is_nan(parse_f64("NaN")?))
+    assert(parse_f32("+INFINITY")? == std.f32.INFINITY)
+    assert(parse_f64("1e999")? == std.f64.INFINITY)
+    for text in ["", "x", " 1", "1 ", "1_0", ".", "1e"] {
+        assert((try parse_f64(text)) == .Err(Error.InvalidInput { name: "text", reason: "invalid f64 text" }))
+        assert((try parse_f32(text)) == .Err(Error.InvalidInput { name: "text", reason: "invalid f32 text" }))
+    }
+    assert((try parse_f64_f32("1e100")) == .Err(Error.NoValue { reason: "it is outside the range of `f32`" }))
+}
+
+@timeout(ms: 1000)
+test "field expectation tokens and limits" {
+    assert(parse_expect("-")? == .Value)
+    assert(parse_expect("NoValue")? == .NoValue)
+    assert(parse_expect("Io")? == .Io)
+    for name in ["x", "a_0", "Z9", "123"] {
+        let text = "InvalidInput:"
+        text.push(name)
+        assert(parse_expect(text)? == .InvalidInput(name.clone()))
+    }
+    assert(parse_expect("Format:18446744073709551615")? == .Format(std.u64.MAX))
+    for text in ["InvalidInput:", "InvalidInput:é", "InvalidInput:a-b", "Format:0", "Format:+1", "Format:01", "Format:184467440737095516150", "Format:", "other"] {
+        assert((try parse_expect(text)) == .Err(Error.InvalidInput { name: "text", reason: "invalid expectation token" }))
+    }
+}
+
+@timeout(ms: 1000)
+test "field lists lazy items empty list and error precedence" {
+    for sep in [44u32, 59u32] {
+        let empty = list("-", sep)?
+        assert(empty.next() == .None)
+        let text = if sep == 44 { "a,b,c" } else { "a;b;c" }
+        let items = list(text, sep)?
+        assert(items.next() == .Some("a"))
+        assert(items.next() == .Some("b"))
+        assert(items.next() == .Some("c"))
+        assert(items.next() == .None)
+        assert(items.next() == .None)
+    }
+    assert((try list("", 124)) == .Err(Error.InvalidInput { name: "separator", reason: "must be comma or semicolon" }))
+    for text in ["", ",a", "a,", "a,,b"] {
+        let result = try list(text, 44)
+        assert(result is .Err(Error.InvalidInput { name: "text", reason: "list items must not be empty" }))
+    }
+}
+
+priv struct Refuse {}
+impl Write for Refuse {
+    fn write_str(mut w: Refuse, text: str) fails { WriteError } { fail .Failed }
+}
+
+@timeout(ms: 1000)
+test "field Python representations and writer failures" {
+    for pair in [(0.0, "0.0"), (-0.0, "-0.0"), (1.25, "1.25"), (1e-4, "0.0001"), (1e-5, "1e-05"), (100.0, "100.0"), (1e16, "1e+16"), (1.5e300, "1.5e+300"), (std.f64.INFINITY, "inf"), (std.f64.NEG_INFINITY, "-inf"), (std.f64.NAN, "nan")] {
+        let text = ""
+        write_repr_f64(mut text, pair.0)?
+        assert(text == pair.1)
+        let writer = Refuse {}
+        assert((try write_repr_f64(mut writer, pair.0)) == .Err(WriteError.Failed))
+    }
+    let text = ""
+    write_repr_f32(mut text, 1.25f32)?
+    assert(text == "1.25")
+    let writer = Refuse {}
+    assert((try write_repr_f32(mut writer, std.f32.NAN)) == .Err(WriteError.Failed))
+}
