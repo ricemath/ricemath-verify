@@ -83,33 +83,35 @@ fn scalar_bits_at_each_length() -> Result<(), batch::BatchError> {
 fn element_errors_keep_first_index_and_finish_output() {
     for (call, scalar) in binary_calls() {
         for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-            for position in 0..3 {
-                for argument in 0..2 {
-                    let mut expected = [1.0; 3];
-                    let mut got = [2.0; 3];
-                    if argument == 0 {
-                        *expected.get_mut(position).unwrap() = invalid;
-                    } else {
-                        *got.get_mut(position).unwrap() = invalid;
-                    }
-                    let mut output = [0.0; 3];
-                    let result = call(&expected, &got, &mut output);
-                    assert_eq!(
-                        result,
-                        scalar(expected[position], got[position])
-                            .map(|_| ())
-                            .map_err(|error| batch::BatchError::Element {
-                                index: position,
-                                error
-                            })
-                    );
-                    for (index, ((&e, &g), value)) in
-                        expected.iter().zip(&got).zip(output).enumerate()
-                    {
-                        if index == position {
-                            assert!(value.is_nan());
+            for len in [1, 63, 64, 65, 200] {
+                for position in [0, len / 2, len - 1] {
+                    for argument in 0..2 {
+                        let mut expected = vec![1.0; len];
+                        let mut got = vec![2.0; len];
+                        if argument == 0 {
+                            *expected.get_mut(position).unwrap() = invalid;
                         } else {
-                            assert_eq!(Ok(value.to_bits()), scalar(e, g).map(f64::to_bits));
+                            *got.get_mut(position).unwrap() = invalid;
+                        }
+                        let mut output = vec![0.0; len];
+                        let result = call(&expected, &got, &mut output);
+                        assert_eq!(
+                            result,
+                            scalar(expected[position], got[position])
+                                .map(|_| ())
+                                .map_err(|error| batch::BatchError::Element {
+                                    index: position,
+                                    error
+                                })
+                        );
+                        for (index, ((&e, &g), value)) in
+                            expected.iter().zip(&got).zip(output).enumerate()
+                        {
+                            if index == position {
+                                assert!(value.is_nan());
+                            } else {
+                                assert_eq!(Ok(value.to_bits()), scalar(e, g).map(f64::to_bits));
+                            }
                         }
                     }
                 }
@@ -126,19 +128,48 @@ fn element_errors_keep_first_index_and_finish_output() {
         );
         assert!(output.iter().skip(1).all(|x| x.is_nan()));
     }
-    for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-        let mut output = [0.0; 3];
+    for len in [1, 63, 64, 65, 200] {
+        for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let position = len / 2;
+            let mut input = vec![1.0; len];
+            input[position] = invalid;
+            let mut output = vec![0.0; len];
+            assert_eq!(
+                batch::ulp_size_batch(&input, &mut output),
+                ulp_size(invalid).map(|_| ()).map_err(|error| {
+                    batch::BatchError::Element {
+                        index: position,
+                        error,
+                    }
+                })
+            );
+            for (index, value) in output.into_iter().enumerate() {
+                if index == position {
+                    assert!(value.is_nan());
+                } else {
+                    assert_eq!(Ok(value.to_bits()), ulp_size(1.0).map(f64::to_bits));
+                }
+            }
+        }
+        let mut expected = vec![1.0; len];
+        expected[len / 2] = 0.0;
+        let mut output = vec![0.0; len];
         assert_eq!(
-            batch::ulp_size_batch(&[1.0, invalid, 2.0], &mut output),
-            ulp_size(invalid)
-                .map(|_| ())
-                .map_err(|error| batch::BatchError::Element { index: 1, error })
+            batch::rel_error_batch(&expected, &vec![2.0; len], &mut output),
+            rel_error(0.0, 2.0).map(|_| ()).map_err(|error| {
+                batch::BatchError::Element {
+                    index: len / 2,
+                    error,
+                }
+            })
         );
-        assert!(output.get(1).unwrap().is_nan());
-        assert_eq!(
-            output.get(2).map(|v| v.to_bits()),
-            ulp_size(2.0).ok().map(f64::to_bits)
-        );
+        for (index, value) in output.into_iter().enumerate() {
+            if index == len / 2 {
+                assert!(value.is_nan());
+            } else {
+                assert_eq!(Ok(value.to_bits()), rel_error(1.0, 2.0).map(f64::to_bits));
+            }
+        }
     }
 }
 
