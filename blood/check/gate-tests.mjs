@@ -64,3 +64,15 @@ test('missing Blood fails before package checks with no skip or pass', () => {
   assert.equal(result.stderr, 'MISSING TOOL: blood\n');
   assert.equal(result.stdout, '');
 });
+
+test('Blood part runs once after languages and before repository checks', () => {
+  const gate = readFileSync('tools/gate.sh', 'utf8');
+  const source = '. ./tools/gate.d/65-blood.sh';
+  assert.equal(gate.split(source).length - 1, 1);
+  assert.ok(gate.indexOf(source) > gate.indexOf('step "Visual Basic package tests"'));
+  assert.ok(gate.indexOf(source) < gate.indexOf('for part in tools/gate.d/'));
+  assert.ok(gate.includes('[ "$part" != tools/gate.d/65-blood.sh ] || continue'));
+  const part = readFileSync('tools/gate.d/65-blood.sh', 'utf8');
+  assert.equal((part.match(/^step "Blood/gm) ?? []).length, 1);
+  assert.ok(readFileSync('CHANGELOG.d/verify-blood-gate.md', 'utf8').startsWith('- '));
+});

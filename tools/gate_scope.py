@@ -103,6 +103,12 @@ def language(title: str) -> str | None:
 
 def sections(text: str) -> list[tuple[str, str]]:
     """Return (title, lines) for the start, for each step and for the end of the gate."""
+    # Dedicated parts have step titles too; retain their language when shortening.
+    text = re.sub(
+        r"(?m)^\. \./(tools/gate\.d/[0-9][0-9]-[a-z0-9-]+\.sh)$",
+        lambda match: (ROOT / match[1]).read_text(),
+        text,
+    )
     out = [("", "")]
     for line in text.splitlines(keepends=True):
         match = STEP.match(line)
