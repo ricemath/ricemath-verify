@@ -162,4 +162,3 @@ fn python_buffers_match_scalar() {
         .unwrap();
     assert!(status.success());
 }
-
