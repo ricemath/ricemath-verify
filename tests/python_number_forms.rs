@@ -4,7 +4,10 @@ use std::process::Command;
 #[test]
 fn python_number_forms_cover_inventory_and_reject_loss() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    if !root.join("python/tests/test_number_forms_probe.py").is_file() {
+    if !root
+        .join("python/tests/test_number_forms_probe.py")
+        .is_file()
+    {
         return; // The published Rust package does not contain the Python binding.
     }
     if !root

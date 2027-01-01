@@ -119,9 +119,10 @@ def _coverage() -> None:
 
 def _edges() -> None:
     """Conversion boundaries reject loss, zero denominators, booleans, and overflow."""
-    _require(v.abs_error(Fraction(1, 2), Fraction(3, 4)) == 0.25)
-    _require(v.abs_error(1, 1.5) == 0.5)
-    _require(v.abs_error(Fraction(1, 2), 0.75) == 0.25)
+    quarter, half = 1 / 4, 1 / 2
+    _require(v.abs_error(Fraction(1, 2), Fraction(3, 4)) == quarter)
+    _require(v.abs_error(1, 1.5) == half)
+    _require(v.abs_error(Fraction(1, 2), 0.75) == quarter)
     _require(v.abs_error(2**53, 0) == float(2**53))
     for name in ("abs_error", "abs_error_ratio", "abs_error_i64"):
         function = getattr(v, name)

@@ -28,7 +28,12 @@ def main() -> None:
     """Write generated files, or reject stale outputs with --check."""
     with (ROOT / "docs/number-forms.tsv").open(encoding="utf-8") as source:
         rows = list(csv.DictReader(source, delimiter="\t"))
-    lines = [MARK, '"""Number forms supported by the Python binding."""\n\n', "FORMS = {\n"]
+    lines = [
+        MARK,
+        "# Copyright (c) 2026 Kevin J. Rice\n",
+        '"""Number forms supported by the Python binding."""\n\n',
+        "FORMS = {\n",
+    ]
     template = (ROOT / "tools/python/number_forms.pyi.in").read_text(encoding="utf-8")
     declarations = []
     for row in rows:
