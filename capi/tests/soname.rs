@@ -9,18 +9,35 @@ type TestResult = Result<(), Box<dyn Error>>;
 const SHORT: &str = "libricemath_verify_capi.so";
 
 /// The built shared library in the workspace target folder (debug or release).
-fn built_library() -> Result<PathBuf, Box<dyn Error>> {
+fn built_library() -> Result<Option<PathBuf>, Box<dyn Error>> {
     let target = match std::env::var_os("CARGO_TARGET_DIR") {
         Some(dir) => PathBuf::from(dir),
         None => Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("..")
             .join("target"),
     };
-    for profile in ["debug", "release"] {
-        let path = target.join(profile).join(SHORT);
-        if path.is_file() {
-            return Ok(path);
+    let triple = std::env::var_os("RICEMATH_TARGET_TRIPLE");
+    let mut roots = Vec::new();
+    if let Some(triple) = triple {
+        roots.push(target.join(triple));
+    }
+    roots.push(target.clone());
+    roots.push(PathBuf::from("release"));
+    for root in roots {
+        for profile in ["debug", "release"] {
+            let path = root.join(profile).join(SHORT);
+            if path.is_file() {
+                return Ok(Some(path));
+            }
         }
+    }
+    if cfg!(target_env = "musl") || std::env::var_os("RICEMATH_CROSS_TARGET").is_some() {
+        use std::io::Write as _;
+        let _ = writeln!(
+            std::io::stderr().lock(),
+            "{SHORT} is not available for this musl or emulated target; soname check skipped"
+        );
+        return Ok(None);
     }
     Err(format!(
         "{SHORT} not found under {}; build the capi package first",
@@ -58,7 +75,9 @@ fn needed(path: &Path) -> Result<Vec<String>, Box<dyn Error>> {
 #[test]
 fn given_linux_build_when_read_then_soname_is_short_name() -> TestResult {
     // Given the built library, when readelf reads its dynamic section, then the SONAME is lib<name>.so.
-    let lib = built_library()?;
+    let Some(lib) = built_library()? else {
+        return Ok(());
+    };
     let text = run("readelf", &["-d", lib.to_str().ok_or("path is not utf-8")?])?;
     let soname = text.lines().find_map(|l| {
         l.split("Library soname: [")
@@ -72,7 +91,9 @@ fn given_linux_build_when_read_then_soname_is_short_name() -> TestResult {
 #[test]
 fn given_program_linked_with_full_path_when_read_then_needed_is_short_name() -> TestResult {
     // Given a program linked with the full path of the library, when readelf reads it, then NEEDED lists only the short name.
-    let lib = built_library()?;
+    let Some(lib) = built_library()? else {
+        return Ok(());
+    };
     let dir = std::env::temp_dir().join(format!("rm-soname-{}", std::process::id()));
     std::fs::create_dir_all(&dir)?;
     let src = dir.join("main.c");

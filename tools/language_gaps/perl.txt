@@ -1,0 +1,11 @@
+# Functions of the C header that this language does not have yet. Write them; add no line.
+error_bin
+error_bin_f32
+list
+list_f32
+parse_expect
+parse_expect_f32
+write_repr_f32
+write_repr_f64
+x_bin
+x_bin_f32
