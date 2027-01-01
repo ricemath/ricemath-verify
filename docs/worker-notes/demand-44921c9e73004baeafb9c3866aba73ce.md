@@ -2,3 +2,4 @@ I will inspect the repository rules and existing Blood modules before changing t
 I will keep expected results in a Rust example and verify native Blood behavior with focused checks.
 I will stop if a required named tool is missing, as the task requires.
 Blood 0.0.25 is present; inspected existing shared, ULP and field code. Metric and full table replay remain to implement.
+- 2027-01-01T18:44:43Z launcher: no commit for 60 s; 183 s elapsed. Files changed so far: blood/verify/metric.blood, blood/verify/metric_tests.blood, docs/worker-notes/demand-44921c9e73004baeafb9c3866aba73ce.md.
