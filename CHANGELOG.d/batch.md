@@ -2,3 +2,4 @@
 - Record batch wrappers for other languages as open work and check Java page coverage against its explicit gap list.
 - Preserve batch and exact-number C exports across generated interface updates; test isolated failures at every batch boundary length and handle benchmark checks in packages without docs.
 - Run the benchmark-page acceptance check with the core batch tests, including packages where the docs folder is absent.
+- Check C ULP-spacing batches for isolated nonfinite inputs at every boundary length, untouched outputs on length errors, and null-pointer parameter order.
