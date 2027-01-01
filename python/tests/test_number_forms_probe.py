@@ -10,12 +10,14 @@ import inspect
 import math
 import re
 import sys
+from array import array
 from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
 from types import ModuleType
 
 import pyrmathverify as v
+from pyrmathverify._batch import CALLS
 from pyrmathverify._functions import FUNCTIONS, factory
 from pyrmathverify._native import LIB, TYPES
 from pyrmathverify._number_forms import FORMS
@@ -144,7 +146,40 @@ def _edges() -> None:
     _require(math.copysign(1, v.abs_error(-0.0, -0.0)) == 1)
 
 
+def _batch_forms() -> None:
+    """Inventory updates preserve buffer calls, scalar bits, and public type hints."""
+    hints = ast.parse((ROOT / "python/pyrmathverify/__init__.pyi").read_text())
+    exports = {
+        alias.asname or alias.name
+        for node in hints.body
+        if isinstance(node, ast.ImportFrom) and node.module == "_batch"
+        for alias in node.names
+    }
+    for original in CALLS:
+        name = original.__name__
+        _require(name in exports)
+        _require(FORMS[name] == (False, False, False, False))
+        _require(name in v.__all__)
+        function = getattr(v, name)
+        _require(inspect.signature(function) == inspect.signature(original))
+        for suffix in ("_f32", "_ratio", "_i64"):
+            _require(not hasattr(v, name + suffix))
+        inputs = [array("d", [1, 2])]
+        if name != "ulp_size_batch":
+            inputs.append(array("d", [1.5, 2.5]))
+        output = array("d", [0, 0])
+        _require(function(*inputs, output) is None)
+        scalar = getattr(v, name.removesuffix("_batch"))
+        _require(
+            [x.hex() for x in output]
+            == [scalar(*values).hex() for values in zip(*inputs, strict=True)]
+        )
+        _refused(function, [Fraction(1, 2)], *inputs[1:], output)
+        _refused(function, array("f", [1, 2]), *inputs[1:], output)
+
+
 if __name__ == "__main__":
     _require("numpy" not in sys.modules)
     _coverage()
     _edges()
+    _batch_forms()
