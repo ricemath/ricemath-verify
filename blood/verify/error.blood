@@ -1,6 +1,6 @@
 namespace ricemath_verify
 
-@derive(Eq, Show)
+@derive(Eq)
 pub enum Error {
     InvalidInput { name: str, reason: str },
     NoValue { reason: str },
@@ -26,4 +26,15 @@ priv fn finite_value(v: f64) -> f64 fails { Error } {
 priv fn finite_value_f32(v: f32) -> f32 fails { Error } {
     if std.f32.is_finite(v) { return v }
     fail .NoValue { reason: "the result is not a finite value of the type" }
+}
+
+impl std.Show for Error {
+    fn show(e: Error, mut s: str) {
+        match e {
+            .InvalidInput { name, reason } => { s.push("invalid input "); s.push(name); s.push(": "); s.push(reason) },
+            .NoValue { reason } => { s.push("no value: "); s.push(reason) },
+            .Format { line, reason } => { s.push("format error on line "); std.text.push_u64(mut s, line); s.push(": "); s.push(reason) },
+            .Io { reason } => { s.push("input or output error: "); s.push(reason) }
+        }
+    }
 }

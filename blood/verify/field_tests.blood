@@ -46,7 +46,7 @@ test "field lists lazy items empty list and error precedence" {
         assert(items.next() == .None)
         assert(items.next() == .None)
     }
-    assert((try list("", 124)) == .Err(Error.InvalidInput { name: "separator", reason: "must be comma or semicolon" }))
+    assert((try list("", 124)) is .Err(Error.InvalidInput { name: "separator", reason: "must be comma or semicolon" }))
     for text in ["", ",a", "a,", "a,,b"] {
         let result = try list(text, 44)
         assert(result is .Err(Error.InvalidInput { name: "text", reason: "list items must not be empty" }))
@@ -60,7 +60,7 @@ impl Write for Refuse {
 
 @timeout(ms: 1000)
 test "field Python representations and writer failures" {
-    for pair in [(0.0, "0.0"), (-0.0, "-0.0"), (1.25, "1.25"), (1e-4, "0.0001"), (1e-5, "1e-05"), (100.0, "100.0"), (1e16, "1e+16"), (1.5e300, "1.5e+300"), (std.f64.INFINITY, "inf"), (std.f64.NEG_INFINITY, "-inf"), (std.f64.NAN, "nan")] {
+    for pair in [(0.0f64, "0.0"), (-0.0, "-0.0"), (1.25, "1.25"), (1e-4, "0.0001"), (1e-5, "1e-05"), (100.0, "100.0"), (1e16, "1e+16"), (1.5e300, "1.5e+300"), (std.f64.INFINITY, "inf"), (std.f64.NEG_INFINITY, "-inf"), (std.f64.NAN, "nan")] {
         let text = ""
         write_repr_f64(mut text, pair.0)?
         assert(text == pair.1)
