@@ -869,5 +869,5 @@ const INPUTS: &[(&str, &str)] = &[
             "3fa00000|refuse\n",
         ),
     ),
-    ("error", concat!("InvalidInput\nNoValue\nFormat\nIo\n",)),
+    ("error", "InvalidInput\nNoValue\nFormat\nIo\n"),
 ];
