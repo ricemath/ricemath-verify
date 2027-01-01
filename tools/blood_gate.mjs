@@ -1,5 +1,5 @@
 // Offline native-package boundaries and live Blood test accounting.
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -63,6 +63,14 @@ export function checkPackage(root) {
   exact('blood/workspace.blood', 'Workspace { members: ["verify", "check"], toolchain: "0.0.25" }');
   exact('blood/verify/package.blood', `Package { name: "ricemath_verify", version: "${version}", caps: [] }`);
   exact('blood/check/package.blood', 'Package { name: "check", entry: "check.main", deps: [Dep { name: "ricemath_verify" }], caps: [.Env, .Fs, .Stdio] }');
+  // Package-private copies let the standalone replay compile without exporting math functions.
+  // Compare the complete source so a replay-only arithmetic change cannot hide a library defect.
+  for (const name of ['log10', 'log2']) {
+    const original = read(`blood/verify/math_${name}.blood`);
+    const file = `blood/check/math_${name}.blood`;
+    requireThat(original.startsWith('namespace ricemath_verify '), file, 'unexpected private namespace');
+    requireThat(read(file) === original.replace(/^namespace ricemath_verify /, 'namespace check '), file, 'private replay copy differs from library source');
+  }
   let count = 0;
   for (const path of files(join(root, 'blood'))) {
     requireThat(!/\.(?:c|h|cc|cpp|rs|a|o|so(?:\.\d+)*|dylib|dll|lib)$/i.test(path), path, 'foreign source or library in native package');
@@ -121,12 +129,6 @@ if (import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
     rmSync('target/blood', { recursive: true, force: true });
     mkdirSync('target/blood', { recursive: true });
     cpSync('blood', 'target/blood/work', { recursive: true, filter: p => !p.split('/').includes('.blood') });
-    // Compile the exact private source in the replay package, without exporting a library API.
-    for (const name of ['log10', 'log2']) {
-      const source = readFileSync(`blood/verify/math_${name}.blood`, 'utf8');
-      requireThat(source.startsWith('namespace ricemath_verify '), name, 'unexpected namespace');
-      writeFileSync(`target/blood/work/check/math_${name}.blood`, source.replace(/^namespace ricemath_verify /, 'namespace check '));
-    }
   } else if (mode === '--check') {
     console.log(checkPackage(resolve(arg ?? '.')));
   } else {

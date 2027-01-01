@@ -26,6 +26,7 @@ for (const summary of [
   });
 }
 const mutations = [
+  ...['log10', 'log2'].map(name => [`check/math_${name}.blood`, s => s.replace('input: f64', 'input: f32')]),
   ['verify/package.blood', s => s.replace('caps: []', 'caps: [.Fs]')],
   ['verify/package.blood', s => s.replace('0.1.2', '9.9.9')],
   ['verify/package.blood', s => s.replace('caps:', 'deps: [], caps:')],
