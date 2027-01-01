@@ -53,6 +53,7 @@ test "field lists lazy items empty list and error precedence" {
     }
 }
 
+@derive(Copy)
 priv struct Refuse {}
 impl Write for Refuse {
     fn write_str(mut w: Refuse, text: str) fails { WriteError } { fail .Failed }
@@ -72,4 +73,49 @@ test "field Python representations and writer failures" {
     assert(text == "1.25")
     let writer = Refuse {}
     assert((try write_repr_f32(mut writer, std.f32.NAN)) == .Err(WriteError.Failed))
+}
+
+@timeout(ms: 1000)
+test "field finite round trips at Rust unit test edges" {
+    for start in [0u64, 1u64, 0x000ffffffffffff0u64, 0x3feffffffffffff0u64, 0x7feffffffffffff0u64] {
+        for offset in 0u64..16u64 {
+            for sign in [0u64, 0x8000000000000000u64] {
+                let bits = (start + offset) | sign
+                let text = ""
+                write_repr_f64(mut text, std.f64.from_bits(bits))?
+                assert(std.f64.to_bits(parse_f64(text)?) == bits)
+            }
+        }
+    }
+    for start in [0u32, 1u32, 0x007ffff0u32, 0x3f7ffff0u32, 0x7f7ffff0u32] {
+        for offset in 0u32..16u32 {
+            for sign in [0u32, 0x80000000u32] {
+                let bits = (start + offset) | sign
+                let text = ""
+                write_repr_f32(mut text, std.f32.from_bits(bits))?
+                assert(std.f32.to_bits(parse_f32(text)?) == bits)
+            }
+        }
+    }
+}
+
+@timeout(ms: 1000)
+test "field joined lists preserve items" {
+    for sep in [44u32, 59u32] {
+        for count in 0u64..32u64 {
+            let text = ""
+            for i in 0u64..count {
+                if i != 0 { text.push(if sep == 44 { "," } else { ";" }) }
+                text.push("item")
+                std.text.push_u64(mut text, i)
+            }
+            let items = list(if count == 0 { "-" } else { text }, sep)?
+            for i in 0u64..count {
+                let want = "item"
+                std.text.push_u64(mut want, i)
+                assert(items.next() == .Some(want))
+            }
+            assert(items.next() == .None)
+        }
+    }
 }
