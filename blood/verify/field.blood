@@ -91,7 +91,7 @@ pub fn list(text: str, separator: u32) -> List fails { Error } {
 pub enum WriteError { Failed }
 
 pub trait Write {
-    fn write_str(mut w: Self, text: str) fails { WriteError }
+    fn write_str(mut w: Self, text: str) from {} fails { WriteError }
 }
 
 impl Write for str {
