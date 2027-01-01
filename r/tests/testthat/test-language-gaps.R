@@ -107,7 +107,7 @@ test_that("read_file and write_repr_f64 replay their fixtures", {
       expect_identical(value, r[5])
     }
   }
-  replay("exact.tsv", "write_repr_f64", "f64", function(text) list(hex_to_double(text)),
+  replay("exact.tsv", "write_repr_f64", "-", function(text) list(hex_to_double(text)),
          rm_write_repr_f64, function(row, y) identical(y, unescape_text(row[5])))
 })
 
