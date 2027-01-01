@@ -149,6 +149,9 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
             emit(&mut out, name, &unescape(args))?;
         }
     }
+    // Independent Rust computation for the native f32 rounding regression.
+    emit(&mut out, "abs_error_f32", "3f800001,40800000")?;
+    emit(&mut out, "rel_error_f32", "3f800001,40800000")?;
     // The Rust field unit tests walk both signs at each boundary.
     for start in [
         0,

@@ -25,7 +25,7 @@ for (const row of rows) {
   }
   if (name === 'list') assert.match(args, /^\d+\|/);
   if (name.startsWith('ulp_distance') && result !== 'none') assert.match(result, /^\d+$/);
-  if (['ulp_size', 'abs_error', 'rel_error', 'parse_f64', 'parse_f32', 'parse_f64_f32'].includes(base) && !result.includes('|')) {
+  if (['ulp_size', 'ulp_size_f32', 'abs_error', 'abs_error_f32', 'rel_error', 'rel_error_f32', 'parse_f64', 'parse_f32', 'parse_f64_f32'].includes(name) && !result.includes('|')) {
     assert.match(result, name.endsWith('_f32') ? /^[0-9a-f]{8}$/ : /^[0-9a-f]{16}$/);
   }
 }
