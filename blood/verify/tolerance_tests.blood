@@ -1,0 +1,211 @@
+namespace ricemath_verify
+
+@timeout(ms: 1000)
+test "tolerance abs_rel and ulps" {
+    assert(abs_rel(1.0f64, 0.0f64)? == Tolerance.AbsRel { abs: 1.0f64, rel: 0.0f64 })
+    assert(abs_rel(-0.0f64, -0.0f64)? == Tolerance.AbsRel { abs: -0.0f64, rel: -0.0f64 })
+    assert(ulps(2) == Tolerance.Ulps(2))
+    assert(ulps(0xffffffffffffffff) == Tolerance.Ulps(0xffffffffffffffff))
+    let negative = try abs_rel(-1.0f64, 0.0f64)
+    assert(negative == .Err(Error.InvalidInput { name: "abs", reason: "must be finite and not below 0" }))
+    let infinite = try abs_rel(std.f64.INFINITY, 0.0f64)
+    assert(infinite == .Err(Error.InvalidInput { name: "abs", reason: "must be finite and not below 0" }))
+    let nan_rel = try abs_rel(0.0f64, std.f64.NAN)
+    assert(nan_rel == .Err(Error.InvalidInput { name: "rel", reason: "must be finite and not below 0" }))
+    let negative_rel = try abs_rel(0.0f64, -1.0f64)
+    assert(negative_rel == .Err(Error.InvalidInput { name: "rel", reason: "must be finite and not below 0" }))
+    let both = try abs_rel(-1.0f64, std.f64.NAN)
+    assert(both == .Err(Error.InvalidInput { name: "abs", reason: "must be finite and not below 0" }))
+}
+
+@timeout(ms: 1000)
+test "tolerance check" {
+    let t = abs_rel(0.25f64, 0.0f64)?
+    assert(check(t, 1.0f64, 1.25f64)? == true)
+    assert(check(t, 1.0f64, 1.5f64)? == false)
+    assert(check(ulps(1), 1.0f64, std.f64.from_bits(std.f64.to_bits(1.0f64) + 1))? == true)
+    assert(check(ulps(0), 1.0f64, std.f64.from_bits(std.f64.to_bits(1.0f64) + 1))? == false)
+    assert(check(ulps(0), 0.0f64, -0.0f64)? == true)
+    // Not finite values use the class rule, before the ULP and bound rules.
+    assert(check(ulps(0), std.f64.INFINITY, std.f64.INFINITY)? == true)
+    assert(check(ulps(0), std.f64.NAN, -std.f64.NAN)? == true)
+    assert(check(ulps(9), std.f64.INFINITY, std.f64.MAX)? == false)
+    assert(check(t, 1.0f64, std.f64.NAN)? == false)
+    // A relative bound has no scale at expected 0, and the bounds are checked first.
+    let relative = abs_rel(0.0f64, 1.0f64)?
+    let zero = try check(relative, 0.0f64, 1.0f64)
+    assert(zero == .Err(Error.InvalidInput { name: "expected", reason: "is 0 and the tolerance is relative only" }))
+    let negative_zero = try check(relative, -0.0f64, 1.0f64)
+    assert(negative_zero == .Err(Error.InvalidInput { name: "expected", reason: "is 0 and the tolerance is relative only" }))
+    assert(check(relative, 2.0f64, 3.0f64)? == true)
+    let direct = Tolerance.AbsRel { abs: -1.0f64, rel: 0.0f64 }
+    let invalid = try check(direct, std.f64.NAN, std.f64.NAN)
+    assert(invalid == .Err(Error.InvalidInput { name: "abs", reason: "must be finite and not below 0" }))
+    let direct_rel = Tolerance.AbsRel { abs: 0.0f64, rel: std.f64.NAN }
+    let invalid_rel = try check(direct_rel, 1.0f64, 1.0f64)
+    assert(invalid_rel == .Err(Error.InvalidInput { name: "rel", reason: "must be finite and not below 0" }))
+    // An infinite bound passes every finite case; an infinite difference fails a finite bound.
+    let wide = Tolerance.AbsRel { abs: std.f64.MAX, rel: std.f64.MAX }
+    assert(check(wide, 1.0f64, -std.f64.MAX)? == true)
+    let tight = Tolerance.AbsRel { abs: 1.0f64, rel: 0.0f64 }
+    assert(check(tight, -std.f64.MAX, std.f64.MAX)? == false)
+}
+
+@timeout(ms: 1000)
+test "tolerance first_passing" {
+    let one = std.f64.from_bits(std.f64.to_bits(1.0f64) + 1)
+    assert(first_passing([ulps(0), ulps(4)], 1.0f64, one)? == .Some(1))
+    assert(first_passing([ulps(0), ulps(4)], 1.0f64, 1.0f64)? == .Some(0))
+    assert(first_passing([ulps(0)], 1.0f64, 2.0f64)? == .None)
+    let empty: [Tolerance<f64>] = []
+    let none = try first_passing(empty, 1.0f64, 1.0f64)
+    assert(none == .Err(Error.InvalidInput { name: "tiers", reason: "must not be empty" }))
+    // The first error comes at once; tiers after a pass are not checked.
+    let bad = Tolerance.AbsRel { abs: -1.0f64, rel: 0.0f64 }
+    assert(first_passing([ulps(0), bad], 1.0f64, 1.0f64)? == .Some(0))
+    let early = try first_passing([bad, ulps(0)], 1.0f64, 1.0f64)
+    assert(early == .Err(Error.InvalidInput { name: "abs", reason: "must be finite and not below 0" }))
+}
+
+@timeout(ms: 1000)
+test "tolerance min_abs" {
+    assert(min_abs(1.0f64, 1.25f64)? == 0.25f64)
+    assert(std.f64.to_bits(min_abs(1.0f64, 1.0f64)?) == 0)
+    assert(std.f64.to_bits(min_abs(-0.0f64, 0.0f64)?) == 0)
+    let expected = try min_abs(std.f64.INFINITY, 1.0f64)
+    assert(expected == .Err(Error.InvalidInput { name: "expected", reason: "must be finite" }))
+    let got = try min_abs(1.0f64, std.f64.NAN)
+    assert(got == .Err(Error.InvalidInput { name: "got", reason: "must be finite" }))
+    let overflow = try min_abs(-std.f64.MAX, std.f64.MAX)
+    assert(overflow == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+}
+
+@timeout(ms: 1000)
+test "tolerance min_rel" {
+    assert(min_rel(2.0f64, 3.0f64)? == 0.5f64)
+    assert(std.f64.to_bits(min_rel(2.0f64, 2.0f64)?) == 0)
+    let zero = try min_rel(0.0f64, 1.0f64)
+    assert(zero == .Err(Error.InvalidInput { name: "expected", reason: "is 0 and the tolerance is relative only" }))
+    let nan = try min_rel(std.f64.NAN, 1.0f64)
+    assert(nan == .Err(Error.InvalidInput { name: "expected", reason: "must be finite" }))
+    let overflow = try min_rel(-std.f64.MAX, std.f64.MAX)
+    assert(overflow == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+    // No finite relative bound reaches a value that is far above the scale.
+    let none = try min_rel(std.f64.from_bits(1), std.f64.MAX)
+    assert(none == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+    // The result is the smallest bound that passes the check, also on subnormal plateaus.
+    let tiny = std.f64.from_bits(1)
+    for pair in [(1.0f64, 1.5f64), (tiny, tiny * 3.0f64), (tiny, tiny * 2.0f64), (std.f64.MAX, tiny)] {
+        let r = min_rel(pair.0, pair.1)?
+        assert(check(Tolerance.AbsRel { abs: 0.0f64, rel: r }, pair.0, pair.1)? == true)
+        let below = std.f64.from_bits(std.f64.to_bits(r) - 1)
+        if std.f64.to_bits(r) > 0 {
+            assert(check(Tolerance.AbsRel { abs: 0.0f64, rel: below }, pair.0, pair.1)? == false)
+        }
+    }
+}
+
+@timeout(ms: 1000)
+test "tolerance abs_rel and ulps_f32" {
+    assert(abs_rel_f32(1.0f32, 0.0f32)? == Tolerance.AbsRel { abs: 1.0f32, rel: 0.0f32 })
+    assert(abs_rel_f32(-0.0f32, -0.0f32)? == Tolerance.AbsRel { abs: -0.0f32, rel: -0.0f32 })
+    assert(ulps_f32(2) == Tolerance.Ulps(2))
+    assert(ulps_f32(0xffffffffffffffff) == Tolerance.Ulps(0xffffffffffffffff))
+    let negative = try abs_rel_f32(-1.0f32, 0.0f32)
+    assert(negative == .Err(Error.InvalidInput { name: "abs", reason: "must be finite and not below 0" }))
+    let infinite = try abs_rel_f32(std.f32.INFINITY, 0.0f32)
+    assert(infinite == .Err(Error.InvalidInput { name: "abs", reason: "must be finite and not below 0" }))
+    let nan_rel = try abs_rel_f32(0.0f32, std.f32.NAN)
+    assert(nan_rel == .Err(Error.InvalidInput { name: "rel", reason: "must be finite and not below 0" }))
+    let negative_rel = try abs_rel_f32(0.0f32, -1.0f32)
+    assert(negative_rel == .Err(Error.InvalidInput { name: "rel", reason: "must be finite and not below 0" }))
+    let both = try abs_rel_f32(-1.0f32, std.f32.NAN)
+    assert(both == .Err(Error.InvalidInput { name: "abs", reason: "must be finite and not below 0" }))
+}
+
+@timeout(ms: 1000)
+test "tolerance check_f32" {
+    let t = abs_rel_f32(0.25f32, 0.0f32)?
+    assert(check_f32(t, 1.0f32, 1.25f32)? == true)
+    assert(check_f32(t, 1.0f32, 1.5f32)? == false)
+    assert(check_f32(ulps_f32(1), 1.0f32, std.f32.from_bits(std.f32.to_bits(1.0f32) + 1))? == true)
+    assert(check_f32(ulps_f32(0), 1.0f32, std.f32.from_bits(std.f32.to_bits(1.0f32) + 1))? == false)
+    assert(check_f32(ulps_f32(0), 0.0f32, -0.0f32)? == true)
+    // Not finite values use the class rule, before the ULP and bound rules.
+    assert(check_f32(ulps_f32(0), std.f32.INFINITY, std.f32.INFINITY)? == true)
+    assert(check_f32(ulps_f32(0), std.f32.NAN, -std.f32.NAN)? == true)
+    assert(check_f32(ulps_f32(9), std.f32.INFINITY, std.f32.MAX)? == false)
+    assert(check_f32(t, 1.0f32, std.f32.NAN)? == false)
+    // A relative bound has no scale at expected 0, and the bounds are checked first.
+    let relative = abs_rel_f32(0.0f32, 1.0f32)?
+    let zero = try check_f32(relative, 0.0f32, 1.0f32)
+    assert(zero == .Err(Error.InvalidInput { name: "expected", reason: "is 0 and the tolerance is relative only" }))
+    let negative_zero = try check_f32(relative, -0.0f32, 1.0f32)
+    assert(negative_zero == .Err(Error.InvalidInput { name: "expected", reason: "is 0 and the tolerance is relative only" }))
+    assert(check_f32(relative, 2.0f32, 3.0f32)? == true)
+    let direct = Tolerance.AbsRel { abs: -1.0f32, rel: 0.0f32 }
+    let invalid = try check_f32(direct, std.f32.NAN, std.f32.NAN)
+    assert(invalid == .Err(Error.InvalidInput { name: "abs", reason: "must be finite and not below 0" }))
+    let direct_rel = Tolerance.AbsRel { abs: 0.0f32, rel: std.f32.NAN }
+    let invalid_rel = try check_f32(direct_rel, 1.0f32, 1.0f32)
+    assert(invalid_rel == .Err(Error.InvalidInput { name: "rel", reason: "must be finite and not below 0" }))
+    // An infinite bound passes every finite case; an infinite difference fails a finite bound.
+    let wide = Tolerance.AbsRel { abs: std.f32.MAX, rel: std.f32.MAX }
+    assert(check_f32(wide, 1.0f32, -std.f32.MAX)? == true)
+    let tight = Tolerance.AbsRel { abs: 1.0f32, rel: 0.0f32 }
+    assert(check_f32(tight, -std.f32.MAX, std.f32.MAX)? == false)
+}
+
+@timeout(ms: 1000)
+test "tolerance first_passing_f32" {
+    let one = std.f32.from_bits(std.f32.to_bits(1.0f32) + 1)
+    assert(first_passing_f32([ulps_f32(0), ulps_f32(4)], 1.0f32, one)? == .Some(1))
+    assert(first_passing_f32([ulps_f32(0), ulps_f32(4)], 1.0f32, 1.0f32)? == .Some(0))
+    assert(first_passing_f32([ulps_f32(0)], 1.0f32, 2.0f32)? == .None)
+    let empty: [Tolerance<f32>] = []
+    let none = try first_passing_f32(empty, 1.0f32, 1.0f32)
+    assert(none == .Err(Error.InvalidInput { name: "tiers", reason: "must not be empty" }))
+    // The first error comes at once; tiers after a pass are not checked.
+    let bad = Tolerance.AbsRel { abs: -1.0f32, rel: 0.0f32 }
+    assert(first_passing_f32([ulps_f32(0), bad], 1.0f32, 1.0f32)? == .Some(0))
+    let early = try first_passing_f32([bad, ulps_f32(0)], 1.0f32, 1.0f32)
+    assert(early == .Err(Error.InvalidInput { name: "abs", reason: "must be finite and not below 0" }))
+}
+
+@timeout(ms: 1000)
+test "tolerance min_abs_f32" {
+    assert(min_abs_f32(1.0f32, 1.25f32)? == 0.25f32)
+    assert(std.f32.to_bits(min_abs_f32(1.0f32, 1.0f32)?) == 0)
+    assert(std.f32.to_bits(min_abs_f32(-0.0f32, 0.0f32)?) == 0)
+    let expected = try min_abs_f32(std.f32.INFINITY, 1.0f32)
+    assert(expected == .Err(Error.InvalidInput { name: "expected", reason: "must be finite" }))
+    let got = try min_abs_f32(1.0f32, std.f32.NAN)
+    assert(got == .Err(Error.InvalidInput { name: "got", reason: "must be finite" }))
+    let overflow = try min_abs_f32(-std.f32.MAX, std.f32.MAX)
+    assert(overflow == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+}
+
+@timeout(ms: 1000)
+test "tolerance min_rel_f32" {
+    assert(min_rel_f32(2.0f32, 3.0f32)? == 0.5f32)
+    assert(std.f32.to_bits(min_rel_f32(2.0f32, 2.0f32)?) == 0)
+    let zero = try min_rel_f32(0.0f32, 1.0f32)
+    assert(zero == .Err(Error.InvalidInput { name: "expected", reason: "is 0 and the tolerance is relative only" }))
+    let nan = try min_rel_f32(std.f32.NAN, 1.0f32)
+    assert(nan == .Err(Error.InvalidInput { name: "expected", reason: "must be finite" }))
+    let overflow = try min_rel_f32(-std.f32.MAX, std.f32.MAX)
+    assert(overflow == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+    // No finite relative bound reaches a value that is far above the scale.
+    let none = try min_rel_f32(std.f32.from_bits(1), std.f32.MAX)
+    assert(none == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+    // The result is the smallest bound that passes the check, also on subnormal plateaus.
+    let tiny = std.f32.from_bits(1)
+    for pair in [(1.0f32, 1.5f32), (tiny, tiny * 3.0f32), (tiny, tiny * 2.0f32), (std.f32.MAX, tiny)] {
+        let r = min_rel_f32(pair.0, pair.1)?
+        assert(check_f32(Tolerance.AbsRel { abs: 0.0f32, rel: r }, pair.0, pair.1)? == true)
+        let below = std.f32.from_bits(std.f32.to_bits(r) - 1)
+        if std.f32.to_bits(r) > 0 {
+            assert(check_f32(Tolerance.AbsRel { abs: 0.0f32, rel: below }, pair.0, pair.1)? == false)
+        }
+    }
+}
