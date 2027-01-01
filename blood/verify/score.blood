@@ -43,8 +43,8 @@ pub fn growth_fit(sizes: [f64], errors: [f64]) -> (f64, f64) fails { Error } {
     let ws: f64 = 0.0
     let count: f64 = 0.0
     for i in 0u64..sizes.len() {
-        us = us + log2(sizes[i].to_f64())
-        ws = ws + log2(errors[i].to_f64())
+        us = us + log2(sizes[i])
+        ws = ws + log2(errors[i])
         count = count + 1.0
     }
     let ubar = us / count
@@ -52,8 +52,8 @@ pub fn growth_fit(sizes: [f64], errors: [f64]) -> (f64, f64) fails { Error } {
     let numerator: f64 = 0.0
     let denominator: f64 = 0.0
     for i in 0u64..sizes.len() {
-        let u = log2(sizes[i].to_f64()) - ubar
-        let w = log2(errors[i].to_f64()) - wbar
+        let u = log2(sizes[i]) - ubar
+        let w = log2(errors[i]) - wbar
         numerator = numerator + u * w
         denominator = denominator + u * u
     }
@@ -118,7 +118,7 @@ pub fn Score.new(tiers: [Tolerance<f64>], histogram: Histogram) -> Score fails {
         kept.push(tiers[i])
         passed.push(0)
     }
-    Score { tiers: kept, histogram, cases: 0, passed, failed: 0, class_mismatches: 0, unscored: 0, max_ulps: .None, max_abs: .None }
+    Score { tiers: kept, histogram: histogram.clone(), cases: 0, passed, failed: 0, class_mismatches: 0, unscored: 0, max_ulps: .None, max_abs: .None }
 }
 
 pub fn Score.add(mut s: Score, index: u64, input: f64, expected: f64, got: f64) {
@@ -159,61 +159,61 @@ pub fn Score.class_mismatches(s: Score) -> u64 { s.class_mismatches }
 pub fn Score.unscored(s: Score) -> u64 { s.unscored }
 pub fn Score.max_ulps(s: Score) -> Option<(u64, u64)> { s.max_ulps }
 pub fn Score.max_abs(s: Score) -> Option<(f64, u64)> { s.max_abs }
-pub fn Score.tiers(s: Score) -> Vec<Tolerance<f64>> { s.tiers }
-pub fn Score.histogram(s: Score) -> Histogram { s.histogram }
+pub fn Score.tiers(s: Score) -> Vec<Tolerance<f64>> { s.tiers.clone() }
+pub fn Score.histogram(s: Score) -> Histogram { s.histogram.clone() }
 
 // Writes the summary as one line with no line end; `-` for a maximum that is not set and for no cells.
 pub fn write_summary<W: Write>(mut w: W, score: Score) fails { WriteError } {
-    w.write_str("cases=")
-    w.write_str(score_decimal(score.cases))
-    w.write_str(";passed=")
+    w.write_str("cases=")?
+    w.write_str(score_decimal(score.cases))?
+    w.write_str(";passed=")?
     let separator = ""
     for i in 0u64..score.passed.len() {
-        w.write_str(separator)
-        w.write_str(score_decimal(score.passed[i]))
+        w.write_str(separator)?
+        w.write_str(score_decimal(score.passed[i]))?
         separator = ","
     }
-    w.write_str(";failed=")
-    w.write_str(score_decimal(score.failed))
-    w.write_str(";class=")
-    w.write_str(score_decimal(score.class_mismatches))
-    w.write_str(";unscored=")
-    w.write_str(score_decimal(score.unscored))
-    w.write_str(";max_ulps=")
+    w.write_str(";failed=")?
+    w.write_str(score_decimal(score.failed))?
+    w.write_str(";class=")?
+    w.write_str(score_decimal(score.class_mismatches))?
+    w.write_str(";unscored=")?
+    w.write_str(score_decimal(score.unscored))?
+    w.write_str(";max_ulps=")?
     match score.max_ulps {
-        .Some(best) => { w.write_str(score_decimal(best.0)); w.write_str("@"); w.write_str(score_decimal(best.1)) },
-        .None => { w.write_str("-") }
+        .Some(best) => { w.write_str(score_decimal(best.0))?; w.write_str("@")?; w.write_str(score_decimal(best.1))? },
+        .None => { w.write_str("-")? }
     }
-    w.write_str(";max_abs=")
+    w.write_str(";max_abs=")?
     match score.max_abs {
         .Some(best) => {
-            w.write_str("0x")
-            w.write_str(score_hex(std.f64.to_bits(best.0), 16))
-            w.write_str("@")
-            w.write_str(score_decimal(best.1))
+            w.write_str("0x")?
+            w.write_str(score_hex(std.f64.to_bits(best.0), 16))?
+            w.write_str("@")?
+            w.write_str(score_decimal(best.1))?
         },
-        .None => { w.write_str("-") }
+        .None => { w.write_str("-")? }
     }
-    w.write_str(";cells=")
-    let h = score.histogram
+    w.write_str(";cells=")?
+    let h = score.histogram.clone()
     let first = true
     for i in 0u64..score_bins_x(h) {
         for j in 0u64..score_bins_y(h) {
             let count = h.cell(i, j)
             if count > 0 {
-                if !first { w.write_str(",") }
+                if !first { w.write_str(",")? }
                 first = false
-                w.write_str(score_decimal(i)); w.write_str(":"); w.write_str(score_decimal(j)); w.write_str(":"); w.write_str(score_decimal(count))
+                w.write_str(score_decimal(i))?; w.write_str(":")?; w.write_str(score_decimal(j))?; w.write_str(":")?; w.write_str(score_decimal(count))?
             }
         }
     }
-    if first { w.write_str("-") }
-    w.write_str(";under=")
-    w.write_str(score_decimal(h.under()))
-    w.write_str(";over=")
-    w.write_str(score_decimal(h.over()))
-    w.write_str(";nan=")
-    w.write_str(score_decimal(h.nan()))
+    if first { w.write_str("-")? }
+    w.write_str(";under=")?
+    w.write_str(score_decimal(h.under()))?
+    w.write_str(";over=")?
+    w.write_str(score_decimal(h.over()))?
+    w.write_str(";nan=")?
+    w.write_str(score_decimal(h.nan()))?
 }
 
 // The streaming score of a test set (f32): tolerance tiers and a Histogram of the error against the input.
@@ -238,7 +238,7 @@ pub fn ScoreF32.new(tiers: [Tolerance<f32>], histogram: Histogram) -> ScoreF32 f
         kept.push(tiers[i])
         passed.push(0)
     }
-    ScoreF32 { tiers: kept, histogram, cases: 0, passed, failed: 0, class_mismatches: 0, unscored: 0, max_ulps: .None, max_abs: .None }
+    ScoreF32 { tiers: kept, histogram: histogram.clone(), cases: 0, passed, failed: 0, class_mismatches: 0, unscored: 0, max_ulps: .None, max_abs: .None }
 }
 
 pub fn ScoreF32.add(mut s: ScoreF32, index: u64, input: f64, expected: f32, got: f32) {
@@ -279,59 +279,59 @@ pub fn ScoreF32.class_mismatches(s: ScoreF32) -> u64 { s.class_mismatches }
 pub fn ScoreF32.unscored(s: ScoreF32) -> u64 { s.unscored }
 pub fn ScoreF32.max_ulps(s: ScoreF32) -> Option<(u64, u64)> { s.max_ulps }
 pub fn ScoreF32.max_abs(s: ScoreF32) -> Option<(f32, u64)> { s.max_abs }
-pub fn ScoreF32.tiers(s: ScoreF32) -> Vec<Tolerance<f32>> { s.tiers }
-pub fn ScoreF32.histogram(s: ScoreF32) -> Histogram { s.histogram }
+pub fn ScoreF32.tiers(s: ScoreF32) -> Vec<Tolerance<f32>> { s.tiers.clone() }
+pub fn ScoreF32.histogram(s: ScoreF32) -> Histogram { s.histogram.clone() }
 
 // Writes the summary as one line with no line end; `-` for a maximum that is not set and for no cells.
 pub fn write_summary_f32<W: Write>(mut w: W, score: ScoreF32) fails { WriteError } {
-    w.write_str("cases=")
-    w.write_str(score_decimal(score.cases))
-    w.write_str(";passed=")
+    w.write_str("cases=")?
+    w.write_str(score_decimal(score.cases))?
+    w.write_str(";passed=")?
     let separator = ""
     for i in 0u64..score.passed.len() {
-        w.write_str(separator)
-        w.write_str(score_decimal(score.passed[i]))
+        w.write_str(separator)?
+        w.write_str(score_decimal(score.passed[i]))?
         separator = ","
     }
-    w.write_str(";failed=")
-    w.write_str(score_decimal(score.failed))
-    w.write_str(";class=")
-    w.write_str(score_decimal(score.class_mismatches))
-    w.write_str(";unscored=")
-    w.write_str(score_decimal(score.unscored))
-    w.write_str(";max_ulps=")
+    w.write_str(";failed=")?
+    w.write_str(score_decimal(score.failed))?
+    w.write_str(";class=")?
+    w.write_str(score_decimal(score.class_mismatches))?
+    w.write_str(";unscored=")?
+    w.write_str(score_decimal(score.unscored))?
+    w.write_str(";max_ulps=")?
     match score.max_ulps {
-        .Some(best) => { w.write_str(score_decimal(best.0)); w.write_str("@"); w.write_str(score_decimal(best.1)) },
-        .None => { w.write_str("-") }
+        .Some(best) => { w.write_str(score_decimal(best.0))?; w.write_str("@")?; w.write_str(score_decimal(best.1))? },
+        .None => { w.write_str("-")? }
     }
-    w.write_str(";max_abs=")
+    w.write_str(";max_abs=")?
     match score.max_abs {
         .Some(best) => {
-            w.write_str("0x")
-            w.write_str(score_hex(std.f32.to_bits(best.0).to_u64(), 8))
-            w.write_str("@")
-            w.write_str(score_decimal(best.1))
+            w.write_str("0x")?
+            w.write_str(score_hex(std.f32.to_bits(best.0).to_u64(), 8))?
+            w.write_str("@")?
+            w.write_str(score_decimal(best.1))?
         },
-        .None => { w.write_str("-") }
+        .None => { w.write_str("-")? }
     }
-    w.write_str(";cells=")
-    let h = score.histogram
+    w.write_str(";cells=")?
+    let h = score.histogram.clone()
     let first = true
     for i in 0u64..score_bins_x(h) {
         for j in 0u64..score_bins_y(h) {
             let count = h.cell(i, j)
             if count > 0 {
-                if !first { w.write_str(",") }
+                if !first { w.write_str(",")? }
                 first = false
-                w.write_str(score_decimal(i)); w.write_str(":"); w.write_str(score_decimal(j)); w.write_str(":"); w.write_str(score_decimal(count))
+                w.write_str(score_decimal(i))?; w.write_str(":")?; w.write_str(score_decimal(j))?; w.write_str(":")?; w.write_str(score_decimal(count))?
             }
         }
     }
-    if first { w.write_str("-") }
-    w.write_str(";under=")
-    w.write_str(score_decimal(h.under()))
-    w.write_str(";over=")
-    w.write_str(score_decimal(h.over()))
-    w.write_str(";nan=")
-    w.write_str(score_decimal(h.nan()))
+    if first { w.write_str("-")? }
+    w.write_str(";under=")?
+    w.write_str(score_decimal(h.under()))?
+    w.write_str(";over=")?
+    w.write_str(score_decimal(h.over()))?
+    w.write_str(";nan=")?
+    w.write_str(score_decimal(h.nan()))?
 }
