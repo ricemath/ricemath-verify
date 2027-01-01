@@ -54,7 +54,7 @@ test "metric errors precedence overflow and native precision" {
         assert((try abs_error_f32(1.0f32, bad.to_f32())) == .Err(second))
         assert((try rel_error_f32(0.0f32, bad.to_f32())) == .Err(second))
     }
-    for zero in [0.0, -0.0] {
+    for zero in [0.0f64, -0.0] {
         let error = Error.InvalidInput { name: "expected", reason: "must not be 0 for a relative error; use abs_error" }
         assert((try rel_error(zero, 1.0)) == .Err(error))
         assert((try rel_error_f32(zero.to_f32(), 1.0f32)) == .Err(error))

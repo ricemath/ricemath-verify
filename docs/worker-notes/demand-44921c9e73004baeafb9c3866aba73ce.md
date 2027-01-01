@@ -3,3 +3,4 @@ I will keep expected results in a Rust example and verify native Blood behavior 
 I will stop if a required named tool is missing, as the task requires.
 Blood 0.0.25 is present; inspected existing shared, ULP and field code. Metric and full table replay remain to implement.
 - 2027-01-01T18:44:43Z launcher: no commit for 60 s; 183 s elapsed. Files changed so far: blood/verify/metric.blood, blood/verify/metric_tests.blood, docs/worker-notes/demand-44921c9e73004baeafb9c3866aba73ce.md.
+Added failing metric tests before implementation, then implemented f64/f32 metric forms and a Rust example with fixture inputs only. Running source tests and fresh Rust table computation.
