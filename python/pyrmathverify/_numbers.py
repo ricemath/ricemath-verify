@@ -90,6 +90,18 @@ def _ratio_call(name: str, values: list[Dyn]) -> Dyn:
     return bool(result.value) if name == "class_match" else result.value
 
 
+def _validate(name: str, values: list[Dyn], forced: str) -> None:
+    """Check real inputs while keeping fractional-error oracles in binary64."""
+    leaves = [x for value in values for x in _leaves(value)]
+    for index, value in enumerate(values):
+        narrow_input = forced == "f32" and not (index == 0 and "ulp_error" in name)
+        for leaf in _leaves(value):
+            _checked(leaf, narrow=narrow_input)
+    if forced == "i64" and any(type(x) is not int for x in leaves):
+        msg = "integer arguments required"
+        raise TypeError(msg)
+
+
 def _wrap(
     name: str,
     plain: Callable[..., Dyn],
@@ -106,13 +118,7 @@ def _wrap(
         bound = signature.bind(*args, **kwargs)
         values = list(bound.arguments.values())
         leaves = [x for value in values for x in _leaves(value)]
-        for index, value in enumerate(values):
-            narrow_input = forced == "f32" and not (index == 0 and "ulp_error" in name)
-            for leaf in _leaves(value):
-                _checked(leaf, narrow=narrow_input)
-        if forced == "i64" and any(type(x) is not int for x in leaves):
-            msg = "integer arguments required"
-            raise TypeError(msg)
+        _validate(name, values, forced)
         if forced in {"ratio", "i64"}:
             return _ratio_call(name, values)
         if not composite and ratio and any(isinstance(x, (int, Fraction)) for x in values):

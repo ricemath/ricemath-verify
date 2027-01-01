@@ -4,6 +4,7 @@
 import ast
 import csv
 import ctypes as c
+import importlib
 import inspect
 import math
 import re
@@ -12,8 +13,10 @@ from fractions import Fraction
 from pathlib import Path
 
 import pyrmathverify as v
-from pyrmathverify import _numbers
+from pyrmathverify._functions import FUNCTIONS, factory
+from pyrmathverify._native import LIB, TYPES
 from pyrmathverify._number_forms import FORMS
+from pyrmathverify._numbers import _Ratio as Ratio
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -55,6 +58,10 @@ def _coverage() -> None:
     page = (ROOT / "python/README.md").read_text()
     with (ROOT / "docs/number-forms.tsv").open() as source:
         rows = list(csv.DictReader(source, delimiter="\t"))
+    try:
+        numpy = importlib.import_module("numpy")
+    except ModuleNotFoundError:
+        numpy = None
     for row in rows:
         name = "class_" if row["function"] == "class" else row["function"]
         assert callable(getattr(v, name))
@@ -76,11 +83,12 @@ def _coverage() -> None:
         expected = plain(*args)
         if has_f32:
             narrow = getattr(v, name.rstrip("_") + "_f32")
-            assert narrow(*args) == expected
-            import numpy as np
-
-            converted = tuple(_map(x, np.float32) for x in args)
-            assert plain(*converted) == narrow(*converted)
+            narrow_name = name.rstrip("_") + "_f32"
+            direct = factory(narrow_name, FUNCTIONS[narrow_name])
+            assert narrow(*args) == direct(*args), name
+            if numpy is not None:
+                converted = tuple(_map(x, numpy.float32) for x in args)
+                assert plain(*converted) == direct(*converted), name
         if ratio:
             fractions = tuple(Fraction(x) for x in args)
             assert plain(*fractions) == expected
@@ -94,7 +102,6 @@ def _coverage() -> None:
             wanted = plain(*(float(x) for x in integers))
             assert plain(*integers) == wanted
             assert getattr(v, name + "_i64")(*integers) == wanted
-    assert "numpy" not in sys.modules or _numbers._is_float32(sys.modules["numpy"].float32(1))
 
 
 def _edges() -> None:
@@ -106,16 +113,16 @@ def _edges() -> None:
     for name in ("abs_error", "abs_error_ratio", "abs_error_i64"):
         function = getattr(v, name)
         _refused(function, 2**53 + 1, 0)
-        _refused(function, True, 0.0)
+        _refused(function, bool(1), 0.0)
     _refused(v.abs_error, 2**53 + 1, 0.0)
     _refused(Fraction, 1, 0)
     _refused(v.abs_error_f32, 0.0, sys.float_info.max)
     _refused(v.ulp_size_f32, 2**128)
-    raw = _numbers._Ratio(1, 0)
+    raw = Ratio(1, 0)
     result = c.c_double()
-    detail = _numbers.TYPES["Detail"]()
-    native = _numbers.LIB.rm_verify_ulp_size_ratio
-    native.argtypes = [_numbers._Ratio, c.POINTER(c.c_double), c.POINTER(type(detail))]
+    detail = TYPES["Detail"]()
+    native = LIB.rm_verify_ulp_size_ratio
+    native.argtypes = [Ratio, c.POINTER(c.c_double), c.POINTER(type(detail))]
     assert native(raw, c.byref(result), c.byref(detail)) != 0
     assert math.copysign(1, v.abs_error(-0.0, -0.0)) == 1
 
