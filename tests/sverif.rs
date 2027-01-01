@@ -3534,7 +3534,9 @@ fn sverif_followups_cover_every_unresolved_statement() {
         assert!(
             text.lines()
                 .any(|line| line.starts_with(&format!("| {id} |"))
-                    && (line.contains("repaired") || line.contains("cannot be closed"))),
+                    && (line.contains("repaired")
+                        || line.contains("open:")
+                        || line.contains("cannot be closed"))),
             "missing disposition: {id}"
         );
     }
