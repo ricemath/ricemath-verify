@@ -1,0 +1,1 @@
+- Isolate the Excel missing-tool regression from unrelated gate setup, stub prerequisite probes, and assert the current diagnostic and exit status within its timeout.
