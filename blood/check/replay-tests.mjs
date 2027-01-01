@@ -47,6 +47,10 @@ for (const file of ['exact', 'fft', 'solar', 'values']) {
 for (const name of ['ulp_distance', 'ulp_distance_f32', 'ulp_size', 'ulp_size_f32', 'class', 'class_f32', 'class_match', 'class_match_f32', 'abs_error', 'abs_error_f32', 'rel_error', 'rel_error_f32', 'parse_f64', 'parse_f32', 'parse_f64_f32', 'parse_expect', 'list', 'write_repr_f64', 'write_repr_f32', 'error']) {
   assert.ok(counts.has(name), name);
 }
+// These unit-test edges supplement fixture coverage and catch accidental catalog omissions.
+for (const key of ['ulp_size\t0020000000000000', 'ulp_size_f32\t7f7fffff', 'class_f32\t807fffff', 'class_f32\tff800000', 'class\t7ff0000000000001', 'class_match\t7ff0000000000000,7fefffffffffffff', 'abs_error_f32\t3f800000,7f800000']) {
+  assert.ok(inputs.has(key), `Rust unit-test edge: ${key}`);
+}
 const directory = mkdtempSync(join(tmpdir(), 'blood-replay-'));
 function replay(name, lines, success) {
   const path = join(directory, `${name}.tsv`);

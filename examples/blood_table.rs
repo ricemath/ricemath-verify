@@ -152,6 +152,34 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
     // Independent Rust computation for the native f32 rounding regression.
     emit(&mut out, "abs_error_f32", "3f800001,40800000")?;
     emit(&mut out, "rel_error_f32", "3f800001,40800000")?;
+    // Explicit seed-module unit-test inputs supplement the fixture grids.
+    for (name, args) in [
+        ("ulp_distance", "0000000000000001,8000000000000001"),
+        ("ulp_distance", "ffefffffffffffff,7fefffffffffffff"),
+        ("ulp_distance", "7ff8000000000000,7ff8000000000000"),
+        ("ulp_distance_f32", "7f800000,7f800000"),
+        ("ulp_distance_f32", "7f800000,ff800000"),
+        ("ulp_size", "0010000000000000"),
+        ("ulp_size", "0020000000000000"),
+        ("ulp_size", "7fefffffffffffff"),
+        ("ulp_size_f32", "7f7fffff"),
+        ("ulp_size_f32", "7fc00000"),
+        ("class", "0010000000000000"),
+        ("class", "7ff0000000000001"),
+        ("class_f32", "807fffff"),
+        ("class_f32", "ff800000"),
+        ("class_match", "7ff0000000000000,7ff0000000000000"),
+        ("class_match", "7ff0000000000000,7fefffffffffffff"),
+        ("class_match", "8000000000000000,0000000000000000"),
+        ("class_match", "8000000000000000,8000000000000000"),
+        ("class_match_f32", "40000000,7fc00000"),
+        ("rel_error", "7fefffffffffffff,ffefffffffffffff"),
+        ("rel_error", "7ff8000000000000,3ff0000000000000"),
+        ("abs_error", "7fefffffffffffff,ffefffffffffffff"),
+        ("abs_error_f32", "3f800000,7f800000"),
+    ] {
+        emit(&mut out, name, args)?;
+    }
     // The Rust field unit tests walk both signs at each boundary.
     for start in [
         0,

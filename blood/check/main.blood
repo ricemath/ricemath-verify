@@ -218,25 +218,25 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     0
 }
 
-priv const INPUT_COUNT: u64 = 5310
-priv const INPUT_FINGERPRINT: u64 = 2955324119818323474
+priv const INPUT_COUNT: u64 = 5333
+priv const INPUT_FINGERPRINT: u64 = 2385325019539954893
 priv const COVERAGE: [(str, u64); 20] = [
-    ("ulp_distance", 864),
-    ("ulp_distance_f32", 864),
-    ("ulp_size", 68),
-    ("ulp_size_f32", 68),
-    ("class", 68),
-    ("class_f32", 68),
-    ("class_match", 800),
-    ("class_match_f32", 800),
-    ("abs_error", 179),
-    ("abs_error_f32", 180),
+    ("ulp_distance", 867),
+    ("ulp_distance_f32", 866),
+    ("ulp_size", 71),
+    ("ulp_size_f32", 70),
+    ("class", 70),
+    ("class_f32", 70),
+    ("class_match", 804),
+    ("class_match_f32", 801),
+    ("abs_error", 180),
+    ("abs_error_f32", 181),
     ("parse_f64", 242),
     ("parse_f32", 242),
     ("parse_expect", 24),
     ("list", 80),
     ("write_repr_f64", 226),
-    ("rel_error", 139),
+    ("rel_error", 141),
     ("rel_error_f32", 140),
     ("parse_f64_f32", 85),
     ("write_repr_f32", 169),
