@@ -926,7 +926,7 @@ CALL "rm_verify_min_abs" USING
 
 **Result:** The smallest finite relative bound that passes `check` with the absolute bound set to 0, as `COMP-2`. It has no unit.
 
-**It fails when:** An input is not finite or `expected` is 0 (`InvalidInput`, name `expected` or `got`), or no finite bound passes (`NoValue`).
+**It fails when:** An input is not finite or `expected` is 0 (`InvalidInput`, name `expected` or `got`), the difference is not finite, or no finite bound passes (`NoValue`).
 
 **COBOL name:** `rm_verify_min_rel`
 
