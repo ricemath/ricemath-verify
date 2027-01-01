@@ -2,8 +2,8 @@ ricemath-verify
 Copyright (c) 2026 Kevin J. Rice
 Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
 
-Third-party material used to design and check this crate. No third-party code is in this
-repository: the Rust code and the Python tools are written new.
+Third-party material used to design and check this crate. The Rust code and the Python tools
+are written new. The private Blood logarithms are translations of the locked libm sources.
 
 1. IEEE 754 binary floating-point arithmetic (formats, rounding to nearest even, subnormal
    values, NaN and infinities), as the seed author recalls it. No standard text, book or paper
@@ -21,6 +21,16 @@ repository: the Rust code and the Python tools are written new.
 
 4. libm (Rust crate), the only dependency, MIT (its Cargo.toml says so). Its licence text is in
    the section "Licence texts of the code that compiled packages contain" below.
+
+5. Native Blood logarithms (`blood/verify/math_log10.blood` and `math_log2.blood`):
+   translated from libm 0.2.16 `src/math/log10.rs` and `src/math/log2.rs` (MIT).
+   Each file retains its original Sun Microsystems notice:
+
+   Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+   Developed at SunSoft, a Sun Microsystems, Inc. business.
+   Permission to use, copy, modify, and distribute this
+   software is freely granted, provided that this notice
+   is preserved.
 
 ==== Licence texts of the code that compiled packages contain ====
 
