@@ -1,3 +1,3 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-ulp_distance	yes	native	-	rounded	yes		1.0_f64, 1.5	uncertain: to do
-ulp_size	yes	native	-	rounded	yes		1.0_f64	uncertain: to do
+ulp_distance	yes	native	-	rounded	yes		1.0_f64, 1.5	uncertain: the result is a whole number
+ulp_size	yes	native	-	rounded	yes		1.0_f64	uncertain: the result is a power of two, a step function of the input with no single slope
