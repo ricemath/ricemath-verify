@@ -1,4 +1,9 @@
 module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
+batch	abs_error_batch	yes	-	-	-	-			f32, uncertain, ratio and integer: caller-owned native-f64 buffers preserve scalar bits; convert with scalar number forms before batching
+batch	rel_error_batch	yes	-	-	-	-			f32, uncertain, ratio and integer: caller-owned native-f64 buffers preserve scalar bits; convert with scalar number forms before batching
+batch	ulp_size_batch	yes	-	-	-	-			f32, uncertain, ratio and integer: caller-owned native-f64 buffers preserve scalar bits; convert with scalar number forms before batching
+batch	ulp_error_batch	yes	-	-	-	-			f32, uncertain, ratio and integer: caller-owned native-f64 buffers preserve scalar bits; convert with scalar number forms before batching
+batch	signed_ulp_error_batch	yes	-	-	-	-			f32, uncertain, ratio and integer: caller-owned native-f64 buffers preserve scalar bits; convert with scalar number forms before batching
 field	parse_f64	yes	rounded	-	-	-		"1.25"	no real parameter
 field	parse_f32	-	-	-	-	-			no real number
 field	parse_expect	-	-	-	-	-			no real number

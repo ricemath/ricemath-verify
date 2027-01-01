@@ -124,6 +124,17 @@ Do not change an input list during a call.
 No call of this library returns a standard deviation or a note about one. A result is the value of the
 function and, for a list function, the first index of the largest error. Nothing else needs to be read.
 
+## Pending table batch calls
+
+These C calls have no wrapper in this package yet. Use the scalar calls for now.
+Their buffer wrappers remain open work in `not-in-this-package.tsv`.
+
+- `rm_verify_abs_error_batch`
+- `rm_verify_rel_error_batch`
+- `rm_verify_signed_ulp_error_batch`
+- `rm_verify_ulp_error_batch`
+- `rm_verify_ulp_size_batch`
+
 ## Functions
 
 Each section below tells what the function does. The PHP call is in the table at the end of this page.

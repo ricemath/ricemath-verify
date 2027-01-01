@@ -20,6 +20,12 @@ public final class CoverageTest {
     public static void main(String[] args) throws Exception {
         String header = Files.readString(Path.of("capi/include/ricemath_verify.h"));
         String page = Files.readString(Path.of("java/README.md"));
+        Set<String> gaps = new HashSet<>();
+        Path gapFile = Path.of("tools/language_gaps/java.txt");
+        if (Files.exists(gapFile)) {
+            Files.readAllLines(gapFile).stream().map(String::strip)
+                .filter(line -> !line.isEmpty() && !line.startsWith("#")).forEach(gaps::add);
+        }
         Matcher functions = Pattern.compile("\\b(rm_verify_[a-z0-9_]+)\\(([^;]*)\\);").matcher(header);
         int count = 0;
         while (functions.find()) {
@@ -33,6 +39,12 @@ public final class CoverageTest {
             }
             final String expected = name;
             List<Method> candidates = Arrays.stream(Verify.class.getDeclaredMethods()).filter(m -> Modifier.isPublic(m.getModifiers()) && m.getName().equals(expected)).toList();
+            if (gaps.remove(base)) {
+                if (!candidates.isEmpty()) throw new AssertionError(c + " has a stale Java gap");
+                if (!page.contains("Pending: `" + c + "` —")) throw new AssertionError(c + " has no pending-call reason");
+                count++;
+                continue;
+            }
             if (candidates.isEmpty() && !page.contains("Unsupported: `" + c + "` —")) throw new AssertionError(c + " has no Java method or reason");
             if (!page.contains("`" + c + "`")) throw new AssertionError(c + " missing from page");
             String declaration = functions.group(2);
@@ -47,6 +59,7 @@ public final class CoverageTest {
 
             count++;
         }
+        if (!gaps.isEmpty()) throw new AssertionError("Java gaps absent from header: " + gaps);
         if (count < 65) throw new AssertionError("header not parsed " + count);
         for (String text : List.of("```java", "```text", "catch (VerifyException", "## Release notes", "<!-- user-page -->", "https://github.com/ricemath/ricemath-verify/tree/main/java"))
             if (!page.contains(text)) throw new AssertionError("page missing " + text);

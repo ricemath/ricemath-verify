@@ -287,6 +287,10 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         if name.endswith("_f32") or name in {"parse_f32", "error_kind"}:
             continue
         params = parameters(signature)
+        # Caller-owned table batch outputs are exposed through C and Python.
+        if name.endswith("_batch"):
+            skipped.append(name)
+            continue
         reduction = name in {"x_bin", "error_bin"} or any(
             n == "len" or n.endswith("_len") or n == "ctx" for _, n in params)
         # Borrowed text lists need a dedicated array-of-slices adapter.

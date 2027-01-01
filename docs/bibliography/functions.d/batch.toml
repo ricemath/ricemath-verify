@@ -1,0 +1,29 @@
+["abs_error_batch"]
+kind = "definition"
+method = "docs/methods/batch.md#abs_error_batch"
+refs = []
+note = "Table adapter defined by the existing scalar call; no new numerical formula."
+
+["rel_error_batch"]
+kind = "definition"
+method = "docs/methods/batch.md#rel_error_batch"
+refs = []
+note = "Table adapter defined by the existing scalar call; no new numerical formula."
+
+["ulp_size_batch"]
+kind = "definition"
+method = "docs/methods/batch.md#ulp_size_batch"
+refs = []
+note = "Table adapter defined by the existing scalar call; no new numerical formula."
+
+["ulp_error_batch"]
+kind = "definition"
+method = "docs/methods/batch.md#ulp_error_batch"
+refs = []
+note = "Table adapter defined by the existing scalar call; no new numerical formula."
+
+["signed_ulp_error_batch"]
+kind = "definition"
+method = "docs/methods/batch.md#signed_ulp_error_batch"
+refs = []
+note = "Table adapter defined by the existing scalar call; no new numerical formula."

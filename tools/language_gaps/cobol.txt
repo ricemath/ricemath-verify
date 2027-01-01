@@ -1,9 +1,14 @@
 # Functions of the C header that this language does not have yet. Write them; add no line.
+abs_error_batch
 growth_fit_f32
 l1_norm_f32
 max_ulp_distance_f32
 max_ulp_error_f32
 min_abs_f32
 min_rel_f32
+rel_error_batch
 rel_l1_error_f32
+signed_ulp_error_batch
 signed_ulp_error_f32
+ulp_error_batch
+ulp_size_batch

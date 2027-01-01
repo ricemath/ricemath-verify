@@ -122,6 +122,7 @@ Array arguments accept sequences; text arguments accept `str` encoded as UTF-8.
 | `PanicError` | kind 6 | Also `RuntimeError` |
 | `UnknownError` | kind 7 | Also `RuntimeError` |
 | `LibraryNotFoundError` | library loading | `OSError`; raised at import, without C error detail |
+| `abs_error_batch`, `rel_error_batch`, `ulp_size_batch`, `ulp_error_batch`, `signed_ulp_error_batch` | Native-double input buffers and caller-owned writable output buffer; see [table batches](benchmarks.md). |
 
 The operation signatures are in `python/pyrmathverify/__init__.pyi` and available through
 `inspect.signature`. Writer functions take a callable `w(bytes)` and a `Score`; `write_markdown` also

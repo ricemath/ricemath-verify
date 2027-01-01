@@ -5,6 +5,11 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
+from ._batch import abs_error_batch as abs_error_batch
+from ._batch import rel_error_batch as rel_error_batch
+from ._batch import signed_ulp_error_batch as signed_ulp_error_batch
+from ._batch import ulp_error_batch as ulp_error_batch
+from ._batch import ulp_size_batch as ulp_size_batch
 from ._errors import VerifyError as VerifyError
 from ._types import Class as Class
 

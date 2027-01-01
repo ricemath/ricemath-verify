@@ -182,6 +182,11 @@ int32_t rm_verify_max_ulp_distance_f32(const float *expected, size_t expected_le
 int32_t rm_verify_error_kind(int32_t code);
 const char *rm_verify_error_kind_name(int32_t code);
 const char *rm_verify_version(void);
+int32_t rm_verify_abs_error_batch(const double *expected, size_t expected_len, const double *got, size_t got_len, double *output, size_t output_len, RmVerifyErrorDetail *detail);
+int32_t rm_verify_rel_error_batch(const double *expected, size_t expected_len, const double *got, size_t got_len, double *output, size_t output_len, RmVerifyErrorDetail *detail);
+int32_t rm_verify_ulp_error_batch(const double *oracle, size_t oracle_len, const double *got, size_t got_len, double *output, size_t output_len, RmVerifyErrorDetail *detail);
+int32_t rm_verify_signed_ulp_error_batch(const double *oracle, size_t oracle_len, const double *got, size_t got_len, double *output, size_t output_len, RmVerifyErrorDetail *detail);
+int32_t rm_verify_ulp_size_batch(const double *x, size_t x_len, double *output, size_t output_len, RmVerifyErrorDetail *detail);
 int32_t rm_verify_ulp_error_ratio(rm_ratio oracle, rm_ratio got, double *out, RmVerifyErrorDetail *detail);
 int32_t rm_verify_ulp_error_i64(int64_t oracle, int64_t got, double *out, RmVerifyErrorDetail *detail);
 int32_t rm_verify_signed_ulp_error_ratio(rm_ratio oracle, rm_ratio got, double *out, RmVerifyErrorDetail *detail);
