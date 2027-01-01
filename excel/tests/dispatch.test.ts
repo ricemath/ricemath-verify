@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { load, STATUS, VerifyError } from "../../wasm/js/verify.js";
 import { call, engine, setEngine, setErrorFactory } from "../src/engine.ts";
@@ -98,22 +100,38 @@ await test("Given an Office error factory, when mapped, then its error is thrown
 const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
 const excelGate = gate.slice(gate.indexOf('step "Excel: functions.json'));
 
-await test("Given absent Excel tools, when prerequisites run, then the gate fails early", (): void => {
-  const prerequisites = gate.slice(gate.indexOf("fail()"), gate.indexOf('step "gate prerequisite'));
-  for (const tool of ["tsc", "eslint", "prettier", "node"]) {
-    const result = spawnSync(
-      "bash",
-      [
-        "-c",
-        `set -euo pipefail
+await test("Given absent Excel tools, when prerequisites run, then the gate fails early", async (): Promise<void> => {
+  const prerequisites = gate.slice(gate.indexOf("fail()"), gate.indexOf("\nrequire_tools "));
+  assert.ok(prerequisites.includes("require_tools()"));
+  const directory = await mkdtemp(join(tmpdir(), "excel-prerequisites-"));
+  try {
+    for (const name of ["@types/node", "typescript-eslint"]) {
+      await mkdir(join(directory, "node_modules", name), { recursive: true });
+    }
+    for (const tool of ["tsc", "eslint", "prettier", "node"]) {
+      const result = spawnSync(
+        "bash",
+        [
+          "-c",
+          `set -euo pipefail
 command() { [[ "$2" != '${tool}' ]]; }
-${prerequisites}`,
-      ],
-      { encoding: "utf8", timeout: 1000 },
-    );
-    assert.equal(result.status, 1, result.stderr);
-    assert.equal(result.stderr, `gate: ERROR: required tool ${tool} is not installed\n`);
-    assert.doesNotMatch(result.stdout, /SKIPPED|GATE GREEN/);
+perl() { :; }
+python3() { :; }
+cargo() { :; }
+Rscript() { :; }
+rustup() { printf '%s\\n' thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; }
+${prerequisites}
+require_tools tsc eslint prettier node`,
+        ],
+        { encoding: "utf8", timeout: 1000, env: { ...process.env, JS_TOOLS: directory } },
+      );
+      assert.ifError(result.error);
+      assert.equal(result.status, 1, result.stderr);
+      assert.equal(result.stderr, `MISSING TOOL: ${tool}\n`);
+      assert.doesNotMatch(result.stdout, /SKIPPED|GATE GREEN/);
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
   }
 });
 
