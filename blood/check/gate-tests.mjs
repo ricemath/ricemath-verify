@@ -33,7 +33,10 @@ const mutations = [
   ['verify/package.blood', s => s.replace('caps:', 'ffi: [], caps:')],
   ['check/package.blood', s => s.replace('caps:', 'ffi: [], caps:')],
   ['workspace.blood', s => s.replace('toolchain: "0.0.25"', '')],
-  ['verify/metric.blood', s => s + '\nextern fn foreign()\n'],
+  ...['verify/metric.blood', 'check/main.blood'].flatMap(file => [
+    [file, s => s + '\nextern fn foreign()\n'],
+    [file, s => s + '\nextern service Foreign {}\n'],
+  ]),
   ['verify/metric.blood', s => s + '\npriv fn denied() needs { std.sys.Fs } {}\n'],
   ...['exp', 'exp2', 'expm1', 'ln', 'log1p', 'log2', 'log10', 'pow', 'sin', 'cos',
     'sin_cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh', 'tanh', 'cbrt',
@@ -119,3 +122,17 @@ for (const name of ['log10', 'log2']) {
     assert.equal((text.match(/\.to_bits\(\) == 0x[0-9a-f]{16}/g) ?? []).length, inputs.size);
   });
 }
+
+// Given the gate commands, all compilation remains Blood-only with bounded offline invocations.
+test('Blood gate builds no foreign library and keeps every invocation offline', { timeout: 1000 }, () => {
+  const part = readFileSync('tools/gate.d/65-blood.sh', 'utf8');
+  assert.doesNotMatch(part, /(?:LD_LIBRARY_PATH|DYLD_LIBRARY_PATH|LIBRARY_PATH|RUSTFLAGS|capi\/|\brustc\b|\b(?:cc|gcc|clang)\b|cargo\s+build)/);
+  const calls = part.split('\n').filter(line => /\bblood (?:check|test|lint|build)\b/.test(line));
+  assert.equal(calls.length, 4);
+  for (const line of calls) {
+    assert.ok(line.includes('ulimit -v 8388608'));
+    assert.ok(line.includes('BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood'));
+  }
+  assert.equal((part.match(/--example blood_table/g) ?? []).length, 2);
+  assert.match(part, /^cmp target\/blood\/table.tsv target\/blood\/table-again.tsv$/m);
+});

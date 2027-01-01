@@ -75,6 +75,17 @@ for (const name of ['log10', 'log2']) {
   }
   const exponents = new Set(selected.map(row => Number((BigInt(`0x${row.split('\t')[1]}`) >> 52n) & 2047n)));
   for (let exponent = 0; exponent < 2047; exponent++) assert.ok(exponents.has(exponent));
+  // Verify the entire fixed sequence, so duplicated rows cannot satisfy the input minimum.
+  for (let index = 0n; index < 4094n; index++) {
+    const bits = ((index / 2n) << 52n) | ((index * 0x0009e3779b97f4a7n) & 0x000fffffffffffffn);
+    assert.ok(inputs.has(`${name}\t${bits.toString(16).padStart(16, '0')}`));
+  }
+  for (let exponent = 1n; exponent < 2047n; exponent++) {
+    for (const offset of [-1n, 0n, 1n]) {
+      const bits = (exponent << 52n) + 0x0006a09e00000000n + offset;
+      assert.ok(inputs.has(`${name}\t${bits.toString(16).padStart(16, '0')}`));
+    }
+  }
 }
 const directory = mkdtempSync(join(tmpdir(), 'blood-replay-'));
 function replay(name, lines, success) {
@@ -88,11 +99,21 @@ function replay(name, lines, success) {
     process.stdout.write(output);
   } catch (error) {
     if (success || !error.status) throw error;
-    const output = error.stderr.toString().trimEnd().split('\n').at(-1);
+    const stderr = error.stderr.toString();
+    if (name.endsWith('-changed-bit')) {
+      assert.match(stderr, new RegExp(`mismatch ${name.split('-')[0]} inputs=3ff0000000000000 expected=0000000000000001 got=0000000000000000`));
+    }
+    const output = stderr.trimEnd().split('\n').at(-1);
     assert.match(output, /^ERROR: the Blood functions and the table/);
   }
   assert.ok(performance.now() - start < 60000);
   console.log(`PASS ${name}`);
+}
+// Given the replay build, it uses exactly the private implementation with only its namespace changed.
+for (const name of ['log10', 'log2']) {
+  const original = readFileSync(`blood/verify/math_${name}.blood`, 'utf8');
+  const copied = readFileSync(join(resolve(executable, '..'), `work/check/math_${name}.blood`), 'utf8');
+  assert.equal(copied, original.replace(/^namespace ricemath_verify /, 'namespace check '));
 }
 replay('fresh', rows, true);
 replay('removed-line', rows.slice(1), false);
