@@ -1,0 +1,1 @@
+| rust-lang/libm logarithms | 0.2.16, locked Cargo package | MIT; Sun Microsystems permission notices retained | src/math/log10.rs and src/math/log2.rs, direct | Private native Blood ports preserving plain-path operations and constants; exact-bit tests against the locked crate |
