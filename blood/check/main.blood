@@ -85,7 +85,7 @@ priv fn split_list(s: str) -> Vec<str> {
 
 priv fn f64of(s: str) -> f64 fails { std.Malformed, std.Overflow } { std.f64.from_bits(bits(s)?) }
 
-priv fn hex(x: f64) -> str { hex(std.f64.to_bits(x), 16) }
+priv fn hx(x: f64) -> str { hex(std.f64.to_bits(x), 16) }
 
 priv fn tier(s: str) -> ricemath_verify.Tolerance<f64> fails { ReplayError, std.Malformed, std.Overflow } {
     let p = std.text.split(s, ":")
@@ -100,9 +100,9 @@ priv fn show_tier(t: ricemath_verify.Tolerance<f64>) -> str {
     match t {
         .AbsRel { abs, rel } => {
             let out = "absrel:"
-            out.push(hex(abs))
+            out.push(hx(abs))
             out.push(":")
-            out.push(hex(rel))
+            out.push(hx(rel))
             out
         },
         .Ulps(n) => { let out = "ulps:"; out.push(decimal(n)); out }
@@ -129,8 +129,8 @@ priv fn tolerance_f64(name: str, args: str) -> str fails { ReplayError, std.Malf
                 }
             }
         },
-        "min_abs" => hex(ricemath_verify.min_abs(f64of(parts[0])?, f64of(parts[1])?)?),
-        "min_rel" => hex(ricemath_verify.min_rel(f64of(parts[0])?, f64of(parts[1])?)?),
+        "min_abs" => hx(ricemath_verify.min_abs(f64of(parts[0])?, f64of(parts[1])?)?),
+        "min_rel" => hx(ricemath_verify.min_rel(f64of(parts[0])?, f64of(parts[1])?)?),
         "ulp_error" => hex(std.f64.to_bits(ricemath_verify.ulp_error(f64of(parts[0])?, f64of(parts[1])?)?), 16),
         "signed_ulp_error" => hex(std.f64.to_bits(ricemath_verify.signed_ulp_error(f64of(parts[0])?, f64of(parts[1])?)?), 16),
         "max_ulp_error" => {
@@ -156,7 +156,7 @@ priv fn f32of(s: str) -> f32 fails { std.Malformed, std.Overflow } {
     std.f32.from_bits(bits(s)?.to_u32())
 }
 
-priv fn hex_f32(x: f32) -> str { hex(std.f32.to_bits(x).to_u64(), 8) }
+priv fn hx_f32(x: f32) -> str { hex(std.f32.to_bits(x).to_u64(), 8) }
 
 priv fn tier_f32(s: str) -> ricemath_verify.Tolerance<f32> fails { ReplayError, std.Malformed, std.Overflow } {
     let p = std.text.split(s, ":")
@@ -171,9 +171,9 @@ priv fn show_tier_f32(t: ricemath_verify.Tolerance<f32>) -> str {
     match t {
         .AbsRel { abs, rel } => {
             let out = "absrel:"
-            out.push(hex_f32(abs))
+            out.push(hx_f32(abs))
             out.push(":")
-            out.push(hex_f32(rel))
+            out.push(hx_f32(rel))
             out
         },
         .Ulps(n) => { let out = "ulps:"; out.push(decimal(n)); out }
@@ -200,8 +200,8 @@ priv fn tolerance_f32(name: str, args: str) -> str fails { ReplayError, std.Malf
                 }
             }
         },
-        "min_abs_f32" => hex_f32(ricemath_verify.min_abs_f32(f32of(parts[0])?, f32of(parts[1])?)?),
-        "min_rel_f32" => hex_f32(ricemath_verify.min_rel_f32(f32of(parts[0])?, f32of(parts[1])?)?),
+        "min_abs_f32" => hx_f32(ricemath_verify.min_abs_f32(f32of(parts[0])?, f32of(parts[1])?)?),
+        "min_rel_f32" => hx_f32(ricemath_verify.min_rel_f32(f32of(parts[0])?, f32of(parts[1])?)?),
         "ulp_error_f32" => hex(std.f64.to_bits(ricemath_verify.ulp_error_f32(f64of(parts[0])?, f32of(parts[1])?)?), 16),
         "signed_ulp_error_f32" => hex(std.f64.to_bits(ricemath_verify.signed_ulp_error_f32(f64of(parts[0])?, f32of(parts[1])?)?), 16),
         "max_ulp_error_f32" => {
@@ -370,9 +370,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     0
 }
 
-priv const INPUT_COUNT: u64 = 25861
-priv const INPUT_FINGERPRINT: u64 = 6529496016077136191
-priv const COVERAGE: [(str, u64); 22] = [
+priv const INPUT_COUNT: u64 = 27613
+priv const INPUT_FINGERPRINT: u64 = 11676553926352194103
+priv const COVERAGE: [(str, u64); 40] = [
     ("ulp_distance", 867),
     ("ulp_distance_f32", 866),
     ("ulp_size", 71),
@@ -395,4 +395,22 @@ priv const COVERAGE: [(str, u64); 22] = [
     ("error", 4),
     ("log10", 10264),
     ("log2", 10264),
+    ("check", 666),
+    ("check_f32", 659),
+    ("first_passing", 125),
+    ("first_passing_f32", 123),
+    ("ulp_error", 62),
+    ("ulp_error_f32", 57),
+    ("abs_rel", 6),
+    ("abs_rel_f32", 3),
+    ("ulps", 3),
+    ("ulps_f32", 3),
+    ("min_abs", 5),
+    ("min_abs_f32", 3),
+    ("min_rel", 11),
+    ("min_rel_f32", 7),
+    ("signed_ulp_error", 5),
+    ("signed_ulp_error_f32", 3),
+    ("max_ulp_error", 7),
+    ("max_ulp_error_f32", 4),
 ]
