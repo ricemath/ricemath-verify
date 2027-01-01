@@ -198,7 +198,7 @@ priv fn replay(text: str) -> u64 needs { std.sys.Stdio } fails { ReplayError, st
     total
 }
 
-pub fn main() -> i32 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     let path = std.sys.Env.arg(0) ?? "../table.tsv"
     let text = std.sys.Fs.read_text(path) catch {
         std.sys.IoError | std.Malformed => {

@@ -60,5 +60,5 @@ test "metric errors precedence overflow and native precision" {
         assert((try rel_error_f32(zero.to_f32(), 1.0f32)) == .Err(error.clone()))
     }
     // Rounded subtraction is performed in f32 before dividing.
-    assert(std.f32.to_bits(rel_error_f32(std.f32.from_bits(0x3f800001), 4.0f32)?) == 0x403ffffe)
+    assert(std.f32.to_bits(rel_error_f32(std.f32.from_bits(0x3f800001), 4.0f32)?) == 0x403fffff)
 }
