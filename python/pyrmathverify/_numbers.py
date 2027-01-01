@@ -150,7 +150,11 @@ def _wrap(
 
     call.__name__ = name.rstrip("_") + "_" + forced if forced else name
     call.__doc__ = f"Call C {call.__name__}; raise VerifyError on failure."
-    for key, value in (("__signature__", signature),):
+    for key, value in (
+        ("__signature__", signature),
+        ("__wrapped__", plain),
+        ("__module__", plain.__module__),
+    ):
         setattr(call, key, value)
     return call
 
