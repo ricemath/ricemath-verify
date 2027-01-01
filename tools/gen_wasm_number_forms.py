@@ -49,7 +49,8 @@ def generate() -> dict[str, str]:
     )
     page = (ROOT / "wasm/js/README.md").read_text(encoding="utf-8")
     start, end = "<!-- number-form reasons -->", "<!-- end number-form reasons -->"
-    page = page.split(start)[0] + start + "\n" + "\n".join(reasons) + "\n" + end + page.split(end)[1]
+    block = start + "\n" + "\n".join(reasons) + "\n" + end
+    page = page.split(start)[0] + block + page.split(end)[1]
     return {
         "wasm/js/number-forms.js": HEADER
         + "/** @type {readonly (readonly string[])[]} */\nexport const NUMBER_FORMS = "
