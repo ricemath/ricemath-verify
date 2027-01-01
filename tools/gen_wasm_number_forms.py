@@ -54,7 +54,8 @@ def generate() -> dict[str, str]:
     return {
         "wasm/js/number-forms.js": HEADER
         + "/** @type {readonly (readonly string[])[]} */\nexport const NUMBER_FORMS = "
-        + json.dumps(descriptors, indent=2) + ";\n",
+        + json.dumps(descriptors, indent=2)
+        + ";\n",
         "wasm/js/verify.d.ts": HEADER + types.split("\n", 1)[1],
         "wasm/js/README.md": page,
     }
