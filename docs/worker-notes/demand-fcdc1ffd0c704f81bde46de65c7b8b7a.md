@@ -8,3 +8,4 @@ Added native validation-order, nonfinite, zero, overflow, first-tie and batch le
 Rust table now includes all batch/vector cases; running full workspace tests and native test/lint/build commands independently.
 Added independent fixture/API coverage assertions and one joined change-log entry; Node acceptance and scope self-tests are running.
 Native check found an immutable empty-slice test binding; changed it to an owned zero-length array. Workspace Rust tests are progressing without failures.
+Node acceptance: 64/64 pass; scope self-test passes. Corrected exact scalar reason text and strict Rust lint findings without exceptions.
