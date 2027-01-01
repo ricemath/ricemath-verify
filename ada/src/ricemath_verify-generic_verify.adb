@@ -155,7 +155,9 @@ package body Ricemath_Verify.Generic_Verify is
       return (Ok => True, Value => From_Bits (Bits));
    end Ulp_Size;
 
-   function Ulp_Error (Oracle : Long_Float; Got : Real) return Long_Result is
+   function Signed_Ulp_Error
+     (Oracle : Long_Float; Got : Real) return Long_Result
+   is
       Emin      : constant Integer := Real'Machine_Emin - 1;
       Precision : constant Integer := Real'Machine_Mantissa;
    begin
@@ -181,7 +183,7 @@ package body Ricemath_Verify.Generic_Verify is
          U               : constant Long_Float :=
            Long_Float'Scaling (1.0, Exponent - Precision + 1);
          Result          : constant Long_Float :=
-           abs (Long_Float (Got) - Oracle) / U;
+           (Long_Float (Got) - Oracle) / U;
       begin
          if Bit_Conv.Is_Finite (Result) then
             return (Ok => True, Value => Result);
@@ -189,6 +191,12 @@ package body Ricemath_Verify.Generic_Verify is
             return (Ok => False, Failure => Not_Finite_Value);
          end if;
       end;
+   end Signed_Ulp_Error;
+
+   function Ulp_Error (Oracle : Long_Float; Got : Real) return Long_Result is
+      R : constant Long_Result := Signed_Ulp_Error (Oracle, Got);
+   begin
+      return (if R.Ok then (Ok => True, Value => abs R.Value) else R);
    end Ulp_Error;
 
 end Ricemath_Verify.Generic_Verify;

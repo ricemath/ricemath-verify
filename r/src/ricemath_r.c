@@ -3,6 +3,8 @@
 #include <Rinternals.h>
 #include <R_ext/Rdynload.h>
 #include <errno.h>
+#include <limits.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -282,9 +284,266 @@ static SEXP r_error_quantile(SEXP k, SEXP l, SEXP h, SEXP x, SEXP u, SEXP num_te
     return Rf_ScalarInteger(out.present != 0 ? (int)out.value : NA_INTEGER);
 }
 
+/* Shared decoders for the structured R arguments of the C interface. */
+static SEXP field(SEXP object, const char *name)
+{
+    SEXP names = Rf_getAttrib(object, R_NamesSymbol);
+    if (TYPEOF(object) != VECSXP || TYPEOF(names) != STRSXP) {
+        Rf_error("ricemathverify: a named list is required");
+    }
+    for (R_xlen_t i = 0; i < XLENGTH(object); ++i) {
+        if (strcmp(CHAR(STRING_ELT(names, i)), name) == 0) { return VECTOR_ELT(object, i); }
+    }
+    Rf_error("ricemathverify: missing field %s", name);
+    return R_NilValue;
+}
+
+static const char *text_of(SEXP s)
+{
+    if (TYPEOF(s) != STRSXP || XLENGTH(s) != 1 || STRING_ELT(s, 0) == NA_STRING) {
+        Rf_error("ricemathverify: a single text is required");
+    }
+    return Rf_translateCharUTF8(STRING_ELT(s, 0));
+}
+
+/* R doubles represent every integer through 2^53 - 1. */
+static size_t size_of(SEXP s)
+{
+    double x = num(s);
+    if (!R_FINITE(x) || x < 0 || x > 9007199254740991.0 ||
+        (long double)x > (long double)SIZE_MAX || floor(x) != x) {
+        Rf_error("ricemathverify: an exactly representable nonnegative size is required");
+    }
+    return (size_t)x;
+}
+
+static RmVerifyTolerance tolerance_of(SEXP s)
+{
+    SEXP kind = field(s, "kind");
+    if (TYPEOF(kind) != INTSXP || XLENGTH(kind) != 1) {
+        Rf_error("ricemathverify: the tolerance kind must be one integer");
+    }
+    RmVerifyTolerance t = {INTEGER(kind)[0], 0.0, 0.0, 0};
+    if (t.kind == 0) {
+        t.abs = num(field(s, "abs"));
+        t.rel = num(field(s, "rel"));
+    } else if (t.kind == 1) {
+        t.ulps = whole(field(s, "ulps"));
+    }
+    return t;
+}
+
+static SEXP r_check(SEXP tolerance, SEXP expected, SEXP got)
+{
+    RmVerifyErrorDetail d;
+    RmVerifyTolerance t = tolerance_of(tolerance);
+    int32_t out = 0;
+    int32_t st = rm_verify_check(&t, num(expected), num(got), &out, &d);
+    if (st != RM_VERIFY_OK) { fail(st, &d); }
+    return Rf_ScalarLogical(out != 0);
+}
+
+static SEXP r_first_passing(SEXP tiers, SEXP expected, SEXP got)
+{
+    if (TYPEOF(tiers) != VECSXP) { Rf_error("ricemathverify: tiers must be a list"); }
+    size_t n = (size_t)XLENGTH(tiers);
+    RmVerifyTolerance *t = (RmVerifyTolerance *)R_alloc(n + 1, sizeof(RmVerifyTolerance));
+    for (size_t i = 0; i < n; ++i) { t[i] = tolerance_of(VECTOR_ELT(tiers, (R_xlen_t)i)); }
+    RmVerifyErrorDetail d;
+    RmVerifyTier out = {0, 0};
+    int32_t st = rm_verify_first_passing(t, n, num(expected), num(got), &out, &d);
+    if (st != RM_VERIFY_OK) { fail(st, &d); }
+    return Rf_ScalarReal(out.present ? (double)out.value + 1.0 : NA_REAL);
+}
+
+static SEXP r_x_bin(SEXP kind, SEXP lo, SEXP hi, SEXP bins, SEXP x)
+{
+    RmVerifyAxis a = axis_of(kind, lo, hi);
+    RmVerifyXBin out = {0, 0};
+    RmVerifyErrorDetail d;
+    int32_t st = rm_verify_x_bin(&a, size_of(bins), num(x), &out, &d);
+    if (st != RM_VERIFY_OK) { fail(st, &d); }
+    const char *kinds[] = {"bin", "under", "over", "nan"};
+    SEXP result = PROTECT(Rf_allocVector(VECSXP, 2));
+    SET_VECTOR_ELT(result, 0, Rf_mkString(kinds[out.kind]));
+    SET_VECTOR_ELT(result, 1, Rf_ScalarReal(out.kind == 0 ? (double)out.index + 1.0 : NA_REAL));
+    SEXP names = PROTECT(Rf_allocVector(STRSXP, 2));
+    SET_STRING_ELT(names, 0, Rf_mkChar("kind"));
+    SET_STRING_ELT(names, 1, Rf_mkChar("index"));
+    Rf_setAttrib(result, R_NamesSymbol, names);
+    UNPROTECT(2);
+    return result;
+}
+
+static SEXP r_error_bin(SEXP bins, SEXP ulps)
+{
+    if (TYPEOF(ulps) != STRSXP || XLENGTH(ulps) != 1) {
+        Rf_error("ricemathverify: ulps must be a single integer text or NA");
+    }
+    int32_t present = STRING_ELT(ulps, 0) != NA_STRING;
+    uint64_t distance = present ? whole(ulps) : 0;
+    size_t out = 0;
+    RmVerifyErrorDetail d;
+    int32_t st = rm_verify_error_bin(size_of(bins), distance, present, &out, &d);
+    if (st != RM_VERIFY_OK) { fail(st, &d); }
+    return Rf_ScalarReal((double)out + 1.0);
+}
+
+static SEXP r_parse_expect(SEXP s)
+{
+    const char *text = text_of(s);
+    RmVerifyExpect out;
+    RmVerifyErrorDetail d;
+    int32_t st = rm_verify_parse_expect((const uint8_t *)text, strlen(text), &out, &d);
+    if (st != RM_VERIFY_OK) { fail(st, &d); }
+    const char *kinds[] = {"value", "NoValue", "InvalidInput", "Format", "Io"};
+    SEXP result = PROTECT(Rf_allocVector(VECSXP, 3));
+    SET_VECTOR_ELT(result, 0, Rf_mkString(kinds[out.kind]));
+    SET_VECTOR_ELT(result, 1, Rf_ScalarString(Rf_mkCharLenCE(
+        out.name.data ? (const char *)out.name.data : "", (int)out.name.len, CE_UTF8)));
+    SET_VECTOR_ELT(result, 2, Rf_ScalarReal((double)out.line));
+    SEXP names = PROTECT(Rf_allocVector(STRSXP, 3));
+    SET_STRING_ELT(names, 0, Rf_mkChar("kind"));
+    SET_STRING_ELT(names, 1, Rf_mkChar("name"));
+    SET_STRING_ELT(names, 2, Rf_mkChar("line"));
+    Rf_setAttrib(result, R_NamesSymbol, names);
+    UNPROTECT(2);
+    return result;
+}
+
+static SEXP r_parse_table(SEXP s)
+{
+    const char *text = text_of(s);
+    RmVerifyTable out;
+    RmVerifyErrorDetail d;
+    int32_t st = rm_verify_parse_table((const uint8_t *)text, strlen(text), &out, &d);
+    if (st != RM_VERIFY_OK) { fail(st, &d); }
+    SEXP result = PROTECT(Rf_allocVector(REALSXP, 3));
+    REAL(result)[0] = (double)out.columns;
+    REAL(result)[1] = (double)out.header;
+    REAL(result)[2] = (double)out.records;
+    SEXP names = PROTECT(Rf_allocVector(STRSXP, 3));
+    SET_STRING_ELT(names, 0, Rf_mkChar("columns"));
+    SET_STRING_ELT(names, 1, Rf_mkChar("header"));
+    SET_STRING_ELT(names, 2, Rf_mkChar("records"));
+    Rf_setAttrib(result, R_NamesSymbol, names);
+    UNPROTECT(2);
+    return result;
+}
+
+static SEXP r_read_file(SEXP s)
+{
+    const char *path = text_of(s);
+    size_t capacity = 4096;
+    for (;;) {
+        uint8_t *buffer = (uint8_t *)R_alloc(capacity, 1);
+        size_t out = 0;
+        RmVerifyErrorDetail d;
+        int32_t st = rm_verify_read_file((const uint8_t *)path, strlen(path), buffer, capacity, &out, &d);
+        if (st == RM_VERIFY_OK) {
+            return Rf_ScalarString(Rf_mkCharLenCE((const char *)buffer, (int)out, CE_UTF8));
+        }
+        if (strcmp(d.field, "capacity") != 0 || strcmp(d.reason, "buffer is too small") != 0) {
+            fail(st, &d);
+        }
+        if (capacity > INT_MAX / 2) { Rf_error("ricemathverify: file is too large for R text"); }
+        capacity *= 2;
+    }
+}
+
+static RmVerifyScore score_of(SEXP s)
+{
+    RmVerifyScore score;
+    SEXP tiers = field(s, "tiers");
+    if (TYPEOF(tiers) != VECSXP || XLENGTH(tiers) != 3) {
+        Rf_error("ricemathverify: score requires exactly three tiers");
+    }
+    for (int i = 0; i < 3; ++i) { score.tiers[i] = tolerance_of(VECTOR_ELT(tiers, i)); }
+    SEXP a = field(s, "axis");
+    RmVerifyAxis axis = axis_of(field(a, "kind"), field(a, "lo"), field(a, "hi"));
+    score.axis = axis.kind;
+    score.lo = axis.lo;
+    score.hi = axis.hi;
+    SEXP c = field(s, "cases");
+    size_t n, ni, ne, ng;
+    const double *index = vec(field(c, "index"), &n);
+    const double *input = vec(field(c, "input"), &ni);
+    const double *expected = vec(field(c, "expected"), &ne);
+    const double *got = vec(field(c, "got"), &ng);
+    if (n != ni || n != ne || n != ng) { Rf_error("ricemathverify: case lengths differ"); }
+    RmVerifyCase *cases = (RmVerifyCase *)R_alloc(n + 1, sizeof(RmVerifyCase));
+    for (size_t i = 0; i < n; ++i) {
+        if (!R_FINITE(index[i]) || index[i] < 1 || index[i] > 9007199254740991.0 ||
+            (long double)index[i] > (long double)SIZE_MAX || floor(index[i]) != index[i]) {
+            Rf_error("ricemathverify: case index must be an exact positive size");
+        }
+        cases[i] = (RmVerifyCase){(size_t)index[i] - 1, input[i], expected[i], got[i]};
+    }
+    score.cases = cases;
+    score.len = n;
+    return score;
+}
+
+typedef struct TextBuffer {
+    char *data;
+    size_t len;
+    size_t capacity;
+} TextBuffer;
+
+/* The first pass counts bytes; the second copies into an R-owned buffer.
+   This callback makes no R call and cannot jump across the Rust stack. */
+static int32_t collect_text(void *ctx, const uint8_t *text, size_t len)
+{
+    TextBuffer *b = (TextBuffer *)ctx;
+    if (len > b->capacity - b->len) { return 1; }
+    if (b->data) { memcpy(b->data + b->len, text, len); }
+    b->len += len;
+    return 0;
+}
+
+/* mode 0: repr, mode 1: summary, mode 2: markdown. */
+static SEXP r_write(SEXP mode, SEXP value, SEXP title)
+{
+    int kind = Rf_asInteger(mode);
+    double x = 0.0;
+    RmVerifyScore score;
+    const char *heading = text_of(title);
+    if (kind == 0) { x = num(value); } else { score = score_of(value); }
+    TextBuffer b = {NULL, 0, INT_MAX};
+    for (int pass = 0; pass < 2; ++pass) {
+        RmVerifyErrorDetail d;
+        size_t out = 0;
+        int32_t st;
+        if (kind == 0) {
+            st = rm_verify_write_repr_f64(collect_text, &b, x, &out, &d);
+        } else if (kind == 1) {
+            st = rm_verify_write_summary(collect_text, &b, &score, &out, &d);
+        } else {
+            st = rm_verify_write_markdown(collect_text, &b, (const uint8_t *)heading,
+                                          strlen(heading), &score, &out, &d);
+        }
+        if (st != RM_VERIFY_OK) { fail(st, &d); }
+        if (pass == 0) {
+            b.capacity = b.len;
+            b.data = (char *)R_alloc(b.capacity + 1, 1);
+            b.len = 0;
+        }
+    }
+    return Rf_ScalarString(Rf_mkCharLenCE(b.data, (int)b.len, CE_UTF8));
+}
+
 static SEXP r_version(void) { return Rf_mkString(rm_verify_version()); }
 
 static const R_CallMethodDef CALLS[] = {
+    {"rm_c_check", (DL_FUNC)&r_check, 3},
+    {"rm_c_first_passing", (DL_FUNC)&r_first_passing, 3},
+    {"rm_c_x_bin", (DL_FUNC)&r_x_bin, 5},
+    {"rm_c_error_bin", (DL_FUNC)&r_error_bin, 2},
+    {"rm_c_parse_expect", (DL_FUNC)&r_parse_expect, 1},
+    {"rm_c_parse_table", (DL_FUNC)&r_parse_table, 1},
+    {"rm_c_read_file", (DL_FUNC)&r_read_file, 1},
+    {"rm_c_write", (DL_FUNC)&r_write, 3},
+
     {"rm_c_class", (DL_FUNC)&r_class, 1},
     {"rm_c_class_match", (DL_FUNC)&r_class_match, 2},
     {"rm_c_abs_error", (DL_FUNC)&r_abs_error, 2},

@@ -1,0 +1,1 @@
+- Document the COBOL CALL forms for growth fits, L1 metrics, ULP maxima, signed ULP errors and minimum passing bounds; retain the existing replay coverage.

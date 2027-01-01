@@ -4,33 +4,33 @@ field	parse_f32	-	-	-	-	-			no real number
 field	parse_expect	-	-	-	-	-			no real number
 field	list	-	-	-	-	-			no real number
 field	write_repr_f64	yes	-	-	-	-			f32: write_repr_f32 is the f32 form; ratio and integer: the writer takes a text sink the generated code cannot build
-fractional	ulp_error	yes	native	-	rounded	yes		1.0, 1.5_f64	uncertain: to do
-fractional	signed_ulp_error	yes	native	-	rounded	yes		1.0, 1.5_f64	uncertain: to do
-fractional	max_ulp_error	yes	native	-	rounded	yes		&[1.0, 2.0], &[1.5_f64, 2.0]	uncertain: to do
-histogram	x_bin	yes	rounded	-	rounded	yes		&Axis::Linear { lo: 0.0, hi: 8.0 }, 4, 5.0	uncertain: to do
+fractional	ulp_error	yes	native	-	rounded	yes		1.0, 1.5_f64	uncertain: the result counts rounding steps, a step function of the inputs with no single slope
+fractional	signed_ulp_error	yes	native	-	rounded	yes		1.0, 1.5_f64	uncertain: the result counts rounding steps, a step function of the inputs with no single slope
+fractional	max_ulp_error	yes	native	-	rounded	yes		&[1.0, 2.0], &[1.5_f64, 2.0]	uncertain: the result counts rounding steps, a step function of the inputs with no single slope
+histogram	x_bin	yes	rounded	-	rounded	yes		&Axis::Linear { lo: 0.0, hi: 8.0 }, 4, 5.0	uncertain: the result is a bin index or a flag, not a real number
 histogram	error_bin	-	-	-	-	-			no real number
 histogram	merge_histograms	-	-	-	-	-			no real number
 histogram	histogram_total	-	-	-	-	-			no real number
 histogram	error_quantile	-	-	-	-	-			no real number
-metric	class	yes	native	-	-	-		-0.0_f64	uncertain: to do; ratio and integer: the generated code cannot name the type Class
+metric	class	yes	native	-	-	-		-0.0_f64	uncertain: the result is a class, not a real number; ratio and integer: the generated code cannot name the type Class
 metric	class_match	yes	native	-	rounded	yes		1.0_f64, 0.0	uncertain: the result is not a real number
-metric	abs_error	yes	native	-	rounded	yes		1.0_f64, 1.5	uncertain: to do
-metric	rel_error	yes	native	-	rounded	yes		4.0_f64, 5.0	uncertain: to do
+metric	abs_error	yes	native	-	rounded	yes		1.0_f64, 1.5	uncertain: the inputs are a computed result and its reference, not measured values, and the result has a corner where they are equal
+metric	rel_error	yes	native	-	rounded	yes		4.0_f64, 5.0	uncertain: the inputs are a computed result and its reference, not measured values, and the result has a corner where they are equal
 report	write_markdown	yes	native	-	-	-			uncertain: the result is text; ratio and integer: the result is text
-score	growth_fit	yes	native	-	rounded	yes		&[1.0_f64, 2.0, 4.0], &[2.0, 4.0, 8.0]	uncertain: to do
+score	growth_fit	yes	native	-	rounded	yes		&[1.0_f64, 2.0, 4.0], &[2.0, 4.0, 8.0]	uncertain: list input, use Monte Carlo of the caller
 score	write_summary	yes	native	-	-	-			uncertain: the result is text; ratio and integer: the result is text
 table	parse_table	-	-	-	-	-			no real number
 table	read_file	-	-	-	-	-			no real number
 tolerance	check	yes	native	-	rounded	yes		&Tolerance::AbsRel { abs: 0.25_f64, rel: 0.0 }, 1.0, 1.25	uncertain: the result is not a real number
-tolerance	first_passing	yes	native	-	rounded	yes		&[Tolerance::AbsRel { abs: 0.25_f64, rel: 0.0 }], 1.0, 1.25	uncertain: to do
-tolerance	min_abs	yes	native	-	rounded	yes		1.0_f64, 1.25	uncertain: to do
-tolerance	min_rel	yes	native	-	rounded	yes		2.0_f64, 3.0	uncertain: to do
-ulp	ulp_distance	yes	native	-	rounded	yes		1.0_f64, 1.5	uncertain: to do
-ulp	ulp_size	yes	native	-	rounded	yes		1.0_f64	uncertain: to do
-vector	l2_norm	yes	native	-	rounded	yes		&[3.0_f64, -4.0]	uncertain: to do
-vector	rel_l2_error	yes	native	-	rounded	yes		&[3.0_f64, 4.0], &[3.0, 4.0]	uncertain: to do
-vector	rel_max_error	yes	native	-	rounded	yes		&[3.0_f64, 4.0], &[3.0, 4.0]	uncertain: to do
-vector	max_abs_error	yes	native	-	rounded	yes		&[1.0_f64, 2.0, 3.0], &[1.5, 2.0, 2.5]	uncertain: to do
-vector	l1_norm	yes	native	-	rounded	yes		&[3.0_f64, -4.0]	uncertain: to do
-vector	rel_l1_error	yes	native	-	rounded	yes		&[3.0_f64, 4.0], &[3.0, 4.0]	uncertain: to do
-vector	max_ulp_distance	yes	native	-	rounded	yes		&[0.0_f64], &[-0.0]	uncertain: to do
+tolerance	first_passing	yes	native	-	rounded	yes		&[Tolerance::AbsRel { abs: 0.25_f64, rel: 0.0 }], 1.0, 1.25	uncertain: the result is a tier index, not a real number
+tolerance	min_abs	yes	native	-	rounded	yes		1.0_f64, 1.25	uncertain: the inputs are a computed result and its reference, not measured values, and the result has a corner where they are equal
+tolerance	min_rel	yes	native	-	rounded	yes		2.0_f64, 3.0	uncertain: the inputs are a computed result and its reference, not measured values, and the result has a corner where they are equal
+ulp	ulp_distance	yes	native	-	rounded	yes		1.0_f64, 1.5	uncertain: the result is a whole number
+ulp	ulp_size	yes	native	-	rounded	yes		1.0_f64	uncertain: the result is a power of two, a step function of the input with no single slope
+vector	l2_norm	yes	native	-	rounded	yes		&[3.0_f64, -4.0]	uncertain: list input, use Monte Carlo of the caller
+vector	rel_l2_error	yes	native	-	rounded	yes		&[3.0_f64, 4.0], &[3.0, 4.0]	uncertain: list input, use Monte Carlo of the caller
+vector	rel_max_error	yes	native	-	rounded	yes		&[3.0_f64, 4.0], &[3.0, 4.0]	uncertain: list input, use Monte Carlo of the caller
+vector	max_abs_error	yes	native	-	rounded	yes		&[1.0_f64, 2.0, 3.0], &[1.5, 2.0, 2.5]	uncertain: list input, use Monte Carlo of the caller
+vector	l1_norm	yes	native	-	rounded	yes		&[3.0_f64, -4.0]	uncertain: list input, use Monte Carlo of the caller
+vector	rel_l1_error	yes	native	-	rounded	yes		&[3.0_f64, 4.0], &[3.0, 4.0]	uncertain: list input, use Monte Carlo of the caller
+vector	max_ulp_distance	yes	native	-	rounded	yes		&[0.0_f64], &[-0.0]	uncertain: list input, use Monte Carlo of the caller
