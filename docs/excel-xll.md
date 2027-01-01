@@ -67,6 +67,12 @@ see the [C API](c-api.md) for its output pointers and error detail.
 | `VERIFY.HISTOGRAM_TOTAL` | Packed 4x8 histogram `hist`; total count of all cells plus under, over and nan. | `rm_verify_histogram_total` |
 | `VERIFY.ERROR_QUANTILE` | Packed 4x8 histogram `hist`, whole numbers `num, den`; `[first error bin, present]`. | `rm_verify_error_quantile` |
 
+| `VERIFY.VERSION` | No inputs; core version as UTF-8 byte values. | `rm_verify_version` |
+| `VERIFY.WRITE_REPR_F64` | Scalar double; shortest round-trip text as UTF-8 byte values. | `rm_verify_write_repr_f64` |
+| `VERIFY.PARSE_EXPECT` | UTF-8 text; `[kind, line, name bytes...]`. Kinds: value 0, NoValue 1, InvalidInput 2, Format 3, Io 4. | `rm_verify_parse_expect` |
+| `VERIFY.ERROR_BIN` | `bins, distance, present`; distance is decimal digit text or UTF-8 digit bytes, so all uint64 values are exact; returns the zero-based error bin. | `rm_verify_error_bin` |
+| `VERIFY.X_BIN` | Axis range `[kind, lo, hi]`, bin count, input; returns `[kind, index]` with bin 0, under 1, over 2, NaN 3. | `rm_verify_x_bin` |
+
 `CLASS` tags are 0 NaN, 1 negative infinity, 2 negative normal, 3 negative
 subnormal, 4 negative zero, 5 positive zero, 6 positive subnormal, 7 positive
 normal, 8 positive infinity. `CLASS_MATCH` matches NaN against NaN and requires

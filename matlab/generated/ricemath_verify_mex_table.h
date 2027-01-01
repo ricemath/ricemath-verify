@@ -313,6 +313,138 @@ mxSetField(result, 0, "value", value_array);
 mxSetField(result, 0, "index", index_array);
   return result;
 }
+static mxArray *call_parse_expect(const mxArray *const *a, const mxArray *shape) {
+  (void)shape;
+  RmVerifyErrorDetail detail = {0};
+  mxArray *text_bytes = utf8(a[0]);
+  size_t text_len = mxGetNumberOfElements(text_bytes);
+  RmVerifyExpect out = {0};
+  int32_t code = rm_verify_parse_expect((text_len == 0 ? (const uint8_t *)"" : mxGetData(text_bytes)), text_len, &out, &detail);
+  mxArray *result = mxCreateStructMatrix(1, 1, 0, NULL);
+  add_number(result, "kind", mxINT32_CLASS, &out.kind, sizeof(out.kind));
+  mxAddField(result, "name");
+  mxSetField(result, 0, "name", byte_column(out.name.data, out.name.len));
+  add_number(result, "line", mxUINT64_CLASS, &out.line, sizeof(out.line));
+  mxDestroyArray(text_bytes);
+  checked(code, &detail);
+  return result;
+}
+static mxArray *call_parse_expect_f32(const mxArray *const *a, const mxArray *shape) {
+  (void)shape;
+  RmVerifyErrorDetail detail = {0};
+  mxArray *text_bytes = utf8(a[0]);
+  size_t text_len = mxGetNumberOfElements(text_bytes);
+  RmVerifyExpect out = {0};
+  int32_t code = rm_verify_parse_expect_f32((text_len == 0 ? (const uint8_t *)"" : mxGetData(text_bytes)), text_len, &out, &detail);
+  mxArray *result = mxCreateStructMatrix(1, 1, 0, NULL);
+  add_number(result, "kind", mxINT32_CLASS, &out.kind, sizeof(out.kind));
+  mxAddField(result, "name");
+  mxSetField(result, 0, "name", byte_column(out.name.data, out.name.len));
+  add_number(result, "line", mxUINT64_CLASS, &out.line, sizeof(out.line));
+  mxDestroyArray(text_bytes);
+  checked(code, &detail);
+  return result;
+}
+static mxArray *call_write_repr_f64(const mxArray *const *a, const mxArray *shape) {
+  (void)shape;
+  RmVerifyErrorDetail detail = {0};
+  Bytes bytes = {NULL, 0};
+  if (mxGetNumberOfElements(a[0]) != 1) { invalid("Expected scalar"); }
+  size_t out = {0};
+  int32_t code = rm_verify_write_repr_f64(append_bytes, &bytes, number(a[0], 0), &out, &detail);
+  checked(code, &detail);
+  mxArray *result = byte_column(bytes.data, bytes.len);
+  mxFree(bytes.data);
+  return result;
+}
+static mxArray *call_write_repr_f32(const mxArray *const *a, const mxArray *shape) {
+  (void)shape;
+  RmVerifyErrorDetail detail = {0};
+  Bytes bytes = {NULL, 0};
+  if (mxGetNumberOfElements(a[0]) != 1) { invalid("Expected scalar"); }
+  size_t out = {0};
+  int32_t code = rm_verify_write_repr_f32(append_bytes, &bytes, (float)number(a[0], 0), &out, &detail);
+  checked(code, &detail);
+  mxArray *result = byte_column(bytes.data, bytes.len);
+  mxFree(bytes.data);
+  return result;
+}
+static mxArray *call_x_bin(const mxArray *const *a, const mxArray *shape) {
+  (void)shape;
+  RmVerifyErrorDetail detail = {0};
+  size_t axis_len = vector_length(a[0]);
+  RmVerifyAxis *axis = mxCalloc(axis_len + 1, sizeof(RmVerifyAxis));
+  for (size_t i = 0; i < axis_len; ++i) {
+    axis[i] = pack_RmVerifyAxis(a[0], i);
+  }
+  if (mxGetNumberOfElements(a[1]) != 1) { invalid("Expected scalar"); }
+  if (mxGetNumberOfElements(a[2]) != 1) { invalid("Expected scalar"); }
+  RmVerifyXBin out = {0};
+  int32_t code = rm_verify_x_bin(axis, unsigned_scalar(a[1]), number(a[2], 0), &out, &detail);
+  mxFree(axis);
+  checked(code, &detail);
+  const char *fields[] = {"kind", "index"};
+  mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
+  mxArray *kind_array = mxCreateNumericMatrix(1, 1, mxINT32_CLASS, mxREAL);
+  ((int32_t *)mxGetData(kind_array))[0] = out.kind;
+mxSetField(result, 0, "kind", kind_array);
+  mxArray *index_array = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+  ((size_t *)mxGetData(index_array))[0] = out.index;
+mxSetField(result, 0, "index", index_array);
+  return result;
+}
+static mxArray *call_x_bin_f32(const mxArray *const *a, const mxArray *shape) {
+  (void)shape;
+  RmVerifyErrorDetail detail = {0};
+  size_t axis_len = vector_length(a[0]);
+  RmVerifyAxis *axis = mxCalloc(axis_len + 1, sizeof(RmVerifyAxis));
+  for (size_t i = 0; i < axis_len; ++i) {
+    axis[i] = pack_RmVerifyAxis(a[0], i);
+  }
+  if (mxGetNumberOfElements(a[1]) != 1) { invalid("Expected scalar"); }
+  if (mxGetNumberOfElements(a[2]) != 1) { invalid("Expected scalar"); }
+  RmVerifyXBin out = {0};
+  int32_t code = rm_verify_x_bin_f32(axis, unsigned_scalar(a[1]), number(a[2], 0), &out, &detail);
+  mxFree(axis);
+  checked(code, &detail);
+  const char *fields[] = {"kind", "index"};
+  mxArray *result = mxCreateStructMatrix(1, 1, 2, fields);
+  mxArray *kind_array = mxCreateNumericMatrix(1, 1, mxINT32_CLASS, mxREAL);
+  ((int32_t *)mxGetData(kind_array))[0] = out.kind;
+mxSetField(result, 0, "kind", kind_array);
+  mxArray *index_array = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+  ((size_t *)mxGetData(index_array))[0] = out.index;
+mxSetField(result, 0, "index", index_array);
+  return result;
+}
+static mxArray *call_error_bin(const mxArray *const *a, const mxArray *shape) {
+  (void)shape;
+  RmVerifyErrorDetail detail = {0};
+  if (mxGetNumberOfElements(a[0]) != 1) { invalid("Expected scalar"); }
+  if (mxGetNumberOfElements(a[1]) != 1) { invalid("Expected scalar"); }
+  if (mxGetNumberOfElements(a[2]) != 1) { invalid("Expected scalar"); }
+  size_t out = {0};
+  int32_t code = rm_verify_error_bin(unsigned_scalar(a[0]), unsigned_scalar(a[1]), integer(number(a[2], 0)), &out, &detail);
+  checked(code, &detail);
+  mxArray *out_array = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+  ((size_t *)mxGetData(out_array))[0] = out;
+  mxArray *result = out_array;
+  return result;
+}
+static mxArray *call_error_bin_f32(const mxArray *const *a, const mxArray *shape) {
+  (void)shape;
+  RmVerifyErrorDetail detail = {0};
+  if (mxGetNumberOfElements(a[0]) != 1) { invalid("Expected scalar"); }
+  if (mxGetNumberOfElements(a[1]) != 1) { invalid("Expected scalar"); }
+  if (mxGetNumberOfElements(a[2]) != 1) { invalid("Expected scalar"); }
+  size_t out = {0};
+  int32_t code = rm_verify_error_bin_f32(unsigned_scalar(a[0]), unsigned_scalar(a[1]), integer(number(a[2], 0)), &out, &detail);
+  checked(code, &detail);
+  mxArray *out_array = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+  ((size_t *)mxGetData(out_array))[0] = out;
+  mxArray *result = out_array;
+  return result;
+}
 static mxArray *call_merge_histograms(const mxArray *const *a, const mxArray *shape) {
   (void)shape;
   RmVerifyErrorDetail detail = {0};
@@ -443,7 +575,7 @@ static mxArray *call_error_quantile(const mxArray *const *a, const mxArray *shap
   if (mxGetNumberOfElements(a[2]) != 1) { invalid("Expected scalar"); }
   if (mxGetNumberOfElements(a[3]) != 1) { invalid("Expected scalar"); }
   RmVerifyTier out = {0};
-  int32_t code = rm_verify_error_quantile(axis, cases, cases_len, (uint64_t)number(a[2], 0), (uint64_t)number(a[3], 0), &out, &detail);
+  int32_t code = rm_verify_error_quantile(axis, cases, cases_len, unsigned_scalar(a[2]), unsigned_scalar(a[3]), &out, &detail);
   mxFree(axis);
   mxFree(cases);
   checked(code, &detail);
@@ -473,7 +605,7 @@ static mxArray *call_error_quantile_f32(const mxArray *const *a, const mxArray *
   if (mxGetNumberOfElements(a[2]) != 1) { invalid("Expected scalar"); }
   if (mxGetNumberOfElements(a[3]) != 1) { invalid("Expected scalar"); }
   RmVerifyTier out = {0};
-  int32_t code = rm_verify_error_quantile_f32(axis, cases, cases_len, (uint64_t)number(a[2], 0), (uint64_t)number(a[3], 0), &out, &detail);
+  int32_t code = rm_verify_error_quantile_f32(axis, cases, cases_len, unsigned_scalar(a[2]), unsigned_scalar(a[3]), &out, &detail);
   mxFree(axis);
   mxFree(cases);
   checked(code, &detail);
@@ -1160,6 +1292,10 @@ ENTRY("parse_f64", 1, -1, call_parse_f64, call_parse_f64),
 ENTRY("ulp_error", 2, 0, call_ulp_error, call_ulp_error_f32),
 ENTRY("signed_ulp_error", 2, 0, call_signed_ulp_error, call_signed_ulp_error_f32),
 ENTRY("max_ulp_error", 2, -1, call_max_ulp_error, call_max_ulp_error_f32),
+ENTRY("parse_expect", 1, -1, call_parse_expect, call_parse_expect_f32),
+ENTRY("write_repr_f64", 1, -1, call_write_repr_f64, call_write_repr_f32),
+ENTRY("x_bin", 3, -1, call_x_bin, call_x_bin_f32),
+ENTRY("error_bin", 3, -1, call_error_bin, call_error_bin_f32),
 ENTRY("merge_histograms", 4, -1, call_merge_histograms, call_merge_histograms_f32),
 ENTRY("histogram_total", 2, -1, call_histogram_total, call_histogram_total_f32),
 ENTRY("error_quantile", 4, -1, call_error_quantile, call_error_quantile_f32),
@@ -1181,4 +1317,4 @@ ENTRY("rel_l1_error", 2, -1, call_rel_l1_error, call_rel_l1_error_f32),
 ENTRY("max_ulp_distance", 2, -1, call_max_ulp_distance, call_max_ulp_distance_f32),
 ENTRY("parse_f32", 1, -1, call_parse_f32, call_parse_f32),
 };
-static const char *names[] = {"class", "class_match", "abs_error", "rel_error", "ulp_distance", "ulp_size", "parse_f64", "ulp_error", "signed_ulp_error", "max_ulp_error", "merge_histograms", "histogram_total", "error_quantile", "parse_table", "read_file", "check", "first_passing", "min_abs", "min_rel", "growth_fit", "write_summary", "write_markdown", "l2_norm", "l1_norm", "rel_l2_error", "rel_max_error", "max_abs_error", "rel_l1_error", "max_ulp_distance", "parse_f32", "version", "error_kind", "error_kind_name"};
+static const char *names[] = {"class", "class_match", "abs_error", "rel_error", "ulp_distance", "ulp_size", "parse_f64", "ulp_error", "signed_ulp_error", "max_ulp_error", "parse_expect", "write_repr_f64", "x_bin", "error_bin", "merge_histograms", "histogram_total", "error_quantile", "parse_table", "read_file", "check", "first_passing", "min_abs", "min_rel", "growth_fit", "write_summary", "write_markdown", "l2_norm", "l1_norm", "rel_l2_error", "rel_max_error", "max_abs_error", "rel_l1_error", "max_ulp_distance", "parse_f32", "version", "error_kind", "error_kind_name"};

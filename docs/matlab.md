@@ -117,7 +117,7 @@ Each function is `ricemath.verify.<name>`. Click a name to go to its section.
 | [`error_kind`](#error_kind) | `ricemath.verify.error_kind(code)` |
 | [`error_kind_name`](#error_kind_name) | `ricemath.verify.error_kind_name(code)` |
 
-Not in this language: error_bin, list, parse_expect, write_repr_f64, x_bin
+Not in this language: list
 
 Inputs are full real arrays of `double` or `single`. Singleton dimensions broadcast. The functions that work on a list take vectors. Text arguments are char rows. Text results are `uint8` columns, so use `char(result')` to read them. An index in a result starts at 0.
 
@@ -959,6 +959,30 @@ disp(ricemath.verify.error_kind_name(257));
 invalid_input
 ```
 
+### `error_bin`
+
+**In plain words:** Tells you in which group an error size falls. Use it to sort errors by size: 0 steps, 1 step, 2 to 3 steps, 4 to 7 steps, and so on.
+
+`ricemath.verify.error_bin(bins, ulps, present)` takes a scalar bin count from 3 to 66, a `uint64` distance, and presence 0 or 1. It returns a `uint64` bin index. Invalid counts return an invalid-input error.
+
+### `x_bin`
+
+**In plain words:** Tells you in which group an input value falls. Use it to sort test inputs on a scale.
+
+`ricemath.verify.x_bin(axis, bins, x)` takes `axis = struct('kind', 0, 'lo', 0, 'hi', 1)` and scalar bins and x. Axis kind 0 is linear, 1 is log10. The result has `kind` (bin 0, under 1, over 2, NaN 3) and zero-based `index` fields. Invalid endpoints or counts return an invalid-input error.
+
+### `parse_expect`
+
+**In plain words:** Reads the word that tells which error a test case must give. Use it when a test checks an error and not a value.
+
+`ricemath.verify.parse_expect(text)` returns a struct with `kind`, `line`, and `name` (copied UTF-8 byte column). Kinds are value 0, NoValue 1, InvalidInput 2, Format 3, and Io 4. Invalid tokens return an invalid-input error.
+
+### `write_repr_f64`
+
+**In plain words:** Writes a float as the shortest text that gives the same float back. Use it to print numbers that you can read in again without loss.
+
+`ricemath.verify.write_repr_f64(x)` accepts a scalar double and returns a UTF-8 byte column, including representations of signed zeros and nonfinite values. Use `char(result')` to read it. As with other wrappers, `[result, err]` returns the C error detail instead of throwing.
+
 ## Errors
 
 A call can end in two ways:
@@ -1131,7 +1155,7 @@ Each function is `ricemath.verify.<name>`. Click a name to go to its section.
 | [`error_kind`](#error_kind) | `ricemath.verify.error_kind(code)` |
 | [`error_kind_name`](#error_kind_name) | `ricemath.verify.error_kind_name(code)` |
 
-Not in this language: error_bin, list, parse_expect, write_repr_f64, x_bin
+Not in this language: list
 
 Inputs are full real arrays of `double` or `single`. Singleton dimensions broadcast. The functions that work on a list take vectors. Text arguments are char rows. Text results are `uint8` columns, so use `char(result')` to read them. An index in a result starts at 0.
 

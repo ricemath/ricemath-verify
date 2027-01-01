@@ -79,6 +79,15 @@ def out_result(name: str, out: str, names: set, structs: dict) -> list[str]:
     return slice_result(out, names, structs)
 
 
+def scalar_input(kind: str, slot: int) -> str:
+    """Read a scalar without losing unsigned integer precision."""
+    if kind in {"size_t", "uint64_t"}:
+        return f"unsigned_scalar(a[{slot}])"
+    if kind == "int32_t":
+        return f"integer(number(a[{slot}], 0))"
+    return f"({kind})number(a[{slot}], 0)"
+
+
 def slice_adapter(name: str, params: list[tuple[str, str]], structs: dict) -> str:
     """Emit one reduction, text, buffer, or callback adapter."""
     lines = [
@@ -122,13 +131,30 @@ def slice_adapter(name: str, params: list[tuple[str, str]], structs: dict) -> st
             lines.append(
                 f'  if (mxGetNumberOfElements(a[{slot}]) != 1) {{ invalid("Expected scalar"); }}'
             )
-            args.append(f"({t})number(a[{slot}], 0)")
+            args.append(scalar_input(t, slot))
     lines.append(f"  int32_t code = rm_verify_{name}({', '.join(args)});")
+    return "\n".join([*lines, *slice_finish(name, params, frees, structs)])
+
+
+def slice_finish(name: str, params: list[tuple[str, str]], frees: list[str],
+                 structs: dict) -> list[str]:
+    """Copy borrowed outputs before releasing their input storage."""
+    lines = []
+    if name.startswith("parse_expect"):
+        lines += [
+            "  mxArray *result = mxCreateStructMatrix(1, 1, 0, NULL);",
+            '  add_number(result, "kind", mxINT32_CLASS, &out.kind, sizeof(out.kind));',
+            '  mxAddField(result, "name");',
+            '  mxSetField(result, 0, "name", byte_column(out.name.data, out.name.len));',
+            '  add_number(result, "line", mxUINT64_CLASS, &out.line, sizeof(out.line));',
+        ]
+        lines += [f"  {line}" for line in frees]
+        return [*lines, "  checked(code, &detail);", "  return result;", "}"]
     lines += [f"  {line}" for line in frees]
     lines.append("  checked(code, &detail);")
     out = next(t.removesuffix(" *") for t, n in params if n == "out")
     lines += out_result(name, out, {n for _, n in params}, structs)
-    return "\n".join([*lines, "  return result;", "}"])
+    return [*lines, "  return result;", "}"]
 
 
 def slice_pointer(base: str, n: str, slot: int, structs: dict) -> tuple[list, list, str]:
@@ -261,9 +287,10 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         if name.endswith("_f32") or name in {"parse_f32", "error_kind"}:
             continue
         params = parameters(signature)
-        reduction = any(n == "len" or n.endswith("_len") or n == "ctx" for _, n in params)
-        # Nested text results and the standalone repr writer need dedicated adapters.
-        if name in {"parse_expect", "list", "write_repr_f64"} or (
+        reduction = name in {"x_bin", "error_bin"} or any(
+            n == "len" or n.endswith("_len") or n == "ctx" for _, n in params)
+        # Borrowed text lists need a dedicated array-of-slices adapter.
+        if name == "list" or (
             not reduction and not scalar_signature(params)
         ):
             skipped.append(name)
@@ -271,10 +298,13 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         inputs = [
             (t, n)
             for t, n in params
-            if n not in {"out", "present", "detail", "len", "capacity", "buffer", "ctx", "w"}
+            if n not in {"out", "detail", "len", "capacity", "buffer", "ctx", "w"}
+            and not (n == "present" and "*" in t)
             and not n.endswith("_len")
         ]
-        for export in (name,) if name == "parse_f64" else (name, name + "_f32"):
+        narrow = "write_repr_f32" if name == "write_repr_f64" else name + "_f32"
+        narrow = name if name == "parse_f64" else narrow
+        for export in (name,) if narrow == name else (name, narrow):
             typed = dict(declarations)[export]
             table.append(
                 (slice_adapter if reduction else adapter)(
@@ -286,7 +316,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         shape = -1 if reduction else next(i for i, (t, _) in enumerate(inputs) if "*" not in t)
         table.append(
             f'ENTRY("{name}", {len(inputs)}, {shape}, call_{name}, '
-            f"call_{name if name == 'parse_f64' else name + '_f32'}),"
+            f"call_{narrow}),"
         )
         bound.append(name)
         arguments = ", ".join(n for _, n in inputs)
