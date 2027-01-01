@@ -103,9 +103,9 @@ export function checkPackage(root) {
 }
 
 export function checkSummary(text, expected) {
-  const summaries = text.split(/\r?\n/).filter(line => line.startsWith('picked='));
+  const summaries = text.split(/\r?\n/).filter(line => /\bpicked=/.test(line));
   requireThat(summaries.length === 1, 'blood test', 'need exactly one live summary');
-  const match = /^picked=(\d+) executed=(\d+) passed=(\d+) failed=0 skipped=0 refused=0$/.exec(summaries[0]);
+  const match = /^(?:ok listed=0 )?picked=(\d+) executed=(\d+) passed=(\d+) failed=0 skipped=0 refused=0$/.exec(summaries[0]);
   requireThat(match && expected > 0 && match.slice(1).every(n => Number(n) === expected), 'blood test', `counts must equal ${expected}, with no failures, skips, refusals or cache`);
 }
 

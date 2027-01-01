@@ -4,12 +4,13 @@ import { mkdtempSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
+import { spawnSync } from 'node:child_process';
 import { checkPackage, checkSummary } from '../../tools/blood_gate.mjs';
 
 const root = resolve('.');
 test('clean native package and exact live summary', () => {
   assert.ok(checkPackage(root) > 0);
-  checkSummary('picked=7 executed=7 passed=7 failed=0 skipped=0 refused=0\n', 7);
+  checkSummary('ok listed=0 picked=7 executed=7 passed=7 failed=0 skipped=0 refused=0\n', 7);
 });
 for (const summary of ['', 'picked=0 executed=0 passed=0 failed=0 skipped=0 refused=0',
   'picked=7 executed=0 cached=7', 'picked=7 executed=7 passed=6 failed=1 skipped=0 refused=0',
@@ -50,4 +51,16 @@ test('comments and private math implementations are permitted', () => {
   for (const name of ['Cargo.toml', '.gitignore']) cpSync(join(root, name), join(dir, name));
   writeFileSync(join(dir, 'blood/verify/private.blood'), 'namespace ricemath_verify\n/* extern fn x() /* nested */ */\n// std.f64.sin(1.0)\npriv fn sin(x: f64) -> f64 { x }\n');
   assert.ok(checkPackage(dir) > 0);
+});
+
+test('missing Blood fails before package checks with no skip or pass', () => {
+  const gate = readFileSync('tools/gate.sh', 'utf8');
+  const requireTool = gate.split('\n').find(line => line.startsWith('require_tool()'));
+  const empty = mkdtempSync(join(tmpdir(), 'blood-path-'));
+  const result = spawnSync('/bin/bash', ['-euo', 'pipefail', '-c', `${requireTool}\nstep() { :; }\n. tools/gate.d/65-blood.sh`], {
+    env: { ...process.env, PATH: empty }, encoding: 'utf8', timeout: 1000,
+  });
+  assert.equal(result.status, 1);
+  assert.equal(result.stderr, 'MISSING TOOL: blood\n');
+  assert.equal(result.stdout, '');
 });
