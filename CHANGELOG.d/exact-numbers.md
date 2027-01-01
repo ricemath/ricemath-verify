@@ -1,0 +1,1 @@
+- The gate checks that new exact numbers in the Rust files of `tools/exact_scope.txt` are fractions of two integers or marked, with `tools/check_exact_numbers.py`; it changes no number of the library.
