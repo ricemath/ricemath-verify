@@ -39,3 +39,14 @@ rm_error_quantile <- function(axis, cases, num, den) {
   .Call(rm_c_error_quantile, axis$kind, axis$lo, axis$hi, cases$x, cases$ulps, num, den)
 }
 rm_version <- function() .Call(rm_c_version)
+
+rm_check <- function(tolerance, expected, got) .Call(rm_c_check, tolerance, expected, got)
+rm_first_passing <- function(tiers, expected, got) .Call(rm_c_first_passing, tiers, expected, got)
+rm_x_bin <- function(axis, bins, x) .Call(rm_c_x_bin, axis$kind, axis$lo, axis$hi, bins, x)
+rm_error_bin <- function(bins, ulps) .Call(rm_c_error_bin, bins, ulps)
+rm_parse_expect <- function(text) .Call(rm_c_parse_expect, text)
+rm_parse_table <- function(text) .Call(rm_c_parse_table, text)
+rm_read_file <- function(path) .Call(rm_c_read_file, path)
+rm_write_repr_f64 <- function(x) .Call(rm_c_write, 0L, x, "")
+rm_write_summary <- function(score) .Call(rm_c_write, 1L, score, "")
+rm_write_markdown <- function(title, score) .Call(rm_c_write, 2L, score, title)
