@@ -92,5 +92,9 @@ end
 %!     plain = regexprep(name{1}, '_(ratio|i64)$', '');
 %!     assert(~isempty(strfind(header, ['rm_verify_' plain '('])));
 %! end
+%! % The other languages get the batch calls with a later task.
+%! batches = regexp(header, '(?m)^int32_t rm_verify_(\w+_batch)\(', 'tokens');
+%! batches = cellfun(@(entry) entry{1}, batches, 'UniformOutput', false);
+%! assert(numel(batches), 5);
 %! assert(sort(strsplit(strtrim(skipped))), ...
-%!        sort([{'parse_expect', 'list', 'write_repr_f64', 'x_bin', 'error_bin'}, forms]));
+%!        sort([{'parse_expect', 'list', 'write_repr_f64', 'x_bin', 'error_bin'}, forms, batches]));
