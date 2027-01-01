@@ -1,4 +1,4 @@
-# function	reason (none now: every C function has a Kotlin call)
+# function	reason (one line for each C function that this package does not call)
 rm_verify_abs_error_batch	Table batch calls are pending in this package; this task supplies Rust, C and Python buffers.
 rm_verify_rel_error_batch	Table batch calls are pending in this package; this task supplies Rust, C and Python buffers.
 rm_verify_signed_ulp_error_batch	Table batch calls are pending in this package; this task supplies Rust, C and Python buffers.
