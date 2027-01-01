@@ -16,6 +16,14 @@ changed lists and never adds a gap to an existing folder.
 
 | language | function | reason |
 | --- | --- | --- |
+| wasm | error_bin_f32 | the shared number-form list marks no real-number form for this text, count or record operation |
+| wasm | error_quantile_f32 | the shared number-form list marks no real-number form for this text, count or record operation |
+| wasm | histogram_total_f32 | the shared number-form list marks no real-number form for this text, count or record operation |
+| wasm | list_f32 | the shared number-form list marks no real-number form for this text, count or record operation |
+| wasm | merge_histograms_f32 | the shared number-form list marks no real-number form for this text, count or record operation |
+| wasm | parse_expect_f32 | the shared number-form list marks no real-number form for this text, count or record operation |
+| wasm | parse_table_f32 | the shared number-form list marks no real-number form for this text, count or record operation |
+| wasm | read_file_f32 | the shared number-form list marks no real-number form for this text, count or record operation |
 | go | *_ratio | the forms of this language come with its own task |
 | go | *_i64 | the forms of this language come with its own task |
 | ada | *_ratio | the forms of this language come with its own task |
