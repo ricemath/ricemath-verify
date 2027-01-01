@@ -1,0 +1,88 @@
+namespace ricemath_verify
+
+@derive(Copy, Eq)
+pub enum Class { Nan, NegInfinite, NegNormal, NegSubnormal, NegZero, PosZero, PosSubnormal, PosNormal, PosInfinite }
+
+pub fn Class.name(c: Class) -> str {
+    match c {
+        .Nan => "nan", .NegInfinite => "-inf", .NegNormal => "-normal",
+        .NegSubnormal => "-subnormal", .NegZero => "-zero", .PosZero => "+zero",
+        .PosSubnormal => "+subnormal", .PosNormal => "+normal", .PosInfinite => "+inf"
+    }
+}
+
+/// Classification from the sign, exponent and fraction bits.
+pub fn class(x: f64) -> Class {
+    let negative = (std.f64.to_bits(x) & 0x8000000000000000) != 0
+    let a = std.f64.abs(x)
+    if std.f64.is_nan(x) { return .Nan }
+    if !std.f64.is_finite(x) { return if negative { .NegInfinite } else { .PosInfinite } }
+    if std.f64.to_bits(a) == 0 { return if negative { .NegZero } else { .PosZero } }
+    if a < std.f64.from_bits(0x0010000000000000) { return if negative { .NegSubnormal } else { .PosSubnormal } }
+    if negative { .NegNormal } else { .PosNormal }
+}
+
+pub fn class_match(expected: f64, got: f64) -> bool {
+    if std.f64.is_nan(expected) { std.f64.is_nan(got) }
+    else if !std.f64.is_finite(expected) || std.f64.to_bits(std.f64.abs(expected)) == 0 {
+        std.f64.to_bits(expected) == std.f64.to_bits(got)
+    } else { std.f64.is_finite(got) }
+}
+
+pub fn abs_error(expected: f64, got: f64) -> f64 fails { Error } {
+    let e = finite_input("expected", expected)?
+    let g = finite_input("got", got)?
+    finite_value(std.f64.abs(g - e))?
+}
+
+pub fn rel_error(expected: f64, got: f64) -> f64 fails { Error } {
+    let e = finite_input("expected", expected)?
+    let g = finite_input("got", got)?
+    if std.f64.to_bits(std.f64.abs(e)) == 0 {
+        fail .InvalidInput { name: "expected", reason: "must not be 0 for a relative error; use abs_error" }
+    }
+    let d = std.f64.abs(g - e)
+    if std.f64.is_finite(d) { finite_value(d / std.f64.abs(e))? }
+    else {
+        let half: f64 = 1.0 / 2.0
+        finite_value(std.f64.abs(g * half - e * half) / std.f64.abs(e) * 2.0)?
+    }
+}
+
+/// Classification from the sign, exponent and fraction bits.
+pub fn class_f32(x: f32) -> Class {
+    let negative = (std.f32.to_bits(x) & 0x80000000) != 0
+    let a = std.f32.abs(x)
+    if std.f32.is_nan(x) { return .Nan }
+    if !std.f32.is_finite(x) { return if negative { .NegInfinite } else { .PosInfinite } }
+    if std.f32.to_bits(a) == 0 { return if negative { .NegZero } else { .PosZero } }
+    if a < std.f32.from_bits(0x00800000) { return if negative { .NegSubnormal } else { .PosSubnormal } }
+    if negative { .NegNormal } else { .PosNormal }
+}
+
+pub fn class_match_f32(expected: f32, got: f32) -> bool {
+    if std.f32.is_nan(expected) { std.f32.is_nan(got) }
+    else if !std.f32.is_finite(expected) || std.f32.to_bits(std.f32.abs(expected)) == 0 {
+        std.f32.to_bits(expected) == std.f32.to_bits(got)
+    } else { std.f32.is_finite(got) }
+}
+
+pub fn abs_error_f32(expected: f32, got: f32) -> f32 fails { Error } {
+    let e = finite_input_f32("expected", expected)?
+    let g = finite_input_f32("got", got)?
+    finite_value_f32(std.f32.abs(g - e))?
+}
+
+pub fn rel_error_f32(expected: f32, got: f32) -> f32 fails { Error } {
+    let e = finite_input_f32("expected", expected)?
+    let g = finite_input_f32("got", got)?
+    if std.f32.to_bits(std.f32.abs(e)) == 0 {
+        fail .InvalidInput { name: "expected", reason: "must not be 0 for a relative error; use abs_error" }
+    }
+    let d = std.f32.abs(g - e)
+    if std.f32.is_finite(d) { finite_value_f32(d / std.f32.abs(e))? }
+    else {
+        let half: f32 = 1.0 / 2.0
+        finite_value_f32(std.f32.abs(g * half - e * half) / std.f32.abs(e) * 2.0)?
+    }
+}
