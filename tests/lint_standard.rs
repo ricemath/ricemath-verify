@@ -1,6 +1,7 @@
 //! Regression coverage for the lint standard checker and its mutation tests.
 
 mod common;
+#[path = "support/tool_present.rs"]
 mod tool_present;
 
 use std::process::Command;
@@ -65,6 +66,24 @@ for source, expected_count, expected_fault in cases:
     count = checker['rust_exceptions'](source, 'src/probe.rs', faults)
     assert (count, bool(faults)) == (expected_count, expected_fault), (source, count, faults)
 "#,
+    ]);
+}
+
+#[test]
+fn given_no_ruff_when_lint_checker_runs_then_it_reports_missing_tool() {
+    python(&[
+        "-c",
+        r"
+import runpy
+checker = runpy.run_path('tools/lint/check_lints.py')
+checker['shutil'].which = lambda _: None
+try:
+    checker['ruff_pairs'](checker['ROOT'])
+except ValueError as error:
+    assert str(error) == 'MISSING TOOL: ruff', error
+else:
+    raise AssertionError('missing ruff passed the lint checker')
+",
     ]);
 }
 

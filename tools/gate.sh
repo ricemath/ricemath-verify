@@ -8,6 +8,76 @@ for d in "$HOME/.local/opt/gnatcheck/gate-bin" "$HOME/.alire/bin" "$HOME/.local/
 export PATH
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "${BASH_SOURCE[0]%/*}/.."
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
+export PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+export CARGO_NET_OFFLINE=true
+export RICEMATH_REPO_TESTS=1
+J="-j 2"
+
+step() { printf '\n== %s\n' "$*"; }
+
+fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
+require_tools() {
+  local missing=0 tool installed target module component package
+  for tool in "$@"; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+      printf 'MISSING TOOL: %s\n' "$tool" >&2
+      missing=1
+    fi
+  done
+  if command -v rustup >/dev/null 2>&1; then
+    if installed=$(rustup target list --installed); then
+      for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
+        case $'\n'"$installed"$'\n' in
+          *$'\n'"$target"$'\n'*) ;;
+          *) printf 'MISSING TOOL: Rust target %s\n' "$target" >&2; missing=1 ;;
+        esac
+      done
+    else
+      printf 'MISSING TOOL: Rust targets (rustup target list --installed failed)\n' >&2
+      missing=1
+    fi
+  fi
+  if command -v perl >/dev/null 2>&1; then
+    for module in FFI::Platypus Test2::V0; do
+      if ! perl "-M$module" -e1 2>/dev/null; then
+        printf 'MISSING TOOL: Perl module %s\n' "$module" >&2; missing=1
+      fi
+    done
+  fi
+  if command -v python3 >/dev/null 2>&1; then
+    for module in pytest pip venv; do
+      if ! python3 -c "import $module" 2>/dev/null; then
+        printf 'MISSING TOOL: Python module %s\n' "$module" >&2; missing=1
+      fi
+    done
+  fi
+  if command -v Rscript >/dev/null 2>&1; then
+    for module in testthat codetools; do
+      if ! Rscript -e "quit(status = !requireNamespace('$module', quietly = TRUE))" >/dev/null 2>&1; then
+        printf 'MISSING TOOL: R module %s\n' "$module" >&2; missing=1
+      fi
+    done
+  fi
+  if command -v cargo >/dev/null 2>&1; then
+    for component in fmt clippy; do
+      if ! cargo "$component" --version >/dev/null 2>&1; then
+        if [ "$component" = fmt ]; then component=rustfmt; fi
+        printf 'MISSING TOOL: Rust component %s\n' "$component" >&2; missing=1
+      fi
+    done
+  fi
+  for package in @types/node typescript-eslint; do
+    if [ ! -d "$JS_TOOLS/node_modules/$package" ]; then
+      printf 'MISSING TOOL: JavaScript package %s\n' "$package" >&2; missing=1
+    fi
+  done
+  if [ "$missing" -ne 0 ]; then exit 1; fi
+}
+require_tool() { command -v "$1" >/dev/null 2>&1 || { printf 'MISSING TOOL: %s\n' "$1" >&2; exit 1; }; }
+
+require_tools alr c++ cargo cc clang-tidy cppcheck eslint fpm g++ gcc gfortran gnatcheck gnatformat gnatprove go gprbuild gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 R Rscript ruff rustc rustup staticcheck tsc awk bash cat cmp cobc cp cut diff dirname dotnet env find git gofmt grep head jar java javac javadoc kotlinc ls make maturin mkdir mktemp mv nice php pkg-config podchecker pyright readlink rm sed sh sort swift tar tee touch tr uname wc wine x86_64-w64-mingw32-gcc
+
 # A review names the base commit of the change: the steps of the languages that the change does not
 # touch are left out first. When a step of this shorter gate fails, the whole gate decides.
 if [ "$#" -eq 0 ] && [ -n "${SKYBUILD_REVIEW_BASE:-}" ]; then
@@ -19,39 +89,6 @@ if [ "$#" -eq 0 ] && [ -n "${SKYBUILD_REVIEW_BASE:-}" ]; then
   fi
   unset SKYBUILD_REVIEW_BASE
 fi
-JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
-export PATH="$JS_TOOLS/node_modules/.bin:$PATH"
-export CARGO_NET_OFFLINE=true
-export RICEMATH_REPO_TESTS=1
-J="-j 2"
-
-step() { printf '\n== %s\n' "$*"; }
-
-fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
-require_tool() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
-require_target() {
-  local installed target
-  installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
-  while IFS= read -r target; do
-    if [ "$target" = "$1" ]; then return; fi
-  done <<< "$installed"
-  fail "required Rust target $1 is not installed (rustup target add $1)"
-}
-
-for tool in alr c++ cargo cc clang-tidy cppcheck eslint fpm g++ gcc gfortran gnatcheck gnatformat gnatprove go gprbuild gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prettier prove python3 R Rscript ruff rustup staticcheck tsc; do
-  require_tool "$tool"
-done
-require_target thumbv7em-none-eabihf
-require_target wasm32-unknown-unknown
-perl -MFFI::Platypus -e1 2>/dev/null || fail "required Perl module FFI::Platypus is missing"
-perl -MTest2::V0 -e1 2>/dev/null || fail "required Perl module Test2::V0 is missing"
-python3 -c 'import pytest' 2>/dev/null || fail "required Python module pytest is missing"
-cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is missing"
-cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is missing"
-for package in @types/node typescript-eslint; do
-  [ -d "$JS_TOOLS/node_modules/$package" ] || fail "required JavaScript package $package is missing from $JS_TOOLS/node_modules"
-done
-
 python3 -I tools/parts.py --write
 python3 -I tools/parts.py --check
 python3 -I tools/bibliography.py --write
@@ -234,6 +271,8 @@ try:
         stub.write_text(f"#!/bin/sh\necho '{tool} is not available in the package test' >&2\nexit 127\n")
         stub.chmod(0o755)
     env = dict(os.environ, PATH=str(bin_dir), CARGO_TARGET_DIR=str(target))
+    # This is a standalone package run, outside the repository prerequisite contract.
+    env.pop("RICEMATH_REPO_TESTS", None)
     if "CARGO_HOME" not in env:
         env["CARGO_HOME"] = str(Path.home() / ".cargo")
     if "RUSTUP_HOME" not in env and (Path.home() / ".rustup").is_dir():
@@ -287,7 +326,7 @@ python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
 step "C lint v1"
 C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
-if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
+if [ -z "$C_FILES" ]; then echo "No C files"
 else
   W="-Wall -Wextra -Wpedantic -Werror"
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
@@ -299,7 +338,7 @@ else
 fi
 step "JavaScript lint v1"
 JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
-if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
+if [ -z "$JS_FILES" ]; then echo "No JavaScript files"; fi
 for f in $JS_FILES; do node --check "$f"; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
 step "Python lint v1"
@@ -612,7 +651,7 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-verify-wasm --example fixture_results > target/python/fixture_results.tsv
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_VERIFY_LIB="$PWD/target/release/libricemath_verify_capi.so" RICEMATH_VERIFY_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 step "Python: pyrmathverify public names are fully typed (pyright --verifytypes, 100 percent)"
-command -v pyright >/dev/null 2>&1 || fail "required tool pyright is not installed (the type completeness step is not skipped)"
+require_tool pyright
 PYTHONPATH=python pyright --verifytypes pyrmathverify --ignoreexternal
 step "Python: pyo3 module pyrmathverify._native_pyo3 (python/pyo3): fmt, clippy, cargo test, build, pytest"
 cargo fmt --manifest-path python/pyo3/Cargo.toml --check
@@ -635,7 +674,7 @@ py_version=$(first_version "${GATE_PYPROJECT_TOML:-python/pyproject.toml}")
 [ -n "$crate_version" ] && [ "$crate_version" = "$py_version" ] \
   || fail "python/pyproject.toml version '$py_version' differs from Cargo.toml version '$crate_version'"
 step "Python: maturin wheel build (pyo3 module and ctypes layer), install and replay"
-command -v maturin >/dev/null 2>&1 || fail "required tool maturin is missing: it builds the pyrmathverify wheel"
+require_tool maturin
 bash tools/python/stage_licences.sh
 [ -s python/README.md ] || fail "python/README.md is missing or empty: it is the PyPI page of the package"
 mkdir -p python/pyrmathverify/_lib target/wheel-run
@@ -760,7 +799,7 @@ step "Excel: functions.json matches the JSDoc"
 if [ -f excel/tools/addin.mjs ]; then
   node excel/tools/addin.mjs functions-json --check
 else
-  echo "SKIPPED: excel/tools/addin.mjs is not present"
+  echo "Absent repository file: excel/tools/addin.mjs is not present"
 fi
 
 step "Excel: tsc --strict --noEmit"
@@ -780,7 +819,7 @@ step "Excel: manifest check"
 if [ -f excel/manifest.xml ]; then
   node excel/tools/addin.mjs check-manifest
 else
-  echo "SKIPPED: excel/manifest.xml is not present"
+  echo "Absent repository file: excel/manifest.xml is not present"
 fi
 
 step "Excel: custom functions under Node over the wasm module"
@@ -792,54 +831,36 @@ step "Excel: add-in build"
 if [ -f excel/tools/addin.mjs ]; then
   node excel/tools/addin.mjs build target/excel/dist
 else
-  echo "SKIPPED: excel/tools/addin.mjs is not present"
+  echo "Absent repository file: excel/tools/addin.mjs is not present"
 fi
 
 XLL_CC=x86_64-w64-mingw32-gcc
 XLL_TARGET=x86_64-pc-windows-gnu
-xll_ready() {
-  if ! command -v "$XLL_CC" >/dev/null 2>&1; then echo "SKIPPED: $XLL_CC is missing"; return 1; fi
-  if ! rustup target list --installed | grep -qx "$XLL_TARGET"; then echo "SKIPPED: Rust target $XLL_TARGET is missing"; return 1; fi
-}
 XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
 step "XLL: capi static library (windows-gnu)"
-if xll_ready; then
-  cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-verify-capi
-fi
+cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-verify-capi
 step "XLL: cross build with -Werror"
-if xll_ready; then
-  mkdir -p target/xll
-  NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-verify-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
-  NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
-  for pair in src/xll.c:ricemath_verify.xll tests/harness.c:harness.exe; do
-    XLL_SHARED=
-    if [[ "$pair" == src/* ]]; then XLL_SHARED=-shared; fi
-    # Keep the emulated TLS runtime in the XLL; Excel does not ship MinGW DLLs.
-    XLL_SOURCES=("excel-xll/${pair%:*}")
-    if [[ "$pair" == tests/harness.c:* ]]; then XLL_SOURCES+=(excel-xll/tests/replay.c excel-xll/tests/docs.c); fi
-    $XLL_CC $XLL_FLAGS -static-libgcc $XLL_SHARED "${XLL_SOURCES[@]}" "target/$XLL_TARGET/release/libricemath_verify_capi.a" $NATIVE -o "target/xll/${pair#*:}"
-  done
-fi
+mkdir -p target/xll
+NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-verify-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
+NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
+for pair in src/xll.c:ricemath_verify.xll tests/harness.c:harness.exe; do
+  XLL_SHARED=
+  if [[ "$pair" == src/* ]]; then XLL_SHARED=-shared; fi
+  # Keep the emulated TLS runtime in the XLL; Excel does not ship MinGW DLLs.
+  XLL_SOURCES=("excel-xll/${pair%:*}")
+  if [[ "$pair" == tests/harness.c:* ]]; then XLL_SOURCES+=(excel-xll/tests/replay.c excel-xll/tests/docs.c); fi
+  $XLL_CC $XLL_FLAGS -static-libgcc $XLL_SHARED "${XLL_SOURCES[@]}" "target/$XLL_TARGET/release/libricemath_verify_capi.a" $NATIVE -o "target/xll/${pair#*:}"
+done
 step "XLL: clang-tidy and cppcheck"
-if xll_ready; then
-  XLL_INCLUDE=$($XLL_CC -print-sysroot)/mingw/include
-  if [ ! -d "$XLL_INCLUDE" ]; then XLL_INCLUDE=/usr/x86_64-w64-mingw32/include; fi
-  for f in excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/replay.c excel-xll/tests/docs.c; do
-    if command -v clang-tidy >/dev/null 2>&1; then
-      clang-tidy --config-file=excel-xll/.clang-tidy --quiet "$f" -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_INCLUDE"
-    else echo "SKIPPED: clang-tidy is missing"; fi
-    if command -v cppcheck >/dev/null 2>&1; then
-      cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src "$f"
-    else echo "SKIPPED: cppcheck is missing"; fi
-  done
-fi
+XLL_INCLUDE=$($XLL_CC -print-sysroot)/mingw/include
+if [ ! -d "$XLL_INCLUDE" ]; then XLL_INCLUDE=/usr/x86_64-w64-mingw32/include; fi
+for f in excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/replay.c excel-xll/tests/docs.c; do
+    clang-tidy --config-file=excel-xll/.clang-tidy --quiet "$f" -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_INCLUDE"
+    cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src "$f"
+done
 step "XLL: UDF harness under wine"
-if xll_ready; then
-  if command -v wine >/dev/null 2>&1; then
-    cargo run --offline --locked $J --quiet -p ricemath-verify-wasm --example fixture_results > target/xll/fixture_results.tsv
-    WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_verify.xll target/xll/fixture_results.tsv tests/fixtures
-  else echo "SKIPPED: wine is missing"; fi
-fi
+cargo run --offline --locked $J --quiet -p ricemath-verify-wasm --example fixture_results > target/xll/fixture_results.tsv
+WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_verify.xll target/xll/fixture_results.tsv tests/fixtures
 
 step "Ada: build with warnings as errors (ada/)"
 RICEMATH_VERIFY_OBJ="${TMPDIR:-/tmp}/ricemath-verify-ada-obj"

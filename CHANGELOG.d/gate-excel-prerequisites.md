@@ -1,0 +1,2 @@
+- Isolate the Excel missing-tool regression from unrelated gate setup, stub prerequisite probes, and assert the current diagnostic and exit status within its timeout.
+- Check every shell script under tools/, including gate parts, for missing-tool skip diagnostics.

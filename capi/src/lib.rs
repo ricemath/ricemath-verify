@@ -660,6 +660,7 @@ static VERSION: &[u8] = concat!(env!("CARGO_PKG_VERSION"), "\0").as_bytes();
 pub extern "C" fn rm_verify_version() -> *const c_char {
     VERSION.as_ptr().cast()
 }
+<<<<<<< HEAD
 // Batch pointers obey the same non-null, disjoint output contract as scalar exports.
 fn batch_output<'a>(data: *mut f64, len: usize) -> &'a mut [f64] {
     // SAFETY: the export caller supplies a writable, aligned, disjoint allocation.
@@ -869,6 +870,51 @@ pub unsafe extern "C" fn rm_verify_ulp_size_batch(
         ),
         detail,
     )
+=======
+#[rustfmt::skip]
+mod number_forms;
+pub use number_forms::*;
+
+/// An exact signed ratio; denominator must be nonzero.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmRatio {
+    /// Signed numerator.
+    pub num: i64,
+    /// Signed denominator.
+    pub den: i64,
+}
+fn integer_real(value: i64, name: &'static str) -> Result<f64, Error> {
+    use ricemath_verify::ExactNumber;
+    value.to_f64().ok_or(Error::InvalidInput {
+        name,
+        reason: "integer is not exactly representable as double",
+    })
+}
+fn ratio_real(value: RmRatio, name: &'static str) -> Result<f64, Error> {
+    use ricemath_verify::ExactNumber;
+    let fraction = (value.num, value.den)
+        .to_fraction()
+        .ok_or(Error::InvalidInput {
+            name,
+            reason: "denominator must be nonzero",
+        })?;
+    if fraction.denom() == 1 {
+        let integer = fraction.numer();
+        i64::try_from(integer)
+            .ok()
+            .and_then(ExactNumber::to_f64)
+            .or_else(|| u64::try_from(integer).ok().and_then(ExactNumber::to_f64))
+            .ok_or(Error::InvalidInput {
+                name,
+                reason: "integer is not exactly representable as double",
+            })
+    } else {
+        fraction.to_f64().ok_or(Error::NoValue {
+            reason: "ratio has no double value",
+        })
+    }
+>>>>>>> d6c766418381f5aad4810d7d00576c2bd607405a
 }
 
 #[cfg(test)]

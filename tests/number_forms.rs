@@ -1,6 +1,6 @@
 //! Exact input numbers through public types, and tool that writes `_f32` and `_ratio` forms.
 
-#[path = "tool_present/mod.rs"]
+#[path = "support/tool_present.rs"]
 mod tool_present;
 
 use ricemath_verify::{ExactNumber, Fraction};

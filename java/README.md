@@ -467,3 +467,39 @@ text readers, tolerance checks, vector metrics and callback report writers.
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-verify/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-verify/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+Unsupported: `rm_verify_ulp_error_ratio` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_ulp_error_i64` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_signed_ulp_error_ratio` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_signed_ulp_error_i64` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_class_match_ratio` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_class_match_i64` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_abs_error_ratio` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_abs_error_i64` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_rel_error_ratio` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_rel_error_i64` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_min_abs_ratio` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_min_abs_i64` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_min_rel_ratio` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_min_rel_i64` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_ulp_distance_ratio` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_ulp_distance_i64` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_ulp_size_ratio` — the forms of this language come with its own task.
+
+Unsupported: `rm_verify_ulp_size_i64` — the forms of this language come with its own task.

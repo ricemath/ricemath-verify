@@ -1,6 +1,28 @@
+<<<<<<< HEAD
 # function	reason (one line for each C function that this package does not call)
 rm_verify_abs_error_batch	Table batch calls are pending in this package; this task supplies Rust, C and Python buffers.
 rm_verify_rel_error_batch	Table batch calls are pending in this package; this task supplies Rust, C and Python buffers.
 rm_verify_signed_ulp_error_batch	Table batch calls are pending in this package; this task supplies Rust, C and Python buffers.
 rm_verify_ulp_error_batch	Table batch calls are pending in this package; this task supplies Rust, C and Python buffers.
 rm_verify_ulp_size_batch	Table batch calls are pending in this package; this task supplies Rust, C and Python buffers.
+=======
+# function	reason (none now: every C function has a Kotlin call)
+rm_verify_ulp_error_ratio	the forms of this language come with its own task
+rm_verify_ulp_error_i64	the forms of this language come with its own task
+rm_verify_signed_ulp_error_ratio	the forms of this language come with its own task
+rm_verify_signed_ulp_error_i64	the forms of this language come with its own task
+rm_verify_class_match_ratio	the forms of this language come with its own task
+rm_verify_class_match_i64	the forms of this language come with its own task
+rm_verify_abs_error_ratio	the forms of this language come with its own task
+rm_verify_abs_error_i64	the forms of this language come with its own task
+rm_verify_rel_error_ratio	the forms of this language come with its own task
+rm_verify_rel_error_i64	the forms of this language come with its own task
+rm_verify_min_abs_ratio	the forms of this language come with its own task
+rm_verify_min_abs_i64	the forms of this language come with its own task
+rm_verify_min_rel_ratio	the forms of this language come with its own task
+rm_verify_min_rel_i64	the forms of this language come with its own task
+rm_verify_ulp_distance_ratio	the forms of this language come with its own task
+rm_verify_ulp_distance_i64	the forms of this language come with its own task
+rm_verify_ulp_size_ratio	the forms of this language come with its own task
+rm_verify_ulp_size_i64	the forms of this language come with its own task
+>>>>>>> d6c766418381f5aad4810d7d00576c2bd607405a

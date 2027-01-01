@@ -1,5 +1,6 @@
 //! Runnable guide examples and checks that guide blocks stay in sync with these tests.
 
+#[path = "support/tool_present.rs"]
 mod tool_present;
 use tool_present::tool_present;
 
