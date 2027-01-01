@@ -4,3 +4,5 @@ export(rm_class, rm_class_match, rm_abs_error, rm_rel_error, rm_ulp_distance, rm
        rm_l2_norm, rm_l1_norm, rm_rel_l2_error, rm_rel_max_error, rm_rel_l1_error,
        rm_max_abs_error, rm_max_ulp_error, rm_max_ulp_distance, rm_growth_fit, rm_merge_histograms, rm_histogram_total,
        rm_error_quantile, rm_version)
+export(rm_check, rm_first_passing, rm_x_bin, rm_error_bin, rm_parse_expect,
+       rm_parse_table, rm_read_file, rm_write_repr_f64, rm_write_summary, rm_write_markdown)
