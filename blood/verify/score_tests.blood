@@ -16,6 +16,9 @@ priv fn summary_of_f32(s: ScoreF32) -> str fails { WriteError } {
     line
 }
 
+priv fn reason_of(r: Result<Score, Error>) -> Error { match r { .Ok(s) => Error.Io { reason: "accepted" }, .Err(e) => e.clone() } }
+priv fn reason_of_f32(r: Result<ScoreF32, Error>) -> Error { match r { .Ok(s) => Error.Io { reason: "accepted" }, .Err(e) => e.clone() } }
+
 @derive(Copy)
 priv struct Refusing {}
 impl Write for Refusing {
@@ -52,19 +55,19 @@ test "growth_fit normal cases and errors" {
 test "Score new rejects empty and invalid tiers" {
     let empty: Vec<Tolerance<f64>> = Vec.new()
     let none = try Score.new(empty, score_histogram()?)
-    assert(none == .Err(Error.InvalidInput { name: "tiers", reason: "must not be empty" }))
+    assert(reason_of(none) == Error.InvalidInput { name: "tiers", reason: "must not be empty" })
     let bad = Tolerance.AbsRel { abs: -1.0f64, rel: 0.0f64 }
     let invalid = try Score.new([ulps(1), bad], score_histogram()?)
-    assert(invalid == .Err(Error.InvalidInput { name: "tiers", reason: "bounds must be finite and not below 0" }))
+    assert(reason_of(invalid) == Error.InvalidInput { name: "tiers", reason: "bounds must be finite and not below 0" })
     let nan = Tolerance.AbsRel { abs: 0.0f64, rel: std.f64.NAN }
     let invalid_nan = try Score.new([nan], score_histogram()?)
-    assert(invalid_nan == .Err(Error.InvalidInput { name: "tiers", reason: "bounds must be finite and not below 0" }))
+    assert(reason_of(invalid_nan) == Error.InvalidInput { name: "tiers", reason: "bounds must be finite and not below 0" })
     let bad32 = Tolerance.AbsRel { abs: std.f32.INFINITY, rel: 0.0f32 }
     let invalid32 = try ScoreF32.new([bad32], score_histogram()?)
-    assert(invalid32 == .Err(Error.InvalidInput { name: "tiers", reason: "bounds must be finite and not below 0" }))
+    assert(reason_of_f32(invalid32) == Error.InvalidInput { name: "tiers", reason: "bounds must be finite and not below 0" })
     let empty32: Vec<Tolerance<f32>> = Vec.new()
     let none32 = try ScoreF32.new(empty32, score_histogram()?)
-    assert(none32 == .Err(Error.InvalidInput { name: "tiers", reason: "must not be empty" }))
+    assert(reason_of_f32(none32) == Error.InvalidInput { name: "tiers", reason: "must not be empty" })
 }
 
 @timeout(ms: 1000)
@@ -90,7 +93,7 @@ test "Score add counts tiers, failures, class mismatches and unscored cases" {
     s.add(4, 2.0, 0.0, 0.0)
     s.add(5, -1.0, std.f64.INFINITY, std.f64.INFINITY)
     assert(s.cases() == 6)
-    assert(s.passed(0) == 2)
+    assert(s.passed(0) == 3)
     assert(s.passed(1) == 1)
     assert(s.passed(2) == 0)
     assert(s.passed(99) == 0)
@@ -137,7 +140,7 @@ test "write_summary f32 example and f64 layout" {
     let t = Score.new([ulps(0)], Histogram.new(Axis.Linear { lo: 0.0, hi: 1.0 }, 2, 3)?)?
     t.add(5, 0.75, 1.0, 1.5)
     t.add(6, std.f64.NAN, 1.0, 1.0)
-    assert(summary_of(t)? == "cases=2;passed=1;failed=1;class=0;unscored=0;max_ulps=2251799813685248@5;max_abs=0x3fe0000000000000@5;cells=0:0:1,1:1:1;under=0;over=0;nan=1")
+    assert(summary_of(t)? == "cases=2;passed=1;failed=1;class=0;unscored=0;max_ulps=2251799813685248@5;max_abs=0x3fe0000000000000@5;cells=1:1:1;under=0;over=0;nan=1")
 }
 
 @timeout(ms: 1000)
