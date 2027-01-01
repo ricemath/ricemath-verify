@@ -1,0 +1,11 @@
+namespace ricemath_verify
+
+@timeout(ms: 1000)
+test "batch writes every element after the first failure" {
+    let output = [0.0f64, 0.0f64, 0.0f64]
+    let r = try abs_error_batch([1.0f64, std.f64.NAN, 2.0f64], [2.0f64, 1.0f64, 4.0f64], mut output)
+    assert(r == .Err(BatchError.Element { index: 1, error: Error.InvalidInput { name: "expected", reason: "must be finite" } }))
+    assert(output[0] == 1.0f64)
+    assert(std.f64.is_nan(output[1]))
+    assert(output[2] == 2.0f64)
+}
