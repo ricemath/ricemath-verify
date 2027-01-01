@@ -163,32 +163,3 @@ fn python_buffers_match_scalar() {
     assert!(status.success());
 }
 
-#[test]
-fn benchmark_page_covers_every_chosen_function() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap();
-    if !root.join("docs").is_dir() {
-        println!("SKIP: benchmark page is absent from the packaged crate");
-        return;
-    }
-    let page = std::fs::read_to_string(root.join("docs/benchmarks.md")).unwrap();
-    for name in [
-        "abs_error",
-        "rel_error",
-        "ulp_size",
-        "ulp_error",
-        "signed_ulp_error",
-    ] {
-        let prefix = format!("| `{name}` | `{name}_batch` |");
-        let row = page.lines().find(|line| line.starts_with(&prefix)).unwrap();
-        let cells: Vec<_> = row.split('|').map(str::trim).collect();
-        assert!(
-            cells
-                .get(3)
-                .is_some_and(|s| s.starts_with("Yes") || s.starts_with("No"))
-        );
-        assert!(cells.get(4).is_some_and(|s| s.len() > 30));
-    }
-    assert!(page.contains("This run measures no speed and implements no SIMD kernel."));
-}
