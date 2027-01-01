@@ -620,8 +620,8 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     0
 }
 
-priv const INPUT_COUNT: u64 = 31315
-priv const INPUT_FINGERPRINT: u64 = 4282395410192081318
+priv const INPUT_COUNT: u64 = 31740
+priv const INPUT_FINGERPRINT: u64 = 13649097207861049488
 priv const COVERAGE: [(str, u64); 82] = [
     ("parse_table", 20),
     ("header_lines", 20),
@@ -694,7 +694,7 @@ priv const COVERAGE: [(str, u64); 82] = [
     ("max_ulp_distance_f32", 83),
     ("signed_ulp_error_batch", 108),
     ("x_bin", 134),
-    ("x_bin_f32", 85),
+    ("x_bin_f32", 510),
     ("error_bin", 49),
     ("histogram_new", 11),
     ("histogram_axis", 6),
