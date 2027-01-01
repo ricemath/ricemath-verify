@@ -257,7 +257,7 @@ def self_test() -> int:
             ([], None),
             (["perl/a.pm", "CHANGELOG.md"], {"perl"}),
             (["perl/a.pm", "r/b.R"], {"perl", "r"}),
-            (["excel/a.txt"], {"excel", "wasm"}),
+            (["excel/a.txt"], {"excel", "xll", "wasm"}),
             (["tests/a.rs"], {RUST}),
             (["tests/a.rs", "README.md"], {RUST}),
             (["tests/a.rs", "src/lib.rs"], None),
