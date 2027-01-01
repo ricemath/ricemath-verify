@@ -858,6 +858,164 @@ CALL "rm_verify_error_quantile" USING
 
 The COBOL replay (`cobol/tests/replay.cob`) replays every row of `tests/data/histogram_merge.tsv` through `rm_verify_merge_histograms`, `rm_verify_histogram_total` and `rm_verify_error_quantile` (and their `_f32` twins), and `cobol/tests/checks.cob` also checks counts and rejected input.
 
+Pass each array by reference to its first entry and each length as `BINARY-C-LONG UNSIGNED` by value. Scalar `out` items below are `COMP-2`; `status-code` is `BINARY-LONG`. The named result records are in `ricemath-types.cpy`.
+
+### signed_ulp_error
+
+**In plain words:** Tells you how far a result lies above or below a trusted value, measured against the spacing of stored numbers near that value. Use it when checking whether a calculation tends to give answers that are too high or too low.
+
+**Inputs:** `oracle` and `got`: finite `COMP-2` numbers.
+
+**Result:** `(got - oracle) / u`, where `u` is the step size at `|oracle|`, as `COMP-2`. A positive value means that `got` is above `oracle`.
+
+**It fails when:** An input is not finite (`InvalidInput`, name `oracle` or `got`), or the difference or result is not finite (`NoValue`).
+
+**COBOL name:** `rm_verify_signed_ulp_error`
+
+```cobol
+CALL "rm_verify_signed_ulp_error" USING
+    BY VALUE oracle got
+    BY REFERENCE out RM-ERROR-DETAIL
+    RETURNING status-code
+```
+
+### max_ulp_error
+
+**In plain words:** Finds the largest error in a list and its first position, measured against the spacing of stored numbers near each trusted value. Fractions of that spacing count too. Use it to locate the worst result in a calculation report.
+
+**Inputs:** `oracle` and `got`: arrays of finite `COMP-2` values. `oracle-len` is positive and `got-len` equals it.
+
+**Result:** `RM-ULP-MAXIMUM`: `RM-ULPMAX-VALUE` is the largest fractional ULP error and `RM-ULPMAX-INDEX` is its first position, counted from 0.
+
+**It fails when:** The oracle is empty or an entry is not finite (`InvalidInput`, name `oracle` or `got`), the lengths differ (`InvalidInput`, name `got`), or an entry gives `NoValue` as in `ulp_error`.
+
+**COBOL name:** `rm_verify_max_ulp_error`
+
+```cobol
+CALL "rm_verify_max_ulp_error" USING
+    BY REFERENCE oracle(1) BY VALUE oracle-len
+    BY REFERENCE got(1) BY VALUE got-len
+    BY REFERENCE RM-ULP-MAXIMUM RM-ERROR-DETAIL
+    RETURNING status-code
+```
+
+### min_abs
+
+**In plain words:** Finds the smallest allowed difference that lets a result pass a check against a trusted value. Use it when setting an error limit in the same units as a measurement.
+
+**Inputs:** `expected` and `got`: finite `COMP-2` numbers.
+
+**Result:** The smallest finite absolute bound that passes `check` with the relative bound set to 0, as `COMP-2`. It has the units of the input.
+
+**It fails when:** An input is not finite (`InvalidInput`, name `expected` or `got`), or no finite bound passes (`NoValue`).
+
+**COBOL name:** `rm_verify_min_abs`
+
+```cobol
+CALL "rm_verify_min_abs" USING
+    BY VALUE expected got
+    BY REFERENCE out RM-ERROR-DETAIL
+    RETURNING status-code
+```
+
+### min_rel
+
+**In plain words:** Finds the smallest allowed difference relative to a trusted value that lets a result pass a check. Use it when setting an error limit for measurements of different sizes; the trusted value must not be zero.
+
+**Inputs:** `expected` and `got`: finite `COMP-2` numbers; `expected` must be nonzero.
+
+**Result:** The smallest finite relative bound that passes `check` with the absolute bound set to 0, as `COMP-2`. It has no unit.
+
+**It fails when:** An input is not finite or `expected` is 0 (`InvalidInput`, name `expected` or `got`), or no finite bound passes (`NoValue`).
+
+**COBOL name:** `rm_verify_min_rel`
+
+```cobol
+CALL "rm_verify_min_rel" USING
+    BY VALUE expected got
+    BY REFERENCE out RM-ERROR-DETAIL
+    RETURNING status-code
+```
+
+### l1_norm
+
+**In plain words:** Gives you the total size of a list by adding the size of each entry without its sign. Use it when summarizing changes in a worksheet without letting increases and decreases cancel each other.
+
+**Inputs:** `x`: a nonempty array of finite `COMP-2` values; `len` counts entries.
+
+**Result:** The sum of the absolute values in array order, as `COMP-2`, with the units of the input.
+
+**It fails when:** `x` is empty or contains a nonfinite entry (`InvalidInput`, name `x`), or the sum is not finite (`NoValue`).
+
+**COBOL name:** `rm_verify_l1_norm`
+
+```cobol
+CALL "rm_verify_l1_norm" USING
+    BY REFERENCE x(1) BY VALUE len
+    BY REFERENCE out RM-ERROR-DETAIL
+    RETURNING status-code
+```
+
+### rel_l1_error
+
+**In plain words:** Tells you the total size of the differences between two lists relative to the total size of the trusted list, ignoring signs in both totals. Use it when comparing a worksheet of calculated results with trusted results.
+
+**Inputs:** `expected` and `got`: arrays of finite `COMP-2` values with equal lengths. `expected` is nonempty and not all 0.
+
+**Result:** The sum of absolute rounded differences divided by the sum of absolute expected values, as `COMP-2`. It has no unit.
+
+**It fails when:** `expected` is empty, nonfinite or all 0, or `got` has another length or a nonfinite entry (`InvalidInput`, name `expected` or `got`). A difference, sum or quotient is not finite (`NoValue`).
+
+**COBOL name:** `rm_verify_rel_l1_error`
+
+```cobol
+CALL "rm_verify_rel_l1_error" USING
+    BY REFERENCE expected(1) BY VALUE expected-len
+    BY REFERENCE got(1) BY VALUE got-len
+    BY REFERENCE out RM-ERROR-DETAIL
+    RETURNING status-code
+```
+
+### max_ulp_distance
+
+**In plain words:** Counts the largest gap between matching entries in two lists in whole steps between stored numbers, and gives its first position. Use it to find which calculation result is furthest from its trusted result by this count.
+
+**Inputs:** `expected` and `got`: arrays of finite `COMP-2` values with equal lengths; `expected` is nonempty.
+
+**Result:** `RM-DISTANCE-MAXIMUM`: `RM-DISTMAX-VALUE` is the largest whole ULP distance, a `BINARY-DOUBLE UNSIGNED`; `RM-DISTMAX-INDEX` is its first position, counted from 0. Signed zeros have distance 0.
+
+**It fails when:** An array is empty, the lengths differ, or an entry is not finite (`InvalidInput`, name `expected` or `got`). A pair without a distance gives `NoValue`.
+
+**COBOL name:** `rm_verify_max_ulp_distance`
+
+```cobol
+CALL "rm_verify_max_ulp_distance" USING
+    BY REFERENCE expected(1) BY VALUE expected-len
+    BY REFERENCE got(1) BY VALUE got-len
+    BY REFERENCE RM-DISTANCE-MAXIMUM RM-ERROR-DETAIL
+    RETURNING status-code
+```
+
+### growth_fit
+
+**In plain words:** Estimates how calculation errors change as the amount of work grows. Use it when comparing errors from calculations on shorter and longer lists.
+
+**Inputs:** `sizes` and `errors`: arrays of positive finite `COMP-2` values with equal lengths of at least two. The sizes must not all be equal.
+
+**Result:** `RM-GROWTH`: `RM-GROWTH-EXPONENT` and `RM-GROWTH-INTERCEPT`, the slope and intercept of the least-squares fit of `log2(errors)` against `log2(sizes)`. Both are `COMP-2`.
+
+**It fails when:** The input rules fail (`InvalidInput`, name `sizes` or `errors`), or a fit result is not finite (`NoValue`).
+
+**COBOL name:** `rm_verify_growth_fit`
+
+```cobol
+CALL "rm_verify_growth_fit" USING
+    BY REFERENCE sizes(1) BY VALUE sizes-len
+    BY REFERENCE errors(1) BY VALUE errors-len
+    BY REFERENCE RM-GROWTH RM-ERROR-DETAIL
+    RETURNING status-code
+```
+
 ### Other calls
 
 `rm_verify_version` returns a pointer to the version text.

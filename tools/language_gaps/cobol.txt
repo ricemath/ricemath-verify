@@ -1,17 +1,9 @@
 # Functions of the C header that this language does not have yet. Write them; add no line.
-growth_fit
 growth_fit_f32
-l1_norm
 l1_norm_f32
-max_ulp_distance
 max_ulp_distance_f32
-max_ulp_error
 max_ulp_error_f32
-min_abs
 min_abs_f32
-min_rel
 min_rel_f32
-rel_l1_error
 rel_l1_error_f32
-signed_ulp_error
 signed_ulp_error_f32
