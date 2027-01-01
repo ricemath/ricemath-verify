@@ -1,0 +1,46 @@
+namespace ricemath_verify
+
+@timeout(ms: 1000)
+test "table parse header columns and records" {
+    let t = parse_table("# a\r\n# b\nx\ty\r\n1\t2\n# c\n3\t4\n")?
+    assert(t.header_lines() == 2)
+    let h = t.header()
+    assert(h.len() == 2 && h[0] == "# a" && h[1] == "# b")
+    assert(t.column_count() == 2)
+    assert(t.column("y") == .Some(1))
+    assert(t.column("z") == .None)
+    assert(t.column_name(0) == .Some("x"))
+    assert(t.column_name(2) == .None)
+    assert(t.record_count() == 2)
+    let r = t.records()
+    let .Some(first) = r.next() else { assert(false); return }
+    assert(first.line() == 4)
+    assert(first.field(1) == .Some("2"))
+    assert(first.field(2) == .None)
+    assert(first.get(t, "x") == .Some("1"))
+    assert(first.get(t, "q") == .None)
+    let .Some(second) = r.next() else { assert(false); return }
+    assert(second.line() == 6)
+    assert(second.get(t, "y") == .Some("4"))
+    assert(r.next() == .None)
+}
+
+@timeout(ms: 1000)
+test "table without final newline and header only" {
+    let t = parse_table("a\tb\n1\t2")?
+    assert(t.header_lines() == 0 && t.record_count() == 1)
+    let only = parse_table("a\n")?
+    assert(only.record_count() == 0)
+    let none = only.records()
+    assert(none.next() == .None)
+}
+
+@timeout(ms: 1000)
+test "table format errors" {
+    assert((try parse_table("")) == .Err(Error.Format { line: 1, reason: "missing column line" }))
+    assert((try parse_table("# a\n# b\n")) == .Err(Error.Format { line: 3, reason: "missing column line" }))
+    assert((try parse_table("a\t\n")) == .Err(Error.Format { line: 1, reason: "empty or repeated column name" }))
+    assert((try parse_table("#c\na\tb\ta\n")) == .Err(Error.Format { line: 2, reason: "empty or repeated column name" }))
+    assert((try parse_table("a\tb\n1\n")) == .Err(Error.Format { line: 2, reason: "empty record or wrong field count" }))
+    assert((try parse_table("a\tb\n1\t2\n\n")) == .Err(Error.Format { line: 3, reason: "empty record or wrong field count" }))
+}
