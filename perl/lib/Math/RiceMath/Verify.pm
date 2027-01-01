@@ -101,20 +101,20 @@ my @BOTH  = ( [ q{}, 'double' ], [ '_f32', 'float' ] );
 my @F64   = ( [ q{}, 'double' ] );
 my @F32   = ( [ q{}, 'float' ] );
 my @TABLE = (
-    [ 'parse_expect', 'parse_expect', [qw(text)], [qw(text)], 'expect', \@F64 ],
-    [ 'write_repr_f64', 'write_repr_f64', [qw(w x)], [qw(writer D)], 'count', \@F64 ],
-    [ 'x_bin', 'x_bin', [qw(axis bins x)], [qw(axis Z D)], 'xbin', \@F64 ],
-    [ 'error_bin', 'error_bin', [qw(bins ulps present)], [qw(Z U I)], 'count', \@F64 ],
-    [ 'class',            'class',            [qw(x)],            [qw(T)],    'sint32',    \@BOTH ],
-    [ 'class_match',      'class_match',      [qw(expected got)], [qw(T T)],  'sint32',    \@BOTH ],
-    [ 'abs_error',        'abs_error',        [qw(expected got)], [qw(T T)],  'T',         \@BOTH ],
-    [ 'rel_error',        'rel_error',        [qw(expected got)], [qw(T T)],  'T',         \@BOTH ],
-    [ 'ulp_distance',     'ulp_distance',     [qw(a b)],          [qw(T T)],  'distance',  \@BOTH ],
-    [ 'ulp_size',         'ulp_size',         [qw(x)],            [qw(T)],    'T',         \@BOTH ],
-    [ 'parse_f64',        'parse_f64',        [qw(text)],         [qw(text)], 'T',         \@F64 ],
-    [ 'parse_f32',        'parse_f32',        [qw(text)],         [qw(text)], 'T',         \@F32 ],
-    [ 'ulp_error',        'ulp_error',        [qw(oracle got)],   [qw(D T)],  'D',         \@BOTH ],
-    [ 'signed_ulp_error', 'signed_ulp_error', [qw(oracle got)],   [qw(D T)],  'D',         \@BOTH ],
+    [ 'parse_expect',   'parse_expect',   [qw(text)],            [qw(text)],     'expect', \@F64 ],
+    [ 'write_repr_f64', 'write_repr_f64', [qw(w x)],             [qw(writer D)], 'count',  \@F64 ],
+    [ 'x_bin',          'x_bin',          [qw(axis bins x)],     [qw(axis Z D)], 'xbin',   \@F64 ],
+    [ 'error_bin',      'error_bin',    [qw(bins ulps present)], [qw(Z U I)], 'count',     \@F64 ],
+    [ 'class',          'class',        [qw(x)],                 [qw(T)],     'sint32',    \@BOTH ],
+    [ 'class_match',    'class_match',  [qw(expected got)],      [qw(T T)],   'sint32',    \@BOTH ],
+    [ 'abs_error',      'abs_error',    [qw(expected got)],      [qw(T T)],   'T',         \@BOTH ],
+    [ 'rel_error',      'rel_error',    [qw(expected got)],      [qw(T T)],   'T',         \@BOTH ],
+    [ 'ulp_distance',   'ulp_distance', [qw(a b)],               [qw(T T)],   'distance',  \@BOTH ],
+    [ 'ulp_size',       'ulp_size',     [qw(x)],                 [qw(T)],     'T',         \@BOTH ],
+    [ 'parse_f64',      'parse_f64',    [qw(text)],              [qw(text)],  'T',         \@F64 ],
+    [ 'parse_f32',      'parse_f32',    [qw(text)],              [qw(text)],  'T',         \@F32 ],
+    [ 'ulp_error',      'ulp_error',    [qw(oracle got)],        [qw(D T)],   'D',         \@BOTH ],
+    [ 'signed_ulp_error', 'signed_ulp_error', [qw(oracle got)], [qw(D T)],       'D',      \@BOTH ],
     [ 'max_ulp_error',    'max_ulp_error',    [qw(oracle got)], [qw(Darr Tarr)], 'ulpmax', \@BOTH ],
     [ 'parse_table',      'parse_table',      [qw(text)],       [qw(text)],      'table',  \@BOTH ],
     [ 'read_file',        'read_file',        [qw(path)],       [qw(text)],      'bytes',  \@BOTH ],
@@ -163,15 +163,24 @@ my %OUT = (
     ],
 );
 $OUT{expect} = [
-    ['opaque'], sub { [ Math::RiceMath::Verify::FFI::Expect->new ] },
+    ['opaque'],
+    sub { [ Math::RiceMath::Verify::FFI::Expect->new ] },
     sub {
         my $v = $_[0][0];
-        return { kind => $v->kind, line => $v->line,
-            name => $v->name_len ? decode('UTF-8', buffer_to_scalar($v->name, $v->name_len)) : q{} };
+        return {
+            kind => $v->kind,
+            line => $v->line,
+            name => $v->name_len
+            ? decode( 'UTF-8', buffer_to_scalar( $v->name, $v->name_len ) )
+            : q{}
+        };
     },
 ];
-$OUT{xbin} = [ ['opaque'], sub { [ Math::RiceMath::Verify::FFI::XBin->new ] },
-    sub { { kind => $_[0][0]->kind, index => $_[0][0]->index } } ];
+$OUT{xbin} = [
+    ['opaque'],
+    sub { [ Math::RiceMath::Verify::FFI::XBin->new ] },
+    sub { { kind => $_[0][0]->kind, index => $_[0][0]->index } }
+];
 $OUT{u64} = [ ['uint64*'], sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ];
 
 # 35 counts: 32 cells row by row, then under, over and NaN.
@@ -285,8 +294,8 @@ sub _ctypes {
     my @c = map {
               $_ eq 'writer' ? ( '(opaque,opaque,size_t)->sint32', 'opaque' )
             : $_ eq 'tolerance' || $_ eq 'score' || $_ eq 'axis' ? ('opaque')
-            : $_ eq 'Z' ? ('size_t')
-            : $_ eq 'I' ? ('sint32')
+            : $_ eq 'Z'                                          ? ('size_t')
+            : $_ eq 'I'                                          ? ('sint32')
             : $_ eq 'U'                                          ? ('uint64')
             : $_ =~ /\A(?:text|tiers|hcases|[TD]arr)\z/msx       ? ( 'opaque', 'size_t' )
             : ( $_ eq 'T' ? $precision : 'double' )
@@ -357,24 +366,27 @@ sub list {
     my ( $text, $separator ) = @_;
     croak 'list expects text and a separator code point' if @_ != 2;
     my @keep;
-    my @input = _lower( 'text', 'double', $text, \@keep );
-    my $ffi = Math::RiceMath::Verify::FFI::platypus();
-    my $capacity = $input[1] + 1;
-    my $size = length ${ Math::RiceMath::Verify::FFI::Text->new };
-    my $buffer = "\0" x ($size * $capacity);
+    my @input     = _lower( 'text', 'double', $text, \@keep );
+    my $ffi       = Math::RiceMath::Verify::FFI::platypus();
+    my $capacity  = $input[1] + 1;
+    my $size      = length ${ Math::RiceMath::Verify::FFI::Text->new };
+    my $buffer    = "\0" x ( $size * $capacity );
     my ($pointer) = scalar_to_buffer($buffer);
-    my $out = 0;
-    my $detail = Math::RiceMath::Verify::FFI::Detail->new;
-    my $function = $ffi->function(
-        'rm_verify_list' => [qw(opaque size_t uint32 opaque size_t size_t* detail_t)], 'sint32' );
-    my $code = $function->call(@input, $separator, $pointer, $capacity, \$out, $detail);
+    my $out       = 0;
+    my $detail    = Math::RiceMath::Verify::FFI::Detail->new;
+    my $function  = $ffi->function(
+        'rm_verify_list' => [qw(opaque size_t uint32 opaque size_t size_t* detail_t)],
+        'sint32'
+    );
+    my $code = $function->call( @input, $separator, $pointer, $capacity, \$out, $detail );
     Math::RiceMath::Verify::Error->from_detail($detail) if $code;
     my @items;
-    for my $i (0 .. $out - 1) {
+
+    for my $i ( 0 .. $out - 1 ) {
         my $item = Math::RiceMath::Verify::FFI::Text->new;
-        ${$item} = substr($buffer, $size * $i, $size);
-        my ($data, $len) = ($item->data, $item->len);
-        push @items, $len ? decode('UTF-8', buffer_to_scalar($data, $len)) : q{};
+        ${$item} = substr( $buffer, $size * $i, $size );
+        my ( $data, $len ) = ( $item->data, $item->len );
+        push @items, $len ? decode( 'UTF-8', buffer_to_scalar( $data, $len ) ) : q{};
     }
     return \@items;
 }
@@ -676,6 +688,26 @@ Fits log2(error) against log2(size). C<growth_fit(\@sizes, \@errors)> takes equa
 =head2 growth_fit_f32
 
 C<growth_fit_f32(\@sizes, \@errors)>: binary32. See L</growth_fit> for limits, results, and errors. Example: C<< growth_fit_f32([1, 2, 4], [1, 4, 16]) >>.
+
+=head2 error_bin
+
+error_bin($bins, $ulps, $present) returns a zero-based error bin. Supply a bin count from 3 to 66 and an unsigned 64-bit distance; presence 0 means no distance and 1 means a present distance. Invalid bin counts raise InvalidInput.
+
+=head2 x_bin
+
+x_bin({kind => 0, lo => 0, hi => 1}, $bins, $x) returns {kind, index}. Axis kind 0 is linear and 1 is log10. Result kinds are bin (0), under (1), over (2), and NaN (3); the index is zero-based. Invalid endpoints or bin counts raise InvalidInput.
+
+=head2 parse_expect
+
+parse_expect($text) returns {kind, name, line}. Kinds are value (0), NoValue (1), InvalidInput (2), Format (3), and Io (4). The borrowed C name is copied into a Perl string. Invalid tokens raise Format.
+
+=head2 list
+
+list($text, $separator) takes a Unicode separator code point and returns an array reference of copied strings. - means an empty list. Invalid separators raise InvalidInput; malformed lists raise Format.
+
+=head2 write_repr_f64
+
+write_repr_f64($writer, $x) sends UTF-8 chunks to the writer callback and returns the byte count. It accepts all doubles, including signed zero, infinities and NaN. A callback failure raises Format.
 
 =head1 ERRORS
 

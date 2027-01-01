@@ -1,0 +1,1 @@
+- Added the remaining text and histogram bin helpers to the Perl, MATLAB/Octave, and Excel XLL bindings, plus the XLL core version helper.

@@ -26,7 +26,16 @@ fn last_functions_have_language_bindings_or_technical_reasons() {
         for name in ["error_bin", "parse_expect", "write_repr_f64", "x_bin"] {
             assert!(!text.lines().any(|line| line == name), "{language}: {name}");
         }
-        let name = if language == "excel-xll" { "version" } else if language == "perl" { "list" } else { "" };
-        assert!(name.is_empty() || !text.lines().any(|line| line == name), "{language}: {name}");
+        let name = if language == "excel-xll" {
+            "version"
+        } else if language == "perl" {
+            "list"
+        } else {
+            ""
+        };
+        assert!(
+            name.is_empty() || !text.lines().any(|line| line == name),
+            "{language}: {name}"
+        );
     }
 }

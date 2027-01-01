@@ -34,6 +34,8 @@ my %UNBOUND = map { $_ => 1 } qw(write_repr_f32 merge_histograms histogram_total
 
 # C parameter positions include lengths and aliases used by the export macros.
 my %C_PARAMETERS = (
+    x_bin         => [ 'axis lo hi',        'bins',       'x' ],
+    list          => [ 'text',              'len',        'separator' ],
     check         => [ 'tolerance abs rel', 'expected',   'got' ],
     first_passing => [ 'tiers abs rel',     'len',        'expected', 'got' ],
     growth_fit    => [ 'sizes',             'sizes_len',  'errors',   'errors_len' ],
@@ -174,10 +176,11 @@ sub perl_args {
         my $title = _text( splice @slot, 0, $n );
         return _writer(), $title, _score( \@slot );
     }
-    return (_writer(), @slot) if $name eq 'write_repr_f64';
-    return ($slot[0], slot_bits($slot[1]), $slot[2]) if $name eq 'error_bin';
-    return ({kind => $slot[0], lo => $slot[1], hi => $slot[2]}, @slot[3, 4]) if $name eq 'x_bin';
-    return (_text(@slot[1 .. $#slot]), int $slot[0]) if $name eq 'list';
+    return ( _writer(), @slot ) if $name eq 'write_repr_f64';
+    return ( $slot[0],  slot_bits( $slot[1] ), $slot[2] ) if $name eq 'error_bin';
+    return ( { kind => $slot[0], lo => $slot[1], hi => $slot[2] }, @slot[ 3, 4 ] )
+        if $name eq 'x_bin';
+    return ( _text( @slot[ 1 .. $#slot ] ), int $slot[0] ) if $name eq 'list';
     return @slot;
 }
 
@@ -192,8 +195,9 @@ sub _writer {
 # The result slots of a successful call.
 sub result_slots {
     my ( $name, $result ) = @_;
-    return _bytes_slots($result)    if $name eq 'read_file';
-    return _bytes_slots($collected) if $name eq 'write_summary' || $name eq 'write_markdown' || $name eq 'write_repr_f64';
+    return _bytes_slots($result) if $name eq 'read_file';
+    return _bytes_slots($collected)
+        if $name eq 'write_summary' || $name eq 'write_markdown' || $name eq 'write_repr_f64';
     return map { $result->{$_} } qw(columns header records) if $name eq 'parse_table';
     return map { $result->{$_} } qw(exponent intercept)     if $name eq 'growth_fit';
     return ( $result->{value}, $result->{index} )
@@ -201,9 +205,15 @@ sub result_slots {
     return ( bits_slot( $result->{value} ), $result->{index} ) if $name eq 'max_ulp_distance';
     return defined $result ? ( bits_slot($result), 1 ) : ( 0, 0 ) if $name eq 'ulp_distance';
     return defined $result ? ( $result, 1 ) : ( 0, 0 ) if $name eq 'first_passing';
-    return ($result->{kind}, $result->{kind} == 2 ? _bytes_slots(encode('UTF-8', $result->{name})) : $result->{kind} == 3 ? ($result->{line}) : ()) if $name eq 'parse_expect';
-    return ($result->{kind}, $result->{index}) if $name eq 'x_bin';
-    return (map { (length(encode('UTF-8', $_)), _bytes_slots(encode('UTF-8', $_))) } @{$result}) if $name eq 'list';
+    return ( $result->{kind},
+          $result->{kind} == 2 ? _bytes_slots( encode( 'UTF-8', $result->{name} ) )
+        : $result->{kind} == 3 ? ( $result->{line} )
+        :                        () )
+        if $name eq 'parse_expect';
+    return ( $result->{kind}, $result->{index} ) if $name eq 'x_bin';
+    return ( map { ( length( encode( 'UTF-8', $_ ) ), _bytes_slots( encode( 'UTF-8', $_ ) ) ) }
+            @{$result} )
+        if $name eq 'list';
     return ($result);
 }
 

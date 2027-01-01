@@ -15,3 +15,7 @@ printf "vector norm: %g\n", l2_norm([3, 4]);
 ```
 
 The results are `0.25` and `5`. The loader checks `RICEMATH_VERIFY_LIB` first. A missing explicit path raises `LibraryNotFound`. It then checks optional Alien::RiceMath, installed share directories, optional FFI::CheckLib, system library paths, and the repository build directory. No native library is included in this distribution. No network access is used by the build or tests. Read the [Perl guide](https://github.com/ricemath/ricemath-verify/blob/HEAD/docs/perl.md) for the full API. This software uses the MIT OR Apache-2.0 license. See `LICENSE`.
+
+The text and histogram helpers are `parse_expect(text)`, `list(text, separator_code_point)`,
+`write_repr_f64(writer, x)`, `x_bin(axis, bins, x)`, and `error_bin(bins, ulps, present)`.
+They call the C library and copy borrowed text before returning. See [the function page](../docs/perl.md) for result layouts and errors.
