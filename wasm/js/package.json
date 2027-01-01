@@ -13,6 +13,8 @@
   },
   "files": [
     "verify.js",
+    "number-types.js",
+    "number-forms.js",
     "verify.d.ts",
     "verify.wasm",
     "README.md",
