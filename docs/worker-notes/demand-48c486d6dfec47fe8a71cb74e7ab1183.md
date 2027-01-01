@@ -9,3 +9,5 @@ mw-test cannot execute Rust tests: it appends --collect-only to cargo test; usin
 Focused C verification passed: 53 library tests and 8 number-form integration tests, including indexed coverage and 2^53+1 rejection.
 Formatting, lint-standard checker and focused Python lint passed; generator checks are current. Checking the retained MATLAB diagnostic directly next.
 The documentation regression test passes. Focused C clippy is running; investigating MATLAB skipped-name expectations after generator filtering.
+Reproduced a concrete MATLAB failure: test_shapes expected five skipped names but the generator reports 23 after adding C forms.
+Updated that strict comparison to include only ratio/i64 names from the header with existing plain functions; all other skips still need the original explicit entries.

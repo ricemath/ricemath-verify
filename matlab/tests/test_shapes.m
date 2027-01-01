@@ -84,5 +84,13 @@ end
 %! % Given the extended header, when queried, then only unsupported forms are skipped.
 %! [status, skipped] = system('python3 -I tools/matlab/gen_mex.py --list-skipped');
 %! assert(status, 0);
+%! % The forms of this language come with its own task; each must have a plain C name.
+%! header = fileread('capi/include/ricemath_verify.h');
+%! forms = regexp(header, '(?m)^int32_t rm_verify_(\w+_(?:ratio|i64))\(', 'tokens');
+%! forms = cellfun(@(entry) entry{1}, forms, 'UniformOutput', false);
+%! for name = forms
+%!     plain = regexprep(name{1}, '_(ratio|i64)$', '');
+%!     assert(~isempty(strfind(header, ['rm_verify_' plain '('])));
+%! end
 %! assert(sort(strsplit(strtrim(skipped))), ...
-%!        sort({'parse_expect', 'list', 'write_repr_f64', 'x_bin', 'error_bin'}));
+%!        sort([{'parse_expect', 'list', 'write_repr_f64', 'x_bin', 'error_bin'}, forms]));
