@@ -20,6 +20,7 @@ GATE = ROOT / "tools/gate.sh"
 WHOLE = 3
 # Language: the start of its step titles, its folders, and the names of its pages and tools.
 LANGUAGES = {
+    "blood": (r"Blood", ("blood/",), ("blood",)),
     "wasm": (r"WebAssembly|wasm", ("wasm/",), ("wasm",)),
     "excel": (r"Excel(?! XLL)", ("excel/",), ("excel",)),
     "xll": (r"XLL|Excel XLL", ("excel-xll/", "xll/"), ("excel-xll", "excel_xll", "xll")),
@@ -102,6 +103,12 @@ def language(title: str) -> str | None:
 
 def sections(text: str) -> list[tuple[str, str]]:
     """Return (title, lines) for the start, for each step and for the end of the gate."""
+    # Dedicated parts have step titles too; retain their language when shortening.
+    text = re.sub(
+        r"(?m)^\. \./(tools/gate\.d/[0-9][0-9]-[a-z0-9-]+\.sh)$",
+        lambda match: (ROOT / match[1]).read_text(),
+        text,
+    )
     out = [("", "")]
     for line in text.splitlines(keepends=True):
         match = STEP.match(line)
@@ -219,8 +226,11 @@ def self_test() -> int:
         )
         if kept(files) != want
     ]
+    blood_step = "Blood: offline native package, fresh tests and bit-for-bit replay"
     for lang in LANGUAGES:
         short, left_out = shorten(text, {lang})
+        if (blood_step in short) != (lang == "blood"):
+            errors.append(f"{lang}: wrong inclusion of the Blood part")
         if not valid(short):
             errors.append(f"{lang}: the shell cannot read the shorter gate")
         if any(language(title) == lang for title in left_out):
