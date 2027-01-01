@@ -166,7 +166,18 @@ package body Gap_Checks is
                         if Err /= "-" then
                            Error_Row (R.Ok, (if R.Ok then Invalid ("", "") else R.Failure));
                         else
-                           Value_Row ((Ok => R.Ok, Value => (if Field (Line, 8) = "0" then R.P else R.C)));
+                           if R.Ok then
+                              declare
+                                 O : constant Long_Float := Long_Float'Value (Want);
+                                 K : constant Long_Float := Long_Float'Value (Field (Line, 6));
+                                 Value : constant Real := (if Field (Line, 8) = "0" then R.P else R.C);
+                              begin
+                                 Check (abs (Long_Float (Value) - O) <=
+                                   K * Long_Float (Real'Model_Epsilon) * (abs O + 1.0), Label);
+                              end;
+                           else
+                              Check (False, Label & " " & Message (R.Failure));
+                           end if;
                         end if;
                      end;
                   end if;

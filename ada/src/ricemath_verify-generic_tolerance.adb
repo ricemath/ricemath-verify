@@ -97,9 +97,9 @@ package body Ricemath_Verify.Generic_Tolerance is
 
    function Min_Rel (Expected, Got : Real) return V.Real_Result is
       D : constant V.Real_Result := Min_Abs (Expected, Got);
-      Low : Unsigned_64 := 0;
-      High : Unsigned_64 := V.To_Bits (Real'Last);
-      Mid : Unsigned_64;
+      Low : Interfaces.Unsigned_64 := 0;
+      High : Interfaces.Unsigned_64 := V.To_Bits (Real'Last);
+      Mid : Interfaces.Unsigned_64;
    begin
       --  Validate both arguments before the relative-only zero rule.
       if not V.Is_Finite (Expected) or else not V.Is_Finite (Got) then
