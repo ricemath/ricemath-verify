@@ -3,7 +3,8 @@ use std::fmt;
 use std::io::{self, Write};
 
 use ricemath_verify::{
-    Error, Float, Tolerance, batch, field, fractional, metric, table, tolerance, ulp, vector,
+    Error, Float, Tolerance, batch, field, fractional, histogram, metric, table, tolerance, ulp,
+    vector,
 };
 
 fn escape(s: &str) -> String {
@@ -294,6 +295,7 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
     tolerance_lines(&mut out)?;
     module_lines(&mut out)?;
     table_lines(&mut out)?;
+    histogram_lines(&mut out)?;
     vector_edge_lines::<f64>(&mut out, "")?;
     vector_edge_lines::<f32>(&mut out, "_f32")?;
     out.flush()?;
@@ -1569,6 +1571,9 @@ fn modules_route(name: &str, args: &str) -> Option<Result<String, Box<dyn core::
     if TABLE_NAMES.contains(&name) {
         return Some(table_result(name, args));
     }
+    if HISTOGRAM_NAMES.contains(&name) || name == "x_bin_f32" {
+        return Some(histogram_result(name, args));
+    }
     let base = name.strip_suffix("_f32").unwrap_or(name);
     if VECTOR_NAMES.contains(&base) {
         return Some(if name.ends_with("_f32") {
@@ -2155,6 +2160,343 @@ fn table_lines(out: &mut impl Write) -> Result<(), Box<dyn core::error::Error>> 
                 emit(out, "get", &format!("{record}|{column}|{text}"))?;
             }
         }
+    }
+    Ok(())
+}
+
+// Histogram inputs copied mechanically from the x_bin and error_bin lines of tests/fixtures/exact.tsv
+// (every tenth x_bin line, every second error_bin line; the 0x prefix is cut).
+const X_BIN_INPUTS: &str = "
+linear,0000000000000000,3ff0000000000000,1,0000000000000000
+linear,0000000000000000,3ff0000000000000,1,4008000000000000
+linear,0000000000000000,3ff0000000000000,1,3ffffbe76c8b4396
+linear,0000000000000000,3ff0000000000000,1,409a9a7c6f243f77
+linear,0000000000000000,3ff0000000000000,4,0000000000000000
+linear,0000000000000000,3ff0000000000000,4,4008000000000000
+linear,0000000000000000,3ff0000000000000,4,3ffffbe76c8b4396
+linear,0000000000000000,3ff0000000000000,4,409a9a7c6f243f77
+linear,0000000000000000,3ff0000000000000,10,0000000000000000
+linear,0000000000000000,3ff0000000000000,10,4008000000000000
+linear,0000000000000000,3ff0000000000000,10,3ffffbe76c8b4396
+linear,0000000000000000,3ff0000000000000,10,409a9a7c6f243f77
+linear,bff0000000000000,4008000000000000,1,0000000000000000
+linear,bff0000000000000,4008000000000000,1,4008000000000000
+linear,bff0000000000000,4008000000000000,1,3ffffbe76c8b4396
+linear,bff0000000000000,4008000000000000,1,409a9a7c6f243f77
+linear,bff0000000000000,4008000000000000,4,0000000000000000
+linear,bff0000000000000,4008000000000000,4,4008000000000000
+linear,bff0000000000000,4008000000000000,4,3ffffbe76c8b4396
+linear,bff0000000000000,4008000000000000,4,409a9a7c6f243f77
+linear,bff0000000000000,4008000000000000,10,0000000000000000
+linear,bff0000000000000,4008000000000000,10,4008000000000000
+linear,bff0000000000000,4008000000000000,10,3ffffbe76c8b4396
+linear,bff0000000000000,4008000000000000,10,409a9a7c6f243f77
+linear,fe37e43c8800759c,7e37e43c8800759c,1,0000000000000000
+linear,fe37e43c8800759c,7e37e43c8800759c,1,4008000000000000
+linear,fe37e43c8800759c,7e37e43c8800759c,1,3ffffbe76c8b4396
+linear,fe37e43c8800759c,7e37e43c8800759c,1,409a9a7c6f243f77
+linear,fe37e43c8800759c,7e37e43c8800759c,4,0000000000000000
+linear,fe37e43c8800759c,7e37e43c8800759c,4,4008000000000000
+linear,fe37e43c8800759c,7e37e43c8800759c,4,3ffffbe76c8b4396
+linear,fe37e43c8800759c,7e37e43c8800759c,4,409a9a7c6f243f77
+linear,fe37e43c8800759c,7e37e43c8800759c,10,0000000000000000
+linear,fe37e43c8800759c,7e37e43c8800759c,10,4008000000000000
+linear,fe37e43c8800759c,7e37e43c8800759c,10,3ffffbe76c8b4396
+linear,fe37e43c8800759c,7e37e43c8800759c,10,409a9a7c6f243f77
+linear,3fb999999999999a,3fe6666666666666,1,0000000000000000
+linear,3fb999999999999a,3fe6666666666666,1,4008000000000000
+linear,3fb999999999999a,3fe6666666666666,1,3ffffbe76c8b4396
+linear,3fb999999999999a,3fe6666666666666,1,409a9a7c6f243f77
+linear,3fb999999999999a,3fe6666666666666,4,0000000000000000
+linear,3fb999999999999a,3fe6666666666666,4,4008000000000000
+linear,3fb999999999999a,3fe6666666666666,4,3ffffbe76c8b4396
+linear,3fb999999999999a,3fe6666666666666,4,409a9a7c6f243f77
+linear,3fb999999999999a,3fe6666666666666,10,0000000000000000
+linear,3fb999999999999a,3fe6666666666666,10,4008000000000000
+linear,3fb999999999999a,3fe6666666666666,10,3ffffbe76c8b4396
+linear,3fb999999999999a,3fe6666666666666,10,409a9a7c6f243f77
+log10,3f50624dd2f1a9fc,408f400000000000,1,0000000000000000
+log10,3f50624dd2f1a9fc,408f400000000000,1,4008000000000000
+log10,3f50624dd2f1a9fc,408f400000000000,1,3ffffbe76c8b4396
+log10,3f50624dd2f1a9fc,408f400000000000,1,409a9a7c6f243f77
+log10,3f50624dd2f1a9fc,408f400000000000,4,0000000000000000
+log10,3f50624dd2f1a9fc,408f400000000000,4,3fb999999999999a
+log10,3f50624dd2f1a9fc,408f400000000000,4,7e37e43c8800759c
+log10,3f50624dd2f1a9fc,408f400000000000,4,3fe146b94cc1e58c
+log10,3f50624dd2f1a9fc,408f400000000000,10,8000000000000000
+log10,3f50624dd2f1a9fc,408f400000000000,10,3fe6666666666666
+log10,3f50624dd2f1a9fc,408f400000000000,10,fe37e43c8800759c
+log10,3f50624dd2f1a9fc,408f400000000000,10,4097b2c9a967eca6
+log10,3ff0000000000000,4000000000000000,1,3fd0000000000000
+log10,3ff0000000000000,4000000000000000,1,3fe6666666666666
+log10,3ff0000000000000,4000000000000000,1,fe37e43c8800759c
+log10,3ff0000000000000,4000000000000000,1,4097b2c9a967eca6
+log10,3ff0000000000000,4000000000000000,4,3fd0000000000000
+log10,3ff0000000000000,4000000000000000,4,3fe6666666666666
+log10,3ff0000000000000,4000000000000000,4,fe37e43c8800759c
+log10,3ff0000000000000,4000000000000000,4,4097b2c9a967eca6
+log10,3ff0000000000000,4000000000000000,10,3fd0000000000000
+log10,3ff0000000000000,4000000000000000,10,3fe6666666666666
+log10,3ff0000000000000,4000000000000000,10,fe37e43c8800759c
+log10,3ff0000000000000,4000000000000000,10,4097b2c9a967eca6
+log10,0000000000000001,7fe1ccf385ebc8a0,1,3fd0000000000000
+log10,0000000000000001,7fe1ccf385ebc8a0,1,3fe6666666666666
+log10,0000000000000001,7fe1ccf385ebc8a0,1,fe37e43c8800759c
+log10,0000000000000001,7fe1ccf385ebc8a0,1,4097b2c9a967eca6
+log10,0000000000000001,7fe1ccf385ebc8a0,4,3fd0000000000000
+log10,0000000000000001,7fe1ccf385ebc8a0,4,3fe6666666666666
+log10,0000000000000001,7fe1ccf385ebc8a0,4,fe37e43c8800759c
+log10,0000000000000001,7fe1ccf385ebc8a0,4,4097b2c9a967eca6
+log10,0000000000000001,7fe1ccf385ebc8a0,10,3fd0000000000000
+log10,0000000000000001,7fe1ccf385ebc8a0,10,3fe6666666666666
+log10,0000000000000001,7fe1ccf385ebc8a0,10,fe37e43c8800759c
+log10,0000000000000001,7fe1ccf385ebc8a0,10,4097b2c9a967eca6
+linear,7ff8000000000000,3ff0000000000000,4,3fe0000000000000
+";
+const ERROR_BIN_INPUTS: &str = "
+2,none
+2,1
+2,3
+2,7
+2,1000
+2,4503599627370495
+2,9223372036854775808
+3,none
+3,1
+3,3
+3,7
+3,1000
+3,4503599627370495
+3,9223372036854775808
+8,none
+8,1
+8,3
+8,7
+8,1000
+8,4503599627370495
+8,9223372036854775808
+16,none
+16,1
+16,3
+16,7
+16,1000
+16,4503599627370495
+16,9223372036854775808
+34,none
+34,1
+34,3
+34,7
+34,1000
+34,4503599627370495
+34,9223372036854775808
+66,none
+66,1
+66,3
+66,7
+66,1000
+66,4503599627370495
+66,9223372036854775808
+67,none
+67,1
+67,3
+67,7
+67,1000
+67,4503599627370495
+67,9223372036854775808
+";
+
+const HISTOGRAM_NAMES: [&str; 11] = [
+    "histogram_new",
+    "histogram_axis",
+    "histogram_under",
+    "histogram_over",
+    "histogram_nan",
+    "histogram_cell",
+    "histogram_total",
+    "merge_histograms",
+    "error_quantile",
+    "x_bin",
+    "error_bin",
+];
+
+fn hex64(v: f64) -> String {
+    format!("{:016x}", v.to_bits())
+}
+
+fn parse_axis(s: &str) -> Result<histogram::Axis, Box<dyn core::error::Error>> {
+    let p: Vec<&str> = s.split(',').collect();
+    let end = |i: usize| -> Result<f64, Box<dyn core::error::Error>> {
+        Ok(f64::from_bits(u64::from_str_radix(p[i], 16)?))
+    };
+    match p[0] {
+        "linear" => Ok(histogram::Axis::Linear { lo: end(1)?, hi: end(2)? }),
+        "log10" => Ok(histogram::Axis::Log10 { lo: end(1)?, hi: end(2)? }),
+        _ => Err("unknown axis".into()),
+    }
+}
+
+fn x_bin_text(r: Result<histogram::XBin, Error>) -> String {
+    result(r, |b| match b {
+        histogram::XBin::Bin(i) => format!("bin:{i}"),
+        histogram::XBin::Under => "under".into(),
+        histogram::XBin::Over => "over".into(),
+        histogram::XBin::Nan => "nan".into(),
+        _ => "unknown".into(),
+    })
+}
+
+// Arguments of the x_bin lines: `kind,lo,hi,bins,x` (x has 8 digits for the f32 form).
+fn x_bin_result(name: &str, args: &str) -> Result<String, Box<dyn core::error::Error>> {
+    let p: Vec<&str> = args.split(',').collect();
+    let axis = parse_axis(&p[..3].join(","))?;
+    let bins: usize = p[3].parse()?;
+    Ok(if name == "x_bin_f32" {
+        let x = f32::from_bits(u32::from_str_radix(p[4], 16)?);
+        x_bin_text(histogram::x_bin_f32(&axis, bins, x))
+    } else {
+        let x = f64::from_bits(u64::from_str_radix(p[4], 16)?);
+        x_bin_text(histogram::x_bin(&axis, bins, x))
+    })
+}
+
+fn error_bin_result(args: &str) -> Result<String, Box<dyn core::error::Error>> {
+    let (bins, ulps) = args.split_once(',').ok_or("bad error_bin line")?;
+    let ulps = if ulps == "none" { None } else { Some(ulps.parse()?) };
+    Ok(result(histogram::error_bin(bins.parse()?, ulps), |v| {
+        v.to_string()
+    }))
+}
+
+// Argument layout of the histogram lines: `axis|X|Y|adds|more`; adds are `xbits:ulps;...`.
+fn histogram_run<const X: usize, const Y: usize>(
+    name: &str,
+    parts: &[&str],
+) -> Result<String, Box<dyn core::error::Error>> {
+    let fill = |axis: &str, adds: &str| -> Result<Result<histogram::Histogram<X, Y>, Error>, Box<dyn core::error::Error>> {
+        let mut h = match histogram::Histogram::<X, Y>::new(parse_axis(axis)?) {
+            Ok(h) => h,
+            Err(e) => return Ok(Err(e)),
+        };
+        for add in adds.split(';').filter(|a| !a.is_empty()) {
+            let (x, u) = add.split_once(':').ok_or("bad add")?;
+            let ulps = if u == "none" { None } else { Some(u.parse()?) };
+            h.add(f64::from_bits(u64::from_str_radix(x, 16)?), ulps);
+        }
+        Ok(Ok(h))
+    };
+    let counts = |h: &histogram::Histogram<X, Y>| {
+        format!(
+            "{},{},{},{}",
+            histogram::histogram_total(h),
+            h.under(),
+            h.over(),
+            h.nan()
+        )
+    };
+    if name == "merge_histograms" {
+        let (mut a, b) = match (fill(parts[0], parts[4])?, fill(parts[1], parts[5])?) {
+            (Ok(a), Ok(b)) => (a, b),
+            (Err(e), _) | (_, Err(e)) => return Ok(error(e)),
+        };
+        return Ok(result(histogram::merge_histograms(&mut a, &b), |()| {
+            format!("ok:{}:{}", counts(&a), a.cell(0, 0))
+        }));
+    }
+    let h = match fill(parts[0], parts.get(3).copied().unwrap_or(""))? {
+        Ok(h) => h,
+        Err(e) => return Ok(error(e)),
+    };
+    let arg = |i: usize| -> Result<u64, Box<dyn core::error::Error>> { Ok(parts[i].parse()?) };
+    Ok(match name {
+        "histogram_new" => "ok".into(),
+        "histogram_axis" => match h.axis() {
+            histogram::Axis::Linear { lo, hi } => format!("linear,{},{}", hex64(lo), hex64(hi)),
+            histogram::Axis::Log10 { lo, hi } => format!("log10,{},{}", hex64(lo), hex64(hi)),
+        },
+        "histogram_under" => h.under().to_string(),
+        "histogram_over" => h.over().to_string(),
+        "histogram_nan" => h.nan().to_string(),
+        "histogram_cell" => h.cell(arg(4)?.try_into()?, arg(5)?.try_into()?).to_string(),
+        "histogram_total" => counts(&h),
+        "error_quantile" => result(histogram::error_quantile(&h, arg(4)?, arg(5)?), |q| {
+            opt(q.map(|j| j.to_string()).as_deref())
+        }),
+        _ => return Err("unknown histogram function".into()),
+    })
+}
+
+fn histogram_result(name: &str, args: &str) -> Result<String, Box<dyn core::error::Error>> {
+    match name {
+        "x_bin" | "x_bin_f32" => return x_bin_result(name, args),
+        "error_bin" => return error_bin_result(args),
+        _ => {}
+    }
+    let parts: Vec<&str> = args.split('|').collect();
+    let (x, y): (usize, usize) = (parts[1].parse()?, parts[2].parse()?);
+    match (x, y) {
+        (1, 3) => histogram_run::<1, 3>(name, &parts),
+        (4, 8) => histogram_run::<4, 8>(name, &parts),
+        (2, 66) => histogram_run::<2, 66>(name, &parts),
+        (0, 8) => histogram_run::<0, 8>(name, &parts),
+        (4, 2) => histogram_run::<4, 2>(name, &parts),
+        _ => Err("unsupported histogram size".into()),
+    }
+}
+
+fn histogram_lines(out: &mut impl Write) -> Result<(), Box<dyn core::error::Error>> {
+    for args in X_BIN_INPUTS.lines().filter(|l| !l.is_empty()) {
+        emit(out, "x_bin", args)?;
+        // The f32 form takes the same case with x rounded to f32.
+        let p: Vec<&str> = args.split(',').collect();
+        let x = f64::from_bits(u64::from_str_radix(p[4], 16)?) as f32;
+        emit(out, "x_bin_f32", &format!("{},{:08x}", p[..4].join(","), x.to_bits()))?;
+    }
+    for args in ERROR_BIN_INPUTS.lines().filter(|l| !l.is_empty()) {
+        emit(out, "error_bin", args)?;
+    }
+    // Error cases and edge values of the unit tests of the module.
+    let lin = format!("linear,{},{}", hex64(0.0), hex64(8.0));
+    for x in [5.0, 8.0, -1.0, 9.0, 0.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        for bins in [4, 1, 65536, 65537, 0] {
+            emit(out, "x_bin", &format!("{lin},{bins},{}", hex64(x)))?;
+        }
+    }
+    for (lo, hi) in [(f64::INFINITY, 1.0), (0.0, f64::INFINITY), (1.0, 1.0), (-f64::MAX, f64::MAX)] {
+        emit(out, "x_bin", &format!("linear,{},{},4,{}", hex64(lo), hex64(hi), hex64(0.0)))?;
+    }
+    for (lo, hi, x) in [(0.0, 1.0, 0.5), (1.0, 100.0, 50.0), (1.0, 100.0, 100.0), (1.0, 100.0, 0.0), (-1.0, 4.0, 2.0)] {
+        emit(out, "x_bin", &format!("log10,{},{},2,{}", hex64(lo), hex64(hi), hex64(x)))?;
+    }
+    // Histogram states: the axis is linear 0..4 (or log10 1..4), 4 by 8 cells unless stated.
+    let ax = format!("linear,{},{}", hex64(0.0), hex64(4.0));
+    let lg = format!("log10,{},{}", hex64(1.0), hex64(4.0));
+    let adds = [0.5, 1.5, 1.5, -1.0, 9.0, f64::NAN, 3.0, 4.0]
+        .iter()
+        .zip(["0", "0", "5", "1", "none", "3", "none", "70"])
+        .map(|(x, u)| format!("{}:{u}", hex64(*x)))
+        .collect::<Vec<_>>()
+        .join(";");
+    let sizes = ["4|8", "1|3", "2|66", "0|8", "4|2"];
+    for size in sizes {
+        emit(out, "histogram_new", &format!("{ax}|{size}|"))?;
+        emit(out, "histogram_new", &format!("{lg}|{size}|"))?;
+    }
+    emit(out, "histogram_new", &format!("linear,{},{}|4|8|", hex64(1.0), hex64(0.0)))?;
+    for size in ["4|8", "1|3", "2|66"] {
+        for name in ["histogram_axis", "histogram_under", "histogram_over", "histogram_nan", "histogram_total"] {
+            emit(out, name, &format!("{ax}|{size}|{adds}"))?;
+            emit(out, name, &format!("{lg}|{size}|{adds}"))?;
+        }
+        for (i, j) in [(0, 0), (1, 0), (1, 5), (3, 7), (0, 1), (4, 0), (0, 66)] {
+            emit(out, "histogram_cell", &format!("{ax}|{size}|{adds}|{i}|{j}"))?;
+        }
+        for (num, den) in [(0, 1), (1, 4), (1, 2), (3, 4), (1, 1), (1, 0), (2, 1)] {
+            emit(out, "error_quantile", &format!("{ax}|{size}|{adds}|{num}|{den}"))?;
+            emit(out, "error_quantile", &format!("{ax}|{size}||{num}|{den}"))?;
+        }
+        emit(out, "merge_histograms", &format!("{ax}|{ax}|{size}|||{adds}|{adds}"))?;
+        emit(out, "merge_histograms", &format!("{ax}|{lg}|{size}|||{adds}|{adds}"))?;
+        emit(out, "merge_histograms", &format!("{ax}|{ax}|{size}|||{adds}|"))?;
     }
     Ok(())
 }
