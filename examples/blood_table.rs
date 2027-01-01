@@ -2341,7 +2341,6 @@ fn x_bin_text(r: Result<histogram::XBin, Error>) -> String {
         histogram::XBin::Under => "under".into(),
         histogram::XBin::Over => "over".into(),
         histogram::XBin::Nan => "nan".into(),
-        _ => "unknown".into(),
     })
 }
 
@@ -2394,7 +2393,7 @@ fn histogram_run<const X: usize, const Y: usize>(
         )
     };
     if name == "merge_histograms" {
-        let (mut a, b) = match (fill(parts[0], parts[4])?, fill(parts[1], parts[5])?) {
+        let (mut a, b) = match (fill(parts[0], parts[3])?, fill(parts[4], parts[5])?) {
             (Ok(a), Ok(b)) => (a, b),
             (Err(e), _) | (_, Err(e)) => return Ok(error(e)),
         };
@@ -2494,9 +2493,9 @@ fn histogram_lines(out: &mut impl Write) -> Result<(), Box<dyn core::error::Erro
             emit(out, "error_quantile", &format!("{ax}|{size}|{adds}|{num}|{den}"))?;
             emit(out, "error_quantile", &format!("{ax}|{size}||{num}|{den}"))?;
         }
-        emit(out, "merge_histograms", &format!("{ax}|{ax}|{size}|||{adds}|{adds}"))?;
-        emit(out, "merge_histograms", &format!("{ax}|{lg}|{size}|||{adds}|{adds}"))?;
-        emit(out, "merge_histograms", &format!("{ax}|{ax}|{size}|||{adds}|"))?;
+        emit(out, "merge_histograms", &format!("{ax}|{size}|{adds}|{ax}|{adds}"))?;
+        emit(out, "merge_histograms", &format!("{ax}|{size}|{adds}|{lg}|{adds}"))?;
+        emit(out, "merge_histograms", &format!("{ax}|{size}|{adds}|{ax}|"))?;
     }
     Ok(())
 }

@@ -385,11 +385,96 @@ priv fn table_replay(name: str, args: str) -> str fails { ReplayError, ricemath_
     }
 }
 
+priv fn axis_of(s: str) -> ricemath_verify.Axis fails { ReplayError, std.Malformed, std.Overflow } {
+    let p = std.text.split(s, ",")
+    let lo = f64of(p[1])?
+    let hi = f64of(p[2])?
+    if p[0] == "linear" { ricemath_verify.Axis.Linear { lo, hi } }
+    else if p[0] == "log10" { ricemath_verify.Axis.Log10 { lo, hi } }
+    else { fail .Invalid }
+}
+
+priv fn x_bin_text(b: ricemath_verify.XBin) -> str {
+    match b {
+        .Bin { index } => { let out = "bin:"; out.push(decimal(index)); out },
+        .Under => "under",
+        .Over => "over",
+        .Nan => "nan"
+    }
+}
+
+priv fn ulps_of(s: str) -> Option<u64> fails { std.Malformed, std.Overflow } {
+    if s == "none" { return .None }
+    .Some(std.num.parse_u64(s)?)
+}
+
+priv fn filled(axis: str, x: u64, y: u64, adds: str) -> ricemath_verify.Histogram fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error } {
+    let h = ricemath_verify.Histogram.new(axis_of(axis)?, x, y)?
+    let items = std.text.split(adds, ";")
+    for i in 0u64..items.len() {
+        if items[i].is_empty() { continue }
+        let pair = std.text.split(items[i], ":")
+        h.add(f64of(pair[0])?, ulps_of(pair[1])?)
+    }
+    h
+}
+
+priv fn counts_text(h: ricemath_verify.Histogram) -> str {
+    let out = decimal(ricemath_verify.histogram_total(h))
+    out.push(","); out.push(decimal(h.under()))
+    out.push(","); out.push(decimal(h.over()))
+    out.push(","); out.push(decimal(h.nan()))
+    out
+}
+
+priv fn histogram_replay(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error } {
+    let p = std.text.split(args, ",")
+    if name == "x_bin" || name == "x_bin_f32" {
+        let axis = axis_of("${p[0]},${p[1]},${p[2]}")?
+        let bins = std.num.parse_u64(p[3])?
+        if name == "x_bin_f32" { return x_bin_text(ricemath_verify.x_bin_f32(axis, bins, f32of(p[4])?)?) }
+        return x_bin_text(ricemath_verify.x_bin(axis, bins, f64of(p[4])?)?)
+    }
+    if name == "error_bin" {
+        return decimal(ricemath_verify.error_bin(std.num.parse_u64(p[0])?, ulps_of(p[1])?)?)
+    }
+    let q = std.text.split(args, "|")
+    let x = std.num.parse_u64(q[1])?
+    let y = std.num.parse_u64(q[2])?
+    if name == "merge_histograms" {
+        let a = filled(q[0], x, y, q[3])?
+        let b = filled(q[4], x, y, q[5])?
+        ricemath_verify.merge_histograms(mut a, b)?
+        let out = "ok:"
+        out.push(counts_text(a)); out.push(":"); out.push(decimal(a.cell(0, 0)))
+        return out
+    }
+    let h = filled(q[0], x, y, if q.len() > 3 { q[3] } else { "" })?
+    match name {
+        "histogram_new" => "ok",
+        "histogram_axis" => match h.axis() {
+            .Linear { lo, hi } => "linear,${hx(lo)},${hx(hi)}",
+            .Log10 { lo, hi } => "log10,${hx(lo)},${hx(hi)}"
+        },
+        "histogram_under" => decimal(h.under()),
+        "histogram_over" => decimal(h.over()),
+        "histogram_nan" => decimal(h.nan()),
+        "histogram_cell" => decimal(h.cell(std.num.parse_u64(q[4])?, std.num.parse_u64(q[5])?)),
+        "histogram_total" => counts_text(h),
+        "error_quantile" => match ricemath_verify.error_quantile(h, std.num.parse_u64(q[4])?, std.num.parse_u64(q[5])?)? {
+            .Some(j) => { let out = "some:"; out.push(decimal(j)); out },
+            .None => "none"
+        },
+        _ => { fail .Invalid }
+    }
+}
+
 priv fn compute(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error, ricemath_verify.WriteError } {
     match name {
         "l1_norm" | "l2_norm" | "rel_l1_error" | "rel_l2_error" | "rel_max_error" | "max_abs_error" | "max_ulp_distance" => { return vector_replay(name, args)? },
         "l1_norm_f32" | "l2_norm_f32" | "rel_l1_error_f32" | "rel_l2_error_f32" | "rel_max_error_f32" | "max_abs_error_f32" | "max_ulp_distance_f32" => { return vector_replay_f32(name, args)? },
         "parse_table" | "header_lines" | "header" | "column_count" | "column" | "column_name" | "record_count" | "records" | "line" | "field" | "get" => { return table_replay(name, args)? },
+        "x_bin" | "x_bin_f32" | "error_bin" | "histogram_new" | "histogram_axis" | "histogram_under" | "histogram_over" | "histogram_nan" | "histogram_cell" | "histogram_total" | "merge_histograms" | "error_quantile" => { return histogram_replay(name, args)? },
         "abs_error_batch" | "rel_error_batch" | "ulp_error_batch" | "signed_ulp_error_batch" | "ulp_size_batch" => { return batch_replay(name, args)? },
         _ => {}
     }
