@@ -78,6 +78,155 @@ impl ricemath_verify.Write for Refuse {
     fn write_str(mut w: Refuse, text: str) fails { ricemath_verify.WriteError } { fail .Failed }
 }
 
+
+priv fn split_list(s: str) -> Vec<str> {
+    if s == "" { Vec.new() } else { std.text.split(s, ",") }
+}
+
+priv fn f64of(s: str) -> f64 fails { std.Malformed, std.Overflow } { std.f64.from_bits(bits(s)?) }
+
+priv fn hx(x: f64) -> str { hex(std.f64.to_bits(x), 16) }
+
+priv fn tier(s: str) -> ricemath_verify.Tolerance<f64> fails { ReplayError, std.Malformed, std.Overflow } {
+    let p = std.text.split(s, ":")
+    if p[0] == "absrel" && p.len() == 3 {
+        ricemath_verify.Tolerance.AbsRel { abs: f64of(p[1])?, rel: f64of(p[2])? }
+    } else if p[0] == "ulps" && p.len() == 2 {
+        ricemath_verify.ulps(std.num.parse_u64(p[1])?)
+    } else { fail .Invalid }
+}
+
+priv fn show_tier(t: ricemath_verify.Tolerance<f64>) -> str {
+    match t {
+        .AbsRel { abs, rel } => {
+            let out = "absrel:"
+            out.push(hx(abs))
+            out.push(":")
+            out.push(hx(rel))
+            out
+        },
+        .Ulps(n) => { let out = "ulps:"; out.push(decimal(n)); out }
+    }
+}
+
+priv fn tolerance_f64(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error } {
+    let parts = split_list(args)
+    match name {
+        "abs_rel" => show_tier(ricemath_verify.abs_rel(f64of(parts[0])?, f64of(parts[1])?)?),
+        "ulps" => show_tier(ricemath_verify.ulps(std.num.parse_u64(parts[0])?)),
+        "check" | "first_passing" => {
+            if parts.len() < 2 { fail .Invalid }
+            let tiers: Vec<ricemath_verify.Tolerance<f64>> = Vec.new()
+            for i in 0u64..parts.len() - 2 { tiers.push(tier(parts[i])?) }
+            let expected = f64of(parts[parts.len() - 2])?
+            let got = f64of(parts[parts.len() - 1])?
+            if name == "check" {
+                if tiers.len() == 0 { fail .Invalid }
+                if ricemath_verify.check(tiers[0], expected, got)? { "true" } else { "false" }
+            } else {
+                match ricemath_verify.first_passing(tiers.view_of(), expected, got)? {
+                    .Some(i) => decimal(i), .None => "none"
+                }
+            }
+        },
+        "min_abs" => hx(ricemath_verify.min_abs(f64of(parts[0])?, f64of(parts[1])?)?),
+        "min_rel" => hx(ricemath_verify.min_rel(f64of(parts[0])?, f64of(parts[1])?)?),
+        "ulp_error" => hex(std.f64.to_bits(ricemath_verify.ulp_error(f64of(parts[0])?, f64of(parts[1])?)?), 16),
+        "signed_ulp_error" => hex(std.f64.to_bits(ricemath_verify.signed_ulp_error(f64of(parts[0])?, f64of(parts[1])?)?), 16),
+        "max_ulp_error" => {
+            let sides = std.text.split(args, "|")
+            if sides.len() != 2 { fail .Invalid }
+            let left = split_list(sides[0])
+            let right = split_list(sides[1])
+            let oracle: Vec<f64> = Vec.new()
+            let got: Vec<f64> = Vec.new()
+            for i in 0u64..left.len() { oracle.push(f64of(left[i])?) }
+            for i in 0u64..right.len() { got.push(f64of(right[i])?) }
+            let best = ricemath_verify.max_ulp_error(oracle.view_of(), got.view_of())?
+            let out = hex(std.f64.to_bits(best.0), 16)
+            out.push(":")
+            out.push(decimal(best.1))
+            out
+        },
+        _ => { fail .Invalid }
+    }
+}
+
+priv fn f32of(s: str) -> f32 fails { std.Malformed, std.Overflow } {
+    std.f32.from_bits(bits(s)?.to_u32())
+}
+
+priv fn hx_f32(x: f32) -> str { hex(std.f32.to_bits(x).to_u64(), 8) }
+
+priv fn tier_f32(s: str) -> ricemath_verify.Tolerance<f32> fails { ReplayError, std.Malformed, std.Overflow } {
+    let p = std.text.split(s, ":")
+    if p[0] == "absrel" && p.len() == 3 {
+        ricemath_verify.Tolerance.AbsRel { abs: f32of(p[1])?, rel: f32of(p[2])? }
+    } else if p[0] == "ulps" && p.len() == 2 {
+        ricemath_verify.ulps_f32(std.num.parse_u64(p[1])?)
+    } else { fail .Invalid }
+}
+
+priv fn show_tier_f32(t: ricemath_verify.Tolerance<f32>) -> str {
+    match t {
+        .AbsRel { abs, rel } => {
+            let out = "absrel:"
+            out.push(hx_f32(abs))
+            out.push(":")
+            out.push(hx_f32(rel))
+            out
+        },
+        .Ulps(n) => { let out = "ulps:"; out.push(decimal(n)); out }
+    }
+}
+
+priv fn tolerance_f32(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error } {
+    let parts = split_list(args)
+    match name {
+        "abs_rel_f32" => show_tier_f32(ricemath_verify.abs_rel_f32(f32of(parts[0])?, f32of(parts[1])?)?),
+        "ulps_f32" => show_tier_f32(ricemath_verify.ulps_f32(std.num.parse_u64(parts[0])?)),
+        "check_f32" | "first_passing_f32" => {
+            if parts.len() < 2 { fail .Invalid }
+            let tiers: Vec<ricemath_verify.Tolerance<f32>> = Vec.new()
+            for i in 0u64..parts.len() - 2 { tiers.push(tier_f32(parts[i])?) }
+            let expected = f32of(parts[parts.len() - 2])?
+            let got = f32of(parts[parts.len() - 1])?
+            if name == "check_f32" {
+                if tiers.len() == 0 { fail .Invalid }
+                if ricemath_verify.check_f32(tiers[0], expected, got)? { "true" } else { "false" }
+            } else {
+                match ricemath_verify.first_passing_f32(tiers.view_of(), expected, got)? {
+                    .Some(i) => decimal(i), .None => "none"
+                }
+            }
+        },
+        "min_abs_f32" => hx_f32(ricemath_verify.min_abs_f32(f32of(parts[0])?, f32of(parts[1])?)?),
+        "min_rel_f32" => hx_f32(ricemath_verify.min_rel_f32(f32of(parts[0])?, f32of(parts[1])?)?),
+        "ulp_error_f32" => hex(std.f64.to_bits(ricemath_verify.ulp_error_f32(f64of(parts[0])?, f32of(parts[1])?)?), 16),
+        "signed_ulp_error_f32" => hex(std.f64.to_bits(ricemath_verify.signed_ulp_error_f32(f64of(parts[0])?, f32of(parts[1])?)?), 16),
+        "max_ulp_error_f32" => {
+            let sides = std.text.split(args, "|")
+            if sides.len() != 2 { fail .Invalid }
+            let left = split_list(sides[0])
+            let right = split_list(sides[1])
+            let oracle: Vec<f64> = Vec.new()
+            let got: Vec<f32> = Vec.new()
+            for i in 0u64..left.len() { oracle.push(f64of(left[i])?) }
+            for i in 0u64..right.len() { got.push(f32of(right[i])?) }
+            let best = ricemath_verify.max_ulp_error_f32(oracle.view_of(), got.view_of())?
+            let out = hex(std.f64.to_bits(best.0), 16)
+            out.push(":")
+            out.push(decimal(best.1))
+            out
+        },
+        _ => { fail .Invalid }
+    }
+}
+
+priv fn tolerance_route(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error } {
+    if name.len() > 4 && name[name.len() - 4..name.len()] == "_f32" { tolerance_f32(name, args)? } else { tolerance_f64(name, args)? }
+}
+
 priv fn compute(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error, ricemath_verify.WriteError } {
     let pair = std.text.split(args, ",")
     let a = pair[0]
@@ -141,6 +290,7 @@ priv fn compute(name: str, args: str) -> str fails { ReplayError, std.Malformed,
             else { ricemath_verify.write_repr_f32(mut text, std.f32.from_bits(value.to_u32()))? }
             text
         },
+        "abs_rel" | "abs_rel_f32" | "ulps" | "ulps_f32" | "check" | "check_f32" | "first_passing" | "first_passing_f32" | "min_abs" | "min_abs_f32" | "min_rel" | "min_rel_f32" | "ulp_error" | "ulp_error_f32" | "signed_ulp_error" | "signed_ulp_error_f32" | "max_ulp_error" | "max_ulp_error_f32" => tolerance_route(name, args)?,
         "error" => error(match args {
             "InvalidInput" => .InvalidInput { name: "x", reason: "must be finite" },
             "NoValue" => .NoValue { reason: "the result is not a finite value of the type" },
@@ -220,9 +370,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     0
 }
 
-priv const INPUT_COUNT: u64 = 25861
-priv const INPUT_FINGERPRINT: u64 = 6529496016077136191
-priv const COVERAGE: [(str, u64); 22] = [
+priv const INPUT_COUNT: u64 = 27613
+priv const INPUT_FINGERPRINT: u64 = 11676553926352194103
+priv const COVERAGE: [(str, u64); 40] = [
     ("ulp_distance", 867),
     ("ulp_distance_f32", 866),
     ("ulp_size", 71),
@@ -245,4 +395,22 @@ priv const COVERAGE: [(str, u64); 22] = [
     ("error", 4),
     ("log10", 10264),
     ("log2", 10264),
+    ("check", 666),
+    ("check_f32", 659),
+    ("first_passing", 125),
+    ("first_passing_f32", 123),
+    ("ulp_error", 62),
+    ("ulp_error_f32", 57),
+    ("abs_rel", 6),
+    ("abs_rel_f32", 3),
+    ("ulps", 3),
+    ("ulps_f32", 3),
+    ("min_abs", 5),
+    ("min_abs_f32", 3),
+    ("min_rel", 11),
+    ("min_rel_f32", 7),
+    ("signed_ulp_error", 5),
+    ("signed_ulp_error_f32", 3),
+    ("max_ulp_error", 7),
+    ("max_ulp_error_f32", 4),
 ]

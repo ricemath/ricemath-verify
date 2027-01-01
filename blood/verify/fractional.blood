@@ -1,0 +1,106 @@
+namespace ricemath_verify
+
+// The error of a value in fractions of an ULP; the Rust module is src/fractional.rs.
+// The ULP spacing is a power of two, built from its bits (no logarithm).
+
+/// 2^k for k from -1074 to 1023, exact.
+priv fn pow2(k: i64) -> f64 {
+    if k >= -1022 { std.f64.from_bits((k + 1023).to_u64() << 52) }
+    else { std.f64.from_bits(1u64 << (k + 1074).to_u64()) }
+}
+
+@derive(Copy)
+priv struct Spacing { oracle: f64, got: f64, u: f64 }
+
+priv fn checked_spacing(oracle: f64, got: f64) -> Spacing fails { Error } {
+    let o = finite_input("oracle", oracle)?
+    let magnitude = std.f64.abs(o)
+    if magnitude > std.f64.MAX {
+        fail .InvalidInput { name: "oracle", reason: "magnitude must not exceed the maximum of the type" }
+    }
+    let g = finite_input("got", got)?
+    let emin: i64 = -1022
+    let exponent: i64 = if magnitude == 0.0 { emin } else {
+        // The binade exponent, read from the bits of a finite f64; subnormals lie below emin.
+        let field = (std.f64.to_bits(magnitude) >> 52).to_i64()
+        if field == 0 { emin } else if field - 1023 > emin { field - 1023 } else { emin }
+    }
+    Spacing { oracle: o, got: g, u: pow2(exponent - 53 + 1) }
+}
+
+pub fn ulp_error(oracle: f64, got: f64) -> f64 fails { Error } {
+    let c = checked_spacing(oracle, got)?
+    finite_value(std.f64.abs(c.got - c.oracle) / c.u)?
+}
+
+pub fn signed_ulp_error(oracle: f64, got: f64) -> f64 fails { Error } {
+    let c = checked_spacing(oracle, got)?
+    finite_value((c.got - c.oracle) / c.u)?
+}
+
+pub fn max_ulp_error(oracle: [f64], got: [f64]) -> (f64, u64) fails { Error } {
+    if oracle.len() == 0 {
+        fail .InvalidInput { name: "oracle", reason: "must not be empty" }
+    }
+    if got.len() != oracle.len() {
+        fail .InvalidInput { name: "got", reason: "length must equal the length of oracle" }
+    }
+    let best: f64 = 0.0
+    let at: u64 = 0
+    for i in 0u64..oracle.len() {
+        let error = ulp_error(oracle[i], got[i])?
+        if i == 0 || error > best {
+            best = error
+            at = i
+        }
+    }
+    (best, at)
+}
+
+@derive(Copy)
+priv struct Spacing_f32 { oracle: f64, got: f64, u: f64 }
+
+priv fn checked_spacing_f32(oracle: f64, got: f32) -> Spacing_f32 fails { Error } {
+    let o = finite_input("oracle", oracle)?
+    let magnitude = std.f64.abs(o)
+    if magnitude > std.f32.MAX.to_f64() {
+        fail .InvalidInput { name: "oracle", reason: "magnitude must not exceed the maximum of the type" }
+    }
+    let g = finite_input_f32("got", got)?
+    let emin: i64 = -126
+    let exponent: i64 = if magnitude == 0.0 { emin } else {
+        // The binade exponent, read from the bits of a finite f64; subnormals lie below emin.
+        let field = (std.f64.to_bits(magnitude) >> 52).to_i64()
+        if field == 0 { emin } else if field - 1023 > emin { field - 1023 } else { emin }
+    }
+    Spacing_f32 { oracle: o, got: g.to_f64(), u: pow2(exponent - 24 + 1) }
+}
+
+pub fn ulp_error_f32(oracle: f64, got: f32) -> f64 fails { Error } {
+    let c = checked_spacing_f32(oracle, got)?
+    finite_value(std.f64.abs(c.got - c.oracle) / c.u)?
+}
+
+pub fn signed_ulp_error_f32(oracle: f64, got: f32) -> f64 fails { Error } {
+    let c = checked_spacing_f32(oracle, got)?
+    finite_value((c.got - c.oracle) / c.u)?
+}
+
+pub fn max_ulp_error_f32(oracle: [f64], got: [f32]) -> (f64, u64) fails { Error } {
+    if oracle.len() == 0 {
+        fail .InvalidInput { name: "oracle", reason: "must not be empty" }
+    }
+    if got.len() != oracle.len() {
+        fail .InvalidInput { name: "got", reason: "length must equal the length of oracle" }
+    }
+    let best: f64 = 0.0
+    let at: u64 = 0
+    for i in 0u64..oracle.len() {
+        let error = ulp_error_f32(oracle[i], got[i])?
+        if i == 0 || error > best {
+            best = error
+            at = i
+        }
+    }
+    (best, at)
+}
