@@ -149,6 +149,75 @@ fn c_element_failures_and_length_errors() {
 }
 
 #[test]
+fn c_unary_failures_preserve_first_index_and_finish_output() {
+    for len in [1, 63, 64, 65, 200] {
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let position = len / 2;
+            let mut input = vec![1.0; len];
+            input[position] = bad;
+            let mut output = vec![0.0; len];
+            let mut detail = c::RmVerifyErrorDetail::default();
+            // SAFETY: all buffers fit their lengths and output and detail are disjoint.
+            let code = unsafe {
+                c::rm_verify_ulp_size_batch(
+                    input.as_ptr(),
+                    len,
+                    output.as_mut_ptr(),
+                    len,
+                    &raw mut detail,
+                )
+            };
+            assert_eq!(code, c::RM_VERIFY_INVALID_INPUT + 256);
+            assert_eq!(detail.code, code);
+            assert_eq!(detail.set, c::RM_VERIFY_DETAIL_INDEX);
+            assert_eq!(usize::try_from(detail.index), Ok(position));
+            for (index, value) in output.into_iter().enumerate() {
+                if index == position {
+                    assert!(value.is_nan());
+                } else {
+                    assert_eq!(Ok(value.to_bits()), ulp_size(1.0).map(f64::to_bits));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn c_unary_lengths_and_nulls_are_checked_before_writing() {
+    let input = [1.0; 2];
+    for (input_len, output_len) in [(0, 1), (1, 0), (1, 2), (2, 1)] {
+        let mut output = [-7.0; 2];
+        let mut detail = c::RmVerifyErrorDetail::default();
+        // SAFETY: declared lengths fit the disjoint buffers and detail is writable.
+        let code = unsafe {
+            c::rm_verify_ulp_size_batch(
+                input.as_ptr(),
+                input_len,
+                output.as_mut_ptr(),
+                output_len,
+                &raw mut detail,
+            )
+        };
+        assert_eq!(code, c::RM_VERIFY_INVALID_INPUT + 3 * 256);
+        assert_eq!(detail.set, 0);
+        assert!(output.iter().all(|v| v.to_bits() == (-7.0_f64).to_bits()));
+    }
+    for (pointer, parameter) in [(core::ptr::null(), 1), (input.as_ptr(), 3)] {
+        // SAFETY: null pointers must be rejected before slices are constructed.
+        let code = unsafe {
+            c::rm_verify_ulp_size_batch(
+                pointer,
+                0,
+                core::ptr::null_mut(),
+                0,
+                core::ptr::null_mut(),
+            )
+        };
+        assert_eq!(code, c::RM_VERIFY_NULL_POINTER + parameter * 256);
+    }
+}
+
+#[test]
 fn python_buffers_match_scalar() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
