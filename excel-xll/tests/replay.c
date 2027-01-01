@@ -149,6 +149,16 @@ static int matches(const XLOPER12 *v, double *expected, size_t n, int status, un
         if (expected[1] == 0) { status = RM_VERIFY_NO_VALUE; }
         else { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; n = 1; }
     }
+    if (f == 27 && status == 0 && v != NULL && v->xltype == xltypeMulti) {
+        const XLOPER12 *cells = v->val.array.lparray;
+        if (v->val.array.columns < 2 || n == 0 || same_number(cells, expected[0]) == 0) { return 0; }
+        if (expected[0] == 2) {
+            if (v->val.array.columns != (int32_t)(n + 1)) { return 0; }
+            for (size_t i = 1; i < n; ++i) { if (same_number(cells + i + 1, expected[i]) == 0) { return 0; } }
+            return 1;
+        }
+        return n == 1 || (n == 2 && same_number(cells + 1, expected[1]) != 0);
+    }
     if (f == 33 && status == 0) { return matches_hist(v, expected, n); }
     if (((f == 25 && n == 2) || (f == 34 && n == 1)) && status == 0) { uint64_t bits = 0; memcpy(&bits, expected, sizeof(bits)); expected[0] = (double)bits; }
     if (v == NULL) { return 0; }

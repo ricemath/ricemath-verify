@@ -86,6 +86,10 @@ sub declare_records {
         FFI::Platypus::Record::record_layout_1( uint64 => "value", size_t => "index" );
     }
 
+    package Math::RiceMath::Verify::FFI::Text {
+        FFI::Platypus::Record::record_layout_1(qw(opaque data size_t len));
+    }
+
     package Math::RiceMath::Verify::FFI::Expect {
         FFI::Platypus::Record::record_layout_1(
             qw(sint32 kind opaque name size_t name_len size_t line));

@@ -111,7 +111,12 @@ end
 %!     case 'max_ulp_error'
 %!         out = [r.value, double(r.index)];
 %!     case 'parse_expect'
-%!         out = [double(r.kind), double(r.line), double(r.name(:).')];
+%!         out = double(r.kind);
+%!         if r.kind == 2
+%!             out = [out, double(r.name(:).')];
+%!         elseif r.kind == 3
+%!             out = [out, double(r.line)];
+%!         end
 %!     case 'x_bin'
 %!         out = [double(r.kind), double(r.index)];
 %!     case 'parse_table'

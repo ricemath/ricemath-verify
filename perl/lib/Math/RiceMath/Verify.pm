@@ -358,18 +358,22 @@ sub list {
     croak 'list expects text and a separator code point' if @_ != 2;
     my @keep;
     my @input = _lower( 'text', 'double', $text, \@keep );
+    my $ffi = Math::RiceMath::Verify::FFI::platypus();
     my $capacity = $input[1] + 1;
-    my $buffer = "\0" x (16 * $capacity);
+    my $size = length ${ Math::RiceMath::Verify::FFI::Text->new };
+    my $buffer = "\0" x ($size * $capacity);
     my ($pointer) = scalar_to_buffer($buffer);
     my $out = 0;
     my $detail = Math::RiceMath::Verify::FFI::Detail->new;
-    my $function = Math::RiceMath::Verify::FFI::platypus()->function(
+    my $function = $ffi->function(
         'rm_verify_list' => [qw(opaque size_t uint32 opaque size_t size_t* detail_t)], 'sint32' );
     my $code = $function->call(@input, $separator, $pointer, $capacity, \$out, $detail);
     Math::RiceMath::Verify::Error->from_detail($detail) if $code;
     my @items;
     for my $i (0 .. $out - 1) {
-        my ($data, $len) = unpack 'Q2', substr($buffer, 16 * $i, 16);
+        my $item = Math::RiceMath::Verify::FFI::Text->new;
+        ${$item} = substr($buffer, $size * $i, $size);
+        my ($data, $len) = ($item->data, $item->len);
         push @items, $len ? decode('UTF-8', buffer_to_scalar($data, $len)) : q{};
     }
     return \@items;

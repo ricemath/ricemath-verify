@@ -201,9 +201,9 @@ sub result_slots {
     return ( bits_slot( $result->{value} ), $result->{index} ) if $name eq 'max_ulp_distance';
     return defined $result ? ( bits_slot($result), 1 ) : ( 0, 0 ) if $name eq 'ulp_distance';
     return defined $result ? ( $result, 1 ) : ( 0, 0 ) if $name eq 'first_passing';
-    return ($result->{kind}, $result->{line}, _bytes_slots($result->{name})) if $name eq 'parse_expect';
+    return ($result->{kind}, $result->{kind} == 2 ? _bytes_slots(encode('UTF-8', $result->{name})) : $result->{kind} == 3 ? ($result->{line}) : ()) if $name eq 'parse_expect';
     return ($result->{kind}, $result->{index}) if $name eq 'x_bin';
-    return (scalar @{$result}, map { (length(encode('UTF-8', $_)), _bytes_slots(encode('UTF-8', $_))) } @{$result}) if $name eq 'list';
+    return (map { (length(encode('UTF-8', $_)), _bytes_slots(encode('UTF-8', $_))) } @{$result}) if $name eq 'list';
     return ($result);
 }
 
