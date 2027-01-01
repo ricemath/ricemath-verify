@@ -49,3 +49,7 @@ else:
     globals().update(
         {name: _factory(name, FUNCTIONS[name]) for name in __all__ if name in FUNCTIONS},
     )
+
+from ._numbers import _install
+
+_install(globals())

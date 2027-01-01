@@ -40,6 +40,49 @@ import pyrmathverify as verify
 
 Read the [install guide](https://github.com/ricemath/ricemath-verify/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-verify/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-verify/blob/main/docs/python-notes.md).
 
+## Number types
+
+Keep the same function name when you change number types. Python `float` arguments
+use the original 64-bit calculation. Integers and `fractions.Fraction` arguments
+use the checked ratio form where the C ABI supports it. Current ratio results are
+rounded floats (or the original boolean or index); the inventory has no exact
+result form. An integer must fit a float without loss. `bool` is refused.
+A float beside an integer or fraction selects the plain form, with the integer
+checked first. Ratio numerators and denominators must fit signed 64-bit integers.
+A zero denominator is an error when constructing a `Fraction`.
+
+```python
+from fractions import Fraction
+import pyrmathverify as verify
+
+print(verify.abs_error(1.0, 1.5))  # 0.5
+print(verify.abs_error(1, 2))  # 1.0
+print(verify.abs_error(Fraction(1, 2), Fraction(3, 4)))  # 0.25
+print(verify.abs_error_ratio(Fraction(1, 2), Fraction(3, 4)))  # 0.25
+print(verify.abs_error_i64(1, 2))  # 1.0
+```
+
+If all real arguments are `numpy.float32`, the same name selects the 32-bit form.
+The package does not import numpy. Explicit `_f32` names still work with Python
+floats; finite values outside the 32-bit range raise an error.
+
+```python
+import numpy as np
+
+print(verify.abs_error(np.float32(1), np.float32(1.5)))  # 0.5
+print(verify.abs_error_f32(1.0, 1.5))  # 0.5
+```
+
+The forms marked `-` in `docs/number-forms.tsv` are absent. Text parsers keep
+text arguments; `parse_f32` is the 32-bit parser. The representation writers keep
+their existing explicit names. No ratio or integer form is available for
+`max_ulp_error`, `x_bin`, `growth_fit`, `check`, `first_passing`, `l2_norm`,
+`rel_l2_error`, `rel_max_error`, `max_abs_error`, `l1_norm`, `rel_l1_error`, or
+`max_ulp_distance`: their C bindings take arrays or structures and have no ratio
+ABI for those inputs. Caller-owned arrays and records retain their existing
+plain and 32-bit forms. `write_summary` and `write_markdown` accept records and
+return text, so they also keep only their existing forms.
+
 ## Quick start
 
 This program gets a result:
