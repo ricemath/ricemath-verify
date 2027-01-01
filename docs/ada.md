@@ -130,6 +130,23 @@ Each function is in the package `Ricemath_Verify.Double` for `Long_Float` (IEEE 
 
 Not in this language: check, error_bin, first_passing, l2_norm, list, max_abs_error, parse_expect, parse_f32, parse_f64, parse_table, read_file, rel_l2_error, rel_max_error, write_markdown, write_repr_f64, write_summary, x_bin
 
+## Additional numeric functions
+
+The generic packages provide these functions for both precisions. Replace `Double` with `Single` in each package name for binary32.
+
+| Ada function | Binary64 package | Result |
+| --- | --- | --- |
+| `Growth_Fit` | `Ricemath_Verify.Double_Vector` | `P` and `C` for log2(error) = P * log2(size) + C |
+| `L1_Norm` | `Ricemath_Verify.Double_Vector` | Sum of absolute values |
+| `Rel_L1_Error` | `Ricemath_Verify.Double_Vector` | L1 of differences divided by L1 of expected |
+| `Max_Ulp_Distance` | `Ricemath_Verify.Double_Vector` | Largest integer ULP distance and first zero-based position |
+| `Max_Ulp_Error` | `Ricemath_Verify.Double_Vector` | Largest fractional ULP error and first zero-based position |
+| `Min_Abs` | `Ricemath_Verify.Double_Tolerance` | Smallest passing absolute bound |
+| `Min_Rel` | `Ricemath_Verify.Double_Tolerance` | Smallest passing relative bound with absolute bound zero |
+| `Signed_Ulp_Error` | `Ricemath_Verify.Double` | Signed fractional ULP error at the oracle |
+
+`Max_Ulp_Error` accepts binary64 oracles in an `Oracle_Vector` for either precision. The maximum records return `Position` counted from zero, and keep the first position on ties. `Growth_Fit` uses centered sums in binary64 and returns coefficients in the input precision. Each result has an `Ok` discriminant and returns an error value on invalid inputs or a nonfinite result.
+
 ## Release notes
 
 Version 0.1.2 adds the Ada port with the functions above and the checked example.

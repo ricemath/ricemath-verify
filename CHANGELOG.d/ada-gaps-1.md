@@ -1,0 +1,1 @@
+- Add Ada growth fitting, L1 metrics, maximum ULP metrics, minimum tolerance bounds, and signed fractional ULP errors, with binary32 and binary64 replay tests.

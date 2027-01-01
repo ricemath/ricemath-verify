@@ -1,0 +1,1 @@
+- R: bind tolerance checks, histogram bins, table and expectation readers, file reading, and summary, Markdown and float text writers; replay their generated reference rows.
