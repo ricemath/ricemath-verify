@@ -135,3 +135,37 @@ test_that("new wrappers reject invalid R shapes and keep the session usable", {
   expect_error(rm_write_repr_f64(1L))
   expect_identical(rm_write_repr_f64(1), "1.0")
 })
+
+# Given the public example data, when the supported text and bin examples run,
+# then their results agree with the same reference rows used by the user pages.
+test_that("text and bin examples replay tests/data/plain_api.tsv", {
+  path <- file.path(fixture_dir(), "..", "data", "plain_api.tsv")
+  skip_if(is.na(fixture_dir()) || !file.exists(path), "reference data is in the repository")
+  rows <- strsplit(readLines(path, encoding = "UTF-8"), "\t", fixed = TRUE)
+  seen <- 0L
+  for (r in rows) {
+    if (length(r) != 2) next
+    if (startsWith(r[1], "error_bin(")) {
+      p <- regmatches(r[1], gregexpr("[0-9]+", r[1]))[[1]]
+      y <- rm_error_bin(as.numeric(p[1]), if (length(p) == 1) NA_character_ else p[2])
+      want <- as.numeric(sub("^Ok\\(([0-9]+)\\)$", "\\1", r[2])) + 1
+      expect_equal(y, want)
+    } else if (startsWith(r[1], "parse_expect(")) {
+      text <- sub('^parse_expect\\("(.*)"\\)$', '\\1', r[1])
+      if (startsWith(r[2], "Err(")) {
+        expect_error(rm_parse_expect(text), "text")
+      } else {
+        expect_identical(rm_parse_expect(text)$kind, sub("^Ok\\((.*)\\)$", "\\1", r[2]))
+      }
+    } else if (startsWith(r[1], "written(|w| write_repr_f64(w, ")) {
+      # Only this fixed numeric expression grammar is accepted, never arbitrary R code.
+      expression <- sub("^written\\(\\|w\\| write_repr_f64\\(w, (.*)\\)\\)$", "\\1", r[1])
+      terms <- strsplit(expression, " + ", fixed = TRUE)[[1]]
+      expect_true(all(grepl("^[0-9.e+-]+$", terms)))
+      y <- rm_write_repr_f64(sum(as.numeric(terms)))
+      expect_identical(y, sub('^"Ok\\(\\(\\)\\) (.*)"$', '\\1', r[2]))
+    } else next
+    seen <- seen + 1L
+  }
+  expect_equal(seen, 6L)
+})
