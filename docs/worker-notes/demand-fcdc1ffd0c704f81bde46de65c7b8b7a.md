@@ -6,3 +6,4 @@ Added initial failing native tests and translated batch/vector operations; next 
 Compilation of the native translation passes; extending Rust input-only catalog and replay dispatch for both vector precisions and batch outputs/errors.
 Added native validation-order, nonfinite, zero, overflow, first-tie and batch length-boundary tests for all public functions.
 Rust table now includes all batch/vector cases; running full workspace tests and native test/lint/build commands independently.
+Added independent fixture/API coverage assertions and one joined change-log entry; Node acceptance and scope self-tests are running.

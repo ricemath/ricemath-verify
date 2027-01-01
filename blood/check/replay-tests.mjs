@@ -47,6 +47,40 @@ for (const file of ['exact', 'fft', 'solar', 'values']) {
 for (const name of ['ulp_distance', 'ulp_distance_f32', 'ulp_size', 'ulp_size_f32', 'class', 'class_f32', 'class_match', 'class_match_f32', 'abs_error', 'abs_error_f32', 'rel_error', 'rel_error_f32', 'parse_f64', 'parse_f32', 'parse_f64_f32', 'parse_expect', 'list', 'write_repr_f64', 'write_repr_f32', 'error']) {
   assert.ok(counts.has(name), name);
 }
+// All four module APIs must be mapped, with at least three cases for every form.
+const moduleNames = ['abs_rel', 'ulps', 'check', 'first_passing', 'min_abs', 'min_rel',
+  'ulp_error', 'signed_ulp_error', 'max_ulp_error', 'l1_norm', 'l2_norm',
+  'rel_l1_error', 'rel_l2_error', 'rel_max_error', 'max_abs_error', 'max_ulp_distance'];
+const batchNames = ['abs_error_batch', 'rel_error_batch', 'ulp_size_batch',
+  'ulp_error_batch', 'signed_ulp_error_batch'];
+for (const name of [...moduleNames.flatMap(n => [n, `${n}_f32`]), ...batchNames]) {
+  assert.ok((counts.get(name) ?? 0) >= 3, `missing module mapping: ${name}`);
+}
+for (const module of ['tolerance', 'fractional', 'batch', 'vector']) {
+  const source = readFileSync(`blood/verify/${module}.blood`, 'utf8');
+  for (const [, name] of source.matchAll(/pub fn (\w+)\(/g)) {
+    assert.ok(counts.has(name), `${module}: ported function without table lines: ${name}`);
+  }
+}
+// Fixture input coverage is independent of the Rust example and of Blood's fingerprint.
+for (const file of ['tests/fixtures/exact.tsv', 'tests/fixtures/values.tsv',
+  'tests/fixtures/fft.tsv', 'tests/fixtures/solar.tsv', 'tests/data/vector_l1.tsv']) {
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    const [name, type, args] = line.split('\t');
+    if (!moduleNames.includes(name)) continue;
+    const form = name + (type === 'f32' ? '_f32' : '');
+    const input = args.replaceAll('0x', '').replaceAll('-', '');
+    assert.ok(inputs.has(`${form}\t${input}`), `${file}: missing ${form} ${input}`);
+  }
+}
+for (const file of ['exact', 'values', 'fft', 'solar']) {
+  for (const line of readFileSync(`tests/fixtures/${file}.tsv`, 'utf8').split('\n')) {
+    const [name, type, args] = line.split('\t');
+    if (type !== 'f64' || !batchNames.includes(`${name}_batch`)) continue;
+    const [a, b = ''] = args.replaceAll('0x', '').split(',');
+    assert.ok(inputs.has(`${name}_batch\t${a}|${b}|c01c000000000000`), `missing batch fixture: ${line}`);
+  }
+}
 // These unit-test edges supplement fixture coverage and catch accidental catalog omissions.
 for (const key of ['ulp_size\t0020000000000000', 'ulp_size_f32\t7f7fffff', 'class_f32\t807fffff', 'class_f32\tff800000', 'class\t7ff0000000000001', 'class_match\t7ff0000000000000,7fefffffffffffff', 'abs_error_f32\t3f800000,7f800000']) {
   assert.ok(inputs.has(key), `Rust unit-test edge: ${key}`);
