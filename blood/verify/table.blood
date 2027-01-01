@@ -1,0 +1,117 @@
+// Not ported: read_file: it reads a file through the file capability; the replay table reads no file and the Blood library takes its text as an argument.
+namespace ricemath_verify
+
+// Native translation of src/table.rs: a tab-separated table over text held by the caller.
+@derive(Eq)
+pub struct Table { priv text: str, priv columns: str, priv column_line: u64, priv width: u64, priv count: u64 }
+
+pub struct Records { priv lines: Vec<str>, priv cursor: u64 }
+
+@derive(Eq)
+pub struct Record { priv line: u64, priv text: str }
+
+// Equivalent of `str::split_terminator('\n')`: a final empty piece is dropped.
+priv fn table_lines(text: str) -> Vec<str> {
+    let pieces = std.text.split(text, "\n")
+    let out: Vec<str> = Vec.new()
+    for i in 0u64..pieces.len() {
+        if i + 1 == pieces.len() && pieces[i].is_empty() { break }
+        out.push(pieces[i].clone())
+    }
+    out
+}
+
+priv fn strip_cr(line: str) -> str {
+    if line.len() > 0 && line.byte(line.len() - 1) == 13 { return line[0..line.len() - 1].clone() }
+    line.clone()
+}
+
+priv fn is_comment(line: str) -> bool { line.len() > 0 && line.byte(0) == 35 }
+
+pub fn parse_table(text: str) -> Table fails { Error } {
+    let lines = table_lines(text)
+    let column_line: u64 = 0
+    let columns = ""
+    let found = false
+    let next: u64 = 0
+    while next < lines.len() {
+        let index = next
+        next = next + 1
+        column_line = index + 1
+        let line = strip_cr(lines[index])
+        if !is_comment(line) { columns = line; found = true; break }
+    }
+    if !found { fail .Format { line: column_line + 1, reason: "missing column line" } }
+    let names = std.text.split(columns, "\t")
+    let width: u64 = 0
+    for index in 0u64..names.len() {
+        let repeated = false
+        for prior in 0u64..index { if names[prior] == names[index] { repeated = true } }
+        if names[index].is_empty() || repeated {
+            fail .Format { line: column_line, reason: "empty or repeated column name" }
+        }
+        width = width + 1
+    }
+    let count: u64 = 0
+    for index in next..lines.len() {
+        let line = strip_cr(lines[index])
+        if is_comment(line) { continue }
+        if line.is_empty() || std.text.split(line, "\t").len() != width {
+            fail .Format { line: index + 1, reason: "empty record or wrong field count" }
+        }
+        count = count + 1
+    }
+    Table { text: text.clone(), columns: columns.clone(), column_line, width, count }
+}
+
+pub fn Table.header_lines(t: Table) -> u64 { t.column_line - 1 }
+
+pub fn Table.header(t: Table) -> Vec<str> {
+    let lines = table_lines(t.text)
+    let out: Vec<str> = Vec.new()
+    for i in 0u64..t.column_line - 1 { out.push(strip_cr(lines[i])) }
+    out
+}
+
+pub fn Table.column_count(t: Table) -> u64 { t.width }
+
+pub fn Table.column(t: Table, name: str) -> Option<u64> {
+    let names = std.text.split(t.columns, "\t")
+    for i in 0u64..names.len() { if names[i] == name { return .Some(i) } }
+    .None
+}
+
+pub fn Table.column_name(t: Table, index: u64) -> Option<str> {
+    let names = std.text.split(t.columns, "\t")
+    if index < names.len() { return .Some(names[index].clone()) }
+    .None
+}
+
+pub fn Table.record_count(t: Table) -> u64 { t.count }
+
+pub fn Table.records(t: Table) -> Records {
+    Records { lines: table_lines(t.text), cursor: t.column_line }
+}
+
+pub fn Records.next(mut r: Records) -> Option<Record> {
+    while r.cursor < r.lines.len() {
+        let index = r.cursor
+        r.cursor = index + 1
+        let text = strip_cr(r.lines[index])
+        if !is_comment(text) { return .Some(Record { line: index + 1, text }) }
+    }
+    .None
+}
+
+pub fn Record.line(r: Record) -> u64 { r.line }
+
+pub fn Record.field(r: Record, index: u64) -> Option<str> {
+    let parts = std.text.split(r.text, "\t")
+    if index < parts.len() { return .Some(parts[index].clone()) }
+    .None
+}
+
+pub fn Record.get(r: Record, t: Table, name: str) -> Option<str> {
+    let .Some(index) = t.column(name) else { return .None }
+    r.field(index)
+}

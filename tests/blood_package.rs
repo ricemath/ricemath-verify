@@ -124,7 +124,7 @@ fn native_package_boundaries() {
         if path.file_name().unwrap() == "package.blood" {
             assert!(!code.contains("ffi"));
         } else if path.starts_with(root().join("blood/verify")) {
-            assert!(code.starts_with("namespace ricemath_verify"));
+            assert!(code.trim_start().starts_with("namespace ricemath_verify"));
             if !path.to_string_lossy().ends_with("_tests.blood") {
                 assert!(!code.contains("std.sys."));
                 for name in [

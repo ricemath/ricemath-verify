@@ -56,7 +56,14 @@ const batchNames = ['abs_error_batch', 'rel_error_batch', 'ulp_size_batch',
 for (const name of [...moduleNames.flatMap(n => [n, `${n}_f32`]), ...batchNames]) {
   assert.ok((counts.get(name) ?? 0) >= 3, `missing module mapping: ${name}`);
 }
-for (const module of ['tolerance', 'fractional', 'batch', 'vector']) {
+const tableNames = ['parse_table', 'header_lines', 'header', 'column_count', 'column', 'column_name',
+  'record_count', 'records', 'line', 'field', 'get'];
+for (const name of tableNames) assert.ok((counts.get(name) ?? 0) >= 3, `missing table mapping: ${name}`);
+for (const line of readFileSync('tests/fixtures/exact.tsv', 'utf8').split('\n')) {
+  const [name, , args] = line.split('\t');
+  if (name === 'parse_table') assert.ok(inputs.has(`${name}\t${args}`), `exact: missing parse_table ${args}`);
+}
+for (const module of ['tolerance', 'fractional', 'batch', 'vector', 'table']) {
   const source = readFileSync(`blood/verify/${module}.blood`, 'utf8');
   for (const [, name] of source.matchAll(/pub fn (\w+)\(/g)) {
     assert.ok(counts.has(name), `${module}: ported function without table lines: ${name}`);
