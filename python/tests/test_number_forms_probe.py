@@ -9,8 +9,10 @@ import inspect
 import math
 import re
 import sys
+from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
+from types import ModuleType
 
 import pyrmathverify as v
 from pyrmathverify._functions import FUNCTIONS, factory
@@ -28,7 +30,7 @@ def _require(condition: object) -> None:
         raise AssertionError(message)
 
 
-def _refused(function: object, *args: object) -> None:
+def _refused(function: Callable[..., object], *args: object) -> None:
     """Require a Python conversion or arithmetic error for an invalid input."""
     try:
         function(*args)
@@ -45,13 +47,13 @@ def _examples(name: str, text: str) -> tuple:
     text = re.sub(r"Tolerance::AbsRel \{ abs: (.*?), rel: (.*?) \}", r"(0, \1, \2)", text)
     values = ast.literal_eval("(" + text + ",)")
     if name == "check":
-        values = (v.Tolerance(*values[0]), *values[1:])
+        return (v.Tolerance(*values[0]), *values[1:])
     if name == "first_passing":
-        values = ([v.Tolerance(*x) for x in values[0]], *values[1:])
+        return ([v.Tolerance(*x) for x in values[0]], *values[1:])
     return values
 
 
-def _map(value: object, convert: object) -> object:
+def _map(value: object, convert: Callable[[float], float]) -> object:
     """Convert only real leaves, preserving structural indices and record layout."""
     if isinstance(value, list):
         return [_map(x, convert) for x in value]
@@ -60,7 +62,7 @@ def _map(value: object, convert: object) -> object:
     return convert(value) if isinstance(value, float) else value
 
 
-def _narrow_example(name: str, args: tuple, numpy: object, *, has_f32: bool) -> None:
+def _narrow_example(name: str, args: tuple, numpy: ModuleType | None, *, has_f32: bool) -> None:
     """Compare explicit and automatic binary32 calls to the existing binding."""
     plain = getattr(v, name)
     if has_f32:

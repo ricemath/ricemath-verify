@@ -29,7 +29,9 @@ def _is_float32(value: object) -> bool:
 
 def _leaves(value: Dyn) -> list[Dyn]:
     """Inspect caller-owned composite inputs without changing their shape."""
-    if is_dataclass(value) and not isinstance(value, type):
+    if isinstance(value, type):
+        return [value]
+    if is_dataclass(value):
         return [
             x
             for field in fields(value)
@@ -90,7 +92,7 @@ def _ratio_call(name: str, values: list[Dyn]) -> Dyn:
     try:
         check(native(*inputs, *outputs, c.byref(detail)), detail)
     except VerifyError as error:
-        error_type = getattr(sys.modules[__package__], type(error).__name__)
+        error_type = getattr(sys.modules[__name__.rpartition(".")[0]], type(error).__name__)
         if isinstance(error, error_type):
             raise
         public = error_type(str(error))
