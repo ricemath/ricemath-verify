@@ -227,7 +227,103 @@ priv fn tolerance_route(name: str, args: str) -> str fails { ReplayError, std.Ma
     if name.len() > 4 && name[name.len() - 4..name.len()] == "_f32" { tolerance_f32(name, args)? } else { tolerance_f64(name, args)? }
 }
 
+
+priv fn vector_replay(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error } {
+    let parts = std.text.split(args, "|")
+    let a: Vec<f64> = Vec.new()
+    let b: Vec<f64> = Vec.new()
+    for x in split_list(parts[0]) { a.push(f64of(x)?) }
+    if parts.len() == 2 { for x in split_list(parts[1]) { b.push(f64of(x)?) } }
+    let e = a.view_of()
+    let g = b.view_of()
+    match name {
+        "l1_norm" => hx(ricemath_verify.l1_norm(e)?),
+        "l2_norm" => hx(ricemath_verify.l2_norm(e)?),
+        "rel_l1_error" => hx(ricemath_verify.rel_l1_error(e, g)?),
+        "rel_l2_error" => hx(ricemath_verify.rel_l2_error(e, g)?),
+        "rel_max_error" => hx(ricemath_verify.rel_max_error(e, g)?),
+        "max_abs_error" => {
+            let v = ricemath_verify.max_abs_error(e, g)?
+            let out = hx(v.0)
+            out.push("@"); out.push(decimal(v.1)); out
+        },
+        "max_ulp_distance" => {
+            let v = ricemath_verify.max_ulp_distance(e, g)?
+            let out = decimal(v.0)
+            out.push("@"); out.push(decimal(v.1)); out
+        },
+        _ => { fail .Invalid }
+    }
+}
+
+priv fn vector_replay_f32(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error } {
+    let parts = std.text.split(args, "|")
+    let a: Vec<f32> = Vec.new()
+    let b: Vec<f32> = Vec.new()
+    for x in split_list(parts[0]) { a.push(f32of(x)?) }
+    if parts.len() == 2 { for x in split_list(parts[1]) { b.push(f32of(x)?) } }
+    let e = a.view_of()
+    let g = b.view_of()
+    match name {
+        "l1_norm_f32" => hx_f32(ricemath_verify.l1_norm_f32(e)?),
+        "l2_norm_f32" => hx_f32(ricemath_verify.l2_norm_f32(e)?),
+        "rel_l1_error_f32" => hx_f32(ricemath_verify.rel_l1_error_f32(e, g)?),
+        "rel_l2_error_f32" => hx_f32(ricemath_verify.rel_l2_error_f32(e, g)?),
+        "rel_max_error_f32" => hx_f32(ricemath_verify.rel_max_error_f32(e, g)?),
+        "max_abs_error_f32" => {
+            let v = ricemath_verify.max_abs_error_f32(e, g)?
+            let out = hx_f32(v.0)
+            out.push("@"); out.push(decimal(v.1)); out
+        },
+        "max_ulp_distance_f32" => {
+            let v = ricemath_verify.max_ulp_distance_f32(e, g)?
+            let out = decimal(v.0)
+            out.push("@"); out.push(decimal(v.1)); out
+        },
+        _ => { fail .Invalid }
+    }
+}
+
+priv fn batch_replay(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow } {
+    let parts = std.text.split(args, "|")
+    if parts.len() != 3 { fail .Invalid }
+    let a: Vec<f64> = Vec.new()
+    let b: Vec<f64> = Vec.new()
+    let output: Vec<f64> = Vec.new()
+    for x in split_list(parts[0]) { a.push(f64of(x)?) }
+    for x in split_list(parts[1]) { b.push(f64of(x)?) }
+    for x in split_list(parts[2]) { output.push(f64of(x)?) }
+    let e = a.view_of()
+    let g = b.view_of()
+    let dest = output.slice_mut(0, output.len())
+    let result = match name {
+        "abs_error_batch" => try ricemath_verify.abs_error_batch(e, g, mut dest),
+        "rel_error_batch" => try ricemath_verify.rel_error_batch(e, g, mut dest),
+        "ulp_error_batch" => try ricemath_verify.ulp_error_batch(e, g, mut dest),
+        "signed_ulp_error_batch" => try ricemath_verify.signed_ulp_error_batch(e, g, mut dest),
+        "ulp_size_batch" => try ricemath_verify.ulp_size_batch(e, mut dest),
+        _ => { fail .Invalid }
+    }
+    let out = ""
+    for i in 0u64..output.len() {
+        if i != 0 { out.push(",") }
+        out.push(hx(output[i]))
+    }
+    out.push("|")
+    match result {
+        .Ok(_) => out.push("ok"),
+        .Err(e) => std.Show.show(e, mut out)
+    }
+    out
+}
+
 priv fn compute(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error, ricemath_verify.WriteError } {
+    match name {
+        "l1_norm" | "l2_norm" | "rel_l1_error" | "rel_l2_error" | "rel_max_error" | "max_abs_error" | "max_ulp_distance" => { return vector_replay(name, args)? },
+        "l1_norm_f32" | "l2_norm_f32" | "rel_l1_error_f32" | "rel_l2_error_f32" | "rel_max_error_f32" | "max_abs_error_f32" | "max_ulp_distance_f32" => { return vector_replay_f32(name, args)? },
+        "abs_error_batch" | "rel_error_batch" | "ulp_error_batch" | "signed_ulp_error_batch" | "ulp_size_batch" => { return batch_replay(name, args)? },
+        _ => {}
+    }
     let pair = std.text.split(args, ",")
     let a = pair[0]
     let b = if pair.len() == 2 { pair[1] } else { a }
@@ -370,9 +466,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     0
 }
 
-priv const INPUT_COUNT: u64 = 27613
-priv const INPUT_FINGERPRINT: u64 = 11676553926352194103
-priv const COVERAGE: [(str, u64); 40] = [
+priv const INPUT_COUNT: u64 = 29954
+priv const INPUT_FINGERPRINT: u64 = 5938499977470613122
+priv const COVERAGE: [(str, u64); 59] = [
     ("ulp_distance", 867),
     ("ulp_distance_f32", 866),
     ("ulp_size", 71),
@@ -413,4 +509,23 @@ priv const COVERAGE: [(str, u64); 40] = [
     ("signed_ulp_error_f32", 3),
     ("max_ulp_error", 7),
     ("max_ulp_error_f32", 4),
+    ("ulp_size_batch", 176),
+    ("abs_error_batch", 281),
+    ("max_abs_error", 115),
+    ("max_abs_error_f32", 115),
+    ("rel_error_batch", 241),
+    ("ulp_error_batch", 159),
+    ("l2_norm", 94),
+    ("rel_l2_error", 115),
+    ("rel_max_error", 115),
+    ("l2_norm_f32", 94),
+    ("rel_l2_error_f32", 115),
+    ("rel_max_error_f32", 115),
+    ("l1_norm", 83),
+    ("rel_l1_error", 83),
+    ("max_ulp_distance", 83),
+    ("l1_norm_f32", 83),
+    ("rel_l1_error_f32", 83),
+    ("max_ulp_distance_f32", 83),
+    ("signed_ulp_error_batch", 108),
 ]

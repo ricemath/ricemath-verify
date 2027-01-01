@@ -1,0 +1,1 @@
+- Add native Blood batch and vector functions, typed errors and both vector precisions; replay all four tolerance, fractional, batch and vector modules against fresh Rust results.

@@ -1,0 +1,177 @@
+namespace ricemath_verify
+
+// Native translation of src/vector.rs. Each operation rounds in its input type.
+
+priv fn vector_check(name: str, x: [f64]) fails { Error } {
+    if x.len() == 0 { fail .InvalidInput { name: name.clone(), reason: "must not be empty" } }
+    for a in x { finite_input(name, a)? }
+}
+
+priv fn vector_pair(expected: [f64], got: [f64]) fails { Error } {
+    vector_check("expected", expected)?
+    if got.len() != expected.len() { fail .InvalidInput { name: "got", reason: "must have the length of expected" } }
+    for a in got { finite_input("got", a)? }
+}
+
+priv fn vector_max(x: [f64]) -> f64 {
+    let m = 0.0f64
+    for a in x { let b = std.f64.abs(a); if b > m { m = b } }
+    m
+}
+
+priv fn vector_norm(x: [f64], kind: u8) -> f64 fails { Error } {
+    let m = vector_max(x)
+    if kind == 0 { return m }
+    let total = 0.0f64
+    if kind == 1 {
+        for a in x { total = total + std.f64.abs(a) }
+        return finite_value(total)?
+    }
+    if m == 0.0f64 { return 0.0f64 }
+    for a in x {
+        let q = std.f64.abs(a) / m
+        total = total + q * q
+    }
+    finite_value(m * std.f64.sqrt(total))?
+}
+
+pub fn l1_norm(x: [f64]) -> f64 fails { Error } {
+    vector_check("x", x)?
+    vector_norm(x, 1)?
+}
+
+pub fn l2_norm(x: [f64]) -> f64 fails { Error } {
+    vector_check("x", x)?
+    vector_norm(x, 2)?
+}
+
+priv fn vector_relative(expected: [f64], got: [f64], kind: u8) -> f64 fails { Error } {
+    vector_pair(expected, got)?
+    if vector_max(expected) == 0.0f64 {
+        fail .InvalidInput { name: "expected", reason: "must not be all 0 for a relative error" }
+    }
+    let d: Vec<f64> = Vec.new()
+    for i in 0u64..expected.len() { d.push(finite_value(got[i] - expected[i])?) }
+    let numerator = vector_norm(d.view_of(), kind)?
+    let denominator = vector_norm(expected, kind)?
+    finite_value(numerator / denominator)?
+}
+
+pub fn rel_l1_error(expected: [f64], got: [f64]) -> f64 fails { Error } {
+    vector_relative(expected, got, 1)?
+}
+pub fn rel_l2_error(expected: [f64], got: [f64]) -> f64 fails { Error } {
+    vector_relative(expected, got, 2)?
+}
+pub fn rel_max_error(expected: [f64], got: [f64]) -> f64 fails { Error } {
+    vector_relative(expected, got, 0)?
+}
+
+pub fn max_abs_error(expected: [f64], got: [f64]) -> (f64, u64) fails { Error } {
+    vector_pair(expected, got)?
+    let best = 0.0f64
+    let at: u64 = 0
+    for i in 0u64..expected.len() {
+        let d = std.f64.abs(finite_value(got[i] - expected[i])?)
+        if d > best { best = d; at = i }
+    }
+    (best, at)
+}
+
+pub fn max_ulp_distance(expected: [f64], got: [f64]) -> (u64, u64) fails { Error } {
+    vector_pair(expected, got)?
+    let best: u64 = 0
+    let at: u64 = 0
+    for i in 0u64..expected.len() {
+        let d = ulp_distance(expected[i], got[i]) ?? { fail .NoValue { reason: "finite pair has no ULP distance" } }
+        if d > best { best = d; at = i }
+    }
+    (best, at)
+}
+
+priv fn vector_check_f32(name: str, x: [f32]) fails { Error } {
+    if x.len() == 0 { fail .InvalidInput { name: name.clone(), reason: "must not be empty" } }
+    for a in x { finite_input_f32(name, a)? }
+}
+
+priv fn vector_pair_f32(expected: [f32], got: [f32]) fails { Error } {
+    vector_check_f32("expected", expected)?
+    if got.len() != expected.len() { fail .InvalidInput { name: "got", reason: "must have the length of expected" } }
+    for a in got { finite_input_f32("got", a)? }
+}
+
+priv fn vector_max_f32(x: [f32]) -> f32 {
+    let m = 0.0f32
+    for a in x { let b = std.f32.abs(a); if b > m { m = b } }
+    m
+}
+
+priv fn vector_norm_f32(x: [f32], kind: u8) -> f32 fails { Error } {
+    let m = vector_max_f32(x)
+    if kind == 0 { return m }
+    let total = 0.0f32
+    if kind == 1 {
+        for a in x { total = total + std.f32.abs(a) }
+        return finite_value_f32(total)?
+    }
+    if m == 0.0f32 { return 0.0f32 }
+    for a in x {
+        let q = std.f32.abs(a) / m
+        total = total + q * q
+    }
+    finite_value_f32(m * std.f32.sqrt(total))?
+}
+
+pub fn l1_norm_f32(x: [f32]) -> f32 fails { Error } {
+    vector_check_f32("x", x)?
+    vector_norm_f32(x, 1)?
+}
+
+pub fn l2_norm_f32(x: [f32]) -> f32 fails { Error } {
+    vector_check_f32("x", x)?
+    vector_norm_f32(x, 2)?
+}
+
+priv fn vector_relative_f32(expected: [f32], got: [f32], kind: u8) -> f32 fails { Error } {
+    vector_pair_f32(expected, got)?
+    if vector_max_f32(expected) == 0.0f32 {
+        fail .InvalidInput { name: "expected", reason: "must not be all 0 for a relative error" }
+    }
+    let d: Vec<f32> = Vec.new()
+    for i in 0u64..expected.len() { d.push(finite_value_f32(got[i] - expected[i])?) }
+    let numerator = vector_norm_f32(d.view_of(), kind)?
+    let denominator = vector_norm_f32(expected, kind)?
+    finite_value_f32(numerator / denominator)?
+}
+
+pub fn rel_l1_error_f32(expected: [f32], got: [f32]) -> f32 fails { Error } {
+    vector_relative_f32(expected, got, 1)?
+}
+pub fn rel_l2_error_f32(expected: [f32], got: [f32]) -> f32 fails { Error } {
+    vector_relative_f32(expected, got, 2)?
+}
+pub fn rel_max_error_f32(expected: [f32], got: [f32]) -> f32 fails { Error } {
+    vector_relative_f32(expected, got, 0)?
+}
+
+pub fn max_abs_error_f32(expected: [f32], got: [f32]) -> (f32, u64) fails { Error } {
+    vector_pair_f32(expected, got)?
+    let best = 0.0f32
+    let at: u64 = 0
+    for i in 0u64..expected.len() {
+        let d = std.f32.abs(finite_value_f32(got[i] - expected[i])?)
+        if d > best { best = d; at = i }
+    }
+    (best, at)
+}
+
+pub fn max_ulp_distance_f32(expected: [f32], got: [f32]) -> (u64, u64) fails { Error } {
+    vector_pair_f32(expected, got)?
+    let best: u64 = 0
+    let at: u64 = 0
+    for i in 0u64..expected.len() {
+        let d = ulp_distance_f32(expected[i], got[i]) ?? { fail .NoValue { reason: "finite pair has no ULP distance" } }
+        if d > best { best = d; at = i }
+    }
+    (best, at)
+}

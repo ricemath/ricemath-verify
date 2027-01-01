@@ -166,3 +166,29 @@ test('logarithm change-log entry joins exactly once', { timeout: 1000 }, () => {
   assert.equal(joined.status, 0, joined.stderr);
   assert.equal(joined.stdout.split(entry).length - 1, 1);
 });
+
+// Given the four-module port, the public API, timeout bounds and change log remain explicit.
+test('four module ports have native tests and no omitted public mappings', { timeout: 1000 }, () => {
+  const expected = {
+    tolerance: ['abs_rel', 'ulps', 'check', 'first_passing', 'min_abs', 'min_rel'],
+    fractional: ['ulp_error', 'signed_ulp_error', 'max_ulp_error'],
+    batch: ['abs_error_batch', 'rel_error_batch', 'ulp_size_batch', 'ulp_error_batch', 'signed_ulp_error_batch'],
+    vector: ['l1_norm', 'l2_norm', 'rel_l1_error', 'rel_l2_error', 'rel_max_error', 'max_abs_error', 'max_ulp_distance'],
+  };
+  for (const [module, names] of Object.entries(expected)) {
+    const source = readFileSync(`blood/verify/${module}.blood`, 'utf8');
+    const tests = readFileSync(`blood/verify/${module}_tests.blood`, 'utf8');
+    const forms = module === 'batch' ? names : names.flatMap(n => [n, `${n}_f32`]);
+    for (const name of forms) assert.ok(source.includes(`pub fn ${name}(`), `${module}: ${name}`);
+    assert.ok(tests.includes('@timeout(ms: 1000)'));
+    assert.equal((tests.match(/^test /gm) ?? []).length, (tests.match(/^@timeout\(ms: 1000\)/gm) ?? []).length);
+  }
+});
+test('four-module change-log entry joins exactly once', { timeout: 1000 }, () => {
+  const entry = readFileSync('CHANGELOG.d/blood-batch-vector.md', 'utf8').trim();
+  assert.ok(entry.startsWith('- '));
+  assert.equal(entry.split('\n').length, 1);
+  const joined = spawnSync('python3', ['-I', 'tools/parts.py', '--show', 'CHANGELOG.md'], { encoding: 'utf8', timeout: 1000 });
+  assert.equal(joined.status, 0, joined.stderr);
+  assert.equal(joined.stdout.split(entry).length - 1, 1);
+});

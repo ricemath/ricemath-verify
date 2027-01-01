@@ -1,0 +1,283 @@
+namespace ricemath_verify
+
+@timeout(ms: 1000)
+test "vector norms and errors" {
+    assert(l1_norm([3.0f64, -4.0f64])? == 7.0f64)
+    assert(l2_norm([3.0f64, -4.0f64])? == 5.0f64)
+    assert(rel_l1_error([2.0f64], [3.0f64])? == 0.5f64)
+    assert(rel_l2_error([2.0f64], [3.0f64])? == 0.5f64)
+    assert(rel_max_error([2.0f64], [3.0f64])? == 0.5f64)
+    assert(max_abs_error([1.0f64, 2.0f64, 3.0f64], [1.5f64, 4.0f64, 1.0f64])? == (2.0f64, 1))
+    assert(max_ulp_distance([0.0f64], [-0.0f64])? == (0, 0))
+}
+
+@timeout(ms: 1000)
+test "vector norms and errors_f32" {
+    assert(l1_norm_f32([3.0f32, -4.0f32])? == 7.0f32)
+    assert(l2_norm_f32([3.0f32, -4.0f32])? == 5.0f32)
+    assert(rel_l1_error_f32([2.0f32], [3.0f32])? == 0.5f32)
+    assert(rel_l2_error_f32([2.0f32], [3.0f32])? == 0.5f32)
+    assert(rel_max_error_f32([2.0f32], [3.0f32])? == 0.5f32)
+    assert(max_abs_error_f32([1.0f32, 2.0f32, 3.0f32], [1.5f32, 4.0f32, 1.0f32])? == (2.0f32, 1))
+    assert(max_ulp_distance_f32([0.0f32], [-0.0f32])? == (0, 0))
+}
+
+@timeout(ms: 1000)
+test "l1_norm validation and extremes" {
+    let empty: [f64] = []
+    let r = try l1_norm(empty)
+    assert(r == .Err(Error.InvalidInput { name: "x", reason: "must not be empty" }))
+    for bad in [std.f64.NAN, std.f64.INFINITY, -std.f64.INFINITY] {
+        let invalid = try l1_norm([1.0f64, bad])
+        assert(invalid == .Err(Error.InvalidInput { name: "x", reason: "must be finite" }))
+    }
+    assert(std.f64.to_bits(l1_norm([0.0f64, -0.0f64])?) == 0)
+    let overflow = try l1_norm([std.f64.MAX, std.f64.MAX])
+    assert(overflow == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+    let tiny = std.f64.from_bits(1)
+    assert(l1_norm([tiny])? == tiny)
+    let half_eps = 0.00000000000000011102230246251565f64
+    assert(l1_norm([1.0f64, half_eps, half_eps])? == 1.0f64)
+}
+
+@timeout(ms: 1000)
+test "l2_norm validation and extremes" {
+    let empty: [f64] = []
+    let r = try l2_norm(empty)
+    assert(r == .Err(Error.InvalidInput { name: "x", reason: "must not be empty" }))
+    for bad in [std.f64.NAN, std.f64.INFINITY, -std.f64.INFINITY] {
+        let invalid = try l2_norm([1.0f64, bad])
+        assert(invalid == .Err(Error.InvalidInput { name: "x", reason: "must be finite" }))
+    }
+    assert(std.f64.to_bits(l2_norm([0.0f64, -0.0f64])?) == 0)
+    let overflow = try l2_norm([std.f64.MAX, std.f64.MAX])
+    assert(overflow == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+    let tiny = std.f64.from_bits(1)
+    assert(l2_norm([tiny])? == tiny)
+    let half_eps = 0.00000000000000011102230246251565f64
+    assert(l2_norm([1.0f64, half_eps, half_eps])? == 1.0f64)
+}
+
+@timeout(ms: 1000)
+test "rel_l1_error validation order" {
+    let empty: [f64] = []
+    let a = try rel_l1_error(empty, empty)
+    assert(a == .Err(Error.InvalidInput { name: "expected", reason: "must not be empty" }))
+    let b = try rel_l1_error([std.f64.NAN], empty)
+    assert(b == .Err(Error.InvalidInput { name: "expected", reason: "must be finite" }))
+    let c = try rel_l1_error([0.0f64], [1.0f64, 2.0f64])
+    assert(c == .Err(Error.InvalidInput { name: "got", reason: "must have the length of expected" }))
+    let d = try rel_l1_error([1.0f64], [std.f64.INFINITY])
+    assert(d == .Err(Error.InvalidInput { name: "got", reason: "must be finite" }))
+    let zero = try rel_l1_error([0.0f64, -0.0f64], [1.0f64, 2.0f64])
+    assert(zero == .Err(Error.InvalidInput { name: "expected", reason: "must not be all 0 for a relative error" }))
+    assert(rel_l1_error([std.f64.from_bits(1)], [std.f64.from_bits(1)])? == 0.0f64)
+    let over = try rel_l1_error([-std.f64.MAX], [std.f64.MAX])
+    assert(over == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+}
+
+@timeout(ms: 1000)
+test "rel_l2_error validation order" {
+    let empty: [f64] = []
+    let a = try rel_l2_error(empty, empty)
+    assert(a == .Err(Error.InvalidInput { name: "expected", reason: "must not be empty" }))
+    let b = try rel_l2_error([std.f64.NAN], empty)
+    assert(b == .Err(Error.InvalidInput { name: "expected", reason: "must be finite" }))
+    let c = try rel_l2_error([0.0f64], [1.0f64, 2.0f64])
+    assert(c == .Err(Error.InvalidInput { name: "got", reason: "must have the length of expected" }))
+    let d = try rel_l2_error([1.0f64], [std.f64.INFINITY])
+    assert(d == .Err(Error.InvalidInput { name: "got", reason: "must be finite" }))
+    let zero = try rel_l2_error([0.0f64, -0.0f64], [1.0f64, 2.0f64])
+    assert(zero == .Err(Error.InvalidInput { name: "expected", reason: "must not be all 0 for a relative error" }))
+    assert(rel_l2_error([std.f64.from_bits(1)], [std.f64.from_bits(1)])? == 0.0f64)
+    let over = try rel_l2_error([-std.f64.MAX], [std.f64.MAX])
+    assert(over == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+}
+
+@timeout(ms: 1000)
+test "rel_max_error validation order" {
+    let empty: [f64] = []
+    let a = try rel_max_error(empty, empty)
+    assert(a == .Err(Error.InvalidInput { name: "expected", reason: "must not be empty" }))
+    let b = try rel_max_error([std.f64.NAN], empty)
+    assert(b == .Err(Error.InvalidInput { name: "expected", reason: "must be finite" }))
+    let c = try rel_max_error([0.0f64], [1.0f64, 2.0f64])
+    assert(c == .Err(Error.InvalidInput { name: "got", reason: "must have the length of expected" }))
+    let d = try rel_max_error([1.0f64], [std.f64.INFINITY])
+    assert(d == .Err(Error.InvalidInput { name: "got", reason: "must be finite" }))
+    let zero = try rel_max_error([0.0f64, -0.0f64], [1.0f64, 2.0f64])
+    assert(zero == .Err(Error.InvalidInput { name: "expected", reason: "must not be all 0 for a relative error" }))
+    assert(rel_max_error([std.f64.from_bits(1)], [std.f64.from_bits(1)])? == 0.0f64)
+    let over = try rel_max_error([-std.f64.MAX], [std.f64.MAX])
+    assert(over == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+}
+
+@timeout(ms: 1000)
+test "max_abs_error validation order" {
+    let empty: [f64] = []
+    let a = try max_abs_error(empty, empty)
+    assert(a == .Err(Error.InvalidInput { name: "expected", reason: "must not be empty" }))
+    let b = try max_abs_error([std.f64.NAN], empty)
+    assert(b == .Err(Error.InvalidInput { name: "expected", reason: "must be finite" }))
+    let c = try max_abs_error([0.0f64], [1.0f64, 2.0f64])
+    assert(c == .Err(Error.InvalidInput { name: "got", reason: "must have the length of expected" }))
+    let d = try max_abs_error([1.0f64], [std.f64.INFINITY])
+    assert(d == .Err(Error.InvalidInput { name: "got", reason: "must be finite" }))
+    let over = try max_abs_error([-std.f64.MAX], [std.f64.MAX])
+    assert(over == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+}
+
+@timeout(ms: 1000)
+test "max_ulp_distance validation order" {
+    let empty: [f64] = []
+    let a = try max_ulp_distance(empty, empty)
+    assert(a == .Err(Error.InvalidInput { name: "expected", reason: "must not be empty" }))
+    let b = try max_ulp_distance([std.f64.NAN], empty)
+    assert(b == .Err(Error.InvalidInput { name: "expected", reason: "must be finite" }))
+    let c = try max_ulp_distance([0.0f64], [1.0f64, 2.0f64])
+    assert(c == .Err(Error.InvalidInput { name: "got", reason: "must have the length of expected" }))
+    let d = try max_ulp_distance([1.0f64], [std.f64.INFINITY])
+    assert(d == .Err(Error.InvalidInput { name: "got", reason: "must be finite" }))
+    assert(max_ulp_distance([1.0f64, 1.0f64, 1.0f64], [1.0f64, 2.0f64, 2.0f64])? == (4503599627370496, 1))
+}
+
+@timeout(ms: 1000)
+test "l1_norm_f32 validation and extremes" {
+    let empty: [f32] = []
+    let r = try l1_norm_f32(empty)
+    assert(r == .Err(Error.InvalidInput { name: "x", reason: "must not be empty" }))
+    for bad in [std.f32.NAN, std.f32.INFINITY, -std.f32.INFINITY] {
+        let invalid = try l1_norm_f32([1.0f32, bad])
+        assert(invalid == .Err(Error.InvalidInput { name: "x", reason: "must be finite" }))
+    }
+    assert(std.f32.to_bits(l1_norm_f32([0.0f32, -0.0f32])?) == 0)
+    let overflow = try l1_norm_f32([std.f32.MAX, std.f32.MAX])
+    assert(overflow == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+    let tiny = std.f32.from_bits(1)
+    assert(l1_norm_f32([tiny])? == tiny)
+    let half_eps = 0.000000059604645f32
+    assert(l1_norm_f32([1.0f32, half_eps, half_eps])? == 1.0f32)
+}
+
+@timeout(ms: 1000)
+test "l2_norm_f32 validation and extremes" {
+    let empty: [f32] = []
+    let r = try l2_norm_f32(empty)
+    assert(r == .Err(Error.InvalidInput { name: "x", reason: "must not be empty" }))
+    for bad in [std.f32.NAN, std.f32.INFINITY, -std.f32.INFINITY] {
+        let invalid = try l2_norm_f32([1.0f32, bad])
+        assert(invalid == .Err(Error.InvalidInput { name: "x", reason: "must be finite" }))
+    }
+    assert(std.f32.to_bits(l2_norm_f32([0.0f32, -0.0f32])?) == 0)
+    let overflow = try l2_norm_f32([std.f32.MAX, std.f32.MAX])
+    assert(overflow == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+    let tiny = std.f32.from_bits(1)
+    assert(l2_norm_f32([tiny])? == tiny)
+    let half_eps = 0.000000059604645f32
+    assert(l2_norm_f32([1.0f32, half_eps, half_eps])? == 1.0f32)
+}
+
+@timeout(ms: 1000)
+test "rel_l1_error_f32 validation order" {
+    let empty: [f32] = []
+    let a = try rel_l1_error_f32(empty, empty)
+    assert(a == .Err(Error.InvalidInput { name: "expected", reason: "must not be empty" }))
+    let b = try rel_l1_error_f32([std.f32.NAN], empty)
+    assert(b == .Err(Error.InvalidInput { name: "expected", reason: "must be finite" }))
+    let c = try rel_l1_error_f32([0.0f32], [1.0f32, 2.0f32])
+    assert(c == .Err(Error.InvalidInput { name: "got", reason: "must have the length of expected" }))
+    let d = try rel_l1_error_f32([1.0f32], [std.f32.INFINITY])
+    assert(d == .Err(Error.InvalidInput { name: "got", reason: "must be finite" }))
+    let zero = try rel_l1_error_f32([0.0f32, -0.0f32], [1.0f32, 2.0f32])
+    assert(zero == .Err(Error.InvalidInput { name: "expected", reason: "must not be all 0 for a relative error" }))
+    assert(rel_l1_error_f32([std.f32.from_bits(1)], [std.f32.from_bits(1)])? == 0.0f32)
+    let over = try rel_l1_error_f32([-std.f32.MAX], [std.f32.MAX])
+    assert(over == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+}
+
+@timeout(ms: 1000)
+test "rel_l2_error_f32 validation order" {
+    let empty: [f32] = []
+    let a = try rel_l2_error_f32(empty, empty)
+    assert(a == .Err(Error.InvalidInput { name: "expected", reason: "must not be empty" }))
+    let b = try rel_l2_error_f32([std.f32.NAN], empty)
+    assert(b == .Err(Error.InvalidInput { name: "expected", reason: "must be finite" }))
+    let c = try rel_l2_error_f32([0.0f32], [1.0f32, 2.0f32])
+    assert(c == .Err(Error.InvalidInput { name: "got", reason: "must have the length of expected" }))
+    let d = try rel_l2_error_f32([1.0f32], [std.f32.INFINITY])
+    assert(d == .Err(Error.InvalidInput { name: "got", reason: "must be finite" }))
+    let zero = try rel_l2_error_f32([0.0f32, -0.0f32], [1.0f32, 2.0f32])
+    assert(zero == .Err(Error.InvalidInput { name: "expected", reason: "must not be all 0 for a relative error" }))
+    assert(rel_l2_error_f32([std.f32.from_bits(1)], [std.f32.from_bits(1)])? == 0.0f32)
+    let over = try rel_l2_error_f32([-std.f32.MAX], [std.f32.MAX])
+    assert(over == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+}
+
+@timeout(ms: 1000)
+test "rel_max_error_f32 validation order" {
+    let empty: [f32] = []
+    let a = try rel_max_error_f32(empty, empty)
+    assert(a == .Err(Error.InvalidInput { name: "expected", reason: "must not be empty" }))
+    let b = try rel_max_error_f32([std.f32.NAN], empty)
+    assert(b == .Err(Error.InvalidInput { name: "expected", reason: "must be finite" }))
+    let c = try rel_max_error_f32([0.0f32], [1.0f32, 2.0f32])
+    assert(c == .Err(Error.InvalidInput { name: "got", reason: "must have the length of expected" }))
+    let d = try rel_max_error_f32([1.0f32], [std.f32.INFINITY])
+    assert(d == .Err(Error.InvalidInput { name: "got", reason: "must be finite" }))
+    let zero = try rel_max_error_f32([0.0f32, -0.0f32], [1.0f32, 2.0f32])
+    assert(zero == .Err(Error.InvalidInput { name: "expected", reason: "must not be all 0 for a relative error" }))
+    assert(rel_max_error_f32([std.f32.from_bits(1)], [std.f32.from_bits(1)])? == 0.0f32)
+    let over = try rel_max_error_f32([-std.f32.MAX], [std.f32.MAX])
+    assert(over == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+}
+
+@timeout(ms: 1000)
+test "max_abs_error_f32 validation order" {
+    let empty: [f32] = []
+    let a = try max_abs_error_f32(empty, empty)
+    assert(a == .Err(Error.InvalidInput { name: "expected", reason: "must not be empty" }))
+    let b = try max_abs_error_f32([std.f32.NAN], empty)
+    assert(b == .Err(Error.InvalidInput { name: "expected", reason: "must be finite" }))
+    let c = try max_abs_error_f32([0.0f32], [1.0f32, 2.0f32])
+    assert(c == .Err(Error.InvalidInput { name: "got", reason: "must have the length of expected" }))
+    let d = try max_abs_error_f32([1.0f32], [std.f32.INFINITY])
+    assert(d == .Err(Error.InvalidInput { name: "got", reason: "must be finite" }))
+    let over = try max_abs_error_f32([-std.f32.MAX], [std.f32.MAX])
+    assert(over == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+}
+
+@timeout(ms: 1000)
+test "max_ulp_distance_f32 validation order" {
+    let empty: [f32] = []
+    let a = try max_ulp_distance_f32(empty, empty)
+    assert(a == .Err(Error.InvalidInput { name: "expected", reason: "must not be empty" }))
+    let b = try max_ulp_distance_f32([std.f32.NAN], empty)
+    assert(b == .Err(Error.InvalidInput { name: "expected", reason: "must be finite" }))
+    let c = try max_ulp_distance_f32([0.0f32], [1.0f32, 2.0f32])
+    assert(c == .Err(Error.InvalidInput { name: "got", reason: "must have the length of expected" }))
+    let d = try max_ulp_distance_f32([1.0f32], [std.f32.INFINITY])
+    assert(d == .Err(Error.InvalidInput { name: "got", reason: "must be finite" }))
+    assert(max_ulp_distance_f32([1.0f32, 1.0f32, 1.0f32], [1.0f32, 2.0f32, 2.0f32])? == (8388608, 1))
+}
+
+@timeout(ms: 1000)
+test "vector relative quotient overflow" {
+    let tiny = std.f64.from_bits(1)
+    let rel_l1_error_over = try rel_l1_error([tiny], [1.0f64])
+    assert(rel_l1_error_over == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+    let rel_l2_error_over = try rel_l2_error([tiny], [1.0f64])
+    assert(rel_l2_error_over == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+    let rel_max_error_over = try rel_max_error([tiny], [1.0f64])
+    assert(rel_max_error_over == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+}
+
+@timeout(ms: 1000)
+test "vector relative quotient overflow_f32" {
+    let tiny = std.f32.from_bits(1)
+    let rel_l1_error_over = try rel_l1_error_f32([tiny], [1.0f32])
+    assert(rel_l1_error_over == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+    let rel_l2_error_over = try rel_l2_error_f32([tiny], [1.0f32])
+    assert(rel_l2_error_over == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+    let rel_max_error_over = try rel_max_error_f32([tiny], [1.0f32])
+    assert(rel_max_error_over == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+}

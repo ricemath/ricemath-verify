@@ -1,0 +1,85 @@
+namespace ricemath_verify
+
+@timeout(ms: 1000)
+test "batch writes every element after the first failure" {
+    let output = [0.0f64, 0.0f64, 0.0f64]
+    let r = try abs_error_batch([1.0f64, std.f64.NAN, 2.0f64], [2.0f64, 1.0f64, 4.0f64], mut output)
+    assert(r == .Err(BatchError.Element { index: 1, error: Error.InvalidInput { name: "expected", reason: "must be finite" } }))
+    assert(output[0] == 1.0f64)
+    assert(std.f64.is_nan(output[1]))
+    assert(output[2] == 2.0f64)
+}
+
+priv fn test_batch_call(kind: u8, a: [f64], b: [f64], mut output: [f64]) fails { BatchError } {
+    match kind {
+        0 => abs_error_batch(a, b, mut output)?,
+        1 => rel_error_batch(a, b, mut output)?,
+        2 => ulp_error_batch(a, b, mut output)?,
+        3 => signed_ulp_error_batch(a, b, mut output)?,
+        _ => ulp_size_batch(a, mut output)?
+    }
+}
+
+@timeout(ms: 1000)
+test "batch lengths checked before writes" {
+    for kind in 0u8..5 {
+        let output = [-7.0f64]
+        let a = try test_batch_call(kind, [1.0f64, 2.0f64], [1.0f64], mut output)
+        let name = if kind == 4 { "output" } else { "got" }
+        assert(a == .Err(BatchError.Length { name: name.clone(), expected: 2, found: 1 }))
+        assert(output[0] == -7.0f64)
+        let b = try test_batch_call(kind, [], [], mut output)
+        assert(b == .Err(BatchError.Length { name: "output", expected: 0, found: 1 }))
+        assert(output[0] == -7.0f64)
+        let empty: [f64; 0] = []
+        test_batch_call(kind, [], [], mut empty)?
+    }
+}
+
+@timeout(ms: 1000)
+test "batch scalar bits at all Rust length boundaries" {
+    for kind in 0u8..5 {
+        for len in [0u64, 1u64, 63u64, 64u64, 65u64, 200u64] {
+            let a: Vec<f64> = Vec.new()
+            let b: Vec<f64> = Vec.new()
+            let output: Vec<f64> = Vec.new()
+            for i in 0u64..len {
+                let x = i.to_f64() + 1.0f64
+                a.push(x); b.push(x + std.f64.EPSILON * x); output.push(-7.0f64)
+            }
+            let dest = output.slice_mut(0, len)
+            test_batch_call(kind, a.view_of(), b.view_of(), mut dest)?
+            for i in 0u64..len {
+                assert(std.f64.to_bits(output[i]) == std.f64.to_bits(batch_scalar(a[i], b[i], kind)?))
+            }
+        }
+    }
+}
+
+@timeout(ms: 1000)
+test "batch all nonfinite arguments retain first failure and finish" {
+    for kind in 0u8..5 {
+        for bad in [std.f64.NAN, std.f64.INFINITY, -std.f64.INFINITY] {
+            for argument in 0u8..2 {
+                let a = [1.0f64, 1.0f64, 2.0f64]
+                let b = [2.0f64, 2.0f64, 4.0f64]
+                if argument == 0 { a[0] = bad; a[1] = bad } else { b[0] = bad; b[1] = bad }
+                let output = [-7.0f64, -7.0f64, -7.0f64]
+                let r = try test_batch_call(kind, a, b, mut output)
+                let scalar = try batch_scalar(a[0], b[0], kind)
+                match scalar {
+                    .Ok(_) => assert(r == .Ok(())),
+                    .Err(e) => {
+                        assert(r == .Err(BatchError.Element { index: 0, error: e.clone() }))
+                        assert(std.f64.is_nan(output[0])); assert(std.f64.is_nan(output[1]))
+                    }
+                }
+                assert(std.f64.to_bits(output[2]) == std.f64.to_bits(batch_scalar(a[2], b[2], kind)?))
+            }
+        }
+    }
+    let output = [0.0f64, 0.0f64, 0.0f64]
+    let zero = try rel_error_batch([1.0f64, 0.0f64, 2.0f64], [2.0f64, 1.0f64, 4.0f64], mut output)
+    assert(zero == .Err(BatchError.Element { index: 1, error: Error.InvalidInput { name: "expected", reason: "must not be 0 for a relative error; use abs_error" } }))
+    assert(output[0] == 1.0f64); assert(std.f64.is_nan(output[1])); assert(output[2] == 1.0f64)
+}
