@@ -1,12 +1,244 @@
 namespace check
 
-pub fn main() fails { ricemath_verify.Error, ricemath_verify.WriteError } {
-    assert(ricemath_verify.ulp_distance(0.0, -0.0) == .Some(0))
-    assert(ricemath_verify.ulp_size(1.0)? == std.f64.EPSILON)
-    let items = ricemath_verify.list("a,b", 44)?
-    assert(items.next() == .Some("a"))
-    assert(ricemath_verify.parse_f32("1.25")? == 1.25f32)
-    let text = ""
-    ricemath_verify.write_repr_f64(mut text, 1.25)?
-    assert(text == "1.25")
+@derive(Eq, Show)
+priv enum ReplayError { Invalid }
+
+priv fn decimal(n: u64) -> str {
+    let s = ""
+    std.text.push_u64(mut s, n)
+    s
 }
+
+priv fn hex(n: u64, width: u64) -> str {
+    let s = ""
+    let digits = "0123456789abcdef"
+    for i in 0u64..width {
+        let digit = (n >> ((width - i - 1) * 4)) & 15
+        s.push(digits[digit..digit + 1])
+    }
+    s
+}
+
+priv fn bits(s: str) -> u64 fails { std.Malformed, std.Overflow } {
+    std.num.parse_u64_radix(s, 16)?
+}
+
+priv fn escape(s: str) -> str {
+    let out = ""
+    let start: u64 = 0
+    for i in 0u64..s.len() {
+        let replacement = match s.byte(i) {
+            92 => "\\\\", 9 => "\\t", 10 => "\\n", 13 => "\\r", _ => ""
+        }
+        if replacement != "" {
+            out.push(s[start..i])
+            out.push(replacement)
+            start = i + 1
+        }
+    }
+    out.push(s[start..s.len()])
+    out
+}
+
+priv fn unescape(s: str) -> str fails { ReplayError } {
+    let out = ""
+    let i: u64 = 0
+    let start: u64 = 0
+    while i < s.len() {
+        if s.byte(i) == 92 {
+            out.push(s[start..i])
+            i = i + 1
+            if i == s.len() { fail .Invalid }
+            out.push(match s.byte(i) {
+                92 => "\\", 116 => "\t", 110 => "\n", 114 => "\r", _ => { fail .Invalid }
+            })
+            start = i + 1
+        }
+        i = i + 1
+    }
+    out.push(s[start..s.len()])
+    out
+}
+
+priv fn error(e: ricemath_verify.Error) -> str {
+    let s = match e {
+        .InvalidInput { name, reason } => { let text = "InvalidInput:"; text.push(name); text },
+        .NoValue { reason } => "NoValue",
+        .Format { line, reason } => { let text = "Format:"; text.push(decimal(line)); text },
+        .Io { reason } => "Io"
+    }
+    s.push("|")
+    std.Show.show(e, mut s)
+    s
+}
+
+@derive(Copy)
+priv struct Refuse {}
+impl ricemath_verify.Write for Refuse {
+    fn write_str(mut w: Refuse, text: str) fails { ricemath_verify.WriteError } { fail .Failed }
+}
+
+priv fn compute(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error, ricemath_verify.WriteError } {
+    let pair = std.text.split(args, ",")
+    let a = pair[0]
+    let b = if pair.len() == 2 { pair[1] } else { a }
+    match name {
+        "ulp_distance" => match ricemath_verify.ulp_distance(std.f64.from_bits(bits(a)?), std.f64.from_bits(bits(b)?)) {
+            .Some(n) => decimal(n), .None => "none"
+        },
+        "ulp_distance_f32" => match ricemath_verify.ulp_distance_f32(std.f32.from_bits(bits(a)?.to_u32()), std.f32.from_bits(bits(b)?.to_u32())) {
+            .Some(n) => decimal(n), .None => "none"
+        },
+        "ulp_size" => hex(std.f64.to_bits(ricemath_verify.ulp_size(std.f64.from_bits(bits(a)?))?), 16),
+        "ulp_size_f32" => hex(std.f32.to_bits(ricemath_verify.ulp_size_f32(std.f32.from_bits(bits(a)?.to_u32()))?).to_u64(), 8),
+        "class" => ricemath_verify.class(std.f64.from_bits(bits(a)?)).name(),
+        "class_f32" => ricemath_verify.class_f32(std.f32.from_bits(bits(a)?.to_u32())).name(),
+        "class_match" => if ricemath_verify.class_match(std.f64.from_bits(bits(a)?), std.f64.from_bits(bits(b)?)) { "true" } else { "false" },
+        "class_match_f32" => if ricemath_verify.class_match_f32(std.f32.from_bits(bits(a)?.to_u32()), std.f32.from_bits(bits(b)?.to_u32())) { "true" } else { "false" },
+        "abs_error" => hex(std.f64.to_bits(ricemath_verify.abs_error(std.f64.from_bits(bits(a)?), std.f64.from_bits(bits(b)?))?), 16),
+        "abs_error_f32" => hex(std.f32.to_bits(ricemath_verify.abs_error_f32(std.f32.from_bits(bits(a)?.to_u32()), std.f32.from_bits(bits(b)?.to_u32()))?).to_u64(), 8),
+        "rel_error" => hex(std.f64.to_bits(ricemath_verify.rel_error(std.f64.from_bits(bits(a)?), std.f64.from_bits(bits(b)?))?), 16),
+        "rel_error_f32" => hex(std.f32.to_bits(ricemath_verify.rel_error_f32(std.f32.from_bits(bits(a)?.to_u32()), std.f32.from_bits(bits(b)?.to_u32()))?).to_u64(), 8),
+        "parse_f64" => hex(std.f64.to_bits(ricemath_verify.parse_f64(args)?), 16),
+        "parse_f32" => hex(std.f32.to_bits(ricemath_verify.parse_f32(args)?).to_u64(), 8),
+        "parse_f64_f32" => hex(std.f32.to_bits(ricemath_verify.parse_f64_f32(args)?).to_u64(), 8),
+        "parse_expect" => match ricemath_verify.parse_expect(args)? {
+            .Value => "value", .NoValue => "NoValue", .Io => "Io",
+            .InvalidInput(n) => { let s = "InvalidInput:"; s.push(n); s },
+            .Format(n) => { let s = "Format:"; s.push(decimal(n)); s }
+        },
+        "list" => {
+            let pieces = std.text.split(args, "|")
+            if pieces.len() < 2 { fail .Invalid }
+            let separator = std.num.parse_u64(pieces[0])?
+            if separator > 0x10ffff { fail .Invalid }
+            let text = args[pieces[0].len() + 1..args.len()].clone()
+            let items = ricemath_verify.list(text, separator.to_u32())?
+            let joined = ""
+            let count: u64 = 0
+            while items.next() is .Some(item) {
+                if count != 0 { joined.push("|") }
+                joined.push(item)
+                count = count + 1
+            }
+            let out = decimal(count)
+            out.push(":")
+            out.push(joined)
+            out
+        },
+        "write_repr_f64" | "write_repr_f32" => {
+            let pieces = std.text.split(args, "|")
+            let value = bits(pieces[0])?
+            let text = ""
+            if pieces.len() == 2 {
+                if pieces[1] != "refuse" { fail .Invalid }
+                let writer = Refuse {}
+                if name == "write_repr_f64" { ricemath_verify.write_repr_f64(mut writer, std.f64.from_bits(value))? }
+                else { ricemath_verify.write_repr_f32(mut writer, std.f32.from_bits(value.to_u32()))? }
+            } else if name == "write_repr_f64" { ricemath_verify.write_repr_f64(mut text, std.f64.from_bits(value))? }
+            else { ricemath_verify.write_repr_f32(mut text, std.f32.from_bits(value.to_u32()))? }
+            text
+        },
+        "error" => error(match args {
+            "InvalidInput" => .InvalidInput { name: "x", reason: "must be finite" },
+            "NoValue" => .NoValue { reason: "the result is not a finite value of the type" },
+            "Format" => .Format { line: 2, reason: "r" },
+            "Io" => .Io { reason: "r" }, _ => { fail .Invalid }
+        }),
+        _ => { fail .Invalid }
+    }
+}
+
+priv fn actual(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow } {
+    compute(name, args) catch {
+        ricemath_verify.Error.InvalidInput { name, reason } => error(.InvalidInput { name: name.clone(), reason: reason.clone() }),
+        ricemath_verify.Error.NoValue { reason } => error(.NoValue { reason: reason.clone() }),
+        ricemath_verify.Error.Format { line, reason } => error(.Format { line, reason: reason.clone() }),
+        ricemath_verify.Error.Io { reason } => error(.Io { reason: reason.clone() }),
+        ricemath_verify.WriteError.Failed => "WriteError",
+        _ => ?
+    }
+}
+
+// Input-only ordered fingerprint: checks the catalog, including repeated fixture cases.
+// Results are computed above and are never included in this fingerprint.
+@overflow(wrap)
+priv fn fingerprint(hash: u64, text: str) -> u64 {
+    let h = hash
+    for i in 0u64..text.len() { h = (h ^ text.byte(i).to_u64()) * 1099511628211 }
+    h
+}
+
+priv fn replay(text: str) -> u64 needs { std.sys.Stdio } fails { ReplayError, std.Malformed, std.Overflow } {
+    let counts: Map<str, u64> = Map.new()
+    let hash: u64 = 14695981039346656037
+    let total: u64 = 0
+    let lines = std.text.split(text, "\n")
+    for i in 0u64..lines.len() {
+        let line = lines[i]
+        if i + 1 == lines.len() && line == "" { break }
+        let fields = std.text.split(line, "\t")
+        if fields.len() != 3 { fail .Invalid }
+        let name = fields[0]
+        let args = unescape(fields[1])?
+        let got = escape(actual(name, args)?)
+        if got != fields[2] {
+            std.sys.Stdio.eprintln("mismatch $name inputs=${fields[1]} expected=${fields[2]} got=$got")
+            fail .Invalid
+        }
+        counts.insert(name.clone(), (counts.get(name) ?? 0) + 1)
+        hash = fingerprint(fingerprint(fingerprint(fingerprint(hash, name), "\t"), fields[1]), "\n")
+        total = total + 1
+    }
+    if hash != INPUT_FINGERPRINT { fail .Invalid }
+    for expected in COVERAGE {
+        if (counts.get(expected.0) ?? 0) != expected.1 { fail .Invalid }
+    }
+    if total != INPUT_COUNT { fail .Invalid }
+    total
+}
+
+pub fn main() -> i32 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let path = std.sys.Env.arg(0) ?? "../table.tsv"
+    let text = std.sys.Fs.read_text(path) catch {
+        std.sys.IoError | std.Malformed => {
+            std.sys.Stdio.eprintln("ERROR: the Blood functions and the table could not be compared (unreadable table)")
+            return 1
+        }
+    }
+    let count = replay(text) catch {
+        ReplayError.Invalid | std.Malformed | std.Overflow => {
+            std.sys.Stdio.eprintln("ERROR: the Blood functions and the table differ or have incomplete or duplicate cases")
+            return 1
+        }
+    }
+    let writer = std.io.StdoutWriter.new()
+    writer.write_str("compared $count lines\n") catch { std.sys.IoError => { return 1 } }
+    writer.finish() catch { std.sys.IoError => { return 1 } }
+    0
+}
+
+priv const INPUT_COUNT: u64 = 5308
+priv const INPUT_FINGERPRINT: u64 = 12958844194991874315
+priv const COVERAGE: [(str, u64); 20] = [
+    ("ulp_distance", 864),
+    ("ulp_distance_f32", 864),
+    ("ulp_size", 68),
+    ("ulp_size_f32", 68),
+    ("class", 68),
+    ("class_f32", 68),
+    ("class_match", 800),
+    ("class_match_f32", 800),
+    ("abs_error", 179),
+    ("abs_error_f32", 179),
+    ("parse_f64", 242),
+    ("parse_f32", 242),
+    ("parse_expect", 24),
+    ("list", 80),
+    ("write_repr_f64", 226),
+    ("rel_error", 139),
+    ("rel_error_f32", 139),
+    ("parse_f64_f32", 85),
+    ("write_repr_f32", 169),
+    ("error", 4),
+]
