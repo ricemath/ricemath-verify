@@ -2329,8 +2329,14 @@ fn parse_axis(s: &str) -> Result<histogram::Axis, Box<dyn core::error::Error>> {
         Ok(f64::from_bits(u64::from_str_radix(p[i], 16)?))
     };
     match p[0] {
-        "linear" => Ok(histogram::Axis::Linear { lo: end(1)?, hi: end(2)? }),
-        "log10" => Ok(histogram::Axis::Log10 { lo: end(1)?, hi: end(2)? }),
+        "linear" => Ok(histogram::Axis::Linear {
+            lo: end(1)?,
+            hi: end(2)?,
+        }),
+        "log10" => Ok(histogram::Axis::Log10 {
+            lo: end(1)?,
+            hi: end(2)?,
+        }),
         _ => Err("unknown axis".into()),
     }
 }
@@ -2360,7 +2366,11 @@ fn x_bin_result(name: &str, args: &str) -> Result<String, Box<dyn core::error::E
 
 fn error_bin_result(args: &str) -> Result<String, Box<dyn core::error::Error>> {
     let (bins, ulps) = args.split_once(',').ok_or("bad error_bin line")?;
-    let ulps = if ulps == "none" { None } else { Some(ulps.parse()?) };
+    let ulps = if ulps == "none" {
+        None
+    } else {
+        Some(ulps.parse()?)
+    };
     Ok(result(histogram::error_bin(bins.parse()?, ulps), |v| {
         v.to_string()
     }))
@@ -2371,18 +2381,21 @@ fn histogram_run<const X: usize, const Y: usize>(
     name: &str,
     parts: &[&str],
 ) -> Result<String, Box<dyn core::error::Error>> {
-    let fill = |axis: &str, adds: &str| -> Result<Result<histogram::Histogram<X, Y>, Error>, Box<dyn core::error::Error>> {
-        let mut h = match histogram::Histogram::<X, Y>::new(parse_axis(axis)?) {
-            Ok(h) => h,
-            Err(e) => return Ok(Err(e)),
+    let fill =
+        |axis: &str,
+         adds: &str|
+         -> Result<Result<histogram::Histogram<X, Y>, Error>, Box<dyn core::error::Error>> {
+            let mut h = match histogram::Histogram::<X, Y>::new(parse_axis(axis)?) {
+                Ok(h) => h,
+                Err(e) => return Ok(Err(e)),
+            };
+            for add in adds.split(';').filter(|a| !a.is_empty()) {
+                let (x, u) = add.split_once(':').ok_or("bad add")?;
+                let ulps = if u == "none" { None } else { Some(u.parse()?) };
+                h.add(f64::from_bits(u64::from_str_radix(x, 16)?), ulps);
+            }
+            Ok(Ok(h))
         };
-        for add in adds.split(';').filter(|a| !a.is_empty()) {
-            let (x, u) = add.split_once(':').ok_or("bad add")?;
-            let ulps = if u == "none" { None } else { Some(u.parse()?) };
-            h.add(f64::from_bits(u64::from_str_radix(x, 16)?), ulps);
-        }
-        Ok(Ok(h))
-    };
     let counts = |h: &histogram::Histogram<X, Y>| {
         format!(
             "{},{},{},{}",
@@ -2448,23 +2461,55 @@ fn histogram_lines(out: &mut impl Write) -> Result<(), Box<dyn core::error::Erro
         // The f32 form takes the same case with x rounded to f32.
         let p: Vec<&str> = args.split(',').collect();
         let x = f64::from_bits(u64::from_str_radix(p[4], 16)?) as f32;
-        emit(out, "x_bin_f32", &format!("{},{:08x}", p[..4].join(","), x.to_bits()))?;
+        emit(
+            out,
+            "x_bin_f32",
+            &format!("{},{:08x}", p[..4].join(","), x.to_bits()),
+        )?;
     }
     for args in ERROR_BIN_INPUTS.lines().filter(|l| !l.is_empty()) {
         emit(out, "error_bin", args)?;
     }
     // Error cases and edge values of the unit tests of the module.
     let lin = format!("linear,{},{}", hex64(0.0), hex64(8.0));
-    for x in [5.0, 8.0, -1.0, 9.0, 0.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+    for x in [
+        5.0,
+        8.0,
+        -1.0,
+        9.0,
+        0.0,
+        f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+    ] {
         for bins in [4, 1, 65536, 65537, 0] {
             emit(out, "x_bin", &format!("{lin},{bins},{}", hex64(x)))?;
         }
     }
-    for (lo, hi) in [(f64::INFINITY, 1.0), (0.0, f64::INFINITY), (1.0, 1.0), (-f64::MAX, f64::MAX)] {
-        emit(out, "x_bin", &format!("linear,{},{},4,{}", hex64(lo), hex64(hi), hex64(0.0)))?;
+    for (lo, hi) in [
+        (f64::INFINITY, 1.0),
+        (0.0, f64::INFINITY),
+        (1.0, 1.0),
+        (-f64::MAX, f64::MAX),
+    ] {
+        emit(
+            out,
+            "x_bin",
+            &format!("linear,{},{},4,{}", hex64(lo), hex64(hi), hex64(0.0)),
+        )?;
     }
-    for (lo, hi, x) in [(0.0, 1.0, 0.5), (1.0, 100.0, 50.0), (1.0, 100.0, 100.0), (1.0, 100.0, 0.0), (-1.0, 4.0, 2.0)] {
-        emit(out, "x_bin", &format!("log10,{},{},2,{}", hex64(lo), hex64(hi), hex64(x)))?;
+    for (lo, hi, x) in [
+        (0.0, 1.0, 0.5),
+        (1.0, 100.0, 50.0),
+        (1.0, 100.0, 100.0),
+        (1.0, 100.0, 0.0),
+        (-1.0, 4.0, 2.0),
+    ] {
+        emit(
+            out,
+            "x_bin",
+            &format!("log10,{},{},2,{}", hex64(lo), hex64(hi), hex64(x)),
+        )?;
     }
     // Histogram states: the axis is linear 0..4 (or log10 1..4), 4 by 8 cells unless stated.
     let ax = format!("linear,{},{}", hex64(0.0), hex64(4.0));
@@ -2480,22 +2525,52 @@ fn histogram_lines(out: &mut impl Write) -> Result<(), Box<dyn core::error::Erro
         emit(out, "histogram_new", &format!("{ax}|{size}|"))?;
         emit(out, "histogram_new", &format!("{lg}|{size}|"))?;
     }
-    emit(out, "histogram_new", &format!("linear,{},{}|4|8|", hex64(1.0), hex64(0.0)))?;
+    emit(
+        out,
+        "histogram_new",
+        &format!("linear,{},{}|4|8|", hex64(1.0), hex64(0.0)),
+    )?;
     for size in ["4|8", "1|3", "2|66"] {
-        for name in ["histogram_axis", "histogram_under", "histogram_over", "histogram_nan", "histogram_total"] {
+        for name in [
+            "histogram_axis",
+            "histogram_under",
+            "histogram_over",
+            "histogram_nan",
+            "histogram_total",
+        ] {
             emit(out, name, &format!("{ax}|{size}|{adds}"))?;
             emit(out, name, &format!("{lg}|{size}|{adds}"))?;
         }
         for (i, j) in [(0, 0), (1, 0), (1, 5), (3, 7), (0, 1), (4, 0), (0, 66)] {
-            emit(out, "histogram_cell", &format!("{ax}|{size}|{adds}|{i}|{j}"))?;
+            emit(
+                out,
+                "histogram_cell",
+                &format!("{ax}|{size}|{adds}|{i}|{j}"),
+            )?;
         }
         for (num, den) in [(0, 1), (1, 4), (1, 2), (3, 4), (1, 1), (1, 0), (2, 1)] {
-            emit(out, "error_quantile", &format!("{ax}|{size}|{adds}|{num}|{den}"))?;
+            emit(
+                out,
+                "error_quantile",
+                &format!("{ax}|{size}|{adds}|{num}|{den}"),
+            )?;
             emit(out, "error_quantile", &format!("{ax}|{size}||{num}|{den}"))?;
         }
-        emit(out, "merge_histograms", &format!("{ax}|{size}|{adds}|{ax}|{adds}"))?;
-        emit(out, "merge_histograms", &format!("{ax}|{size}|{adds}|{lg}|{adds}"))?;
-        emit(out, "merge_histograms", &format!("{ax}|{size}|{adds}|{ax}|"))?;
+        emit(
+            out,
+            "merge_histograms",
+            &format!("{ax}|{size}|{adds}|{ax}|{adds}"),
+        )?;
+        emit(
+            out,
+            "merge_histograms",
+            &format!("{ax}|{size}|{adds}|{lg}|{adds}"),
+        )?;
+        emit(
+            out,
+            "merge_histograms",
+            &format!("{ax}|{size}|{adds}|{ax}|"),
+        )?;
     }
     Ok(())
 }

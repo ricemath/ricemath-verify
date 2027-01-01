@@ -1,0 +1,1 @@
+- Port the histogram functions and 128-bit word arithmetic to Blood, and replay them with the table functions against the Rust results.
