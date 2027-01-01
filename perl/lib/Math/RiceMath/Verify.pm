@@ -5,7 +5,7 @@ use warnings;
 use Carp           qw(croak);
 use File::Basename qw(dirname);
 use File::Spec;
-use Encode                        qw(encode);
+use Encode                        qw(encode decode);
 use FFI::Platypus::Buffer         qw(scalar_to_buffer buffer_to_scalar);
 use Exporter                      qw(import);
 use Math::RiceMath::Verify::Error ();
@@ -101,6 +101,10 @@ my @BOTH  = ( [ q{}, 'double' ], [ '_f32', 'float' ] );
 my @F64   = ( [ q{}, 'double' ] );
 my @F32   = ( [ q{}, 'float' ] );
 my @TABLE = (
+    [ 'parse_expect', 'parse_expect', [qw(text)], [qw(text)], 'expect', \@F64 ],
+    [ 'write_repr_f64', 'write_repr_f64', [qw(w x)], [qw(writer D)], 'count', \@F64 ],
+    [ 'x_bin', 'x_bin', [qw(axis bins x)], [qw(axis Z D)], 'xbin', \@F64 ],
+    [ 'error_bin', 'error_bin', [qw(bins ulps present)], [qw(Z U I)], 'count', \@F64 ],
     [ 'class',            'class',            [qw(x)],            [qw(T)],    'sint32',    \@BOTH ],
     [ 'class_match',      'class_match',      [qw(expected got)], [qw(T T)],  'sint32',    \@BOTH ],
     [ 'abs_error',        'abs_error',        [qw(expected got)], [qw(T T)],  'T',         \@BOTH ],
@@ -158,6 +162,16 @@ my %OUT = (
         sub { { value => $_[0][0]->value, index => $_[0][0]->index } },
     ],
 );
+$OUT{expect} = [
+    ['opaque'], sub { [ Math::RiceMath::Verify::FFI::Expect->new ] },
+    sub {
+        my $v = $_[0][0];
+        return { kind => $v->kind, line => $v->line,
+            name => $v->name_len ? decode('UTF-8', buffer_to_scalar($v->name, $v->name_len)) : q{} };
+    },
+];
+$OUT{xbin} = [ ['opaque'], sub { [ Math::RiceMath::Verify::FFI::XBin->new ] },
+    sub { { kind => $_[0][0]->kind, index => $_[0][0]->index } } ];
 $OUT{u64} = [ ['uint64*'], sub { [ \( my $v = 0 ) ] }, sub { ${ $_[0][0] } } ];
 
 # 35 counts: 32 cells row by row, then under, over and NaN.
@@ -220,6 +234,7 @@ sub _score {
 
 sub _lower {
     my ( $kind, $precision, $value, $keep ) = @_;
+    return $value if $kind eq 'Z' || $kind eq 'I';
     return $value if $kind eq 'T' || $kind eq 'D' || $kind eq 'U';
     return _buffer( pack( 'l x4 d d', @{$value}{qw(kind lo hi)} ), $keep ) if $kind eq 'axis';
     if ( $kind eq 'hcases' ) {
@@ -270,6 +285,8 @@ sub _ctypes {
     my @c = map {
               $_ eq 'writer' ? ( '(opaque,opaque,size_t)->sint32', 'opaque' )
             : $_ eq 'tolerance' || $_ eq 'score' || $_ eq 'axis' ? ('opaque')
+            : $_ eq 'Z' ? ('size_t')
+            : $_ eq 'I' ? ('sint32')
             : $_ eq 'U'                                          ? ('uint64')
             : $_ =~ /\A(?:text|tiers|hcases|[TD]arr)\z/msx       ? ( 'opaque', 'size_t' )
             : ( $_ eq 'T' ? $precision : 'double' )
@@ -335,6 +352,29 @@ sub _file_sub {
         }
     };
 }
+
+sub list {
+    my ( $text, $separator ) = @_;
+    croak 'list expects text and a separator code point' if @_ != 2;
+    my @keep;
+    my @input = _lower( 'text', 'double', $text, \@keep );
+    my $capacity = $input[1] + 1;
+    my $buffer = "\0" x (16 * $capacity);
+    my ($pointer) = scalar_to_buffer($buffer);
+    my $out = 0;
+    my $detail = Math::RiceMath::Verify::FFI::Detail->new;
+    my $function = Math::RiceMath::Verify::FFI::platypus()->function(
+        'rm_verify_list' => [qw(opaque size_t uint32 opaque size_t size_t* detail_t)], 'sint32' );
+    my $code = $function->call(@input, $separator, $pointer, $capacity, \$out, $detail);
+    Math::RiceMath::Verify::Error->from_detail($detail) if $code;
+    my @items;
+    for my $i (0 .. $out - 1) {
+        my ($data, $len) = unpack 'Q2', substr($buffer, 16 * $i, 16);
+        push @items, $len ? decode('UTF-8', buffer_to_scalar($data, $len)) : q{};
+    }
+    return \@items;
+}
+push @EXPORT_OK, 'list';
 
 for my $row (@TABLE) {
     my ( $name, $cname, $args, $types, $out, $precisions ) = @{$row};
