@@ -64,7 +64,9 @@ export function checkPackage(root) {
   exact('blood/verify/package.blood', `Package { name: "ricemath_verify", version: "${version}", caps: [] }`);
   exact('blood/check/package.blood', 'Package { name: "check", entry: "check.main", deps: [Dep { name: "ricemath_verify" }], caps: [.Env, .Fs, .Stdio] }');
   let count = 0;
-  for (const path of files(join(root, 'blood')).filter(p => p.endsWith('.blood'))) {
+  for (const path of files(join(root, 'blood'))) {
+    requireThat(!/\.(?:c|h|cc|cpp|rs|a|o|so(?:\.\d+)*|dylib|dll|lib)$/i.test(path), path, 'foreign source or library in native package');
+    if (!path.endsWith('.blood')) continue;
     const text = readFileSync(path, 'utf8');
     const code = tokens(text);
     requireThat(!code.includes('extern'), path, 'foreign extern declaration');
