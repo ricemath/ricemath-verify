@@ -93,8 +93,4 @@ end
 %!     assert(~isempty(strfind(header, ['rm_verify_' plain '('])));
 %! end
 %! assert(sort(strsplit(strtrim(skipped))), ...
-<<<<<<< HEAD
-%!        {'list'});
-=======
-%!        sort([{'parse_expect', 'list', 'write_repr_f64', 'x_bin', 'error_bin'}, forms]));
->>>>>>> 4b47a26b72418246bc1e4e800c3fba982fef89ed
+%!        sort([{'list'}, forms]));
