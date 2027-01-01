@@ -703,7 +703,7 @@ parse_expect($text) returns {kind, name, line}. Kinds are value (0), NoValue (1)
 
 =head2 list
 
-list($text, $separator) takes a Unicode separator code point and returns an array reference of copied strings. - means an empty list. Invalid separators raise InvalidInput; malformed lists raise Format.
+list($text, $separator) takes a Unicode separator code point and returns an array reference of copied strings. - means an empty list. Invalid separators and malformed lists raise library errors with the failing field.
 
 =head2 write_repr_f64
 

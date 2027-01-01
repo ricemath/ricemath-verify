@@ -1183,7 +1183,7 @@ slope = 1, intercept = 1
 
 **In plain words:** Splits a text that holds a list into its items. Use it for a list in one field of a data table.
 
-`list($text, $separator)` takes a Unicode separator code point and returns an array reference of copied strings. `-` means an empty list. Invalid separators raise `InvalidInput`; malformed lists raise `Format`.
+`list($text, $separator)` takes a Unicode separator code point and returns an array reference of copied strings. `-` means an empty list. Invalid separators and malformed lists raise library errors with the failing field.
 
 ### `write_repr_f64`
 
