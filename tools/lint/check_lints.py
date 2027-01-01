@@ -177,7 +177,8 @@ def ruff_pairs(root: Path) -> set[tuple[str, str]]:
         if path.suffix == ".py" and path.relative_to(root).parts[0] in {"tools", "tests"}
     }
     if shutil.which("ruff") is None:
-        return set()
+        message = "MISSING TOOL: ruff"
+        raise ValueError(message)
     # Run Ruff over the whole root with a fixed argument list, without a shell, and keep
     # only the diagnostics of the checked source paths.
     result = subprocess.run(
@@ -331,7 +332,7 @@ def check_python(root: Path) -> list[str]:
         for path, codes in baseline.get("lint", {}).get("extend-per-file-ignores", {}).items()
         for code in codes
     }
-    if shutil.which("ruff") and pairs != ruff_pairs(root):
+    if pairs != ruff_pairs(root):
         faults.append(f"check_lints: {name}: Python (file, code) pairs differ from ruff")
     return faults
 

@@ -1,6 +1,7 @@
 //! Checks of the overview page `docs/pages/functions.md` and its drawing.
 use std::fs;
 
+#[path = "support/tool_present.rs"]
 mod tool_present;
 use tool_present::tool_present;
 
