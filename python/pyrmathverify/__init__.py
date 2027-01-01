@@ -16,6 +16,7 @@ from ._batch import rel_error_batch as rel_error_batch
 from ._batch import signed_ulp_error_batch as signed_ulp_error_batch
 from ._batch import ulp_error_batch as ulp_error_batch
 from ._batch import ulp_size_batch as ulp_size_batch
+from ._numbers import _install
 from ._types import AbsMaximum as AbsMaximum
 from ._types import Case as Case
 from ._types import Class as Class
@@ -70,7 +71,5 @@ if _backend is not None:
         if _name not in globals():
             globals()[_name] = _factory(_name, _parameters)
             globals()["__all__"].append(_name)
-
-from ._numbers import _install
 
 _install(globals())
