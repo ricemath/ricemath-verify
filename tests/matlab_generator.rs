@@ -62,6 +62,7 @@ fn supported_c_exports_are_bound_and_borrowed_lists_are_skipped() {
         if let Some(plain) = name
             .strip_suffix("_ratio")
             .or_else(|| name.strip_suffix("_i64"))
+            .or_else(|| name.strip_suffix("_batch"))
         {
             assert!(header.contains(&format!("int32_t rm_verify_{plain}(")));
             expected.insert(name);
