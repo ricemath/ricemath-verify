@@ -8,9 +8,17 @@ import sys
 from collections.abc import Callable
 from dataclasses import fields, is_dataclass
 from fractions import Fraction
-from typing import Any
+from typing import Any, TypeAlias
 
+from ._errors import check
+from ._native import LIB, TYPES
 from ._number_forms import FORMS
+
+Dyn: TypeAlias = Any
+
+
+class _Ratio(c.Structure):
+    _fields_ = [("num", c.c_int64), ("den", c.c_int64)]
 
 
 def _is_float32(value: object) -> bool:
@@ -19,52 +27,59 @@ def _is_float32(value: object) -> bool:
     return numpy is not None and isinstance(value, numpy.float32)
 
 
-def _leaves(value: Any) -> list[Any]:
+def _leaves(value: Dyn) -> list[Dyn]:
     """Inspect caller-owned composite inputs without changing their shape."""
     if is_dataclass(value) and not isinstance(value, type):
-        return [x for field in fields(value) for x in _leaves(getattr(value, field.name))]
+        return [
+            x
+            for field in fields(value)
+            if field.name
+            in {"abs", "rel", "input", "expected", "got", "tiers", "lo", "hi", "cases"}
+            for x in _leaves(getattr(value, field.name))
+        ]
     if isinstance(value, (list, tuple)):
         return [x for item in value for x in _leaves(item)]
     return [value]
 
 
-def _checked(value: Any, *, narrow: bool = False) -> Any:
+def _checked(value: Dyn, *, narrow: bool = False) -> Dyn:
     """Refuse booleans, lossy integers, and finite values outside binary32."""
     if isinstance(value, bool):
-        raise TypeError("bool is not a real argument")
+        msg = "bool is not a real argument"
+        raise TypeError(msg)
     if isinstance(value, int):
         result = float(value)
         if result != value:
-            raise ValueError("integer cannot be represented by float")
-        return result
+            msg = "integer cannot be represented by float"
+            raise ValueError(msg)
+        value = result
     if narrow and isinstance(value, (float, Fraction)):
         result = float(value)
         if math.isfinite(result) and not math.isfinite(c.c_float(result).value):
-            raise OverflowError("value is outside f32 range")
+            msg = "value is outside f32 range"
+            raise OverflowError(msg)
     return value
 
 
-def _ratio_call(name: str, values: list[Any]) -> Any:
+def _ratio_call(name: str, values: list[Dyn]) -> Dyn:
     """Call the checked scalar ratio ABI with caller-owned arguments and detail."""
-    from ._errors import check
-    from ._native import LIB, TYPES
-
-    class Ratio(c.Structure):
-        _fields_ = [("num", c.c_int64), ("den", c.c_int64)]
-
     inputs = []
     for value in values:
         if isinstance(value, bool) or not isinstance(value, (int, Fraction)):
-            raise TypeError("ratio arguments must be int or Fraction")
+            msg = "ratio arguments must be int or Fraction"
+            raise TypeError(msg)
         exact = Fraction(value)
         if not -(2**63) <= exact.numerator < 2**63 or not 0 < exact.denominator < 2**63:
-            raise OverflowError("ratio must fit signed 64-bit numerator and denominator")
-        inputs.append(Ratio(exact.numerator, exact.denominator))
-    kind = c.c_int32 if name == "class_match" else c.c_uint64 if name == "ulp_distance" else c.c_double
+            msg = "ratio must fit signed 64-bit numerator and denominator"
+            raise OverflowError(msg)
+        inputs.append(_Ratio(exact.numerator, exact.denominator))
+    kind = (
+        c.c_int32 if name == "class_match" else c.c_uint64 if name == "ulp_distance" else c.c_double
+    )
     result, present, detail = kind(), c.c_int32(), TYPES["Detail"]()
     outputs = [c.byref(result), c.byref(present)] if name == "ulp_distance" else [c.byref(result)]
     native = getattr(LIB, "rm_verify_" + name + "_ratio")
-    native.argtypes = [Ratio] * len(inputs) + [c.POINTER(kind)]
+    native.argtypes = [_Ratio] * len(inputs) + [c.POINTER(kind)]
     if name == "ulp_distance":
         native.argtypes += [c.POINTER(c.c_int32)]
     native.argtypes += [c.POINTER(TYPES["Detail"])]
@@ -75,19 +90,27 @@ def _ratio_call(name: str, values: list[Any]) -> Any:
     return bool(result.value) if name == "class_match" else result.value
 
 
-def _wrap(name: str, plain: Callable[..., Any], narrow: Callable[..., Any] | None,
-          *, ratio: bool, composite: bool, forced: str = "") -> Callable[..., Any]:
+def _wrap(
+    name: str,
+    plain: Callable[..., Dyn],
+    narrow: Callable[..., Dyn] | None,
+    *,
+    ratio: bool,
+    composite: bool,
+    forced: str = "",
+) -> Callable[..., Dyn]:
     """Preserve the public signature while selecting an available number form."""
     signature = inspect.signature(plain)
 
-    def call(*args: Any, **kwargs: Any) -> Any:
+    def call(*args: Dyn, **kwargs: Dyn) -> Dyn:
         bound = signature.bind(*args, **kwargs)
         values = list(bound.arguments.values())
         leaves = [x for value in values for x in _leaves(value)]
         for value in leaves:
             _checked(value, narrow=forced == "f32")
         if forced == "i64" and any(type(x) is not int for x in leaves):
-            raise TypeError("integer arguments required")
+            msg = "integer arguments required"
+            raise TypeError(msg)
         if forced in {"ratio", "i64"}:
             return _ratio_call(name, values)
         if not composite and ratio and any(isinstance(x, (int, Fraction)) for x in values):
@@ -98,19 +121,21 @@ def _wrap(name: str, plain: Callable[..., Any], narrow: Callable[..., Any] | Non
         real = [x for x in leaves if isinstance(x, (float, Fraction)) or _is_float32(x)]
         if forced == "f32" or (real and all(_is_float32(x) for x in real)):
             if narrow is None:
-                raise TypeError("this function has no f32 form")
+                msg = "this function has no f32 form"
+                raise TypeError(msg)
             return narrow(*args, **kwargs)
         if any(isinstance(x, Fraction) for x in leaves):
-            raise TypeError("this composite binding has no ratio form")
+            msg = "this composite binding has no ratio form"
+            raise TypeError(msg)
         return plain(*args, **kwargs)
 
-    call.__name__ = name + ("_" + forced if forced else "")
+    call.__name__ = name.rstrip("_") + "_" + forced if forced else name
     call.__doc__ = f"Call C {call.__name__}; raise VerifyError on failure."
     call.__signature__ = signature
     return call
 
 
-def _install(namespace: dict[str, Any]) -> None:
+def _install(namespace: dict[str, Dyn]) -> None:
     """Install generated forms after either backend has populated the public API."""
     exports = list(namespace["__all__"])
     for name, (has_f32, ratio, integer, composite) in FORMS.items():
@@ -121,10 +146,14 @@ def _install(namespace: dict[str, Any]) -> None:
         narrow = namespace.get(narrow_name) if has_f32 else None
         namespace[name] = _wrap(name, plain, narrow, ratio=ratio, composite=composite)
         if narrow is not None:
-            namespace[narrow_name] = _wrap(name, narrow, narrow, ratio=False, composite=composite, forced="f32")
+            namespace[narrow_name] = _wrap(
+                name, narrow, narrow, ratio=False, composite=composite, forced="f32"
+            )
         for ending, exists in (("ratio", ratio), ("i64", integer)):
             if exists:
                 export = name + "_" + ending
-                namespace[export] = _wrap(name, plain, narrow, ratio=ratio, composite=composite, forced=ending)
+                namespace[export] = _wrap(
+                    name, plain, narrow, ratio=ratio, composite=composite, forced=ending
+                )
                 exports.append(export)
     namespace["__all__"] = exports

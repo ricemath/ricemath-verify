@@ -10,12 +10,13 @@ assert v.abs_error_ratio(Fraction(1, 2), Fraction(3, 4)) == 0.25
 for call in (
     lambda: v.abs_error(2**53 + 1, 0),
     lambda: v.abs_error(2**53 + 1, 0.0),
-    lambda: v.abs_error(True, 0.0),
+    lambda: v.abs_error(expected=True, got=0.0),
 ):
     try:
         call()
     except (TypeError, ValueError, ArithmeticError):
         pass
     else:
-        raise AssertionError("lossy or boolean input accepted")
+        msg = "lossy or boolean input accepted"
+        raise AssertionError(msg)
 print("Python number forms: edges pass")
