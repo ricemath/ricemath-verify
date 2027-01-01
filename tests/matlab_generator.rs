@@ -1,9 +1,18 @@
-//! Regression checks for the scalar MATLAB binding generator.
+//! Regression checks for the MATLAB binding generator.
 
+use std::path::Path;
 use std::process::{Command, Output};
 
 mod tool_present;
 use tool_present::tool_present;
+
+fn repository_present() -> bool {
+    if !Path::new(env!("CARGO_MANIFEST_DIR")).join("tools").is_dir() {
+        println!("MATLAB generator checks skipped: repository tools are absent");
+        return false;
+    }
+    true
+}
 
 fn generate(option: &str) -> Option<Output> {
     Command::new("python3")
@@ -14,11 +23,11 @@ fn generate(option: &str) -> Option<Output> {
 }
 
 #[test]
-fn unsupported_c_exports_are_skipped_by_scalar_matlab_bindings() {
-    // Given C exports with structured outputs and exact integer arguments,
-    // when the scalar MATLAB generator classifies the header, then it succeeds
-    // and reports those exports as skipped while retaining existing bindings.
-    if !tool_present("python3", "--version") {
+fn supported_c_exports_are_bound_and_borrowed_lists_are_skipped() {
+    // Given scalar, structured, text and borrowed-list exports, when the MATLAB
+    // generator classifies the header, then supported exports are bound and
+    // borrowed lists remain skipped until an array-of-slices adapter exists.
+    if !repository_present() || !tool_present("python3", "--version") {
         return;
     }
     let (Some(bound), Some(skipped)) = (generate("--list"), generate("--list-skipped")) else {
@@ -37,17 +46,19 @@ fn unsupported_c_exports_are_skipped_by_scalar_matlab_bindings() {
     );
     let bound = String::from_utf8(bound.stdout).expect("UTF-8 binding names");
     let skipped = String::from_utf8(skipped.stdout).expect("UTF-8 skipped names");
+    assert_eq!(skipped.lines().collect::<Vec<_>>(), ["list"]);
+    assert!(!bound.lines().any(|line| line == "list"));
     for name in [
         "x_bin",
         "error_bin",
         "parse_expect",
-        "list",
         "write_repr_f64",
+        "class",
+        "ulp_distance",
+        "check",
+        "ulp_error",
+        "version",
     ] {
-        assert!(skipped.lines().any(|line| line == name), "{name}");
-        assert!(!bound.lines().any(|line| line == name), "{name}");
-    }
-    for name in ["class", "ulp_distance", "check", "ulp_error", "version"] {
         assert!(bound.lines().any(|line| line == name), "{name}");
         assert!(!skipped.lines().any(|line| line == name), "{name}");
     }
@@ -57,6 +68,9 @@ fn unsupported_c_exports_are_skipped_by_scalar_matlab_bindings() {
 fn generated_matlab_bindings_match_the_header() {
     // Given the current C header, when generation runs in check mode,
     // then the complete checked-in set of MATLAB bindings matches.
+    if !repository_present() {
+        return;
+    }
     let Some(result) = generate("--check") else {
         println!("SKIP: python3 cannot start");
         return;

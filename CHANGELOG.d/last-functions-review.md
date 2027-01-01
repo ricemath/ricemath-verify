@@ -1,0 +1,1 @@
+- Update MATLAB generator regression checks for the supported histogram and text helpers, retain the borrowed-list exclusion check, and skip repository generator checks in packaged crates.
