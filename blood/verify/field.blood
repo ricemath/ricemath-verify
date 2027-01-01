@@ -1,0 +1,87 @@
+namespace ricemath_verify
+
+@derive(Eq, Show)
+pub enum Expect { Value, NoValue, InvalidInput(str), Format(u64), Io }
+
+/// Parse directly in the destination precision, without an intermediate f64.
+pub fn parse_f64(text: str) -> f64 fails { Error } {
+    std.num.parse_f64(text) catch {
+        std.Malformed => { fail .InvalidInput { name: "text", reason: "invalid f64 text" } }
+    }
+}
+
+pub fn parse_f32(text: str) -> f32 fails { Error } {
+    std.num.parse_f32(text) catch {
+        std.Malformed => { fail .InvalidInput { name: "text", reason: "invalid f32 text" } }
+    }
+}
+
+/// Generated Rust form: parse as f64, then round once and reject finite overflow.
+pub fn parse_f64_f32(text: str) -> f32 fails { Error } {
+    let x = parse_f64(text)?
+    let y = x.to_f32()
+    if std.f32.is_finite(y) || !std.f64.is_finite(x) { return y }
+    fail .NoValue { reason: "it is outside the range of `f32`" }
+}
+
+priv fn ascii_digit(b: u8) -> bool { b >= 48 && b <= 57 }
+
+pub fn parse_expect(text: str) -> Expect fails { Error } {
+    match text {
+        "-" => return .Value,
+        "NoValue" => return .NoValue,
+        "Io" => return .Io,
+        _ => {}
+    }
+    if text.starts_with("InvalidInput:") {
+        let name = text[13..text.len()]
+        let valid = !name.is_empty()
+        for i in 0u64..name.len() {
+            let b = name.byte(i)
+            if !(ascii_digit(b) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95) {
+                valid = false
+            }
+        }
+        if valid { return .InvalidInput(name.clone()) }
+    }
+    if text.starts_with("Format:") {
+        let line = text[7..text.len()]
+        let valid = !line.is_empty() && !line.starts_with("0")
+        for i in 0u64..line.len() { if !ascii_digit(line.byte(i)) { valid = false } }
+        if valid {
+            let n = std.num.parse_u64(line) catch {
+                std.Malformed | std.Overflow => { fail .InvalidInput { name: "text", reason: "invalid expectation token" } }
+            }
+            return .Format(n)
+        }
+    }
+    fail .InvalidInput { name: "text", reason: "invalid expectation token" }
+}
+
+/// A lazy iterator; its cursor and separator stay private to the package.
+pub struct List { priv text: str, priv separator: u32, priv cursor: u64, priv done: bool }
+
+pub fn List.next(mut self: List) -> Option<str> {
+    if self.done { return .None }
+    let begin = self.cursor
+    let end = begin
+    while end < self.text.len() && self.text.byte(end).to_u32() != self.separator { end = end + 1 }
+    if end == self.text.len() { self.done = true } else { self.cursor = end + 1 }
+    .Some(self.text[begin..end].clone())
+}
+
+pub fn list(text: str, separator: u32) -> List fails { Error } {
+    if separator != 44 && separator != 59 {
+        fail .InvalidInput { name: "separator", reason: "must be comma or semicolon" }
+    }
+    if text == "-" { return List { text: "", separator, cursor: 0, done: true } }
+    let empty = text.is_empty()
+    let previous = true
+    for i in 0u64..text.len() {
+        let here = text.byte(i).to_u32() == separator
+        if here && previous { empty = true }
+        previous = here
+    }
+    if empty || previous { fail .InvalidInput { name: "text", reason: "list items must not be empty" } }
+    List { text: text.clone(), separator, cursor: 0, done: false }
+}
