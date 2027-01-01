@@ -66,13 +66,21 @@ def main() -> None:
         "class LibraryNotFoundError",
         "class _Float32(Protocol):\n    dtype: object\n"
         "    def __float__(self) -> float: ...\n\n"
-        "Number: TypeAlias = float | int | Fraction | _Float32\n\nclass LibraryNotFoundError",
+        "_Real: TypeAlias = float | _Float32\n"
+        "Number: TypeAlias = _Real | int | Fraction\n\nclass LibraryNotFoundError",
     )
     for row in rows:
         name = "class_" if row["function"] == "class" else row["function"]
-        if row["f64"] == "yes" and row["function"] not in COMPOSITE:
+        if row["f64"] == "yes" and name not in {"parse_f64", "write_repr_f64"}:
             template = "\n".join(
-                line.partition(" -> ")[0].replace(": float", ": Number")
+                line.partition(" -> ")[0]
+                .replace(
+                    ": float",
+                    ": Number"
+                    if row["ratio"] != "-" and row["function"] not in COMPOSITE
+                    else ": _Real",
+                )
+                .replace("Sequence[float]", "Sequence[_Real]")
                 + " -> "
                 + line.partition(" -> ")[2]
                 if line.startswith(f"def {name}(") and " -> " in line
