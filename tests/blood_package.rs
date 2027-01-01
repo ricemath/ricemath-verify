@@ -151,3 +151,25 @@ fn wide_type_stays_private() {
         assert!(source("blood/verify/wide_tests.blood").contains(test));
     }
 }
+
+#[test]
+fn standing_guardrails_bound_each_native_test() {
+    let mut files = Vec::new();
+    blood_files(&root().join("blood/verify"), &mut files);
+    let mut count = 0;
+    for path in files {
+        if !path.to_string_lossy().ends_with("_tests.blood") {
+            continue;
+        }
+        let text = std::fs::read_to_string(path).unwrap();
+        let mut previous = "";
+        for line in text.lines() {
+            if line.starts_with("test ") {
+                assert_eq!(previous, "@timeout(ms: 1000)");
+                count += 1;
+            }
+            previous = line;
+        }
+    }
+    assert!(count >= 13);
+}

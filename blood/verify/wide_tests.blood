@@ -1,5 +1,6 @@
 namespace ricemath_verify
 
+@timeout(ms: 1000)
 test "wide carry borrow and largest values" {
     let max = std.u64.MAX
     assert(wide_add(Wide { lo: max }, Wide { lo: 1 }) == .Some(Wide { hi: 1 }))
@@ -10,6 +11,7 @@ test "wide carry borrow and largest values" {
     assert(wide_sub(Wide { hi: max, lo: max }, Wide { hi: max, lo: max }) == .Some(Wide {}))
 }
 
+@timeout(ms: 1000)
 test "wide division including full remainder width" {
     let max = std.u64.MAX
     assert(wide_div(Wide { hi: 1 }, 2) == (Wide { lo: 0x8000000000000000 }, 0u64))
