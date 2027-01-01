@@ -44,7 +44,7 @@ The message starts with `ricemathverify:` and then gives the kind of error, and 
 
 ## Functions
 
-Every function takes numbers or, for the list functions, numeric vectors. Positions in a result count from 1.
+Functions take numbers, numeric vectors, text, or named lists as described below. Positions in a result count from 1.
 
 ### class
 
@@ -190,6 +190,66 @@ Call it as `rm_max_abs_error(...)`.
 
 **It fails when:** `expected` is empty or not finite, or `got` has another length or is not finite (`InvalidInput`, name `expected` or `got`). A difference is too large (`NoValue`).
 
+### check
+
+**In plain words:** Tells you if a result is close enough to the expected value. Use it as the pass or fail test of one case.
+
+`rm_check(tolerance, expected, got)` gives one logical value. A tolerance is `list(kind = 0L, abs = 1e-9, rel = 1e-12)` for an absolute and relative bound, or `list(kind = 1L, ulps = "4")` for a ULP bound. The ULP count is decimal text so all 64 bits are kept.
+
+### first_passing
+
+**In plain words:** Tells you the first tolerance in a list that accepts a result. Use it to grade a result as strict, normal or loose.
+
+`rm_first_passing(tiers, expected, got)` takes a list of tolerance lists in order. It gives the first passing position counted from 1, or `NA` when no tier passes. An empty list raises an error.
+
+### x_bin
+
+**In plain words:** Tells you in which group an input value falls. Use it to sort test inputs on a scale.
+
+`rm_x_bin(axis, bins, x)` takes an axis such as `list(kind = 0L, lo = 0, hi = 4)` (kind `1L` selects log10) and a whole numeric bin count. It gives `list(kind = "bin", index = 1)` for the first bin. Outside the range, the kind is `"under"`, `"over"` or `"nan"`, and the index is `NA`.
+
+### error_bin
+
+**In plain words:** Tells you in which group an error size falls. Use it to sort errors by size: 0 steps, 1 step, 2 to 3 steps, 4 to 7 steps, and so on.
+
+`rm_error_bin(bins, ulps)` takes a whole numeric bin count and a decimal integer text for the distance, or `NA_character_` for no distance. It gives a bin position counted from 1.
+
+### parse_expect
+
+**In plain words:** Reads the word that tells which error a test case must give. Use it when a test checks an error and not a value.
+
+`rm_parse_expect(text)` gives a named list with `kind`, `name` and `line`. The kind is `"value"`, `"NoValue"`, `"InvalidInput"`, `"Format"` or `"Io"`. An unused name is `""`; an unused line is 0. Format line numbers count from 1.
+
+### parse_table
+
+**In plain words:** Reads a table of test data from text. Use it to load the cases for a test. The columns are split by tab characters.
+
+`rm_parse_table(text)` gives a named numeric vector with `columns`, `header` and `records` counts, as exposed by the C library. It checks every record. The result does not borrow the R text.
+
+### read_file
+
+**In plain words:** Reads a file into text. Use it before `parse_table` when your data is in a file. It is only in the build that has the `std` feature.
+
+`rm_read_file(path)` reads a UTF-8 file and returns its complete text. It grows its buffer as needed. An invalid path, invalid UTF-8 file, or a file too large for an R string raises an R error.
+
+### write_repr_f64
+
+**In plain words:** Writes a float as the shortest text that gives the same float back. Use it to print numbers that you can read in again without loss.
+
+`rm_write_repr_f64(x)` returns the C writer output as one string, including signed zero and nonfinite values. It uses the same shortest round-trip representation as the core.
+
+### write_summary
+
+**In plain words:** Writes the score as one short line of text. Use it when a program, not a person, reads the result.
+
+`rm_write_summary(score)` returns one summary string. A score is a named list with `tiers` (exactly three tolerance lists), `axis` (the axis list above), and `cases`. Cases are a list of numeric vectors named `index`, `input`, `expected` and `got`, all of the same length. Case indices are positive exact integers counted from 1. The wrapper converts them to the core indices counted from 0; the returned report keeps those core indices.
+
+### write_markdown
+
+**In plain words:** Writes the score as a table for a person to read. Use it to put the result in a report.
+
+`rm_write_markdown(title, score)` returns the complete Markdown string. The score has the same form as for `rm_write_summary`. The writer collects the C output into an R string and returns an R error if the core rejects a score.
+
 ### More functions
 
 Each of these takes the same kind of input as the function of the same family above and gives a number, or two numbers (a value and a position counted from 1).
@@ -208,7 +268,7 @@ Each of these takes the same kind of input as the function of the same family ab
 - `rm_growth_fit(sizes, errors)`: the line that fits the error against the size of the problem on a log scale. The result is the exponent and the intercept.
 - `rm_version()`: the version of the C library, as text.
 
-Not in this language: check, first_passing, write_summary, write_markdown, parse_table, read_file, parse_f32, parse_expect, list, write_repr_f64, x_bin, error_bin
+Not in this language: parse_f32, list
 
 ## Release notes
 

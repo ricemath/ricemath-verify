@@ -66,6 +66,10 @@ package Ricemath_Verify.Generic_Tolerance is
 
    function Check (Tier : Tolerance; Expected, Got : Real) return Check_Result;
 
+   --  Smallest bound which passes Check with the other bound zero.
+   function Min_Abs (Expected, Got : Real) return V.Real_Result;
+   function Min_Rel (Expected, Got : Real) return V.Real_Result;
+
    function First_Passing
      (Tiers : Tier_Array; Expected, Got : Real) return Tier_Result;
 
