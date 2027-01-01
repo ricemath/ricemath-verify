@@ -9,3 +9,5 @@ Rust table now includes all batch/vector cases; running full workspace tests and
 Added independent fixture/API coverage assertions and one joined change-log entry; Node acceptance and scope self-tests are running.
 Native check found an immutable empty-slice test binding; changed it to an owned zero-length array. Workspace Rust tests are progressing without failures.
 Node acceptance: 64/64 pass; scope self-test passes. Corrected exact scalar reason text and strict Rust lint findings without exceptions.
+Strict Rust clippy and generation/name/page checks have been run; remaining validation is the fresh native test/build/replay and completion of importer tests.
+Fresh Blood check, all 54 native tests, lint (zero findings) and standalone build pass. Rust clippy passes without new exceptions.
