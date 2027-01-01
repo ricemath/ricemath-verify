@@ -16,3 +16,7 @@ C documentation examples passed (6 tests), including compiled number-form exampl
 MATLAB test_shapes passes style, lint and metric checks. Native gateway is built; focused shape and transcript tests are running.
 MATLAB test_shapes now passes 6/6 tests against the native gateway; this includes the corrected skipped-name regression.
 The C number-form tests were rerun after adding criterion comments; generators remain checked. Whole-gate and cross-language coverage runs remain assigned to merge tests.
+Final verification: MATLAB test_shapes 6/6 and test_replay 2/2 passed; replayed 7067 rows with zero result differences in 50.8 seconds.
+Final verification: C library 53/53, number forms 8/8, C pages 6/6, API names 2/2, and the targeted sverif documentation test passed.
+Final verification: formatting, focused C clippy, lint checker/self-test, focused ruff, MATLAB style/lint/metrics and all four affected generator checks passed.
+Complete: retained C forms preserved; fixed the strict MATLAB skipped-name regression and required absence reasons on both C pages. Full gate, workspace-wide tests and cross-language coverage are reserved for merge tests and were not run.
