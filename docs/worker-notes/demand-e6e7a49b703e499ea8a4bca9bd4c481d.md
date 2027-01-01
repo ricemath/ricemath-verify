@@ -1,2 +1,0 @@
-resolve: no markers left in gate.d/12; check refurb + pyo3 wheel test
-- 2027-01-01T16:23:26Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: CHANGELOG.d/last-functions-review.md, CHANGELOG.d/last-functions.md, CHANGELOG.d/number-forms-wasm.md, CHANGELOG.d/verify-language-gate-scripts.md, docs/excel-xll.md, docs/language-coverage.md, docs/matlab.md, docs/perl.md, docs/worker-notes/demand-e6e7a49b703e499ea8a4bca9bd4c481d.md, excel-xll/README.md, excel-xll/src/udf_list.h, excel-xll/src/xll.c.
