@@ -1,0 +1,2 @@
+- Generate checked scalar C ratio and int64 forms from the number-form index, preserving the existing float and double API.
+- Check unavailable forms on both C pages and keep the MATLAB skipped-name test aligned with declared C forms.
