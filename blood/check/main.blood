@@ -1,0 +1,6 @@
+namespace check
+
+pub fn main() fails { ricemath_verify.Error } {
+    assert(ricemath_verify.ulp_distance(0.0, -0.0) == .Some(0))
+    assert(ricemath_verify.ulp_size(1.0)? == std.f64.EPSILON)
+}
