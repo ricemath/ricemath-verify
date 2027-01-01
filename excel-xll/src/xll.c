@@ -177,9 +177,69 @@ static int unpack_hist(XLOPER12 *arg, unsigned slot, RmVerifyAxis *axis, size_t 
         int32_t c = rm_verify_##name(&a, hcases[0], n, qn, qd, &v, NULL); \
         return tier_result_RmVerifyTier(c, v); \
     }
+XLL_EXPORT XLOPER12 *WINAPI xll_version(void);
+XLOPER12 *WINAPI xll_version(void) {
+    const char *v = rm_verify_version(); size_t n = strlen(v);
+    memcpy(bytes[0], v, n); return byte_result(0, n);
+}
+XLL_EXPORT XLOPER12 *WINAPI xll_write_repr_f64(double x);
+XLOPER12 *WINAPI xll_write_repr_f64(double x) {
+    size_t used = 0; size_t written = 0;
+    int32_t c = rm_verify_write_repr_f64(writer, &used, x, &written, NULL);
+    return byte_result(c, written);
+}
+XLL_EXPORT XLOPER12 *WINAPI xll_parse_expect(XLOPER12 *arg);
+XLOPER12 *WINAPI xll_parse_expect(XLOPER12 *arg) {
+    size_t n = 0; const uint8_t *a = utf8(arg, 1, &n); RmVerifyExpect v = {0};
+    if (a == NULL) { return finish(RM_VERIFY_FORMAT, 0); }
+    int32_t c = rm_verify_parse_expect(a, n, &v, NULL);
+    inputs[0][0] = (double)v.kind; inputs[0][1] = (double)v.line;
+    for (size_t i = 0; i < v.name.len; ++i) { inputs[0][i + 2] = (double)v.name.data[i]; }
+    return multiple(c, inputs[0], v.name.len + 2);
+}
+XLL_EXPORT XLOPER12 *WINAPI xll_error_bin(double bins, XLOPER12 *distance, double present);
+XLOPER12 *WINAPI xll_error_bin(double bins, XLOPER12 *distance, double present) {
+    uint64_t b = 0; uint64_t p = 0; uint64_t d = 0; size_t n = 0; size_t v = 0;
+    if (integer(bins, &b) == 0 || integer(present, &p) == 0 || p > 1) { return finish(RM_VERIFY_INVALID_INPUT, 0); }
+    /* Decimal UTF-8 digits preserve every uint64 distance from a worksheet. */
+    const uint8_t *a = utf8(distance, 1, &n);
+    if (p != 0) {
+        if (a == NULL || n == 0) { return finish(RM_VERIFY_FORMAT, 0); }
+        for (size_t i = 0; i < n; ++i) {
+            if (a[i] < '0' || a[i] > '9' || d > (UINT64_MAX - (uint64_t)(a[i] - '0')) / 10) { return finish(RM_VERIFY_FORMAT, 0); }
+            d = d * 10 + (uint64_t)(a[i] - '0');
+        }
+    }
+    int32_t c = rm_verify_error_bin((size_t)b, d, (int32_t)p, &v, NULL);
+    return finish(c, (double)v);
+}
+XLL_EXPORT XLOPER12 *WINAPI xll_x_bin(XLOPER12 *arg, double bins, double x);
+XLOPER12 *WINAPI xll_x_bin(XLOPER12 *arg, double bins, double x) {
+    size_t n = 0; uint64_t b = 0; uint64_t kind = 0; RmVerifyXBin v = {0};
+    const double *a = slice(arg, 0, &n);
+    if (a == NULL || n != 3 || integer(a[0], &kind) == 0 || kind > 1 || integer(bins, &b) == 0) { return finish(RM_VERIFY_INVALID_INPUT, 0); }
+    RmVerifyAxis axis = {(int32_t)kind, a[1], a[2]};
+    int32_t c = rm_verify_x_bin(&axis, (size_t)b, x, &v, NULL);
+    return multiple(c, (double[]){(double)v.kind, (double)v.index}, 2);
+}
+#define fixed_version(name)
+#define repr_writer(name)
+#define expect_text(name)
+#define bin_error(name)
+#define bin_input(name)
 #define UDF(name, id, shape, help) shape(name)
 #include "udf_list.h"
 #undef UDF
+#define TYPE_fixed_version "Q$"
+#define ARGS_fixed_version ""
+#define TYPE_repr_writer "QB$"
+#define ARGS_repr_writer "x"
+#define TYPE_expect_text "QQ$"
+#define ARGS_expect_text "text"
+#define TYPE_bin_error "QBQB$"
+#define ARGS_bin_error "bins,distance,present"
+#define TYPE_bin_input "QQBB$"
+#define ARGS_bin_input "axis,bins,x"
 #define TYPE_unary_tag "QB$"
 #define TYPE_binary_tag "QBB$"
 #define TYPE_binary_num "QBB$"

@@ -96,7 +96,17 @@ static const XLOPER12 *invoke(HMODULE module, unsigned f, double *a, size_t n, i
     XLOPER12 *(WINAPI *slice)(XLOPER12 *); XLOPER12 *(WINAPI *pair)(XLOPER12 *, XLOPER12 *);
     XLOPER12 *(WINAPI *tier)(XLOPER12 *, double, double);
     switch (f) {
-    case 0: case 5: LOAD(one, symbol); return one(a[0]);
+    case 30: {
+        uint64_t bits = 0; memcpy(&bits, &a[1], sizeof(bits));
+        char digits[32]; (void)snprintf(digits, sizeof(digits), "%llu", (unsigned long long)bits);
+        double codes[32]; size_t len = strlen(digits);
+        for (size_t i = 0; i < len; ++i) { codes[i] = (double)(unsigned char)digits[i]; }
+        left = range(codes, len, cells);
+        XLOPER12 *(WINAPI *error_fn)(double, XLOPER12 *, double);
+        LOAD(error_fn, symbol); return error_fn(a[0], &left, a[2]);
+    }
+    case 31: left = range(a, 3, cells); LOAD(tier, symbol); return tier(&left, a[3], a[4]);
+    case 0: case 5: case 29: LOAD(one, symbol); return one(a[0]);
     case 1: case 2: case 3: case 4: case 7: case 8: case 14: case 15: LOAD(two, symbol); return two(a[0], a[1]);
     case 9: case 16: case 21: case 22: case 23: case 24: case 25: {
         size_t k = (size_t)a[0]; if (k > n - 1) { exit(EXIT_FAILURE); }
