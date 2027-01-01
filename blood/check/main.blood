@@ -337,7 +337,7 @@ priv fn record_at(table: ricemath_verify.Table, n: str) -> Option<ricemath_verif
     .None
 }
 
-priv fn table_replay(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error } {
+priv fn table_replay(name: str, args: str) -> str fails { ReplayError, ricemath_verify.Error } {
     let params: u64 = match name { "column" | "column_name" | "line" => 1, "field" | "get" => 2, _ => 0 }
     let parts = std.text.split(args, "|")
     let text = if params == 0 { args } else { parts[params] }
