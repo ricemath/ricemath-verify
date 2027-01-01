@@ -9,6 +9,16 @@ fn source(name: &str) -> String {
     std::fs::read_to_string(root().join(name)).unwrap()
 }
 
+/// The Rust archive omits the native package and its repository-only acceptance checks.
+#[test]
+fn rust_archive_excludes_blood_acceptance_test() {
+    let manifest = source("Cargo.toml");
+    assert!(
+        manifest.contains("\"!/tests/blood_package.rs\""),
+        "exclude the Blood acceptance test: its inputs are outside the Rust package"
+    );
+}
+
 #[test]
 fn workspace_and_package_declarations() {
     let workspace = source("blood/workspace.blood");
