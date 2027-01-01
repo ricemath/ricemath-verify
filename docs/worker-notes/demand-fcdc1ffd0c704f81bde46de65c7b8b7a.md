@@ -7,3 +7,4 @@ Compilation of the native translation passes; extending Rust input-only catalog 
 Added native validation-order, nonfinite, zero, overflow, first-tie and batch length-boundary tests for all public functions.
 Rust table now includes all batch/vector cases; running full workspace tests and native test/lint/build commands independently.
 Added independent fixture/API coverage assertions and one joined change-log entry; Node acceptance and scope self-tests are running.
+Native check found an immutable empty-slice test binding; changed it to an owned zero-length array. Workspace Rust tests are progressing without failures.

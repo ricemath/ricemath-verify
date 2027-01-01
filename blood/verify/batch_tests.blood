@@ -31,7 +31,7 @@ test "batch lengths checked before writes" {
         let b = try test_batch_call(kind, [], [], mut output)
         assert(b == .Err(BatchError.Length { name: "output", expected: 0, found: 1 }))
         assert(output[0] == -7.0f64)
-        let empty: [f64] = []
+        let empty: [f64; 0] = []
         test_batch_call(kind, [], [], mut empty)?
     }
 }
