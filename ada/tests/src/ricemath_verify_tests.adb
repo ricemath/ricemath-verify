@@ -1,5 +1,6 @@
 with AUnit.Assertions;
 with Field_Checks;
+with Gap_Checks;
 with Hist_Checks;
 with Score_Checks;
 with Table_Checks;
@@ -134,10 +135,17 @@ package body Ricemath_Verify_Tests is
       AUnit.Assertions.Assert (Table_Checks.Wrong_Inputs = 0, "table wrong inputs");
    end Table_Wrong_Inputs;
 
+   procedure Gap_Replay (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      AUnit.Assertions.Assert (Gap_Checks.Replay = 0, "eight gap functions replay");
+   end Gap_Replay;
+
    overriding
    procedure Register_Tests (T : in out Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
+      Register_Routine (T, Gap_Replay'Access, "eight gap functions replay");
       Register_Routine (T, Error_Texts'Access, "each error text");
       Register_Routine (T, Replay_Float'Access, "replay of the reference files, Float");
       Register_Routine (T, Replay_Long_Float'Access, "replay of the reference files, Long_Float");
