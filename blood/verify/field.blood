@@ -1,0 +1,186 @@
+namespace ricemath_verify
+
+@derive(Eq, Show)
+pub enum Expect { Value, NoValue, InvalidInput(str), Format(u64), Io }
+
+/// Parse directly in the destination precision, without an intermediate f64.
+pub fn parse_f64(text: str) -> f64 fails { Error } {
+    std.num.parse_f64(text) catch {
+        std.Malformed => { fail .InvalidInput { name: "text", reason: "invalid f64 text" } }
+    }
+}
+
+pub fn parse_f32(text: str) -> f32 fails { Error } {
+    std.num.parse_f32(text) catch {
+        std.Malformed => { fail .InvalidInput { name: "text", reason: "invalid f32 text" } }
+    }
+}
+
+/// Generated Rust form: parse as f64, then round once and reject finite overflow.
+pub fn parse_f64_f32(text: str) -> f32 fails { Error } {
+    let x = parse_f64(text)?
+    let y = x.to_f32()
+    if std.f32.is_finite(y) || !std.f64.is_finite(x) { return y }
+    fail .NoValue { reason: "it is outside the range of `f32`" }
+}
+
+priv fn ascii_digit(b: u8) -> bool { b >= 48 && b <= 57 }
+
+pub fn parse_expect(text: str) -> Expect fails { Error } {
+    match text {
+        "-" => return .Value,
+        "NoValue" => return .NoValue,
+        "Io" => return .Io,
+        _ => {}
+    }
+    if text.starts_with("InvalidInput:") {
+        let name = text[13..text.len()]
+        let valid = !name.is_empty()
+        for i in 0u64..name.len() {
+            let b = name.byte(i)
+            if !(ascii_digit(b) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95) {
+                valid = false
+            }
+        }
+        if valid { return .InvalidInput(name.clone()) }
+    }
+    if text.starts_with("Format:") {
+        let line = text[7..text.len()]
+        let valid = !line.is_empty() && !line.starts_with("0")
+        for i in 0u64..line.len() { if !ascii_digit(line.byte(i)) { valid = false } }
+        if valid {
+            let n = std.num.parse_u64(line) catch {
+                std.Malformed | std.Overflow => { fail .InvalidInput { name: "text", reason: "invalid expectation token" } }
+            }
+            return .Format(n)
+        }
+    }
+    fail .InvalidInput { name: "text", reason: "invalid expectation token" }
+}
+
+/// A lazy iterator; its cursor and separator stay private to the package.
+pub struct List { priv text: str, priv separator: u32, priv cursor: u64, priv done: bool }
+
+pub fn List.next(mut w: List) -> Option<str> {
+    if w.done { return .None }
+    let begin = w.cursor
+    let end = begin
+    while end < w.text.len() && w.text.byte(end).to_u32() != w.separator { end = end + 1 }
+    if end == w.text.len() { w.done = true } else { w.cursor = end + 1 }
+    .Some(w.text[begin..end].clone())
+}
+
+pub fn list(text: str, separator: u32) -> List fails { Error } {
+    if separator != 44 && separator != 59 {
+        fail .InvalidInput { name: "separator", reason: "must be comma or semicolon" }
+    }
+    if text == "-" { return List { text: "", separator, cursor: 0, done: true } }
+    let empty = text.is_empty()
+    let previous = true
+    for i in 0u64..text.len() {
+        let here = text.byte(i).to_u32() == separator
+        if here && previous { empty = true }
+        previous = here
+    }
+    if empty || previous { fail .InvalidInput { name: "text", reason: "list items must not be empty" } }
+    List { text: text.clone(), separator, cursor: 0, done: false }
+}
+
+/// The equivalent of core::fmt::Error; writers may refuse any write.
+@derive(Copy, Eq, Show)
+pub enum WriteError { Failed }
+
+pub trait Write {
+    fn write_str(mut w: Self, text: str) from {} fails { WriteError }
+}
+
+impl Write for str {
+    fn write_str(mut w: str, text: str) fails { WriteError } { w.push(text) }
+}
+
+pub fn write_repr_f64<W: Write>(mut w: W, x: f64) fails { WriteError } {
+    if std.f64.is_nan(x) { w.write_str("nan")?; return }
+    if !std.f64.is_finite(x) {
+        w.write_str(if x < 0.0 { "-inf" } else { "inf" })?
+        return
+    }
+    let text = ""
+    std.text.push_f64_shortest(mut text, x)
+    write_repr(mut w, text)?
+}
+
+pub fn write_repr_f32<W: Write>(mut w: W, x: f32) fails { WriteError } {
+    if std.f32.is_nan(x) { w.write_str("nan")?; return }
+    if !std.f32.is_finite(x) {
+        w.write_str(if x < 0.0f32 { "-inf" } else { "inf" })?
+        return
+    }
+    let text = ""
+    std.text.push_f32_shortest(mut text, x)
+    write_repr(mut w, text)?
+}
+
+// Reposition the shortest digits using Rust's fixed/scientific cutoffs.
+priv fn write_repr<W: Write>(mut w: W, text: str) fails { WriteError } {
+    let start: u64 = if text.starts_with("-") { 1 } else { 0 }
+    if start == 1 { w.write_str("-")? }
+    let digits = ""
+    let point: i64 = 0
+    let seen_point = false
+    let exponent: i64 = 0
+    let i = start
+    while i < text.len() {
+        let b = text.byte(i)
+        if b == 101 || b == 69 {
+            exponent = std.num.parse_i64(text[i + 1..text.len()]) catch {
+                std.Malformed | std.Overflow => { fail .Failed }
+            }
+            break
+        }
+        if b == 46 { seen_point = true }
+        else {
+            digits.push(text[i..i + 1])
+            if !seen_point { point = point + 1 }
+        }
+        i = i + 1
+    }
+    point = point + exponent
+    let first: u64 = 0
+    while first + 1 < digits.len() && digits.byte(first) == 48 {
+        first = first + 1
+        point = point - 1
+    }
+    let end = digits.len()
+    while end > first + 1 && digits.byte(end - 1) == 48 { end = end - 1 }
+    let significant = digits[first..end]
+    if significant == "0" { w.write_str("0.0")?; return }
+    if point > -4 && point <= 16 {
+        if point <= 0 {
+            w.write_str("0.")?
+            for j in 0i64..(0 - point) { w.write_str("0")? }
+            w.write_str(significant.clone())?
+        } else {
+            let n = point.to_u64()
+            if n >= significant.len() {
+                w.write_str(significant.clone())?
+                for j in significant.len()..n { w.write_str("0")? }
+                w.write_str(".0")?
+            } else {
+                w.write_str(significant[0..n].clone())?
+                w.write_str(".")?
+                w.write_str(significant[n..significant.len()].clone())?
+            }
+        }
+    } else {
+        w.write_str(significant[0..1].clone())?
+        if significant.len() > 1 {
+            w.write_str(".")?
+            w.write_str(significant[1..significant.len()].clone())?
+        }
+        let e = point - 1
+        w.write_str(if e < 0 { "e-" } else { "e+" })?
+        let magnitude = if e < 0 { 0 - e } else { e }
+        if magnitude < 10 { w.write_str("0")? }
+        w.write_str(std.text.show(magnitude))?
+    }
+}

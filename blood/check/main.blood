@@ -1,0 +1,12 @@
+namespace check
+
+pub fn main() fails { ricemath_verify.Error, ricemath_verify.WriteError } {
+    assert(ricemath_verify.ulp_distance(0.0, -0.0) == .Some(0))
+    assert(ricemath_verify.ulp_size(1.0)? == std.f64.EPSILON)
+    let items = ricemath_verify.list("a,b", 44)?
+    assert(items.next() == .Some("a"))
+    assert(ricemath_verify.parse_f32("1.25")? == 1.25f32)
+    let text = ""
+    ricemath_verify.write_repr_f64(mut text, 1.25)?
+    assert(text == "1.25")
+}

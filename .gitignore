@@ -40,3 +40,6 @@ vb/**/obj/
 # Source PDFs: the register in PROVENANCE.d/_frame.md keeps the link and the SHA-256
 /docs/sources/*.pdf
 /docs/sources/*.PDF
+
+/blood/.blood/
+/blood/*/.blood/

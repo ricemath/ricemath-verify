@@ -1,0 +1,21 @@
+namespace ricemath_verify
+
+@timeout(ms: 1000)
+test "shared finite checks and exact reason text" {
+    assert(finite_input("x", 2.5)? == 2.5)
+    assert(finite_input_f32("x", 2.5f32)? == 2.5f32)
+    assert(finite_value(-0.5)? == -0.5)
+    assert(finite_value_f32(-0.5f32)? == -0.5f32)
+    assert((try finite_value(std.f64.INFINITY)) == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+    assert((try finite_value_f32(std.f32.NAN)) == .Err(Error.NoValue { reason: "the result is not a finite value of the type" }))
+    assert((try finite_input("x", std.f64.NAN)) == .Err(Error.InvalidInput { name: "x", reason: "must be finite" }))
+    assert((try finite_input_f32("x", std.f32.NEG_INFINITY)) == .Err(Error.InvalidInput { name: "x", reason: "must be finite" }))
+}
+
+@timeout(ms: 1000)
+test "shared errors display their Rust messages" {
+    assert(std.text.show(Error.InvalidInput { name: "x", reason: "r" }) == "invalid input x: r")
+    assert(std.text.show(Error.NoValue { reason: "r" }) == "no value: r")
+    assert(std.text.show(Error.Format { line: 2, reason: "r" }) == "format error on line 2: r")
+    assert(std.text.show(Error.Io { reason: "r" }) == "input or output error: r")
+}

@@ -19,7 +19,7 @@ include = [
     "!/tests/c_archives.rs", "!/tests/c-archives/**", "!/tests/docs_overview.rs",
     "!/tests/solar_oracle.rs", "!/tests/verify_targets.rs", "!/tests/wheels_manylinux.rs",
     "!/tests/tool_present/**", "/tests/tool_present/mod.rs",
-    "!/tests/third_party_notices.rs",
+    "!/tests/third_party_notices.rs", "!/tests/blood_package.rs",
 ]
 
 [lib]

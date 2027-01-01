@@ -1,0 +1,22 @@
+namespace ricemath_verify
+
+@timeout(ms: 1000)
+test "wide carry borrow and largest values" {
+    let max = std.u64.MAX
+    assert(wide_add(Wide { lo: max }, Wide { lo: 1 }) == .Some(Wide { hi: 1 }))
+    assert(wide_sub(Wide { hi: 1 }, Wide { lo: 1 }) == .Some(Wide { lo: max }))
+    assert(wide_sub(Wide {}, Wide { lo: 1 }) == .None)
+    assert(wide_add(Wide { hi: max, lo: max }, Wide { lo: 1 }) == .None)
+    assert(wide_add(Wide { hi: max }, Wide { hi: 1 }) == .None)
+    assert(wide_sub(Wide { hi: max, lo: max }, Wide { hi: max, lo: max }) == .Some(Wide {}))
+}
+
+@timeout(ms: 1000)
+test "wide division including full remainder width" {
+    let max = std.u64.MAX
+    assert(wide_div(Wide { hi: 1 }, 2) == (Wide { lo: 0x8000000000000000 }, 0u64))
+    assert(wide_div(Wide { hi: max, lo: max }, max) == (Wide { hi: 1, lo: 1 }, 0u64))
+    assert(wide_div(Wide { hi: max, lo: max }, 10) == (Wide { hi: 0x1999999999999999, lo: 0x9999999999999999 }, 5u64))
+    assert(wide_div(Wide { lo: 7 }, 3) == (Wide { lo: 2 }, 1u64))
+    assert(wide_div(Wide {}, 3) == (Wide {}, 0u64))
+}
