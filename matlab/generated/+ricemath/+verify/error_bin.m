@@ -1,8 +1,8 @@
 function [result, err] = error_bin(varargin)
     % ERROR_BIN Finds the error bin; present zero means None, any other value means Some(ulps). Both aliases use u64 distances.
-    % Usage: result = ricemath.verify.error_bin(bins, ulps)
+    % Usage: result = ricemath.verify.error_bin(bins, ulps, present)
     % Inputs: real vectors, text rows, or C structs; lengths are inferred.
-    % Input units: bins, ulps follow the C header description above.
+    % Input units: bins, ulps, present follow the C header description above.
     % Output: typed numeric result or C struct; text is a uint8 column.
     % Errors: ricemath:verify:<kind> contains the C error detail text.
     % Two outputs: [result, err] returns the C status and detail in err instead of throwing.

@@ -121,8 +121,8 @@ static unsigned docs_run(HMODULE module, const char *path) {
     return docs_check(module, path, names, sizeof(rows) / sizeof(rows[0]));
 }
 static void coverage(HMODULE module) {
-    for (size_t i = 0; i <= 28; ++i) {
-        if (i == 26 || i == 27) { continue; }
+    for (size_t i = 0; i <= 35; ++i) {
+        if (i == 26 || i == 32) { continue; }
         char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", replay_name(i));
         size_t row = 0; while (row < sizeof(rows) / sizeof(rows[0]) && strcmp(rows[row].procedure, symbol) != 0) { ++row; }
         if (row == sizeof(rows) / sizeof(rows[0]) || GetProcAddress(module, symbol) == NULL) { fprintf(stderr, "missing UDF: rm_verify_%s\n", replay_name(i)); ++failures; }
