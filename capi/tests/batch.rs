@@ -168,6 +168,10 @@ fn benchmark_page_covers_every_chosen_function() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap();
+    if !root.join("docs").is_dir() {
+        println!("SKIP: benchmark page is absent from the packaged crate");
+        return;
+    }
     let page = std::fs::read_to_string(root.join("docs/benchmarks.md")).unwrap();
     for name in [
         "abs_error",

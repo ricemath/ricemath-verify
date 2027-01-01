@@ -269,7 +269,6 @@ int32_t rm_verify_error_kind(int32_t code);
 const char *rm_verify_error_kind_name(int32_t code);
 /* Returns the core version as a static terminated string. */
 const char *rm_verify_version(void);
-<<<<<<< HEAD
 /* Batch `abs_error`; writes all entries, NaN on failure; detail.index is the first failing element. */
 int32_t rm_verify_abs_error_batch(const double *expected, size_t expected_len, const double *got, size_t got_len, double *output, size_t output_len, RmVerifyErrorDetail *detail);
 /* Batch `rel_error`; writes all entries, NaN on failure; detail.index is the first failing element. */
@@ -280,7 +279,6 @@ int32_t rm_verify_ulp_error_batch(const double *oracle, size_t oracle_len, const
 int32_t rm_verify_signed_ulp_error_batch(const double *oracle, size_t oracle_len, const double *got, size_t got_len, double *output, size_t output_len, RmVerifyErrorDetail *detail);
 /* Batch `ulp_size`; writes all entries, NaN on failure; detail.index is the first failing element. */
 int32_t rm_verify_ulp_size_batch(const double *x, size_t x_len, double *output, size_t output_len, RmVerifyErrorDetail *detail);
-=======
 /* Checked ratio inputs for `ulp_error`. */
 int32_t rm_verify_ulp_error_ratio(rm_ratio oracle, rm_ratio got, double *out, RmVerifyErrorDetail *detail);
 /* Checked i64 inputs for `ulp_error`. */
@@ -317,7 +315,6 @@ int32_t rm_verify_ulp_distance_i64(int64_t a, int64_t b, uint64_t *out, int32_t 
 int32_t rm_verify_ulp_size_ratio(rm_ratio x, double *out, RmVerifyErrorDetail *detail);
 /* Checked i64 inputs for `ulp_size`. */
 int32_t rm_verify_ulp_size_i64(int64_t x, double *out, RmVerifyErrorDetail *detail);
->>>>>>> d6c766418381f5aad4810d7d00576c2bd607405a
 #ifdef __cplusplus
 }
 #endif
