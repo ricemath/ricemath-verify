@@ -3,6 +3,11 @@
 """Number forms supported by the Python binding."""
 
 FORMS = {
+    "abs_error_batch": (False, False, False, False),
+    "rel_error_batch": (False, False, False, False),
+    "ulp_size_batch": (False, False, False, False),
+    "ulp_error_batch": (False, False, False, False),
+    "signed_ulp_error_batch": (False, False, False, False),
     "ulp_error": (True, True, True, False),
     "signed_ulp_error": (True, True, True, False),
     "max_ulp_error": (True, False, False, True),
