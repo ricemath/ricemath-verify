@@ -11,3 +11,5 @@ Native check found an immutable empty-slice test binding; changed it to an owned
 Node acceptance: 64/64 pass; scope self-test passes. Corrected exact scalar reason text and strict Rust lint findings without exceptions.
 Strict Rust clippy and generation/name/page checks have been run; remaining validation is the fresh native test/build/replay and completion of importer tests.
 Fresh Blood check, all 54 native tests, lint (zero findings) and standalone build pass. Rust clippy passes without new exceptions.
+Replay compares all 29,114 rows exactly and rejects removed, duplicated and bit-changed rows. Combined diff is 2,568 added lines and 10 new files, with fixtures and Rust APIs unchanged.
+Workspace Rust tests and all native replay corruption tests pass. The broad language lint run reported Perl::Critic::Command missing; checking the declared gate environment before classifying this as unavailable.
