@@ -1,2 +1,7 @@
 # function	reason
 # Every C function has a Swift call. Add a line only when a call is not in this package.
+rm_verify_abs_error_batch	Table batch calls are pending in this package; this task supplies Rust, C and Python buffers.
+rm_verify_rel_error_batch	Table batch calls are pending in this package; this task supplies Rust, C and Python buffers.
+rm_verify_signed_ulp_error_batch	Table batch calls are pending in this package; this task supplies Rust, C and Python buffers.
+rm_verify_ulp_error_batch	Table batch calls are pending in this package; this task supplies Rust, C and Python buffers.
+rm_verify_ulp_size_batch	Table batch calls are pending in this package; this task supplies Rust, C and Python buffers.

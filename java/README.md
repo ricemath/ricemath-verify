@@ -97,6 +97,22 @@ A Java `long` carries unsigned C 64-bit bits without loss. For distances larger 
 `classify` replaces the reserved Java word `class`. Functions with no float arguments
 use an `F32` suffix for the C alias. Parsing and repr keep `F64` or `F32` in their names.
 
+## Pending table batch calls
+
+The C and Python packages expose caller-owned table batch buffers. Java currently
+provides the scalar calls; Java batch wrappers remain open work and are listed in
+`tools/language_gaps/java.txt`.
+
+Pending: `rm_verify_abs_error_batch` — the Java caller-owned table buffer wrapper is not implemented.
+
+Pending: `rm_verify_rel_error_batch` — the Java caller-owned table buffer wrapper is not implemented.
+
+Pending: `rm_verify_signed_ulp_error_batch` — the Java caller-owned table buffer wrapper is not implemented.
+
+Pending: `rm_verify_ulp_error_batch` — the Java caller-owned table buffer wrapper is not implemented.
+
+Pending: `rm_verify_ulp_size_batch` — the Java caller-owned table buffer wrapper is not implemented.
+
 ## Functions
 
 ### abs_error
