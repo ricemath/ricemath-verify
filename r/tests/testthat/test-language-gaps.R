@@ -24,7 +24,7 @@ tolerance_arg <- function(text) {
 score_arg <- function(text) {
   p <- strsplit(text, "|", fixed = TRUE)[[1]]
   a <- strsplit(p[2], ",", fixed = TRUE)[[1]]
-  rows <- if (p[3] == "-") list() else strsplit(strsplit(p[3], ";", fixed = TRUE)[[1]], ":", fixed = TRUE)
+  rows <- if (p[3] == "-") list() else strsplit(strsplit(p[3], ",", fixed = TRUE)[[1]], ":", fixed = TRUE)
   column <- function(i, bits = TRUE) vapply(rows, function(r) {
     if (bits) hex_to_double(r[i]) else as.numeric(r[i]) + 1
   }, numeric(1))
