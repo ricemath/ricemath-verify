@@ -1,6 +1,6 @@
 // Given invalid package copies or test summaries, the offline gate must reject them.
 import assert from 'node:assert/strict';
-import { mkdtempSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, cpSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -136,3 +136,22 @@ test('Blood gate builds no foreign library and keeps every invocation offline', 
   assert.equal((part.match(/--example blood_table/g) ?? []).length, 2);
   assert.match(part, /^cmp target\/blood\/table.tsv target\/blood\/table-again.tsv$/m);
 });
+
+// Given a foreign artifact or linker entry in any package, boundary validation rejects it before compilation.
+for (const [file, text] of [
+  ['verify/foreign.rs', 'pub fn foreign() {}'],
+  ['check/foreign.c', 'void foreign(void) {}'],
+  ['example/libforeign.a', 'foreign archive'],
+  ['example/libforeign.so', 'foreign shared object'],
+  ['example/package.blood', 'Package { name: "foreign", ffi: ["foreign"] }'],
+]) {
+  test(`reject foreign linkage input ${file}`, { timeout: 1000 }, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'blood-link-'));
+    cpSync(join(root, 'blood'), join(dir, 'blood'), { recursive: true, filter: p => !p.split('/').includes('.blood') });
+    for (const name of ['Cargo.toml', '.gitignore']) cpSync(join(root, name), join(dir, name));
+    const path = join(dir, 'blood', file);
+    mkdirSync(join(path, '..'), { recursive: true });
+    writeFileSync(path, text);
+    assert.throws(() => checkPackage(dir), error => error.message.includes(file));
+  });
+}
