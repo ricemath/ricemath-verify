@@ -14,3 +14,5 @@ Updated that strict comparison to include only ratio/i64 names from the header w
 The skipped-name regression was observed before the fix (23 reported versus 5 expected). Building the native MATLAB gateway for focused replay and shape tests.
 C documentation examples passed (6 tests), including compiled number-form examples. The API-name test is running.
 MATLAB test_shapes passes style, lint and metric checks. Native gateway is built; focused shape and transcript tests are running.
+MATLAB test_shapes now passes 6/6 tests against the native gateway; this includes the corrected skipped-name regression.
+The C number-form tests were rerun after adding criterion comments; generators remain checked. Whole-gate and cross-language coverage runs remain assigned to merge tests.
