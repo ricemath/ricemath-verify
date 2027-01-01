@@ -1476,6 +1476,11 @@ The header `capi/include/ricemath_verify.h` is made by `python3 -I tools/gen_cap
 | `rm_verify_write_repr_f64`, `rm_verify_write_repr_f32` | writer, context, `T x` | callback bytes, written count | `field::write_repr_f64`, `field::write_repr_f32` |
 | `rm_verify_x_bin` | axis pointer, `bins`, `double x` | `RmVerifyXBin` tag and index | `histogram::x_bin` |
 | `rm_verify_error_bin` | `bins`, `uint64_t ulps`, `int32_t present` | bin index | `histogram::error_bin` |
+| `rm_verify_abs_error_batch` | `expected, got` slices with lengths, `output` slice | `output` filled; first invalid index in `detail` | `batch::abs_error_batch` |
+| `rm_verify_rel_error_batch` | `expected, got` slices with lengths, `output` slice | `output` filled; first invalid index in `detail` | `batch::rel_error_batch` |
+| `rm_verify_ulp_error_batch` | `oracle, got` slices with lengths, `output` slice | `output` filled; first invalid index in `detail` | `batch::ulp_error_batch` |
+| `rm_verify_signed_ulp_error_batch` | `oracle, got` slices with lengths, `output` slice | `output` filled; first invalid index in `detail` | `batch::signed_ulp_error_batch` |
+| `rm_verify_ulp_size_batch` | `x` slice with length, `output` slice | `output` filled; first invalid index in `detail` | `batch::ulp_size_batch` |
 | `rm_verify_ulp_error` | `double oracle`, `T got` | `double` | `fractional::ulp_error` |
 | `rm_verify_signed_ulp_error` | `double oracle`, `T got` | `double` | `fractional::signed_ulp_error` |
 | `rm_verify_max_ulp_error` | `double *oracle, oracle_len`, `T *got, got_len` | `RmVerifyUlpMaximum` | `fractional::max_ulp_error` |
