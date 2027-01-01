@@ -1,0 +1,29 @@
+namespace ricemath_verify
+
+@derive(Eq, Show)
+pub enum Error {
+    InvalidInput { name: str, reason: str },
+    NoValue { reason: str },
+    Format { line: u64, reason: str },
+    Io { reason: str },
+}
+
+priv fn finite_input(name: str, v: f64) -> f64 fails { Error } {
+    if std.f64.is_finite(v) { return v }
+    fail .InvalidInput { name: name.clone(), reason: "must be finite" }
+}
+
+priv fn finite_input_f32(name: str, v: f32) -> f32 fails { Error } {
+    if std.f32.is_finite(v) { return v }
+    fail .InvalidInput { name: name.clone(), reason: "must be finite" }
+}
+
+priv fn finite_value(v: f64) -> f64 fails { Error } {
+    if std.f64.is_finite(v) { return v }
+    fail .NoValue { reason: "the result is not a finite value of the type" }
+}
+
+priv fn finite_value_f32(v: f32) -> f32 fails { Error } {
+    if std.f32.is_finite(v) { return v }
+    fail .NoValue { reason: "the result is not a finite value of the type" }
+}

@@ -1,0 +1,52 @@
+namespace ricemath_verify
+
+// Private unsigned magnitude of the signed Rust ordinal difference.
+@derive(Copy, Eq, Show)
+priv struct Wide { hi: u64 = 0, lo: u64 = 0 }
+
+@overflow(wrap)
+priv fn wide_add(a: Wide, b: Wide) -> Option<Wide> {
+    let lo = a.lo + b.lo
+    let carry: u64 = if lo < a.lo { 1 } else { 0 }
+    let hi = a.hi + b.hi
+    if hi < a.hi { return .None }
+    let top = hi + carry
+    if top < hi { return .None }
+    .Some(Wide { hi: top, lo })
+}
+
+@overflow(wrap)
+priv fn wide_sub(a: Wide, b: Wide) -> Option<Wide> {
+    if a.hi < b.hi || (a.hi == b.hi && a.lo < b.lo) { return .None }
+    let borrow: u64 = if a.lo < b.lo { 1 } else { 0 }
+    .Some(Wide { hi: a.hi - b.hi - borrow, lo: a.lo - b.lo })
+}
+
+// Binary long division; the extra remainder bit is kept separately.
+priv fn wide_div(a: Wide, b: u64) -> (Wide, u64) requires b != 0 {
+    let q = Wide {}
+    let r: u64 = 0
+    for j in 0u64..128u64 {
+        let i = 127u64 - j
+        let bit = if i >= 64 { (a.hi >> (i - 64)) & 1 } else { (a.lo >> i) & 1 }
+        let carry = r >> 63
+        r = (r << 1) | bit
+        if carry != 0 || r >= b {
+            r = wide_wrapping_sub(r, b)
+            if i >= 64 { q.hi = q.hi | (1u64 << (i - 64)) }
+            else { q.lo = q.lo | (1u64 << i) }
+        }
+    }
+    (q, r)
+}
+
+@overflow(wrap)
+priv fn wide_wrapping_sub(a: u64, b: u64) -> u64 { a - b }
+
+priv fn ordinal_distance(a: u64, b: u64, sign: u64) -> Option<u64> {
+    let x = Wide { lo: a & (sign - 1) }
+    let y = Wide { lo: b & (sign - 1) }
+    let magnitude = if (a & sign) != (b & sign) { wide_add(x, y) }
+        else if x.lo >= y.lo { wide_sub(x, y) } else { wide_sub(y, x) }
+    match magnitude { .Some(v) if v.hi == 0 => .Some(v.lo), _ => .None }
+}
