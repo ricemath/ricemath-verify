@@ -14,3 +14,4 @@ src/table.rs
 src/tolerance.rs
 src/ulp.rs
 src/vector.rs
+src/batch.rs

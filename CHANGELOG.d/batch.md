@@ -1,2 +1,3 @@
 - Add allocation-free f64 table batch calls for absolute, relative and fractional ULP errors and ULP spacing, with C and Python buffer interfaces and documented SIMD decisions.
 - Record batch wrappers for other languages as open work and check Java page coverage against its explicit gap list.
+- Preserve batch and exact-number C exports across generated interface updates; test isolated failures at every batch boundary length and handle benchmark checks in packages without docs.
