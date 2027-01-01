@@ -146,8 +146,8 @@ pub fn min_abs_f32(expected: f32, got: f32) -> f32 fails { Error } {
     finite_value_f32(std.f32.abs(got - expected))?
 }
 
-priv fn next_f32(value: f32) -> f32 { std.f32.from_bits(std.f32.to_bits(value).to_u64() + 1.to_u32()) }
-priv fn pred_f32(value: f32) -> f32 { std.f32.from_bits(std.f32.to_bits(value).to_u64() - 1.to_u32()) }
+priv fn next_f32(value: f32) -> f32 { std.f32.from_bits(std.f32.to_bits(value) + 1) }
+priv fn pred_f32(value: f32) -> f32 { std.f32.from_bits(std.f32.to_bits(value) - 1) }
 
 pub fn min_rel_f32(expected: f32, got: f32) -> f32 fails { Error } {
     finite_input_f32("expected", expected)?
