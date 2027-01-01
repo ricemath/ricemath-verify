@@ -1,0 +1,179 @@
+namespace ricemath_verify
+
+// The tolerance model; the Rust module is src/tolerance.rs. Each function of the
+// f32 form has the suffix _f32 and rounds every operation in f32.
+@derive(Copy, Eq)
+pub enum Tolerance<T> {
+    AbsRel { abs: T, rel: T },
+    Ulps(u64)
+}
+
+priv fn validate_bounds(abs: f64, rel: f64) fails { Error } {
+    if !std.f64.is_finite(abs) || abs < 0.0 {
+        fail .InvalidInput { name: "abs", reason: "must be finite and not below 0" }
+    }
+    if !std.f64.is_finite(rel) || rel < 0.0 {
+        fail .InvalidInput { name: "rel", reason: "must be finite and not below 0" }
+    }
+}
+
+pub fn abs_rel(abs: f64, rel: f64) -> Tolerance<f64> fails { Error } {
+    validate_bounds(abs, rel)?
+    Tolerance.AbsRel { abs, rel }
+}
+
+pub fn ulps(n: u64) -> Tolerance<f64> {
+    Tolerance.Ulps(n)
+}
+
+pub fn check(tolerance: Tolerance<f64>, expected: f64, got: f64) -> bool fails { Error } {
+    match tolerance {
+        .AbsRel { abs, rel } => validate_bounds(abs, rel)?,
+        .Ulps(n) => ()
+    }
+    if !std.f64.is_finite(expected) || !std.f64.is_finite(got) {
+        return class_match(expected, got)
+    }
+    match tolerance {
+        .Ulps(n) => match ulp_distance(expected, got) { .Some(d) => d <= n, .None => false },
+        .AbsRel { abs, rel } => {
+            if expected == 0.0 && abs == 0.0 && rel > 0.0 {
+                fail .InvalidInput { name: "expected", reason: "is 0 and the tolerance is relative only" }
+            }
+            std.f64.abs(got - expected) <= abs + rel * std.f64.abs(expected)
+        }
+    }
+}
+
+pub fn first_passing(tiers: [Tolerance<f64>], expected: f64, got: f64) -> Option<u64> fails { Error } {
+    if tiers.len() == 0 {
+        fail .InvalidInput { name: "tiers", reason: "must not be empty" }
+    }
+    for i in 0u64..tiers.len() {
+        if check(tiers[i], expected, got)? { return .Some(i) }
+    }
+    .None
+}
+
+pub fn min_abs(expected: f64, got: f64) -> f64 fails { Error } {
+    finite_input("expected", expected)?
+    finite_input("got", got)?
+    finite_value(std.f64.abs(got - expected))?
+}
+
+priv fn next(value: f64) -> f64 { std.f64.from_bits(std.f64.to_bits(value) + 1) }
+priv fn pred(value: f64) -> f64 { std.f64.from_bits(std.f64.to_bits(value) - 1) }
+
+pub fn min_rel(expected: f64, got: f64) -> f64 fails { Error } {
+    finite_input("expected", expected)?
+    finite_input("got", got)?
+    if expected == 0.0 {
+        fail .InvalidInput { name: "expected", reason: "is 0 and the tolerance is relative only" }
+    }
+    let d = finite_value(std.f64.abs(got - expected))?
+    if d == 0.0 { return 0.0 }
+    let scale = std.f64.abs(expected)
+    let quotient = d / scale
+    let r = if std.f64.is_finite(quotient) { quotient } else { std.f64.MAX }
+    while r * scale < d {
+        r = finite_value(next(r))?
+    }
+    // Rounded subnormal products can have enormous plateaus. Locate their lower
+    // edge in at most BITS bisections, retaining a failing low and passing high.
+    let low: u64 = 0
+    let high: u64 = std.f64.to_bits(r)
+    while high - low > 1 {
+        let mid = low + (high - low) / 2
+        if std.f64.from_bits(mid) * scale < d { low = mid } else { high = mid }
+    }
+    r = std.f64.from_bits(high)
+    while r > 0.0 && pred(r) * scale >= d {
+        r = pred(r)
+    }
+    r
+}
+
+priv fn validate_bounds_f32(abs: f32, rel: f32) fails { Error } {
+    if !std.f32.is_finite(abs) || abs < 0.0 {
+        fail .InvalidInput { name: "abs", reason: "must be finite and not below 0" }
+    }
+    if !std.f32.is_finite(rel) || rel < 0.0 {
+        fail .InvalidInput { name: "rel", reason: "must be finite and not below 0" }
+    }
+}
+
+pub fn abs_rel_f32(abs: f32, rel: f32) -> Tolerance<f32> fails { Error } {
+    validate_bounds_f32(abs, rel)?
+    Tolerance.AbsRel { abs, rel }
+}
+
+pub fn ulps_f32(n: u64) -> Tolerance<f32> {
+    Tolerance.Ulps(n)
+}
+
+pub fn check_f32(tolerance: Tolerance<f32>, expected: f32, got: f32) -> bool fails { Error } {
+    match tolerance {
+        .AbsRel { abs, rel } => validate_bounds_f32(abs, rel)?,
+        .Ulps(n) => ()
+    }
+    if !std.f32.is_finite(expected) || !std.f32.is_finite(got) {
+        return class_match_f32(expected, got)
+    }
+    match tolerance {
+        .Ulps(n) => match ulp_distance_f32(expected, got) { .Some(d) => d <= n, .None => false },
+        .AbsRel { abs, rel } => {
+            if expected == 0.0 && abs == 0.0 && rel > 0.0 {
+                fail .InvalidInput { name: "expected", reason: "is 0 and the tolerance is relative only" }
+            }
+            std.f32.abs(got - expected) <= abs + rel * std.f32.abs(expected)
+        }
+    }
+}
+
+pub fn first_passing_f32(tiers: [Tolerance<f32>], expected: f32, got: f32) -> Option<u64> fails { Error } {
+    if tiers.len() == 0 {
+        fail .InvalidInput { name: "tiers", reason: "must not be empty" }
+    }
+    for i in 0u64..tiers.len() {
+        if check_f32(tiers[i], expected, got)? { return .Some(i) }
+    }
+    .None
+}
+
+pub fn min_abs_f32(expected: f32, got: f32) -> f32 fails { Error } {
+    finite_input_f32("expected", expected)?
+    finite_input_f32("got", got)?
+    finite_value_f32(std.f32.abs(got - expected))?
+}
+
+priv fn next_f32(value: f32) -> f32 { std.f32.from_bits(std.f32.to_bits(value).to_u64() + 1.to_u32()) }
+priv fn pred_f32(value: f32) -> f32 { std.f32.from_bits(std.f32.to_bits(value).to_u64() - 1.to_u32()) }
+
+pub fn min_rel_f32(expected: f32, got: f32) -> f32 fails { Error } {
+    finite_input_f32("expected", expected)?
+    finite_input_f32("got", got)?
+    if expected == 0.0 {
+        fail .InvalidInput { name: "expected", reason: "is 0 and the tolerance is relative only" }
+    }
+    let d = finite_value_f32(std.f32.abs(got - expected))?
+    if d == 0.0 { return 0.0 }
+    let scale = std.f32.abs(expected)
+    let quotient = d / scale
+    let r = if std.f32.is_finite(quotient) { quotient } else { std.f32.MAX }
+    while r * scale < d {
+        r = finite_value_f32(next_f32(r))?
+    }
+    // Rounded subnormal products can have enormous plateaus. Locate their lower
+    // edge in at most BITS bisections, retaining a failing low and passing high.
+    let low: u64 = 0
+    let high: u64 = std.f32.to_bits(r).to_u64()
+    while high - low > 1 {
+        let mid = low + (high - low) / 2
+        if std.f32.from_bits(mid.to_u32()) * scale < d { low = mid } else { high = mid }
+    }
+    r = std.f32.from_bits(high.to_u32())
+    while r > 0.0 && pred_f32(r) * scale >= d {
+        r = pred_f32(r)
+    }
+    r
+}
