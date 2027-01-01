@@ -23,7 +23,7 @@ def generate() -> dict[str, str]:
         rows = list(csv.DictReader(stream, delimiter="\t"))
     for row in rows:
         member, _, spec, _ = bindings[row["function"]]
-        for form, suffix in [("f32", "F32"), ("ratio", "Ratio"), ("integer", "I64")]:
+        for form, suffix in (("f32", "F32"), ("ratio", "Ratio"), ("integer", "I64")):
             if row[form] == "-":
                 continue
             name = member + suffix
