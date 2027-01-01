@@ -975,7 +975,7 @@ invalid_input
 
 **In plain words:** Reads the word that tells which error a test case must give. Use it when a test checks an error and not a value.
 
-`ricemath.verify.parse_expect(text)` returns a struct with `kind`, `line`, and `name` (copied UTF-8 byte column). Kinds are value 0, NoValue 1, InvalidInput 2, Format 3, and Io 4. Invalid tokens return a format error.
+`ricemath.verify.parse_expect(text)` returns a struct with `kind`, `line`, and `name` (copied UTF-8 byte column). Kinds are value 0, NoValue 1, InvalidInput 2, Format 3, and Io 4. Invalid tokens return an invalid-input error.
 
 ### `write_repr_f64`
 

@@ -699,7 +699,7 @@ x_bin({kind => 0, lo => 0, hi => 1}, $bins, $x) returns {kind, index}. Axis kind
 
 =head2 parse_expect
 
-parse_expect($text) returns {kind, name, line}. Kinds are value (0), NoValue (1), InvalidInput (2), Format (3), and Io (4). The borrowed C name is copied into a Perl string. Invalid tokens raise Format.
+parse_expect($text) returns {kind, name, line}. Kinds are value (0), NoValue (1), InvalidInput (2), Format (3), and Io (4). The borrowed C name is copied into a Perl string. Invalid tokens raise InvalidInput.
 
 =head2 list
 

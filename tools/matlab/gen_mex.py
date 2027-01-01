@@ -142,9 +142,9 @@ def slice_finish(name: str, params: list[tuple[str, str]], frees: list[str],
     lines = []
     if name.startswith("parse_expect"):
         lines += [
-            '  const char *fields[] = {"kind", "name", "line"};',
-            "  mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);",
+            "  mxArray *result = mxCreateStructMatrix(1, 1, 0, NULL);",
             '  add_number(result, "kind", mxINT32_CLASS, &out.kind, sizeof(out.kind));',
+            '  mxAddField(result, "name");',
             '  mxSetField(result, 0, "name", byte_column(out.name.data, out.name.len));',
             '  add_number(result, "line", mxUINT64_CLASS, &out.line, sizeof(out.line));',
         ]

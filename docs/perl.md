@@ -1177,7 +1177,7 @@ slope = 1, intercept = 1
 
 **In plain words:** Reads the word that tells which error a test case must give. Use it when a test checks an error and not a value.
 
-`parse_expect($text)` returns `{kind, name, line}`. Kinds are value (0), NoValue (1), InvalidInput (2), Format (3), and Io (4). The borrowed C name is copied into a Perl string. Invalid tokens raise `Format`.
+`parse_expect($text)` returns `{kind, name, line}`. Kinds are value (0), NoValue (1), InvalidInput (2), Format (3), and Io (4). The borrowed C name is copied into a Perl string. Invalid tokens raise `InvalidInput`.
 
 ### `list`
 

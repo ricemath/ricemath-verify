@@ -320,9 +320,9 @@ static mxArray *call_parse_expect(const mxArray *const *a, const mxArray *shape)
   size_t text_len = mxGetNumberOfElements(text_bytes);
   RmVerifyExpect out = {0};
   int32_t code = rm_verify_parse_expect((text_len == 0 ? (const uint8_t *)"" : mxGetData(text_bytes)), text_len, &out, &detail);
-  const char *fields[] = {"kind", "name", "line"};
-  mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+  mxArray *result = mxCreateStructMatrix(1, 1, 0, NULL);
   add_number(result, "kind", mxINT32_CLASS, &out.kind, sizeof(out.kind));
+  mxAddField(result, "name");
   mxSetField(result, 0, "name", byte_column(out.name.data, out.name.len));
   add_number(result, "line", mxUINT64_CLASS, &out.line, sizeof(out.line));
   mxDestroyArray(text_bytes);
@@ -336,9 +336,9 @@ static mxArray *call_parse_expect_f32(const mxArray *const *a, const mxArray *sh
   size_t text_len = mxGetNumberOfElements(text_bytes);
   RmVerifyExpect out = {0};
   int32_t code = rm_verify_parse_expect_f32((text_len == 0 ? (const uint8_t *)"" : mxGetData(text_bytes)), text_len, &out, &detail);
-  const char *fields[] = {"kind", "name", "line"};
-  mxArray *result = mxCreateStructMatrix(1, 1, 3, fields);
+  mxArray *result = mxCreateStructMatrix(1, 1, 0, NULL);
   add_number(result, "kind", mxINT32_CLASS, &out.kind, sizeof(out.kind));
+  mxAddField(result, "name");
   mxSetField(result, 0, "name", byte_column(out.name.data, out.name.len));
   add_number(result, "line", mxUINT64_CLASS, &out.line, sizeof(out.line));
   mxDestroyArray(text_bytes);
