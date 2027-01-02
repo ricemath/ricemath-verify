@@ -1,0 +1,159 @@
+namespace ricemath_verify
+
+// The markdown report of a score (src/report.rs). write_markdown takes the f64 form Score and write_markdown_f32
+// takes ScoreF32 (Blood has no arithmetic on a generic type). The bounds and the largest error of an f32 score are
+// written as f64 values, as the Rust library does with to_f64().
+
+priv fn report_decimal(n: u64) -> str {
+    let s = ""
+    std.text.push_u64(mut s, n)
+    s
+}
+
+// The lines of the histogram block, the same for both precisions.
+priv fn report_tail<W: Write>(mut w: W, h: Histogram) fails { WriteError } {
+    let x = score_bins_x(h)
+    let y = score_bins_y(h)
+    w.write_str("\n| input bin |")?
+    for j in 0u64..y {
+        w.write_str(" e")?
+        w.write_str(report_decimal(j))?
+        w.write_str(" |")?
+    }
+    w.write_str("\n|---|")?
+    for j in 0u64..y { w.write_str("---|")? }
+    w.write_str("\n")?
+    for i in 0u64..x {
+        w.write_str("| ")?
+        w.write_str(report_decimal(i))?
+        w.write_str(" |")?
+        for j in 0u64..y {
+            w.write_str(" ")?
+            w.write_str(report_decimal(h.cell(i, j)))?
+            w.write_str(" |")?
+        }
+        w.write_str("\n")?
+    }
+    w.write_str("\noutside the input range: under ")?
+    w.write_str(report_decimal(h.under()))?
+    w.write_str(", over ")?
+    w.write_str(report_decimal(h.over()))?
+    w.write_str(", NaN ")?
+    w.write_str(report_decimal(h.nan()))?
+    w.write_str("\n")?
+}
+
+// Writes a score in the fixed markdown layout; floating values use the Python repr form, absent maxima use `-`.
+pub fn write_markdown<W: Write>(mut w: W, title: str, score: Score) fails { WriteError } {
+    w.write_str("## ")?
+    w.write_str(title)?
+    w.write_str("\n\n| measure | value |\n|---|---|\n")?
+    w.write_str("| cases | ")?
+    w.write_str(report_decimal(score.cases))?
+    w.write_str(" |\n")?
+    for t in 0u64..score.tiers.len() {
+        w.write_str("| tier ")?
+        w.write_str(report_decimal(t + 1))?
+        w.write_str(": ")?
+        match score.tiers[t] {
+            .AbsRel { abs, rel } => {
+                w.write_str("abs ")?
+                write_repr_f64(mut w, abs)?
+                w.write_str(" + rel ")?
+                write_repr_f64(mut w, rel)?
+            },
+            .Ulps(n) => {
+                w.write_str(report_decimal(n))?
+                w.write_str(" ULP")?
+            }
+        }
+        w.write_str(" | ")?
+        w.write_str(report_decimal(score.passed(t)))?
+        w.write_str(" |\n")?
+    }
+    w.write_str("| failed | ")?
+    w.write_str(report_decimal(score.failed))?
+    w.write_str(" |\n| class mismatch | ")?
+    w.write_str(report_decimal(score.class_mismatches))?
+    w.write_str(" |\n| no verdict | ")?
+    w.write_str(report_decimal(score.unscored))?
+    w.write_str(" |\n")?
+    match score.max_ulps {
+        .Some(best) => {
+            w.write_str("| largest ULP distance | ")?
+            w.write_str(report_decimal(best.0))?
+            w.write_str(" (case ")?
+            w.write_str(report_decimal(best.1))?
+            w.write_str(") |\n")?
+        },
+        .None => { w.write_str("| largest ULP distance | - |\n")? }
+    }
+    w.write_str("| largest absolute error | ")?
+    match score.max_abs {
+        .Some(best) => {
+            write_repr_f64(mut w, best.0)?
+            w.write_str(" (case ")?
+            w.write_str(report_decimal(best.1))?
+            w.write_str(") |\n")?
+        },
+        .None => { w.write_str("- |\n")? }
+    }
+    report_tail(mut w, score.histogram.clone())?
+}
+
+pub fn write_markdown_f32<W: Write>(mut w: W, title: str, score: ScoreF32) fails { WriteError } {
+    w.write_str("## ")?
+    w.write_str(title)?
+    w.write_str("\n\n| measure | value |\n|---|---|\n")?
+    w.write_str("| cases | ")?
+    w.write_str(report_decimal(score.cases))?
+    w.write_str(" |\n")?
+    for t in 0u64..score.tiers.len() {
+        w.write_str("| tier ")?
+        w.write_str(report_decimal(t + 1))?
+        w.write_str(": ")?
+        match score.tiers[t] {
+            .AbsRel { abs, rel } => {
+                w.write_str("abs ")?
+                write_repr_f64(mut w, abs.to_f64())?
+                w.write_str(" + rel ")?
+                write_repr_f64(mut w, rel.to_f64())?
+            },
+            .Ulps(n) => {
+                w.write_str(report_decimal(n))?
+                w.write_str(" ULP")?
+            }
+        }
+        w.write_str(" | ")?
+        w.write_str(report_decimal(score.passed(t)))?
+        w.write_str(" |\n")?
+    }
+    w.write_str("| failed | ")?
+    w.write_str(report_decimal(score.failed))?
+    w.write_str(" |\n| class mismatch | ")?
+    w.write_str(report_decimal(score.class_mismatches))?
+    w.write_str(" |\n| no verdict | ")?
+    w.write_str(report_decimal(score.unscored))?
+    w.write_str(" |\n")?
+    match score.max_ulps {
+        .Some(best) => {
+            w.write_str("| largest ULP distance | ")?
+            w.write_str(report_decimal(best.0))?
+            w.write_str(" (case ")?
+            w.write_str(report_decimal(best.1))?
+            w.write_str(") |\n")?
+        },
+        .None => { w.write_str("| largest ULP distance | - |\n")? }
+    }
+    w.write_str("| largest absolute error | ")?
+    match score.max_abs {
+        .Some(best) => {
+            write_repr_f64(mut w, best.0.to_f64())?
+            w.write_str(" (case ")?
+            w.write_str(report_decimal(best.1))?
+            w.write_str(") |\n")?
+        },
+        .None => { w.write_str("- |\n")? }
+    }
+    report_tail(mut w, score.histogram.clone())?
+}
