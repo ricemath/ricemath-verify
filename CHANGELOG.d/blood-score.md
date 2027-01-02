@@ -1,0 +1,1 @@
+- Blood port of `score` in `blood/verify/score.blood`: `growth_fit`, `Score`, `write_summary` and their `_f32` forms (`growth_fit_ratio` is not ported), with native tests and exact replay of the table of `examples/blood_table.rs`.

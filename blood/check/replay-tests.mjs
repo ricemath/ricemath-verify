@@ -69,6 +69,28 @@ for (const module of ['tolerance', 'fractional', 'batch', 'vector', 'table']) {
     assert.ok(counts.has(name), `${module}: ported function without table lines: ${name}`);
   }
 }
+// Score: every ported function has table lines for both precisions, and every fixture score line is present.
+const scoreNames = ['growth_fit', 'write_summary', 'score_new', 'score_add', 'score_cases', 'score_passed',
+  'score_failed', 'score_class_mismatches', 'score_unscored', 'score_max_ulps', 'score_max_abs',
+  'score_tiers', 'score_histogram'];
+for (const name of scoreNames.flatMap(n => [n, `${n}_f32`])) {
+  assert.ok((counts.get(name) ?? 0) >= 3, `missing score mapping: ${name}`);
+}
+{
+  const source = readFileSync('blood/verify/score.blood', 'utf8');
+  for (const [, name] of source.matchAll(/pub fn (?:(?:Score|ScoreF32)\.)?(\w+)[(<]/g)) {
+    const form = name.endsWith('_f32') ? name : name;
+    assert.ok([...counts.keys()].some(key => key === form || key === `score_${name}` || key === `score_${name}_f32`),
+      `score: ported function without table lines: ${name}`);
+  }
+  for (const line of readFileSync('tests/fixtures/exact.tsv', 'utf8').split('\n')) {
+    const [name, type, args] = line.split('\t');
+    if (name !== 'write_summary') continue;
+    const parts = args.replaceAll('0x', '').split('|');
+    if (parts[2] === '-') parts[2] = '';
+    assert.ok(inputs.has(`write_summary${type === 'f32' ? '_f32' : ''}\t${parts.join('|')}`), `exact: missing write_summary ${args}`);
+  }
+}
 // Fixture input coverage is independent of the Rust example and of Blood's fingerprint.
 for (const file of ['tests/fixtures/exact.tsv', 'tests/fixtures/values.tsv',
   'tests/fixtures/fft.tsv', 'tests/fixtures/solar.tsv', 'tests/data/vector_l1.tsv']) {
@@ -166,6 +188,8 @@ changed[bit] = `${name}\t${args}\t${(BigInt(`0x${value}`) ^ 1n).toString(16).pad
 replay('changed-bit', changed, false);
 replay('unknown-function', ['unknown\t0000000000000000\t0000000000000000', ...rows], false);
 replay('missing-function', rows.filter(row => !row.startsWith('class_f32\t')), false);
+replay('missing-score-function', rows.filter(row => !row.startsWith('score_max_abs_f32\t')), false);
+replay('unknown-score-function', ['score_unknown\t-|linear,0000000000000000,3ff0000000000000|\t-', ...rows], false);
 const reason = rows.findIndex(row => row.startsWith('error\t'));
 const badReason = [...rows];
 badReason[reason] += ' changed reason';

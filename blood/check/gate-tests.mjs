@@ -192,3 +192,27 @@ test('four-module change-log entry joins exactly once', { timeout: 1000 }, () =>
   assert.equal(joined.status, 0, joined.stderr);
   assert.equal(joined.stdout.split(entry).length - 1, 1);
 });
+
+// Given the score port, the public API, omissions, timeout bounds and change log remain explicit.
+test('score port has native tests, explicit omissions and no foreign calls', { timeout: 1000 }, () => {
+  const source = readFileSync('blood/verify/score.blood', 'utf8');
+  const tests = readFileSync('blood/verify/score_tests.blood', 'utf8');
+  for (const name of ['growth_fit', 'growth_fit_f32', 'Score.new', 'Score.add', 'ScoreF32.new', 'ScoreF32.add',
+    'Score.cases', 'Score.passed', 'Score.failed', 'Score.class_mismatches', 'Score.unscored', 'Score.max_ulps',
+    'Score.max_abs', 'Score.tiers', 'Score.histogram']) {
+    assert.ok(source.includes(`pub fn ${name}(`), `score: ${name}`);
+  }
+  assert.ok(source.includes('pub fn write_summary<W: Write>('));
+  assert.ok(source.includes('pub fn write_summary_f32<W: Write>('));
+  assert.ok(source.startsWith('namespace ricemath_verify\n\n// Not ported: growth_fit_ratio:'));
+  assert.ok(!/\bextern\b/.test(source + tests));
+  assert.equal((tests.match(/^test /gm) ?? []).length, (tests.match(/^@timeout\(ms: 1000\)/gm) ?? []).length);
+});
+test('score change-log entry joins exactly once', { timeout: 1000 }, () => {
+  const entry = readFileSync('CHANGELOG.d/blood-score.md', 'utf8').trim();
+  assert.ok(entry.startsWith('- '));
+  assert.equal(entry.split('\n').length, 1);
+  const joined = spawnSync('python3', ['-I', 'tools/parts.py', '--show', 'CHANGELOG.md'], { encoding: 'utf8', timeout: 1000 });
+  assert.equal(joined.status, 0, joined.stderr);
+  assert.equal(joined.stdout.split(entry).length - 1, 1);
+});
