@@ -98,3 +98,57 @@ Same computer as above, `ulimit -v 8388608`, `nice -n 10`. Line samples were not
 Not changed: all other modules. The remaining cost of `parse_table` sits in `table_lines` and `std.text.split` (see Measured hotspots); a change there needs a different text API, and no change was made that is above tool noise. The public API, the replay table and the test count are unchanged (82 tests, 124 replay names, 3 existing `Not ported` entries). No signature changed, so no changelog part was added.
 
 Unchanged modules: every file under `blood/verify/`.
+
+## Before and after comparison
+
+Same computer and compiler as above (`blood 0.0.25 (store vintage #e480e909)`, Linux x86_64, no host name). Before: one `blood bench --save before` run of the unchanged library in a later session (the three-run ranges of the table above were from an earlier session and are wider). After: three runs (`--compare before` two times, then `--save after`) of the same library, because no library code changed. Values are median ns per iteration. When the three after runs differ by more than 10 %, the range is written. Values near 2 ns are at the resolution of the timer and the loop.
+
+| Function | Before, run 1 (ns) | After, 3 runs (ns) |
+|---|---|---|
+| bench_abs_error | 2.10 | 1.81 to 2.23 |
+| bench_abs_error_f32 | 2.23 | 2.15 |
+| bench_check | 2.21 | 2.14 |
+| bench_check_f32 | 2.10 | 2.07 |
+| bench_class_match | 2.23 | 2.18 |
+| bench_error_bin | 2.19 | 2.08 |
+| bench_first_passing | 6.97 | 6.91 |
+| bench_growth_fit | 129.53 | 130.80 to 162.10 |
+| bench_l1_norm | 8.34 | 8.34 |
+| bench_l1_norm_f32 | 8.78 | 8.84 |
+| bench_l2_norm | 2.11 | 1.54 to 2.20 |
+| bench_l2_norm_f32 | 2.20 | 2.19 |
+| bench_max_abs_error | 2.22 | 2.00 |
+| bench_max_abs_error_f32 | 8.43 | 8.40 |
+| bench_max_ulp_distance | 19.51 | 18.72 to 21.83 |
+| bench_max_ulp_distance_f32 | 19.40 | 19.13 |
+| bench_max_ulp_error | 2.12 | 2.12 |
+| bench_max_ulp_error_f32 | 2.23 | 2.17 |
+| bench_min_abs | 2.15 | 2.07 |
+| bench_min_abs_f32 | 2.14 | 2.19 |
+| bench_min_rel | 176.19 | 176.30 |
+| bench_parse_f32 | 15.65 | 15.32 to 31.18 |
+| bench_parse_f64 | 13.02 | 12.54 |
+| bench_parse_table | 258.05 | 255.10 |
+| bench_rel_error | 2.21 | 2.19 |
+| bench_rel_error_f32 | 2.17 | 2.23 |
+| bench_rel_l1_error | 27.05 | 26.78 |
+| bench_rel_l1_error_f32 | 30.78 | 30.23 |
+| bench_rel_l2_error | 36.90 | 36.85 |
+| bench_rel_l2_error_f32 | 33.87 | 33.81 to 68.60 |
+| bench_rel_max_error | 20.11 | 20.08 to 35.25 |
+| bench_rel_max_error_f32 | 26.34 | 26.27 to 44.40 |
+| bench_signed_ulp_error | 2.27 | 2.24 |
+| bench_signed_ulp_error_f32 | 4.40 | 4.42 |
+| bench_ulp_distance | 2.39 | 2.38 to 2.64 |
+| bench_ulp_distance_f32 | 2.10 | 2.09 |
+| bench_ulp_error | 2.13 | 2.07 |
+| bench_ulp_error_f32 | 4.39 | 4.47 to 5.81 |
+| bench_ulp_size | 2.17 | 2.10 |
+| bench_ulp_size_f32 | 2.21 | 2.05 |
+
+Result: no benchmark is faster after the work. No function has a change that makes it faster, and the differences in the table are between runs of the same code and stay inside tool noise. No change was made for a gain below that noise. No function is slower after a change for clearer code, because no library code changed.
+
+Changes with a gain: none.
+Changes tried without a gain: the `parse_table` tab-count helper (see Tried changes). Reverted.
+Signatures changed: none.
+Omitted above the 40-benchmark cap: the functions in the Not benchmarked list above. Modules unchanged at the limit: every file under `blood/verify/`.
