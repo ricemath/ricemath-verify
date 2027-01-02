@@ -145,6 +145,8 @@ for (const [file, text] of [
   ['example/libforeign.a', 'foreign archive'],
   ['example/libforeign.so', 'foreign shared object'],
   ['example/package.blood', 'Package { name: "foreign", ffi: ["foreign"] }'],
+  ['bench/package.blood', 'Package { name: "bench", deps: [Dep { name: "ricemath_verify" }], caps: [], ffi: ["foreign"] }'],
+  ['bench/libforeign.a', 'foreign archive'],
 ]) {
   test(`reject foreign linkage input ${file}`, { timeout: 1000 }, () => {
     const dir = mkdtempSync(join(tmpdir(), 'blood-link-'));
@@ -260,4 +262,25 @@ test('an extern in the example fails', () => {
   writeFileSync(file, readFileSync(file, 'utf8') + '\nextern fn foreign()\n');
   for (const name of ['Cargo.toml', '.gitignore']) cpSync(join(root, name), join(dir, name));
   assert.throws(() => checkPackage(dir), error => error.message.includes('example'));
+});
+
+// Given the benchmark package, its functions have the Bencher form, fixed inputs and a live result.
+test('benchmark package: at most 40 functions of the Bencher form, each returns its result', { timeout: 1000 }, () => {
+  const source = readFileSync(join(root, 'blood/bench/main.blood'), 'utf8');
+  const names = [...source.matchAll(/^pub fn (bench_\w+)\(mut b: std\.perf\.Bencher\) -> u64 \{$/gm)].map(m => m[1]);
+  assert.ok(names.length > 0 && names.length <= 40);
+  assert.equal((source.match(/^pub fn /gm) ?? []).length, names.length);
+  assert.equal((source.match(/while b\.step\(\) \{/g) ?? []).length, names.length);
+  assert.ok(!/\b(?:extern|needs|fails|requires)\b/.test(source.replace(/\/\/.*$/gm, '')));
+  const page = readFileSync(join(root, 'blood/PERFORMANCE.md'), 'utf8');
+  assert.ok(!page.includes('<!-- user-page -->'));
+  for (const name of ['before', 'Coverage', 'Not ported']) assert.ok(page.includes(name), name);
+});
+
+// Given the Blood step, it compiles the benchmark package and neither runs nor compares benchmarks.
+test('Blood step compiles blood/bench with blood check only', { timeout: 1000 }, () => {
+  const part = readFileSync(join(root, 'tools/gate.d/65-blood.sh'), 'utf8');
+  assert.doesNotMatch(part, /blood (?:bench|profile)/);
+  assert.match(part, /blood check\)/);
+  assert.match(readFileSync(join(root, 'blood/workspace.blood'), 'utf8'), /"bench"/);
 });

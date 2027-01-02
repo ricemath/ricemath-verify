@@ -60,10 +60,11 @@ export function checkPackage(root) {
   const exact = (file, expected) => requireThat(compact(file) === tokens(expected).join(''), file, 'unexpected native package declaration');
   const version = /^version\s*=\s*"([^"]+)"/m.exec(read('Cargo.toml'))?.[1];
   requireThat(version, 'Cargo.toml', 'missing package version');
-  exact('blood/workspace.blood', 'Workspace { members: ["verify", "check", "example"], toolchain: "0.0.25" }');
+  exact('blood/workspace.blood', 'Workspace { members: ["verify", "check", "example", "bench"], toolchain: "0.0.25" }');
   exact('blood/verify/package.blood', `Package { name: "ricemath_verify", version: "${version}", caps: [] }`);
   exact('blood/check/package.blood', 'Package { name: "check", entry: "check.main", deps: [Dep { name: "ricemath_verify" }], caps: [.Env, .Fs, .Stdio] }');
   exact('blood/example/package.blood', 'Package { name: "example", entry: "example.main", deps: [Dep { name: "ricemath_verify" }], caps: [.Stdio] }');
+  exact('blood/bench/package.blood', 'Package { name: "bench", deps: [Dep { name: "ricemath_verify" }], caps: [] }');
   // Package-private copies let the standalone replay compile without exporting math functions.
   // Compare the complete source so a replay-only arithmetic change cannot hide a library defect.
   for (const name of ['log10', 'log2']) {
