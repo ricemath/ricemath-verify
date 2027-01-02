@@ -60,9 +60,10 @@ export function checkPackage(root) {
   const exact = (file, expected) => requireThat(compact(file) === tokens(expected).join(''), file, 'unexpected native package declaration');
   const version = /^version\s*=\s*"([^"]+)"/m.exec(read('Cargo.toml'))?.[1];
   requireThat(version, 'Cargo.toml', 'missing package version');
-  exact('blood/workspace.blood', 'Workspace { members: ["verify", "check"], toolchain: "0.0.25" }');
+  exact('blood/workspace.blood', 'Workspace { members: ["verify", "check", "example"], toolchain: "0.0.25" }');
   exact('blood/verify/package.blood', `Package { name: "ricemath_verify", version: "${version}", caps: [] }`);
   exact('blood/check/package.blood', 'Package { name: "check", entry: "check.main", deps: [Dep { name: "ricemath_verify" }], caps: [.Env, .Fs, .Stdio] }');
+  exact('blood/example/package.blood', 'Package { name: "example", entry: "example.main", deps: [Dep { name: "ricemath_verify" }], caps: [.Stdio] }');
   // Package-private copies let the standalone replay compile without exporting math functions.
   // Compare the complete source so a replay-only arithmetic change cannot hide a library defect.
   for (const name of ['log10', 'log2']) {
@@ -112,6 +113,48 @@ export function checkPackage(root) {
   return count;
 }
 
+const ENDINGS = /_(?:ratio|i64|u|propagate)$/;
+
+// Every public function of src/ is in the Blood package, or named in the line `Not in this language:`.
+export function checkNames(root) {
+  const read = name => readFileSync(join(root, name), 'utf8');
+  const rust = new Set(files(join(root, 'src')).filter(p => p.endsWith('.rs'))
+    .flatMap(p => [...tokensFlat(readFileSync(p, 'utf8'))]));
+  const blood = new Set();
+  const ported = [];
+  for (const path of files(join(root, 'blood/verify')).filter(p => p.endsWith('.blood') && !p.endsWith('_tests.blood'))) {
+    const text = readFileSync(path, 'utf8');
+    for (const m of text.matchAll(/^pub fn (?:[A-Za-z0-9_]+\.)?([A-Za-z0-9_]+)/gm)) blood.add(m[1]);
+    for (const m of text.matchAll(/^\/\/ Not ported: ([A-Za-z0-9_]+):/gm)) ported.push(m[1]);
+  }
+  const line = /^Not in this language:(.*)$/m.exec(read('blood/README.md'));
+  requireThat(line, 'blood/README.md', 'missing line Not in this language:');
+  const named = new Set(line[1].split(/[\s,`()]+/).filter(Boolean));
+  for (const name of ported) requireThat(named.has(name), 'blood/README.md', `function ${name} has a line Not ported but is not in the line Not in this language:`);
+  for (const ending of ['_ratio', '_i64', '_u', '_propagate']) {
+    requireThat(read('blood/README.md').includes('`' + ending + '`'), 'blood/README.md', `the ending ${ending} is not named`);
+  }
+  for (const name of [...rust].sort()) {
+    if (blood.has(name) || named.has(name)) continue;
+    requireThat(ENDINGS.test(name) && named.has(name), 'blood/README.md', `public function ${name} of src/ is neither in blood/verify nor in the line Not in this language:`);
+  }
+  return rust.size;
+}
+
+function* tokensFlat(text) {
+  for (const m of text.matchAll(/\bpub fn ([A-Za-z0-9_]+)/g)) yield m[1];
+}
+
+// The page holds the code of blood/example/main.blood and its output, byte for byte.
+export function checkPage(root, output) {
+  const page = readFileSync(join(root, 'blood/README.md'), 'utf8');
+  const code = readFileSync(join(root, 'blood/example/main.blood'), 'utf8');
+  const block = lang => new RegExp('^```' + lang + '\\n([\\s\\S]*?)\\n```$', 'm').exec(page.slice(page.indexOf('\n## Example')))?.[1];
+  requireThat(block('blood') === code.replace(/\n$/, ''), 'blood/README.md', 'the example code differs from blood/example/main.blood');
+  requireThat(block('text') === output.replace(/\n$/, ''), 'blood/README.md', 'the example output differs from the output of blood/example');
+  requireThat(/pre-alpha/.test(page) && page.includes('Blood 0.0.25 only'), 'blood/README.md', 'missing the pre-alpha note or the tested version');
+}
+
 export function checkSummary(text, expected) {
   const summaries = text.split(/\r?\n/).filter(line => /\bpicked=/.test(line));
   requireThat(summaries.length === 1, 'blood test', 'need exactly one live summary');
@@ -124,6 +167,11 @@ if (import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   if (mode === '--summary') {
     checkSummary(readFileSync(0, 'utf8'), Number(arg));
     console.log(`Blood live test counts: ${arg}`);
+  } else if (mode === '--names') {
+    console.log(`Blood names: ${checkNames(resolve('.'))} public functions of src/ accounted for`);
+  } else if (mode === '--page') {
+    checkPage(resolve('.'), readFileSync(arg, 'utf8'));
+    console.log('Blood page: example code and output match');
   } else if (mode === '--prepare') {
     // The entire compiler workspace is disposable, including stores and previous results.
     rmSync('target/blood', { recursive: true, force: true });
@@ -132,6 +180,6 @@ if (import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   } else if (mode === '--check') {
     console.log(checkPackage(resolve(arg ?? '.')));
   } else {
-    throw new Error('usage: blood_gate.mjs --check [ROOT] | --prepare | --summary COUNT');
+    throw new Error('usage: blood_gate.mjs --check [ROOT] | --names | --page OUTPUT | --prepare | --summary COUNT');
   }
 }

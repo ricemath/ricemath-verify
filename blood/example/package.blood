@@ -1,0 +1,1 @@
+Package { name: "example", entry: "example.main", deps: [Dep { name: "ricemath_verify" }], caps: [.Stdio] }
