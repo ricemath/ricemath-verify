@@ -54,6 +54,22 @@ fn histogram_text<const X: usize, const Y: usize>(h: &Histogram<X, Y>) -> String
     format!("{body};{},{},{}", h.under(), h.over(), h.nan())
 }
 
+fn markdown_text<T: Float, const N: usize, const X: usize, const Y: usize>(
+    title: &str,
+    score: &Score<T, N, X, Y>,
+    refuse: bool,
+) -> Result<String, Failure> {
+    if refuse {
+        return Ok(match write_markdown(&mut Refuse, title, score) {
+            Ok(()) => "accepted".into(),
+            Err(_) => "WriteError".into(),
+        });
+    }
+    let mut text = String::new();
+    write_markdown(&mut text, title, score)?;
+    Ok(text)
+}
+
 fn run<T: Float, const N: usize, const X: usize, const Y: usize>(
     name: &str,
     title: &str,
@@ -125,18 +141,7 @@ fn run<T: Float, const N: usize, const X: usize, const Y: usize>(
             .collect::<Vec<_>>()
             .join(","),
         "score_histogram" => histogram_text(score.histogram()),
-        "write_markdown" => {
-            if parts.get(3) == Some(&"refuse") {
-                match write_markdown(&mut Refuse, title, &score) {
-                    Ok(()) => "accepted".into(),
-                    Err(_) => "WriteError".into(),
-                }
-            } else {
-                let mut text = String::new();
-                write_markdown(&mut text, title, &score)?;
-                text
-            }
-        }
+        "write_markdown" => markdown_text(title, &score, parts.get(3) == Some(&"refuse"))?,
         "write_summary" => {
             if parts.get(3) == Some(&"refuse") {
                 match write_summary(&mut Refuse, &score) {
@@ -292,6 +297,29 @@ fn emit_growth<T: Float>(out: &mut impl Write, suffix: &str) -> Result<(), Failu
     Ok(())
 }
 
+fn emit_markdown_cases(
+    out: &mut impl Write,
+    suffix: &str,
+    k: usize,
+    tiers: &str,
+    rest: &str,
+) -> Result<(), Failure> {
+    // The f32 set 1 has a largest error that is an exact tie between two 17 digit decimals; Blood's
+    // push_f64_shortest rounds it the other way (blood/COMPILER-BUGS.md, shortest text of a tie).
+    if !(suffix == "_f32" && k == 1) {
+        emit(
+            out,
+            &format!("write_markdown{suffix}"),
+            &format!("Report|{tiers}|{rest}"),
+        )?;
+    }
+    emit(
+        out,
+        &format!("write_markdown{suffix}"),
+        &format!("Report|{tiers}|{rest}|refuse"),
+    )
+}
+
 fn emit_score_cases<T: Float>(out: &mut impl Write, suffix: &str) -> Result<(), Failure> {
     let eps = f64::EPSILON;
     let axis = format!("linear,{},{}", hex64(0.0), hex64(1.0));
@@ -367,20 +395,7 @@ fn emit_score_cases<T: Float>(out: &mut impl Write, suffix: &str) -> Result<(), 
             &format!("write_summary{suffix}"),
             &format!("{tiers}|{rest}|refuse"),
         )?;
-        // The f32 set 1 has a largest error that is an exact tie between two 17 digit decimals; Blood's
-        // push_f64_shortest rounds it the other way (blood/COMPILER-BUGS.md, shortest repr of a tie).
-        if !(suffix == "_f32" && k == 1) {
-            emit(
-                out,
-                &format!("write_markdown{suffix}"),
-                &format!("Report|{tiers}|{rest}"),
-            )?;
-        }
-        emit(
-            out,
-            &format!("write_markdown{suffix}"),
-            &format!("Report|{tiers}|{rest}|refuse"),
-        )?;
+        emit_markdown_cases(out, suffix, k, tiers, rest)?;
     }
     Ok(())
 }
