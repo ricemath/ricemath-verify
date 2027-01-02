@@ -1,1 +1,2 @@
 - Add the Blood benchmark package blood/bench/ and blood/PERFORMANCE.md with the before measurements of the unchanged Blood port.
+- Record the after-comparison of the Blood port benchmarks in blood/PERFORMANCE.md; no library code or signature changed.
