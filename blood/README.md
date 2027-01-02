@@ -35,14 +35,21 @@ priv fn show() -> bool needs { std.sys.Stdio } fails { std.sys.IoError } {
     let ulps = ricemath_verify.ulp_distance(expected, got) ?? 0
     std.sys.Stdio.write_out("ulp distance: ${ulps}\n")?
     let tier = ricemath_verify.ulps(2)
-    let ok = ricemath_verify.check(tier, expected, got) catch { _ => { return false } }
+    let ok = ricemath_verify.check(tier, expected, got) catch {
+        ricemath_verify.Error.InvalidInput { name, reason } => { return false },
+        ricemath_verify.Error.NoValue { reason } => { return false },
+        ricemath_verify.Error.Format { line, reason } => { return false },
+        ricemath_verify.Error.Io { reason } => { return false }
+    }
     std.sys.Stdio.write_out("within 2 ulps: ${ok}\n")?
     let bad = ricemath_verify.abs_error(expected, std.f64.from_bits(0x7ff8000000000000)) catch {
         ricemath_verify.Error.InvalidInput { name, reason } => {
             std.sys.Stdio.write_out("error: input ${name} ${reason}\n")?
             return true
         },
-        _ => { return false }
+        ricemath_verify.Error.NoValue { reason } => { return false },
+        ricemath_verify.Error.Format { line, reason } => { return false },
+        ricemath_verify.Error.Io { reason } => { return false }
     }
     std.sys.Stdio.write_out("unexpected ${bad}\n")?
     false
