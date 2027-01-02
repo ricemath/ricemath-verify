@@ -1,0 +1,337 @@
+namespace ricemath_verify
+
+// Not ported: growth_fit_ratio: it takes ExactNumber values (integers and ratios) from the number module, which has no Blood port.
+
+// The score port of src/score.rs. Score is the f64 form and ScoreF32 the f32 form (Blood has no arithmetic on a
+// generic type); the functions of the f32 form have the suffix _f32 or the type ScoreF32.
+// The Rust counts cannot be set, so the only way to reach u64::MAX is 2^64 cases; saturating_add keeps them there.
+
+priv fn score_decimal(n: u64) -> str {
+    let s = ""
+    std.text.push_u64(mut s, n)
+    s
+}
+
+priv fn score_hex(n: u64, width: u64) -> str {
+    let s = ""
+    let digits = "0123456789abcdef"
+    for i in 0u64..width {
+        let digit = (n >> ((width - i - 1) * 4)) & 15
+        s.push(digits[digit..digit + 1])
+    }
+    s
+}
+
+// The number of input bins and of error bins of a histogram: the cells are read up to the first empty size.
+priv fn score_bins_x(h: Histogram) -> u64 { h.x }
+priv fn score_bins_y(h: Histogram) -> u64 { h.y }
+
+// Fits log2(error) = p * log2(N) + c and returns (p, c); the sums are in f64 with the private log2.
+pub fn growth_fit(sizes: [f64], errors: [f64]) -> (f64, f64) fails { Error } {
+    if sizes.len() < 2 { fail .InvalidInput { name: "sizes", reason: "need at least two finite positive sizes" } }
+    for i in 0u64..sizes.len() {
+        if !std.f64.is_finite(sizes[i]) || sizes[i] <= 0.0 { fail .InvalidInput { name: "sizes", reason: "need at least two finite positive sizes" } }
+    }
+    if errors.len() != sizes.len() { fail .InvalidInput { name: "errors", reason: "need one finite positive error per size" } }
+    for i in 0u64..errors.len() {
+        if !std.f64.is_finite(errors[i]) || errors[i] <= 0.0 { fail .InvalidInput { name: "errors", reason: "need one finite positive error per size" } }
+    }
+    let same = true
+    for i in 0u64..sizes.len() { if sizes[i] != sizes[0] { same = false } }
+    if same { fail .InvalidInput { name: "sizes", reason: "must not all be equal" } }
+    let us: f64 = 0.0
+    let ws: f64 = 0.0
+    let count: f64 = 0.0
+    for i in 0u64..sizes.len() {
+        us = us + log2(sizes[i])
+        ws = ws + log2(errors[i])
+        count = count + 1.0
+    }
+    let ubar = us / count
+    let wbar = ws / count
+    let numerator: f64 = 0.0
+    let denominator: f64 = 0.0
+    for i in 0u64..sizes.len() {
+        let u = log2(sizes[i]) - ubar
+        let w = log2(errors[i]) - wbar
+        numerator = numerator + u * w
+        denominator = denominator + u * u
+    }
+    let p = numerator / denominator
+    (finite_value(p)?, finite_value((wbar - p * ubar))?)
+}
+
+// Fits log2(error) = p * log2(N) + c and returns (p, c); the sums are in f64 with the private log2.
+pub fn growth_fit_f32(sizes: [f32], errors: [f32]) -> (f32, f32) fails { Error } {
+    if sizes.len() < 2 { fail .InvalidInput { name: "sizes", reason: "need at least two finite positive sizes" } }
+    for i in 0u64..sizes.len() {
+        if !std.f32.is_finite(sizes[i]) || sizes[i] <= 0.0 { fail .InvalidInput { name: "sizes", reason: "need at least two finite positive sizes" } }
+    }
+    if errors.len() != sizes.len() { fail .InvalidInput { name: "errors", reason: "need one finite positive error per size" } }
+    for i in 0u64..errors.len() {
+        if !std.f32.is_finite(errors[i]) || errors[i] <= 0.0 { fail .InvalidInput { name: "errors", reason: "need one finite positive error per size" } }
+    }
+    let same = true
+    for i in 0u64..sizes.len() { if sizes[i] != sizes[0] { same = false } }
+    if same { fail .InvalidInput { name: "sizes", reason: "must not all be equal" } }
+    let us: f64 = 0.0
+    let ws: f64 = 0.0
+    let count: f64 = 0.0
+    for i in 0u64..sizes.len() {
+        us = us + log2(sizes[i].to_f64())
+        ws = ws + log2(errors[i].to_f64())
+        count = count + 1.0
+    }
+    let ubar = us / count
+    let wbar = ws / count
+    let numerator: f64 = 0.0
+    let denominator: f64 = 0.0
+    for i in 0u64..sizes.len() {
+        let u = log2(sizes[i].to_f64()) - ubar
+        let w = log2(errors[i].to_f64()) - wbar
+        numerator = numerator + u * w
+        denominator = denominator + u * u
+    }
+    let p = numerator / denominator
+    (finite_value_f32(p.to_f32())?, finite_value_f32((wbar - p * ubar).to_f32())?)
+}
+
+// The streaming score of a test set: tolerance tiers and a Histogram of the error against the input.
+// A count stays at the largest u64 when it gets there.
+pub struct Score { priv tiers: Vec<Tolerance<f64>>, priv histogram: Histogram, priv cases: u64, priv passed: Vec<u64>, priv failed: u64, priv class_mismatches: u64, priv unscored: u64, priv max_ulps: Option<(u64, u64)>, priv max_abs: Option<(f64, u64)> }
+
+// An empty score with the ordered tiers; counts that the histogram holds are kept.
+pub fn Score.new(tiers: [Tolerance<f64>], histogram: Histogram) -> Score fails { Error } {
+    if tiers.len() == 0 { fail .InvalidInput { name: "tiers", reason: "must not be empty" } }
+    let kept: Vec<Tolerance<f64>> = Vec.new()
+    let passed: Vec<u64> = Vec.new()
+    for i in 0u64..tiers.len() {
+        match tiers[i] {
+            .AbsRel { abs, rel } => {
+                match try abs_rel(abs, rel) {
+                    .Ok(t) => {},
+                    .Err(e) => { fail .InvalidInput { name: "tiers", reason: "bounds must be finite and not below 0" } }
+                }
+            },
+            .Ulps(n) => {}
+        }
+        kept.push(tiers[i])
+        passed.push(0)
+    }
+    Score { tiers: kept, histogram: histogram.clone(), cases: 0, passed, failed: 0, class_mismatches: 0, unscored: 0, max_ulps: .None, max_abs: .None }
+}
+
+pub fn Score.add(mut s: Score, index: u64, input: f64, expected: f64, got: f64) {
+    s.cases = saturating_add(s.cases, 1)
+    if !class_match(expected, got) { s.class_mismatches = saturating_add(s.class_mismatches, 1) }
+    // An error of first_passing is a case with no verdict.
+    match try first_passing(s.tiers, expected, got) {
+        .Ok(.Some(tier)) => { s.passed[tier] = saturating_add(s.passed[tier], 1) },
+        .Ok(.None) => { s.failed = saturating_add(s.failed, 1) },
+        .Err(e) => { s.unscored = saturating_add(s.unscored, 1) }
+    }
+    let distance = ulp_distance(expected, got)
+    match distance {
+        .Some(d) => {
+            match s.max_ulps {
+                .None => { s.max_ulps = .Some((d, index)) },
+                .Some(best) => { if d > best.0 { s.max_ulps = .Some((d, index)) } }
+            }
+        },
+        .None => {}
+    }
+    match try abs_error(expected, got) {
+        .Ok(a) => {
+            match s.max_abs {
+                .None => { s.max_abs = .Some((a, index)) },
+                .Some(best) => { if a > best.0 { s.max_abs = .Some((a, index)) } }
+            }
+        },
+        .Err(e) => {}
+    }
+    s.histogram.add(input, distance)
+}
+
+pub fn Score.cases(s: Score) -> u64 { s.cases }
+pub fn Score.passed(s: Score, tier: u64) -> u64 { if tier >= s.passed.len() { 0 } else { s.passed[tier] } }
+pub fn Score.failed(s: Score) -> u64 { s.failed }
+pub fn Score.class_mismatches(s: Score) -> u64 { s.class_mismatches }
+pub fn Score.unscored(s: Score) -> u64 { s.unscored }
+pub fn Score.max_ulps(s: Score) -> Option<(u64, u64)> { s.max_ulps }
+pub fn Score.max_abs(s: Score) -> Option<(f64, u64)> { s.max_abs }
+pub fn Score.tiers(s: Score) -> Vec<Tolerance<f64>> { s.tiers.clone() }
+pub fn Score.histogram(s: Score) -> Histogram { s.histogram.clone() }
+
+// Writes the summary as one line with no line end; `-` for a maximum that is not set and for no cells.
+pub fn write_summary<W: Write>(mut w: W, score: Score) fails { WriteError } {
+    w.write_str("cases=")?
+    w.write_str(score_decimal(score.cases))?
+    w.write_str(";passed=")?
+    let separator = ""
+    for i in 0u64..score.passed.len() {
+        w.write_str(separator)?
+        w.write_str(score_decimal(score.passed[i]))?
+        separator = ","
+    }
+    w.write_str(";failed=")?
+    w.write_str(score_decimal(score.failed))?
+    w.write_str(";class=")?
+    w.write_str(score_decimal(score.class_mismatches))?
+    w.write_str(";unscored=")?
+    w.write_str(score_decimal(score.unscored))?
+    w.write_str(";max_ulps=")?
+    match score.max_ulps {
+        .Some(best) => { w.write_str(score_decimal(best.0))?; w.write_str("@")?; w.write_str(score_decimal(best.1))? },
+        .None => { w.write_str("-")? }
+    }
+    w.write_str(";max_abs=")?
+    match score.max_abs {
+        .Some(best) => {
+            w.write_str("0x")?
+            w.write_str(score_hex(std.f64.to_bits(best.0), 16))?
+            w.write_str("@")?
+            w.write_str(score_decimal(best.1))?
+        },
+        .None => { w.write_str("-")? }
+    }
+    w.write_str(";cells=")?
+    let h = score.histogram.clone()
+    let first = true
+    for i in 0u64..score_bins_x(h) {
+        for j in 0u64..score_bins_y(h) {
+            let count = h.cell(i, j)
+            if count > 0 {
+                if !first { w.write_str(",")? }
+                first = false
+                w.write_str(score_decimal(i))?; w.write_str(":")?; w.write_str(score_decimal(j))?; w.write_str(":")?; w.write_str(score_decimal(count))?
+            }
+        }
+    }
+    if first { w.write_str("-")? }
+    w.write_str(";under=")?
+    w.write_str(score_decimal(h.under()))?
+    w.write_str(";over=")?
+    w.write_str(score_decimal(h.over()))?
+    w.write_str(";nan=")?
+    w.write_str(score_decimal(h.nan()))?
+}
+
+// The streaming score of a test set (f32): tolerance tiers and a Histogram of the error against the input.
+// A count stays at the largest u64 when it gets there.
+pub struct ScoreF32 { priv tiers: Vec<Tolerance<f32>>, priv histogram: Histogram, priv cases: u64, priv passed: Vec<u64>, priv failed: u64, priv class_mismatches: u64, priv unscored: u64, priv max_ulps: Option<(u64, u64)>, priv max_abs: Option<(f32, u64)> }
+
+// An empty score with the ordered tiers; counts that the histogram holds are kept.
+pub fn ScoreF32.new(tiers: [Tolerance<f32>], histogram: Histogram) -> ScoreF32 fails { Error } {
+    if tiers.len() == 0 { fail .InvalidInput { name: "tiers", reason: "must not be empty" } }
+    let kept: Vec<Tolerance<f32>> = Vec.new()
+    let passed: Vec<u64> = Vec.new()
+    for i in 0u64..tiers.len() {
+        match tiers[i] {
+            .AbsRel { abs, rel } => {
+                match try abs_rel_f32(abs, rel) {
+                    .Ok(t) => {},
+                    .Err(e) => { fail .InvalidInput { name: "tiers", reason: "bounds must be finite and not below 0" } }
+                }
+            },
+            .Ulps(n) => {}
+        }
+        kept.push(tiers[i])
+        passed.push(0)
+    }
+    ScoreF32 { tiers: kept, histogram: histogram.clone(), cases: 0, passed, failed: 0, class_mismatches: 0, unscored: 0, max_ulps: .None, max_abs: .None }
+}
+
+pub fn ScoreF32.add(mut s: ScoreF32, index: u64, input: f64, expected: f32, got: f32) {
+    s.cases = saturating_add(s.cases, 1)
+    if !class_match_f32(expected, got) { s.class_mismatches = saturating_add(s.class_mismatches, 1) }
+    // An error of first_passing is a case with no verdict.
+    match try first_passing_f32(s.tiers, expected, got) {
+        .Ok(.Some(tier)) => { s.passed[tier] = saturating_add(s.passed[tier], 1) },
+        .Ok(.None) => { s.failed = saturating_add(s.failed, 1) },
+        .Err(e) => { s.unscored = saturating_add(s.unscored, 1) }
+    }
+    let distance = ulp_distance_f32(expected, got)
+    match distance {
+        .Some(d) => {
+            match s.max_ulps {
+                .None => { s.max_ulps = .Some((d, index)) },
+                .Some(best) => { if d > best.0 { s.max_ulps = .Some((d, index)) } }
+            }
+        },
+        .None => {}
+    }
+    match try abs_error_f32(expected, got) {
+        .Ok(a) => {
+            match s.max_abs {
+                .None => { s.max_abs = .Some((a, index)) },
+                .Some(best) => { if a > best.0 { s.max_abs = .Some((a, index)) } }
+            }
+        },
+        .Err(e) => {}
+    }
+    s.histogram.add(input, distance)
+}
+
+pub fn ScoreF32.cases(s: ScoreF32) -> u64 { s.cases }
+pub fn ScoreF32.passed(s: ScoreF32, tier: u64) -> u64 { if tier >= s.passed.len() { 0 } else { s.passed[tier] } }
+pub fn ScoreF32.failed(s: ScoreF32) -> u64 { s.failed }
+pub fn ScoreF32.class_mismatches(s: ScoreF32) -> u64 { s.class_mismatches }
+pub fn ScoreF32.unscored(s: ScoreF32) -> u64 { s.unscored }
+pub fn ScoreF32.max_ulps(s: ScoreF32) -> Option<(u64, u64)> { s.max_ulps }
+pub fn ScoreF32.max_abs(s: ScoreF32) -> Option<(f32, u64)> { s.max_abs }
+pub fn ScoreF32.tiers(s: ScoreF32) -> Vec<Tolerance<f32>> { s.tiers.clone() }
+pub fn ScoreF32.histogram(s: ScoreF32) -> Histogram { s.histogram.clone() }
+
+// Writes the summary as one line with no line end; `-` for a maximum that is not set and for no cells.
+pub fn write_summary_f32<W: Write>(mut w: W, score: ScoreF32) fails { WriteError } {
+    w.write_str("cases=")?
+    w.write_str(score_decimal(score.cases))?
+    w.write_str(";passed=")?
+    let separator = ""
+    for i in 0u64..score.passed.len() {
+        w.write_str(separator)?
+        w.write_str(score_decimal(score.passed[i]))?
+        separator = ","
+    }
+    w.write_str(";failed=")?
+    w.write_str(score_decimal(score.failed))?
+    w.write_str(";class=")?
+    w.write_str(score_decimal(score.class_mismatches))?
+    w.write_str(";unscored=")?
+    w.write_str(score_decimal(score.unscored))?
+    w.write_str(";max_ulps=")?
+    match score.max_ulps {
+        .Some(best) => { w.write_str(score_decimal(best.0))?; w.write_str("@")?; w.write_str(score_decimal(best.1))? },
+        .None => { w.write_str("-")? }
+    }
+    w.write_str(";max_abs=")?
+    match score.max_abs {
+        .Some(best) => {
+            w.write_str("0x")?
+            w.write_str(score_hex(std.f32.to_bits(best.0).to_u64(), 8))?
+            w.write_str("@")?
+            w.write_str(score_decimal(best.1))?
+        },
+        .None => { w.write_str("-")? }
+    }
+    w.write_str(";cells=")?
+    let h = score.histogram.clone()
+    let first = true
+    for i in 0u64..score_bins_x(h) {
+        for j in 0u64..score_bins_y(h) {
+            let count = h.cell(i, j)
+            if count > 0 {
+                if !first { w.write_str(",")? }
+                first = false
+                w.write_str(score_decimal(i))?; w.write_str(":")?; w.write_str(score_decimal(j))?; w.write_str(":")?; w.write_str(score_decimal(count))?
+            }
+        }
+    }
+    if first { w.write_str("-")? }
+    w.write_str(";under=")?
+    w.write_str(score_decimal(h.under()))?
+    w.write_str(";over=")?
+    w.write_str(score_decimal(h.over()))?
+    w.write_str(";nan=")?
+    w.write_str(score_decimal(h.nan()))?
+}

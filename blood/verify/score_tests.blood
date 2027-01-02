@@ -1,0 +1,163 @@
+namespace ricemath_verify
+
+priv fn score_histogram() -> Histogram fails { Error } {
+    Histogram.new(Axis.Linear { lo: 0.0, hi: 1.0 }, 2, 3)?
+}
+
+priv fn summary_of(s: Score) -> str fails { WriteError } {
+    let line = ""
+    write_summary(mut line, s)?
+    line
+}
+
+priv fn summary_of_f32(s: ScoreF32) -> str fails { WriteError } {
+    let line = ""
+    write_summary_f32(mut line, s)?
+    line
+}
+
+priv fn reason_of(r: Result<Score, Error>) -> Error { match r { .Ok(s) => Error.Io { reason: "accepted" }, .Err(e) => e.clone() } }
+priv fn reason_of_f32(r: Result<ScoreF32, Error>) -> Error { match r { .Ok(s) => Error.Io { reason: "accepted" }, .Err(e) => e.clone() } }
+
+@derive(Copy)
+priv struct Refusing {}
+impl Write for Refusing {
+    fn write_str(mut w: Refusing, text: str) fails { WriteError } { fail .Failed }
+}
+
+@timeout(ms: 1000)
+test "growth_fit normal cases and errors" {
+    let sizes = [1.0f64, 2.0, 4.0]
+    let errors = [2.0f64, 4.0, 8.0]
+    assert(growth_fit(sizes, errors)? == (1.0f64, 1.0f64))
+    assert(growth_fit_f32([1.0f32, 2.0, 4.0], [2.0f32, 4.0, 8.0])? == (1.0f32, 1.0f32))
+    let few = try growth_fit([1.0f64], [1.0f64])
+    assert(few == .Err(Error.InvalidInput { name: "sizes", reason: "need at least two finite positive sizes" }))
+    let zero = try growth_fit([1.0f64, 0.0], [1.0f64, 1.0])
+    assert(zero == .Err(Error.InvalidInput { name: "sizes", reason: "need at least two finite positive sizes" }))
+    let nan = try growth_fit([1.0f64, std.f64.NAN], [1.0f64, 1.0])
+    assert(nan == .Err(Error.InvalidInput { name: "sizes", reason: "need at least two finite positive sizes" }))
+    let length = try growth_fit(sizes, [1.0f64, 2.0])
+    assert(length == .Err(Error.InvalidInput { name: "errors", reason: "need one finite positive error per size" }))
+    let negative = try growth_fit(sizes, [1.0f64, -2.0, 3.0])
+    assert(negative == .Err(Error.InvalidInput { name: "errors", reason: "need one finite positive error per size" }))
+    let infinite = try growth_fit(sizes, [1.0f64, std.f64.INFINITY, 3.0])
+    assert(infinite == .Err(Error.InvalidInput { name: "errors", reason: "need one finite positive error per size" }))
+    let equal = try growth_fit([2.0f64, 2.0], [1.0f64, 3.0])
+    assert(equal == .Err(Error.InvalidInput { name: "sizes", reason: "must not all be equal" }))
+    let equal32 = try growth_fit_f32([2.0f32, 2.0], [1.0f32, 3.0])
+    assert(equal32 == .Err(Error.InvalidInput { name: "sizes", reason: "must not all be equal" }))
+    let few32 = try growth_fit_f32([], [])
+    assert(few32 == .Err(Error.InvalidInput { name: "sizes", reason: "need at least two finite positive sizes" }))
+}
+
+@timeout(ms: 1000)
+test "Score new rejects empty and invalid tiers" {
+    let empty: Vec<Tolerance<f64>> = Vec.new()
+    let none = try Score.new(empty, score_histogram()?)
+    assert(reason_of(none) == Error.InvalidInput { name: "tiers", reason: "must not be empty" })
+    let bad = Tolerance.AbsRel { abs: -1.0f64, rel: 0.0f64 }
+    let invalid = try Score.new([ulps(1), bad], score_histogram()?)
+    assert(reason_of(invalid) == Error.InvalidInput { name: "tiers", reason: "bounds must be finite and not below 0" })
+    let nan = Tolerance.AbsRel { abs: 0.0f64, rel: std.f64.NAN }
+    let invalid_nan = try Score.new([nan], score_histogram()?)
+    assert(reason_of(invalid_nan) == Error.InvalidInput { name: "tiers", reason: "bounds must be finite and not below 0" })
+    let bad32 = Tolerance.AbsRel { abs: std.f32.INFINITY, rel: 0.0f32 }
+    let invalid32 = try ScoreF32.new([bad32], score_histogram()?)
+    assert(reason_of_f32(invalid32) == Error.InvalidInput { name: "tiers", reason: "bounds must be finite and not below 0" })
+    let empty32: Vec<Tolerance<f32>> = Vec.new()
+    let none32 = try ScoreF32.new(empty32, score_histogram()?)
+    assert(reason_of_f32(none32) == Error.InvalidInput { name: "tiers", reason: "must not be empty" })
+}
+
+@timeout(ms: 1000)
+test "Score empty score writes dashes" {
+    let s = Score.new([ulps(0), ulps(4)], score_histogram()?)?
+    assert(s.cases() == 0)
+    assert(s.max_ulps() == .None)
+    assert(s.max_abs() == .None)
+    assert(s.tiers().len() == 2)
+    assert(summary_of(s)? == "cases=0;passed=0,0;failed=0;class=0;unscored=0;max_ulps=-;max_abs=-;cells=-;under=0;over=0;nan=0")
+    let t = ScoreF32.new([ulps_f32(0)], score_histogram()?)?
+    assert(summary_of_f32(t)? == "cases=0;passed=0;failed=0;class=0;unscored=0;max_ulps=-;max_abs=-;cells=-;under=0;over=0;nan=0")
+}
+
+@timeout(ms: 1000)
+test "Score add counts tiers, failures, class mismatches and unscored cases" {
+    let relative = Tolerance.AbsRel { abs: 0.0f64, rel: 0.5f64 }
+    let s = Score.new([ulps(0), relative], score_histogram()?)?
+    s.add(0, 0.25, 1.0, 1.0)
+    s.add(1, 0.25, 1.0, 1.25)
+    s.add(2, 0.75, 1.0, 4.0)
+    s.add(3, 0.75, std.f64.NAN, 1.0)
+    s.add(4, 2.0, 0.0, 0.0)
+    s.add(5, -1.0, std.f64.INFINITY, std.f64.INFINITY)
+    assert(s.cases() == 6)
+    assert(s.passed(0) == 3)
+    assert(s.passed(1) == 1)
+    assert(s.passed(2) == 0)
+    assert(s.passed(99) == 0)
+    assert(s.failed() == 2)
+    assert(s.class_mismatches() == 1)
+    assert(s.unscored() == 0)
+    assert(s.passed(0) + s.passed(1) + s.failed() + s.unscored() == s.cases())
+    assert(s.histogram().over() == 1)
+    assert(s.histogram().under() == 1)
+}
+
+@timeout(ms: 1000)
+test "Score unscored: an expected 0 with a relative-only tier" {
+    let relative = Tolerance.AbsRel { abs: 0.0f64, rel: 0.5f64 }
+    let s = Score.new([relative], score_histogram()?)?
+    s.add(0, 0.25, 0.0, 0.0)
+    assert(s.unscored() == 1)
+    assert(s.passed(0) == 0)
+    assert(s.failed() == 0)
+    assert(s.cases() == 1)
+}
+
+@timeout(ms: 1000)
+test "Score ties keep the first index" {
+    let e = std.f64.from_bits(0x3cb0000000000000)
+    let s = Score.new([ulps(0)], score_histogram()?)?
+    s.add(7, 0.5, 1.0, 1.0 + e)
+    s.add(8, 0.5, 1.0, 1.0 + e)
+    assert(s.max_ulps() == .Some((1, 7)))
+    assert(s.max_abs() == .Some((e, 7)))
+    s.add(9, 0.5, 1.0, 1.0 + e + e)
+    assert(s.max_ulps() == .Some((2, 9)))
+    assert(s.max_abs() == .Some((e + e, 9)))
+}
+
+@timeout(ms: 1000)
+test "write_summary f32 example and f64 layout" {
+    let s = ScoreF32.new([ulps_f32(0)], Histogram.new(Axis.Linear { lo: 0.0, hi: 1.0 }, 2, 3)?)?
+    s.add(5, 0.75, 1.0f32, 1.5f32)
+    assert(s.max_ulps() == .Some((4194304, 5)))
+    assert(s.max_abs() == .Some((0.5f32, 5)))
+    assert(s.passed(0) == 0)
+    assert(summary_of_f32(s)? == "cases=1;passed=0;failed=1;class=0;unscored=0;max_ulps=4194304@5;max_abs=0x3f000000@5;cells=1:1:1;under=0;over=0;nan=0")
+    let t = Score.new([ulps(0)], Histogram.new(Axis.Linear { lo: 0.0, hi: 1.0 }, 2, 3)?)?
+    t.add(5, 0.75, 1.0, 1.5)
+    t.add(6, std.f64.NAN, 1.0, 1.0)
+    assert(summary_of(t)? == "cases=2;passed=1;failed=1;class=0;unscored=0;max_ulps=2251799813685248@5;max_abs=0x3fe0000000000000@5;cells=1:1:1;under=0;over=0;nan=1")
+}
+
+@timeout(ms: 1000)
+test "write_summary reports a failing writer" {
+    let s = Score.new([ulps(0)], score_histogram()?)?
+    let failed = try write_summary(mut Refusing {}, s)
+    assert(failed == .Err(WriteError.Failed))
+    let s32 = ScoreF32.new([ulps_f32(0)], score_histogram()?)?
+    let failed32 = try write_summary_f32(mut Refusing {}, s32)
+    assert(failed32 == .Err(WriteError.Failed))
+}
+
+@timeout(ms: 1000)
+test "Score keeps counts that the histogram already holds" {
+    let h = score_histogram()?
+    h.add(0.25, .Some(0))
+    let s = Score.new([ulps(0)], h)?
+    assert(s.histogram().cell(0, 0) == 1)
+    assert(s.cases() == 0)
+}

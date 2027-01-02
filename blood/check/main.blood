@@ -469,12 +469,188 @@ priv fn histogram_replay(name: str, args: str) -> str fails { ReplayError, std.M
     }
 }
 
+priv fn score_tiers_of(s: str) -> Vec<ricemath_verify.Tolerance<f64>> fails { ReplayError, std.Malformed, std.Overflow } {
+    let out: Vec<ricemath_verify.Tolerance<f64>> = Vec.new()
+    if s == "-" || s == "" { return out }
+    let items = std.text.split(s, ",")
+    for i in 0u64..items.len() { out.push(tier(items[i])?) }
+    out
+}
+
+priv fn score_run(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error, ricemath_verify.WriteError } {
+    let q = std.text.split(args, "|")
+    let tiers = score_tiers_of(q[0])?
+    let ax = std.text.split(q[1], ",")
+    let x: u64 = if ax.len() > 3 { std.num.parse_u64(ax[3])? } else { 4 }
+    let y: u64 = if ax.len() > 4 { std.num.parse_u64(ax[4])? } else { 8 }
+    let h = ricemath_verify.Histogram.new(axis_of(q[1])?, x, y)?
+    let s = ricemath_verify.Score.new(tiers.view_of(), h)?
+    let cases = split_list(q[2])
+    for i in 0u64..cases.len() {
+        let f = std.text.split(cases[i], ":")
+        s.add(std.num.parse_u64(f[0])?, f64of(f[1])?, f64of(f[2])?, f64of(f[3])?)
+    }
+    let passed = ""
+    for t in 0u64..tiers.len() {
+        if t > 0 { passed.push(",") }
+        passed.push(decimal(s.passed(t)))
+    }
+    match name {
+        "score_new" => "ok",
+        "score_add" => "${decimal(s.cases())}:${decimal(s.failed())}:${decimal(s.class_mismatches())}:${decimal(s.unscored())}:$passed",
+        "score_cases" => decimal(s.cases()),
+        "score_passed" => decimal(s.passed(std.num.parse_u64(q[3])?)),
+        "score_failed" => decimal(s.failed()),
+        "score_class_mismatches" => decimal(s.class_mismatches()),
+        "score_unscored" => decimal(s.unscored()),
+        "score_max_ulps" => match s.max_ulps() { .Some(m) => "${decimal(m.0)}@${decimal(m.1)}", .None => "-" },
+        "score_max_abs" => match s.max_abs() { .Some(m) => "${hx(m.0)}@${decimal(m.1)}", .None => "-" },
+        "score_tiers" => {
+            let out = ""
+            let kept = s.tiers()
+            for i in 0u64..kept.len() {
+                if i > 0 { out.push(",") }
+                out.push(show_tier(kept[i]))
+            }
+            out
+        },
+        "score_histogram" => {
+            let kept = s.histogram()
+            let cells = ""
+            for i in 0u64..x {
+                for j in 0u64..y {
+                    if kept.cell(i, j) > 0 {
+                        if cells != "" { cells.push(",") }
+                        cells.push("${decimal(i)}:${decimal(j)}:${decimal(kept.cell(i, j))}")
+                    }
+                }
+            }
+            if cells == "" { cells.push("-") }
+            "$cells;${decimal(kept.under())},${decimal(kept.over())},${decimal(kept.nan())}"
+        },
+        "write_summary" => {
+            if q.len() > 3 && q[3] == "refuse" {
+                ricemath_verify.write_summary(mut Refuse {}, s)?
+                "accepted"
+            } else {
+                let line = ""
+                ricemath_verify.write_summary(mut line, s)?
+                line
+            }
+        },
+        _ => { fail .Invalid }
+    }
+}
+
+priv fn growth_run(args: str) -> str fails { std.Malformed, std.Overflow, ricemath_verify.Error } {
+    let parts = std.text.split(args, "|")
+    let a: Vec<f64> = Vec.new()
+    let b: Vec<f64> = Vec.new()
+    for v in split_list(parts[0]) { a.push(f64of(v)?) }
+    for v in split_list(parts[1]) { b.push(f64of(v)?) }
+    let r = ricemath_verify.growth_fit(a.view_of(), b.view_of())?
+    "${hx(r.0)},${hx(r.1)}"
+}
+
+priv fn score_tiers_of_f32(s: str) -> Vec<ricemath_verify.Tolerance<f32>> fails { ReplayError, std.Malformed, std.Overflow } {
+    let out: Vec<ricemath_verify.Tolerance<f32>> = Vec.new()
+    if s == "-" || s == "" { return out }
+    let items = std.text.split(s, ",")
+    for i in 0u64..items.len() { out.push(tier_f32(items[i])?) }
+    out
+}
+
+priv fn score_run_f32(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error, ricemath_verify.WriteError } {
+    let q = std.text.split(args, "|")
+    let tiers = score_tiers_of_f32(q[0])?
+    let ax = std.text.split(q[1], ",")
+    let x: u64 = if ax.len() > 3 { std.num.parse_u64(ax[3])? } else { 4 }
+    let y: u64 = if ax.len() > 4 { std.num.parse_u64(ax[4])? } else { 8 }
+    let h = ricemath_verify.Histogram.new(axis_of(q[1])?, x, y)?
+    let s = ricemath_verify.ScoreF32.new(tiers.view_of(), h)?
+    let cases = split_list(q[2])
+    for i in 0u64..cases.len() {
+        let f = std.text.split(cases[i], ":")
+        s.add(std.num.parse_u64(f[0])?, f64of(f[1])?, f32of(f[2])?, f32of(f[3])?)
+    }
+    let passed = ""
+    for t in 0u64..tiers.len() {
+        if t > 0 { passed.push(",") }
+        passed.push(decimal(s.passed(t)))
+    }
+    match name {
+        "score_new" => "ok",
+        "score_add" => "${decimal(s.cases())}:${decimal(s.failed())}:${decimal(s.class_mismatches())}:${decimal(s.unscored())}:$passed",
+        "score_cases" => decimal(s.cases()),
+        "score_passed" => decimal(s.passed(std.num.parse_u64(q[3])?)),
+        "score_failed" => decimal(s.failed()),
+        "score_class_mismatches" => decimal(s.class_mismatches()),
+        "score_unscored" => decimal(s.unscored()),
+        "score_max_ulps" => match s.max_ulps() { .Some(m) => "${decimal(m.0)}@${decimal(m.1)}", .None => "-" },
+        "score_max_abs" => match s.max_abs() { .Some(m) => "${hx_f32(m.0)}@${decimal(m.1)}", .None => "-" },
+        "score_tiers" => {
+            let out = ""
+            let kept = s.tiers()
+            for i in 0u64..kept.len() {
+                if i > 0 { out.push(",") }
+                out.push(show_tier_f32(kept[i]))
+            }
+            out
+        },
+        "score_histogram" => {
+            let kept = s.histogram()
+            let cells = ""
+            for i in 0u64..x {
+                for j in 0u64..y {
+                    if kept.cell(i, j) > 0 {
+                        if cells != "" { cells.push(",") }
+                        cells.push("${decimal(i)}:${decimal(j)}:${decimal(kept.cell(i, j))}")
+                    }
+                }
+            }
+            if cells == "" { cells.push("-") }
+            "$cells;${decimal(kept.under())},${decimal(kept.over())},${decimal(kept.nan())}"
+        },
+        "write_summary" => {
+            if q.len() > 3 && q[3] == "refuse" {
+                ricemath_verify.write_summary_f32(mut Refuse {}, s)?
+                "accepted"
+            } else {
+                let line = ""
+                ricemath_verify.write_summary_f32(mut line, s)?
+                line
+            }
+        },
+        _ => { fail .Invalid }
+    }
+}
+
+priv fn growth_run_f32(args: str) -> str fails { std.Malformed, std.Overflow, ricemath_verify.Error } {
+    let parts = std.text.split(args, "|")
+    let a: Vec<f32> = Vec.new()
+    let b: Vec<f32> = Vec.new()
+    for v in split_list(parts[0]) { a.push(f32of(v)?) }
+    for v in split_list(parts[1]) { b.push(f32of(v)?) }
+    let r = ricemath_verify.growth_fit_f32(a.view_of(), b.view_of())?
+    "${hx_f32(r.0)},${hx_f32(r.1)}"
+}
+
+priv fn score_replay(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error, ricemath_verify.WriteError } {
+    match name {
+        "growth_fit" => growth_run(args)?,
+        "growth_fit_f32" => growth_run_f32(args)?,
+        "score_new" | "score_add" | "score_cases" | "score_passed" | "score_failed" | "score_class_mismatches" | "score_unscored" | "score_max_ulps" | "score_max_abs" | "score_tiers" | "score_histogram" | "write_summary" => score_run(name, args)?,
+        _ => score_run_f32(name[0..name.len() - 4], args)?
+    }
+}
+
 priv fn compute(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error, ricemath_verify.WriteError } {
     match name {
         "l1_norm" | "l2_norm" | "rel_l1_error" | "rel_l2_error" | "rel_max_error" | "max_abs_error" | "max_ulp_distance" => { return vector_replay(name, args)? },
         "l1_norm_f32" | "l2_norm_f32" | "rel_l1_error_f32" | "rel_l2_error_f32" | "rel_max_error_f32" | "max_abs_error_f32" | "max_ulp_distance_f32" => { return vector_replay_f32(name, args)? },
         "parse_table" | "header_lines" | "header" | "column_count" | "column" | "column_name" | "record_count" | "records" | "line" | "field" | "get" => { return table_replay(name, args)? },
         "x_bin" | "x_bin_f32" | "error_bin" | "histogram_new" | "histogram_axis" | "histogram_under" | "histogram_over" | "histogram_nan" | "histogram_cell" | "histogram_total" | "merge_histograms" | "error_quantile" => { return histogram_replay(name, args)? },
+        "growth_fit" | "growth_fit_f32" | "score_new" | "score_add" | "score_cases" | "score_passed" | "score_failed" | "score_class_mismatches" | "score_unscored" | "score_max_ulps" | "score_max_abs" | "score_tiers" | "score_histogram" | "write_summary" | "score_new_f32" | "score_add_f32" | "score_cases_f32" | "score_passed_f32" | "score_failed_f32" | "score_class_mismatches_f32" | "score_unscored_f32" | "score_max_ulps_f32" | "score_max_abs_f32" | "score_tiers_f32" | "score_histogram_f32" | "write_summary_f32" => { return score_replay(name, args)? },
         "abs_error_batch" | "rel_error_batch" | "ulp_error_batch" | "signed_ulp_error_batch" | "ulp_size_batch" => { return batch_replay(name, args)? },
         _ => {}
     }
@@ -620,9 +796,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     0
 }
 
-priv const INPUT_COUNT: u64 = 31740
-priv const INPUT_FINGERPRINT: u64 = 13649097207861049488
-priv const COVERAGE: [(str, u64); 82] = [
+priv const INPUT_COUNT: u64 = 32304
+priv const INPUT_FINGERPRINT: u64 = 3025878304529695243
+priv const COVERAGE: [(str, u64); 108] = [
     ("parse_table", 20),
     ("header_lines", 20),
     ("header", 20),
@@ -705,4 +881,30 @@ priv const COVERAGE: [(str, u64); 82] = [
     ("histogram_total", 6),
     ("merge_histograms", 9),
     ("error_quantile", 42),
+    ("growth_fit", 12),
+    ("growth_fit_f32", 12),
+    ("score_new", 18),
+    ("score_add", 18),
+    ("score_cases", 18),
+    ("score_failed", 18),
+    ("score_class_mismatches", 18),
+    ("score_unscored", 18),
+    ("score_max_ulps", 18),
+    ("score_max_abs", 18),
+    ("score_tiers", 18),
+    ("score_histogram", 18),
+    ("write_summary", 28),
+    ("score_passed", 62),
+    ("score_new_f32", 18),
+    ("score_add_f32", 18),
+    ("score_cases_f32", 18),
+    ("score_failed_f32", 18),
+    ("score_class_mismatches_f32", 18),
+    ("score_unscored_f32", 18),
+    ("score_max_ulps_f32", 18),
+    ("score_max_abs_f32", 18),
+    ("score_tiers_f32", 18),
+    ("score_histogram_f32", 18),
+    ("write_summary_f32", 28),
+    ("score_passed_f32", 62),
 ]
