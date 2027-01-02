@@ -5,8 +5,8 @@ use ricemath_verify::histogram::Histogram;
 use ricemath_verify::score::{Score, growth_fit, write_summary};
 use ricemath_verify::{Float, Tolerance};
 
-use super::{Failure, Refuse, emit, error, hex64, parse_axis, result};
 use super::score_inputs::FIXTURE_SCORES;
+use super::{Failure, Refuse, emit, error, hex64, parse_axis, result};
 
 fn hex<T: Float>(x: T) -> String {
     let width = if T::MANTISSA_DIGITS == 24 { 8 } else { 16 };
@@ -36,13 +36,36 @@ fn tier_text<T: Float>(t: &Tolerance<T>) -> String {
     }
 }
 
+fn histogram_text<const X: usize, const Y: usize>(h: &Histogram<X, Y>) -> String {
+    let mut cells = Vec::new();
+    for i in 0..X {
+        for j in 0..Y {
+            if h.cell(i, j) > 0 {
+                cells.push(format!("{i}:{j}:{}", h.cell(i, j)));
+            }
+        }
+    }
+    let body = if cells.is_empty() {
+        "-".to_string()
+    } else {
+        cells.join(",")
+    };
+    format!("{body};{},{},{}", h.under(), h.over(), h.nan())
+}
+
 fn run<T: Float, const N: usize, const X: usize, const Y: usize>(
     name: &str,
     parts: &[&str],
     tiers: Vec<Tolerance<T>>,
 ) -> Result<String, Failure> {
     let tiers: [Tolerance<T>; N] = tiers.try_into().map_err(|_| "tier count")?;
-    let mut axis = parts.get(1).ok_or("axis")?.split(',').take(3).collect::<Vec<_>>().join(",");
+    let mut axis = parts
+        .get(1)
+        .ok_or("axis")?
+        .split(',')
+        .take(3)
+        .collect::<Vec<_>>()
+        .join(",");
     if axis.is_empty() {
         axis.push('-');
     }
@@ -54,7 +77,12 @@ fn run<T: Float, const N: usize, const X: usize, const Y: usize>(
         Ok(s) => s,
         Err(e) => return Ok(error(e)),
     };
-    for case in parts.get(2).ok_or("cases")?.split(',').filter(|c| !c.is_empty()) {
+    for case in parts
+        .get(2)
+        .ok_or("cases")?
+        .split(',')
+        .filter(|c| !c.is_empty())
+    {
         let f: Vec<&str> = case.split(':').collect();
         let input = f64::from_bits(u64::from_str_radix(f.get(1).ok_or("input")?, 16)?);
         score.add(
@@ -64,7 +92,7 @@ fn run<T: Float, const N: usize, const X: usize, const Y: usize>(
             bits(f.get(3).ok_or("got")?)?,
         );
     }
-    let passed: Vec<String> = (0..N as u64).map(|t| score.passed(t as usize).to_string()).collect();
+    let passed: Vec<String> = (0..N).map(|t| score.passed(t).to_string()).collect();
     Ok(match name {
         "score_new" => "ok".into(),
         "score_add" => format!(
@@ -76,7 +104,9 @@ fn run<T: Float, const N: usize, const X: usize, const Y: usize>(
             passed.join(",")
         ),
         "score_cases" => score.cases().to_string(),
-        "score_passed" => score.passed(parts.get(3).ok_or("tier")?.parse()?).to_string(),
+        "score_passed" => score
+            .passed(parts.get(3).ok_or("tier")?.parse()?)
+            .to_string(),
         "score_failed" => score.failed().to_string(),
         "score_class_mismatches" => score.class_mismatches().to_string(),
         "score_unscored" => score.unscored().to_string(),
@@ -86,19 +116,13 @@ fn run<T: Float, const N: usize, const X: usize, const Y: usize>(
         "score_max_abs" => score
             .max_abs()
             .map_or("-".into(), |(a, i)| format!("{}@{i}", hex(a))),
-        "score_tiers" => score.tiers().iter().map(tier_text).collect::<Vec<_>>().join(","),
-        "score_histogram" => {
-            let h = score.histogram();
-            let mut cells = Vec::new();
-            for i in 0..X {
-                for j in 0..Y {
-                    if h.cell(i, j) > 0 {
-                        cells.push(format!("{i}:{j}:{}", h.cell(i, j)));
-                    }
-                }
-            }
-            format!("{};{},{},{}", if cells.is_empty() { "-".into() } else { cells.join(",") }, h.under(), h.over(), h.nan())
-        }
+        "score_tiers" => score
+            .tiers()
+            .iter()
+            .map(tier_text)
+            .collect::<Vec<_>>()
+            .join(","),
+        "score_histogram" => histogram_text(score.histogram()),
         "write_summary" => {
             if parts.get(3) == Some(&"refuse") {
                 match write_summary(&mut Refuse, &score) {
@@ -115,9 +139,19 @@ fn run<T: Float, const N: usize, const X: usize, const Y: usize>(
     })
 }
 
-fn sized<T: Float, const N: usize>(name: &str, parts: &[&str], tiers: Vec<Tolerance<T>>) -> Result<String, Failure> {
-    let size = parts.get(1).and_then(|a| a.split(',').nth(3)).unwrap_or("4");
-    let y = parts.get(1).and_then(|a| a.split(',').nth(4)).unwrap_or("8");
+fn sized<T: Float, const N: usize>(
+    name: &str,
+    parts: &[&str],
+    tiers: Vec<Tolerance<T>>,
+) -> Result<String, Failure> {
+    let size = parts
+        .get(1)
+        .and_then(|a| a.split(',').nth(3))
+        .unwrap_or("4");
+    let y = parts
+        .get(1)
+        .and_then(|a| a.split(',').nth(4))
+        .unwrap_or("8");
     match (size, y) {
         ("4", "8") => run::<T, N, 4, 8>(name, parts, tiers),
         ("2", "3") => run::<T, N, 2, 3>(name, parts, tiers),
@@ -131,7 +165,9 @@ fn score_run<T: Float>(name: &str, args: &str) -> Result<String, Failure> {
     let tiers = if list == "-" || list.is_empty() {
         Vec::new()
     } else {
-        list.split(',').map(tier::<T>).collect::<Result<Vec<_>, _>>()?
+        list.split(',')
+            .map(tier::<T>)
+            .collect::<Result<Vec<_>, _>>()?
     };
     match tiers.len() {
         0 => sized::<T, 0>(name, &parts, tiers),
@@ -148,9 +184,10 @@ fn values<T: Float>(s: &str) -> Result<Vec<T>, Failure> {
 
 fn growth_run<T: Float>(args: &str) -> Result<String, Failure> {
     let (a, b) = args.split_once('|').ok_or("growth args")?;
-    Ok(result(growth_fit(&values::<T>(a)?, &values::<T>(b)?), |(p, c)| {
-        format!("{},{}", hex(p), hex(c))
-    }))
+    Ok(result(
+        growth_fit(&values::<T>(a)?, &values::<T>(b)?),
+        |(p, c)| format!("{},{}", hex(p), hex(c)),
+    ))
 }
 
 /// The lines of the route `score_result`: called by the table for each score name.
@@ -190,11 +227,19 @@ fn list<T: Float>(xs: &[f64]) -> String {
     if xs.is_empty() {
         return String::new();
     }
-    xs.iter().map(|&x| hex(T::from_f64(x))).collect::<Vec<_>>().join(",")
+    xs.iter()
+        .map(|&x| hex(T::from_f64(x)))
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 fn case<T: Float>(index: usize, input: f64, expected: f64, got: f64) -> String {
-    format!("{index}:{}:{}:{}", hex64(input), hex(T::from_f64(expected)), hex(T::from_f64(got)))
+    format!(
+        "{index}:{}:{}:{}",
+        hex64(input),
+        hex(T::from_f64(expected)),
+        hex(T::from_f64(got))
+    )
 }
 
 fn emit_growth<T: Float>(out: &mut impl Write, suffix: &str) -> Result<(), Failure> {
@@ -214,7 +259,11 @@ fn emit_growth<T: Float>(out: &mut impl Write, suffix: &str) -> Result<(), Failu
         (&[2.0, 2.0], &[1.0, 3.0]),
     ];
     for (s, e) in cases {
-        emit(out, &format!("growth_fit{suffix}"), &format!("{}|{}", list::<T>(s), list::<T>(e)))?;
+        emit(
+            out,
+            &format!("growth_fit{suffix}"),
+            &format!("{}|{}", list::<T>(s), list::<T>(e)),
+        )?;
     }
     Ok(())
 }
@@ -230,19 +279,51 @@ fn emit_score_cases<T: Float>(out: &mut impl Write, suffix: &str) -> Result<(), 
         (t(0), format!("{small}|{}", case::<T>(5, 0.75, 1.0, 1.5))),
         (
             format!("{},{}", t(0), t(4)),
-            format!("{axis}|{},{},{}", case::<T>(7, 0.5, 1.0, 1.0 + eps.max(1e-6)), case::<T>(8, 0.5, 1.0, 1.0 + eps.max(1e-6)), case::<T>(9, 0.5, 1.0, 1.0 + 2.0 * eps.max(1e-6))),
+            format!(
+                "{axis}|{},{},{}",
+                case::<T>(7, 0.5, 1.0, 1.0 + eps.max(1e-6)),
+                case::<T>(8, 0.5, 1.0, 1.0 + eps.max(1e-6)),
+                case::<T>(9, 0.5, 1.0, 1.0 + 2.0 * eps.max(1e-6))
+            ),
         ),
-        (rel.clone(), format!("{axis}|{}", case::<T>(0, 0.25, 0.0, 0.0))),
+        (
+            rel.clone(),
+            format!("{axis}|{}", case::<T>(0, 0.25, 0.0, 0.0)),
+        ),
         (t(1), format!("{axis}|")),
-        (format!("{},{rel}", t(0)), format!("{axis}|{},{},{}", case::<T>(0, 0.25, 1.0, 1.0), case::<T>(1, 2.0, 1.0, 1.25), case::<T>(2, -1.0, f64::INFINITY, f64::INFINITY))),
-        (format!("{},{},{}", t(0), t(1), t(2)), format!("{axis}|{}", case::<T>(3, f64::NAN, f64::NAN, 1.0))),
+        (
+            format!("{},{rel}", t(0)),
+            format!(
+                "{axis}|{},{},{}",
+                case::<T>(0, 0.25, 1.0, 1.0),
+                case::<T>(1, 2.0, 1.0, 1.25),
+                case::<T>(2, -1.0, f64::INFINITY, f64::INFINITY)
+            ),
+        ),
+        (
+            format!("{},{},{}", t(0), t(1), t(2)),
+            format!("{axis}|{}", case::<T>(3, f64::NAN, f64::NAN, 1.0)),
+        ),
     ];
     // Error cases of new: no tier, a negative bound, a NaN bound, an infinite bound.
     for bad in [
         String::from("-"),
-        format!("absrel:{}:{}", hex(T::from_f64(-1.0)), hex(T::from_f64(0.0))),
-        format!("absrel:{}:{}", hex(T::from_f64(0.0)), hex(T::from_f64(f64::NAN))),
-        format!("{},absrel:{}:{}", t(1), hex(T::from_f64(f64::INFINITY)), hex(T::from_f64(0.0))),
+        format!(
+            "absrel:{}:{}",
+            hex(T::from_f64(-1.0)),
+            hex(T::from_f64(0.0))
+        ),
+        format!(
+            "absrel:{}:{}",
+            hex(T::from_f64(0.0)),
+            hex(T::from_f64(f64::NAN))
+        ),
+        format!(
+            "{},absrel:{}:{}",
+            t(1),
+            hex(T::from_f64(f64::INFINITY)),
+            hex(T::from_f64(0.0))
+        ),
     ] {
         sets.push((bad, format!("{axis}|")));
     }
@@ -251,9 +332,17 @@ fn emit_score_cases<T: Float>(out: &mut impl Write, suffix: &str) -> Result<(), 
             emit(out, &format!("{name}{suffix}"), &format!("{tiers}|{rest}"))?;
         }
         for tier in [0, 1, 99] {
-            emit(out, &format!("score_passed{suffix}"), &format!("{tiers}|{rest}|{tier}"))?;
+            emit(
+                out,
+                &format!("score_passed{suffix}"),
+                &format!("{tiers}|{rest}|{tier}"),
+            )?;
         }
-        emit(out, &format!("write_summary{suffix}"), &format!("{tiers}|{rest}|refuse"))?;
+        emit(
+            out,
+            &format!("write_summary{suffix}"),
+            &format!("{tiers}|{rest}|refuse"),
+        )?;
     }
     Ok(())
 }
@@ -267,11 +356,18 @@ pub(crate) fn score_lines(out: &mut impl Write) -> Result<(), Failure> {
     for &(name, args) in FIXTURE_SCORES {
         let suffix = if name.ends_with("_f32") { "_f32" } else { "" };
         emit(out, name, args)?;
-        for accessor in NAMES.iter().filter(|n| **n != "score_passed" && **n != "write_summary") {
+        for accessor in NAMES
+            .iter()
+            .filter(|n| **n != "score_passed" && **n != "write_summary")
+        {
             emit(out, &format!("{accessor}{suffix}"), args)?;
         }
         for tier in 0..4 {
-            emit(out, &format!("score_passed{suffix}"), &format!("{args}|{tier}"))?;
+            emit(
+                out,
+                &format!("score_passed{suffix}"),
+                &format!("{args}|{tier}"),
+            )?;
         }
     }
     Ok(())
