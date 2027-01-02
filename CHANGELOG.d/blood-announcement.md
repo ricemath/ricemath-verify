@@ -1,0 +1,1 @@
+- Blood announcement draft: blood/ANNOUNCEMENT.md with venues (offline, marked not read), short, paragraph and long texts, and proof list.
