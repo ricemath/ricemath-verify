@@ -832,9 +832,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     0
 }
 
-priv const INPUT_COUNT: u64 = 32304
-priv const INPUT_FINGERPRINT: u64 = 3025878304529695243
-priv const COVERAGE: [(str, u64); 108] = [
+priv const INPUT_COUNT: u64 = 32359
+priv const INPUT_FINGERPRINT: u64 = 1607022160530345085
+priv const COVERAGE: [(str, u64); 110] = [
     ("parse_table", 20),
     ("header_lines", 20),
     ("header", 20),
@@ -943,4 +943,6 @@ priv const COVERAGE: [(str, u64); 108] = [
     ("score_histogram_f32", 18),
     ("write_summary_f32", 28),
     ("score_passed_f32", 62),
+    ("write_markdown", 28),
+    ("write_markdown_f32", 27),
 ]
