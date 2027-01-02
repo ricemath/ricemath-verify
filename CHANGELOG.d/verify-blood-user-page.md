@@ -1,0 +1,1 @@
+- Add the Blood user page blood/README.md, the tested example blood/example, and a Blood step check that each public function of src/ is in the package or in the line Not in this language.

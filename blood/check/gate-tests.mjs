@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { checkPackage, checkSummary } from '../../tools/blood_gate.mjs';
+import { checkNames, checkPackage, checkPage, checkSummary } from '../../tools/blood_gate.mjs';
 
 const root = resolve('.');
 test('clean native package and exact live summary', () => {
@@ -129,7 +129,7 @@ test('Blood gate builds no foreign library and keeps every invocation offline', 
   const part = readFileSync('tools/gate.d/65-blood.sh', 'utf8');
   assert.doesNotMatch(part, /(?:LD_LIBRARY_PATH|DYLD_LIBRARY_PATH|LIBRARY_PATH|RUSTFLAGS|capi\/|\brustc\b|\b(?:cc|gcc|clang)\b|cargo\s+build)/);
   const calls = part.split('\n').filter(line => /\bblood (?:check|test|lint|build)\b/.test(line));
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 5);
   for (const line of calls) {
     assert.ok(line.includes('ulimit -v 8388608'));
     assert.ok(line.includes('BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood'));
@@ -223,4 +223,41 @@ test('score change-log entry joins exactly once', { timeout: 1000 }, () => {
   const joined = spawnSync('python3', ['-I', 'tools/parts.py', '--show', 'CHANGELOG.md'], { encoding: 'utf8', timeout: 1000 });
   assert.equal(joined.status, 0, joined.stderr);
   assert.equal(joined.stdout.split(entry).length - 1, 1);
+});
+
+// Given a copy of the repository files that the checks read, a change must fail and name the fault.
+function copy() {
+  const dir = mkdtempSync(join(tmpdir(), 'blood-page-'));
+  cpSync(join(root, 'blood'), join(dir, 'blood'), { recursive: true, filter: p => !p.split('/').includes('.blood') });
+  cpSync(join(root, 'src'), join(dir, 'src'), { recursive: true });
+  return dir;
+}
+const page = dir => join(dir, 'blood/README.md');
+const output = 'ulp distance: 1\nwithin 2 ulps: true\nerror: input got must be finite\n';
+test('page and names of the clean tree pass', () => {
+  assert.ok(checkNames(root) > 0);
+  checkPage(root, output);
+});
+test('a public function of src/ that is in no list fails and is named', () => {
+  const dir = copy();
+  writeFileSync(join(dir, 'src/extra.rs'), 'pub fn brand_new_function() {}\n');
+  assert.throws(() => checkNames(dir), error => error.message.includes('brand_new_function'));
+});
+test('a function with a Not ported line that is not on the page fails', () => {
+  const dir = copy();
+  writeFileSync(page(dir), readFileSync(page(dir), 'utf8').replace('read_file (', 'x ('));
+  assert.throws(() => checkNames(dir), error => error.message.includes('read_file'));
+});
+test('a changed example code or output fails', () => {
+  assert.throws(() => checkPage(root, output + 'more\n'), error => error.message.includes('output'));
+  const dir = copy();
+  writeFileSync(join(dir, 'blood/example/main.blood'), readFileSync(join(dir, 'blood/example/main.blood'), 'utf8') + '\n// x\n');
+  assert.throws(() => checkPage(dir, output), error => error.message.includes('code'));
+});
+test('an extern in the example fails', () => {
+  const dir = copy();
+  const file = join(dir, 'blood/example/main.blood');
+  writeFileSync(file, readFileSync(file, 'utf8') + '\nextern fn foreign()\n');
+  for (const name of ['Cargo.toml', '.gitignore']) cpSync(join(root, name), join(dir, name));
+  assert.throws(() => checkPackage(dir), error => error.message.includes('example'));
 });

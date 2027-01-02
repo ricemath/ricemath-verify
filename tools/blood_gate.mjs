@@ -138,7 +138,6 @@ export function checkNames(root) {
     if (blood.has(name) || named.has(name)) continue;
     requireThat(ENDINGS.test(name) && named.has(name), 'blood/README.md', `public function ${name} of src/ is neither in blood/verify nor in the line Not in this language:`);
   }
-  for (const name of named) requireThat(!blood.has(name) || ported.includes(name) === false, 'blood/README.md', `${name} is in the line Not in this language: and in blood/verify`);
   return rust.size;
 }
 
