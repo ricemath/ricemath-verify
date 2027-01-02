@@ -542,7 +542,7 @@ priv fn score_run(name: str, args: str) -> str fails { ReplayError, std.Malforme
     }
 }
 
-priv fn growth_run(args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error } {
+priv fn growth_run(args: str) -> str fails { std.Malformed, std.Overflow, ricemath_verify.Error } {
     let parts = std.text.split(args, "|")
     let a: Vec<f64> = Vec.new()
     let b: Vec<f64> = Vec.new()
@@ -625,7 +625,7 @@ priv fn score_run_f32(name: str, args: str) -> str fails { ReplayError, std.Malf
     }
 }
 
-priv fn growth_run_f32(args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error } {
+priv fn growth_run_f32(args: str) -> str fails { std.Malformed, std.Overflow, ricemath_verify.Error } {
     let parts = std.text.split(args, "|")
     let a: Vec<f32> = Vec.new()
     let b: Vec<f32> = Vec.new()
