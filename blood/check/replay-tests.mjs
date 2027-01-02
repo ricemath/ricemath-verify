@@ -70,7 +70,7 @@ for (const module of ['tolerance', 'fractional', 'batch', 'vector', 'table']) {
   }
 }
 // Score: every ported function has table lines for both precisions, and every fixture score line is present.
-const scoreNames = ['growth_fit', 'write_summary', 'score_new', 'score_add', 'score_cases', 'score_passed',
+const scoreNames = ['growth_fit', 'write_summary', 'write_markdown', 'score_new', 'score_add', 'score_cases', 'score_passed',
   'score_failed', 'score_class_mismatches', 'score_unscored', 'score_max_ulps', 'score_max_abs',
   'score_tiers', 'score_histogram'];
 for (const name of scoreNames.flatMap(n => [n, `${n}_f32`])) {
@@ -89,6 +89,20 @@ for (const name of scoreNames.flatMap(n => [n, `${n}_f32`])) {
     const parts = args.replaceAll('0x', '').split('|');
     if (parts[2] === '-') parts[2] = '';
     assert.ok(inputs.has(`write_summary${type === 'f32' ? '_f32' : ''}\t${parts.join('|')}`), `exact: missing write_summary ${args}`);
+  }
+}
+// Report: every fixture write_markdown line is present, and every ported report function has lines in both precisions.
+{
+  const source = readFileSync('blood/verify/report.blood', 'utf8');
+  for (const [, name] of source.matchAll(/pub fn (\w+)[(<]/g)) {
+    assert.ok((counts.get(name) ?? 0) >= 3, `report: ported function without table lines: ${name}`);
+  }
+  for (const line of readFileSync('tests/fixtures/exact.tsv', 'utf8').split('\n')) {
+    const [name, type, args] = line.split('\t');
+    if (name !== 'write_markdown') continue;
+    const [title, ...rest] = args.replaceAll('0x', '').split('|');
+    if (rest[2] === '-') rest[2] = '';
+    assert.ok(inputs.has(`write_markdown${type === 'f32' ? '_f32' : ''}\t${[title, ...rest].join('|')}`), `exact: missing write_markdown ${args}`);
   }
 }
 // Fixture input coverage is independent of the Rust example and of Blood's fingerprint.

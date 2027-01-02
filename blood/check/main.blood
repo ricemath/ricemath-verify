@@ -480,11 +480,11 @@ priv fn score_tiers_of(s: str) -> Vec<ricemath_verify.Tolerance<f64>> fails { Re
 priv fn score_run(name: str, whole: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error, ricemath_verify.WriteError } {
     // write_markdown takes its title as the text before the first `|`.
     let title = ""
-    let args = whole
+    let args = whole.clone()
     if name == "write_markdown" {
         let head = std.text.split(whole, "|")
-        title = head[0]
-        args = whole[head[0].len() + 1..whole.len()]
+        title = head[0].clone()
+        args = whole[head[0].len() + 1..whole.len()].clone()
     }
     let q = std.text.split(args, "|")
     let tiers = score_tiers_of(q[0])?
@@ -581,11 +581,11 @@ priv fn score_tiers_of_f32(s: str) -> Vec<ricemath_verify.Tolerance<f32>> fails 
 priv fn score_run_f32(name: str, whole: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error, ricemath_verify.WriteError } {
     // write_markdown takes its title as the text before the first `|`.
     let title = ""
-    let args = whole
+    let args = whole.clone()
     if name == "write_markdown" {
         let head = std.text.split(whole, "|")
-        title = head[0]
-        args = whole[head[0].len() + 1..whole.len()]
+        title = head[0].clone()
+        args = whole[head[0].len() + 1..whole.len()].clone()
     }
     let q = std.text.split(args, "|")
     let tiers = score_tiers_of_f32(q[0])?

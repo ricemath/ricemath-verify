@@ -217,7 +217,10 @@ pub(crate) fn score_result(name: &str, args: &str) -> Option<Result<String, Fail
         Some(b) => (b, true),
         None => (name, false),
     };
-    let known = base == "growth_fit" || base == "write_summary" || base == "write_markdown" || NAMES.contains(&base);
+    let known = base == "growth_fit"
+        || base == "write_summary"
+        || base == "write_markdown"
+        || NAMES.contains(&base);
     if !known {
         return None;
     }
