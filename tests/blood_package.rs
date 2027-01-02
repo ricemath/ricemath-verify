@@ -30,7 +30,7 @@ fn workspace_and_package_declarations() {
         return;
     }
     let workspace = source("blood/workspace.blood");
-    assert!(workspace.contains("members: [\"verify\", \"check\"]"));
+    assert!(workspace.contains("members: [\"verify\", \"check\", \"example\"]"));
     assert!(workspace.contains("toolchain: \"0.0.25\""));
     let package = source("blood/verify/package.blood");
     assert!(package.contains("name: \"ricemath_verify\""));
