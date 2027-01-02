@@ -477,7 +477,15 @@ priv fn score_tiers_of(s: str) -> Vec<ricemath_verify.Tolerance<f64>> fails { Re
     out
 }
 
-priv fn score_run(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error, ricemath_verify.WriteError } {
+priv fn score_run(name: str, whole: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error, ricemath_verify.WriteError } {
+    // write_markdown takes its title as the text before the first `|`.
+    let title = ""
+    let args = whole
+    if name == "write_markdown" {
+        let head = std.text.split(whole, "|")
+        title = head[0]
+        args = whole[head[0].len() + 1..whole.len()]
+    }
     let q = std.text.split(args, "|")
     let tiers = score_tiers_of(q[0])?
     let ax = std.text.split(q[1], ",")
@@ -528,6 +536,16 @@ priv fn score_run(name: str, args: str) -> str fails { ReplayError, std.Malforme
             if cells == "" { cells.push("-") }
             "$cells;${decimal(kept.under())},${decimal(kept.over())},${decimal(kept.nan())}"
         },
+        "write_markdown" => {
+            if q.len() > 3 && q[3] == "refuse" {
+                ricemath_verify.write_markdown(mut Refuse {}, title, s)?
+                "accepted"
+            } else {
+                let text = ""
+                ricemath_verify.write_markdown(mut text, title, s)?
+                text
+            }
+        },
         "write_summary" => {
             if q.len() > 3 && q[3] == "refuse" {
                 ricemath_verify.write_summary(mut Refuse {}, s)?
@@ -560,7 +578,15 @@ priv fn score_tiers_of_f32(s: str) -> Vec<ricemath_verify.Tolerance<f32>> fails 
     out
 }
 
-priv fn score_run_f32(name: str, args: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error, ricemath_verify.WriteError } {
+priv fn score_run_f32(name: str, whole: str) -> str fails { ReplayError, std.Malformed, std.Overflow, ricemath_verify.Error, ricemath_verify.WriteError } {
+    // write_markdown takes its title as the text before the first `|`.
+    let title = ""
+    let args = whole
+    if name == "write_markdown" {
+        let head = std.text.split(whole, "|")
+        title = head[0]
+        args = whole[head[0].len() + 1..whole.len()]
+    }
     let q = std.text.split(args, "|")
     let tiers = score_tiers_of_f32(q[0])?
     let ax = std.text.split(q[1], ",")
@@ -611,6 +637,16 @@ priv fn score_run_f32(name: str, args: str) -> str fails { ReplayError, std.Malf
             if cells == "" { cells.push("-") }
             "$cells;${decimal(kept.under())},${decimal(kept.over())},${decimal(kept.nan())}"
         },
+        "write_markdown" => {
+            if q.len() > 3 && q[3] == "refuse" {
+                ricemath_verify.write_markdown_f32(mut Refuse {}, title, s)?
+                "accepted"
+            } else {
+                let text = ""
+                ricemath_verify.write_markdown_f32(mut text, title, s)?
+                text
+            }
+        },
         "write_summary" => {
             if q.len() > 3 && q[3] == "refuse" {
                 ricemath_verify.write_summary_f32(mut Refuse {}, s)?
@@ -639,7 +675,7 @@ priv fn score_replay(name: str, args: str) -> str fails { ReplayError, std.Malfo
     match name {
         "growth_fit" => growth_run(args)?,
         "growth_fit_f32" => growth_run_f32(args)?,
-        "score_new" | "score_add" | "score_cases" | "score_passed" | "score_failed" | "score_class_mismatches" | "score_unscored" | "score_max_ulps" | "score_max_abs" | "score_tiers" | "score_histogram" | "write_summary" => score_run(name, args)?,
+        "score_new" | "score_add" | "score_cases" | "score_passed" | "score_failed" | "score_class_mismatches" | "score_unscored" | "score_max_ulps" | "score_max_abs" | "score_tiers" | "score_histogram" | "write_summary" | "write_markdown" => score_run(name, args)?,
         _ => score_run_f32(name[0..name.len() - 4], args)?
     }
 }
@@ -650,7 +686,7 @@ priv fn compute(name: str, args: str) -> str fails { ReplayError, std.Malformed,
         "l1_norm_f32" | "l2_norm_f32" | "rel_l1_error_f32" | "rel_l2_error_f32" | "rel_max_error_f32" | "max_abs_error_f32" | "max_ulp_distance_f32" => { return vector_replay_f32(name, args)? },
         "parse_table" | "header_lines" | "header" | "column_count" | "column" | "column_name" | "record_count" | "records" | "line" | "field" | "get" => { return table_replay(name, args)? },
         "x_bin" | "x_bin_f32" | "error_bin" | "histogram_new" | "histogram_axis" | "histogram_under" | "histogram_over" | "histogram_nan" | "histogram_cell" | "histogram_total" | "merge_histograms" | "error_quantile" => { return histogram_replay(name, args)? },
-        "growth_fit" | "growth_fit_f32" | "score_new" | "score_add" | "score_cases" | "score_passed" | "score_failed" | "score_class_mismatches" | "score_unscored" | "score_max_ulps" | "score_max_abs" | "score_tiers" | "score_histogram" | "write_summary" | "score_new_f32" | "score_add_f32" | "score_cases_f32" | "score_passed_f32" | "score_failed_f32" | "score_class_mismatches_f32" | "score_unscored_f32" | "score_max_ulps_f32" | "score_max_abs_f32" | "score_tiers_f32" | "score_histogram_f32" | "write_summary_f32" => { return score_replay(name, args)? },
+        "growth_fit" | "growth_fit_f32" | "score_new" | "score_add" | "score_cases" | "score_passed" | "score_failed" | "score_class_mismatches" | "score_unscored" | "score_max_ulps" | "score_max_abs" | "score_tiers" | "score_histogram" | "write_summary" | "write_markdown" | "write_markdown_f32" | "score_new_f32" | "score_add_f32" | "score_cases_f32" | "score_passed_f32" | "score_failed_f32" | "score_class_mismatches_f32" | "score_unscored_f32" | "score_max_ulps_f32" | "score_max_abs_f32" | "score_tiers_f32" | "score_histogram_f32" | "write_summary_f32" => { return score_replay(name, args)? },
         "abs_error_batch" | "rel_error_batch" | "ulp_error_batch" | "signed_ulp_error_batch" | "ulp_size_batch" => { return batch_replay(name, args)? },
         _ => {}
     }

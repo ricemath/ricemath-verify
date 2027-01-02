@@ -2,6 +2,7 @@
 use std::io::Write;
 
 use ricemath_verify::histogram::Histogram;
+use ricemath_verify::report::write_markdown;
 use ricemath_verify::score::{Score, growth_fit, write_summary};
 use ricemath_verify::{Float, Tolerance};
 
@@ -55,6 +56,7 @@ fn histogram_text<const X: usize, const Y: usize>(h: &Histogram<X, Y>) -> String
 
 fn run<T: Float, const N: usize, const X: usize, const Y: usize>(
     name: &str,
+    title: &str,
     parts: &[&str],
     tiers: Vec<Tolerance<T>>,
 ) -> Result<String, Failure> {
@@ -123,6 +125,18 @@ fn run<T: Float, const N: usize, const X: usize, const Y: usize>(
             .collect::<Vec<_>>()
             .join(","),
         "score_histogram" => histogram_text(score.histogram()),
+        "write_markdown" => {
+            if parts.get(3) == Some(&"refuse") {
+                match write_markdown(&mut Refuse, title, &score) {
+                    Ok(()) => "accepted".into(),
+                    Err(_) => "WriteError".into(),
+                }
+            } else {
+                let mut text = String::new();
+                write_markdown(&mut text, title, &score)?;
+                text
+            }
+        }
         "write_summary" => {
             if parts.get(3) == Some(&"refuse") {
                 match write_summary(&mut Refuse, &score) {
@@ -141,6 +155,7 @@ fn run<T: Float, const N: usize, const X: usize, const Y: usize>(
 
 fn sized<T: Float, const N: usize>(
     name: &str,
+    title: &str,
     parts: &[&str],
     tiers: Vec<Tolerance<T>>,
 ) -> Result<String, Failure> {
@@ -153,13 +168,19 @@ fn sized<T: Float, const N: usize>(
         .and_then(|a| a.split(',').nth(4))
         .unwrap_or("8");
     match (size, y) {
-        ("4", "8") => run::<T, N, 4, 8>(name, parts, tiers),
-        ("2", "3") => run::<T, N, 2, 3>(name, parts, tiers),
+        ("4", "8") => run::<T, N, 4, 8>(name, title, parts, tiers),
+        ("2", "3") => run::<T, N, 2, 3>(name, title, parts, tiers),
         _ => Err("unsupported histogram size".into()),
     }
 }
 
 fn score_run<T: Float>(name: &str, args: &str) -> Result<String, Failure> {
+    // write_markdown takes its title as the text before the first `|`.
+    let (title, args) = if name == "write_markdown" {
+        args.split_once('|').ok_or("title")?
+    } else {
+        ("", args)
+    };
     let parts: Vec<&str> = args.split('|').collect();
     let list = parts.first().copied().unwrap_or("");
     let tiers = if list == "-" || list.is_empty() {
@@ -170,10 +191,10 @@ fn score_run<T: Float>(name: &str, args: &str) -> Result<String, Failure> {
             .collect::<Result<Vec<_>, _>>()?
     };
     match tiers.len() {
-        0 => sized::<T, 0>(name, &parts, tiers),
-        1 => sized::<T, 1>(name, &parts, tiers),
-        2 => sized::<T, 2>(name, &parts, tiers),
-        3 => sized::<T, 3>(name, &parts, tiers),
+        0 => sized::<T, 0>(name, title, &parts, tiers),
+        1 => sized::<T, 1>(name, title, &parts, tiers),
+        2 => sized::<T, 2>(name, title, &parts, tiers),
+        3 => sized::<T, 3>(name, title, &parts, tiers),
         _ => Err("unsupported tier count".into()),
     }
 }
@@ -196,7 +217,7 @@ pub(crate) fn score_result(name: &str, args: &str) -> Option<Result<String, Fail
         Some(b) => (b, true),
         None => (name, false),
     };
-    let known = base == "growth_fit" || base == "write_summary" || NAMES.contains(&base);
+    let known = base == "growth_fit" || base == "write_summary" || base == "write_markdown" || NAMES.contains(&base);
     if !known {
         return None;
     }
@@ -343,6 +364,16 @@ fn emit_score_cases<T: Float>(out: &mut impl Write, suffix: &str) -> Result<(), 
             &format!("write_summary{suffix}"),
             &format!("{tiers}|{rest}|refuse"),
         )?;
+        emit(
+            out,
+            &format!("write_markdown{suffix}"),
+            &format!("Report|{tiers}|{rest}"),
+        )?;
+        emit(
+            out,
+            &format!("write_markdown{suffix}"),
+            &format!("Report|{tiers}|{rest}|refuse"),
+        )?;
     }
     Ok(())
 }
@@ -353,9 +384,22 @@ pub(crate) fn score_lines(out: &mut impl Write) -> Result<(), Failure> {
     emit_score_cases::<f64>(out, "")?;
     emit_score_cases::<f32>(out, "_f32")?;
     // Every fixture score is also read through each accessor.
+    let (mut set64, mut set32) = (0, 0);
     for &(name, args) in FIXTURE_SCORES {
         let suffix = if name.ends_with("_f32") { "_f32" } else { "" };
         emit(out, name, args)?;
+        // The report of the same score; the title numbers the sets of each precision.
+        let (count, kind) = if suffix.is_empty() {
+            (&mut set64, "f64")
+        } else {
+            (&mut set32, "f32")
+        };
+        *count += 1;
+        emit(
+            out,
+            &format!("write_markdown{suffix}"),
+            &format!("Case set {count} ({kind})|{args}"),
+        )?;
         for accessor in NAMES
             .iter()
             .filter(|n| **n != "score_passed" && **n != "write_summary")
