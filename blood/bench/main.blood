@@ -23,7 +23,7 @@ pub fn bench_ulp_distance_f32(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_ulp_size(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.ulp_size(std.f64.from_bits(0x3ff0000000000000)) catch { e => 0.0 }
+        let v = ricemath_verify.ulp_size(std.f64.from_bits(0x3ff0000000000000)) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0, ricemath_verify.Error.NoValue { reason } => 0.0, ricemath_verify.Error.Format { line, reason } => 0.0, ricemath_verify.Error.Io { reason } => 0.0 }
         acc = acc.wrapping_add(std.f64.to_bits(v))
     }
     acc
@@ -32,7 +32,7 @@ pub fn bench_ulp_size(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_ulp_size_f32(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.ulp_size_f32(1.0f32) catch { e => 0.0f32 }
+        let v = ricemath_verify.ulp_size_f32(1.0f32) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0f32, ricemath_verify.Error.NoValue { reason } => 0.0f32, ricemath_verify.Error.Format { line, reason } => 0.0f32, ricemath_verify.Error.Io { reason } => 0.0f32 }
         acc = acc.wrapping_add(std.f32.to_bits(v).to_u64())
     }
     acc
@@ -41,7 +41,7 @@ pub fn bench_ulp_size_f32(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_abs_error(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.abs_error(1.0f64, 1.0000000000000002f64) catch { e => 0.0 }
+        let v = ricemath_verify.abs_error(1.0f64, 1.0000000000000002f64) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0, ricemath_verify.Error.NoValue { reason } => 0.0, ricemath_verify.Error.Format { line, reason } => 0.0, ricemath_verify.Error.Io { reason } => 0.0 }
         acc = acc.wrapping_add(std.f64.to_bits(v))
     }
     acc
@@ -50,7 +50,7 @@ pub fn bench_abs_error(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_rel_error(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.rel_error(1.0f64, 1.0000000000000002f64) catch { e => 0.0 }
+        let v = ricemath_verify.rel_error(1.0f64, 1.0000000000000002f64) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0, ricemath_verify.Error.NoValue { reason } => 0.0, ricemath_verify.Error.Format { line, reason } => 0.0, ricemath_verify.Error.Io { reason } => 0.0 }
         acc = acc.wrapping_add(std.f64.to_bits(v))
     }
     acc
@@ -59,7 +59,7 @@ pub fn bench_rel_error(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_abs_error_f32(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.abs_error_f32(1.0f32, 1.0000001f32) catch { e => 0.0f32 }
+        let v = ricemath_verify.abs_error_f32(1.0f32, 1.0000001f32) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0f32, ricemath_verify.Error.NoValue { reason } => 0.0f32, ricemath_verify.Error.Format { line, reason } => 0.0f32, ricemath_verify.Error.Io { reason } => 0.0f32 }
         acc = acc.wrapping_add(std.f32.to_bits(v).to_u64())
     }
     acc
@@ -68,7 +68,7 @@ pub fn bench_abs_error_f32(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_rel_error_f32(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.rel_error_f32(1.0f32, 1.0000001f32) catch { e => 0.0f32 }
+        let v = ricemath_verify.rel_error_f32(1.0f32, 1.0000001f32) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0f32, ricemath_verify.Error.NoValue { reason } => 0.0f32, ricemath_verify.Error.Format { line, reason } => 0.0f32, ricemath_verify.Error.Io { reason } => 0.0f32 }
         acc = acc.wrapping_add(std.f32.to_bits(v).to_u64())
     }
     acc
@@ -86,7 +86,7 @@ pub fn bench_class_match(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_ulp_error(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.ulp_error(1.0f64, 1.0000000000000002f64) catch { e => 0.0 }
+        let v = ricemath_verify.ulp_error(1.0f64, 1.0000000000000002f64) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0, ricemath_verify.Error.NoValue { reason } => 0.0, ricemath_verify.Error.Format { line, reason } => 0.0, ricemath_verify.Error.Io { reason } => 0.0 }
         acc = acc.wrapping_add(std.f64.to_bits(v))
     }
     acc
@@ -95,7 +95,7 @@ pub fn bench_ulp_error(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_signed_ulp_error(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.signed_ulp_error(1.0f64, 1.0000000000000002f64) catch { e => 0.0 }
+        let v = ricemath_verify.signed_ulp_error(1.0f64, 1.0000000000000002f64) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0, ricemath_verify.Error.NoValue { reason } => 0.0, ricemath_verify.Error.Format { line, reason } => 0.0, ricemath_verify.Error.Io { reason } => 0.0 }
         acc = acc.wrapping_add(std.f64.to_bits(v))
     }
     acc
@@ -104,7 +104,7 @@ pub fn bench_signed_ulp_error(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_ulp_error_f32(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.ulp_error_f32(1.0f64, 1.0000001f32) catch { e => 0.0 }
+        let v = ricemath_verify.ulp_error_f32(1.0f64, 1.0000001f32) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0, ricemath_verify.Error.NoValue { reason } => 0.0, ricemath_verify.Error.Format { line, reason } => 0.0, ricemath_verify.Error.Io { reason } => 0.0 }
         acc = acc.wrapping_add(std.f64.to_bits(v))
     }
     acc
@@ -113,7 +113,7 @@ pub fn bench_ulp_error_f32(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_signed_ulp_error_f32(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.signed_ulp_error_f32(1.0f64, 1.0000001f32) catch { e => 0.0 }
+        let v = ricemath_verify.signed_ulp_error_f32(1.0f64, 1.0000001f32) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0, ricemath_verify.Error.NoValue { reason } => 0.0, ricemath_verify.Error.Format { line, reason } => 0.0, ricemath_verify.Error.Io { reason } => 0.0 }
         acc = acc.wrapping_add(std.f64.to_bits(v))
     }
     acc
@@ -123,7 +123,7 @@ pub fn bench_check(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     let tier = ricemath_verify.ulps(2)
     while b.step() {
-        let v = ricemath_verify.check(tier, 1.0f64, 1.0000000000000002f64) catch { e => false }
+        let v = ricemath_verify.check(tier, 1.0f64, 1.0000000000000002f64) catch { ricemath_verify.Error.InvalidInput { name, reason } => false, ricemath_verify.Error.NoValue { reason } => false, ricemath_verify.Error.Format { line, reason } => false, ricemath_verify.Error.Io { reason } => false }
         acc = acc.wrapping_add(if v { 1u64 } else { 0u64 })
     }
     acc
@@ -133,7 +133,7 @@ pub fn bench_check_f32(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     let tier = ricemath_verify.ulps_f32(2)
     while b.step() {
-        let v = ricemath_verify.check_f32(tier, 1.0f32, 1.0000001f32) catch { e => false }
+        let v = ricemath_verify.check_f32(tier, 1.0f32, 1.0000001f32) catch { ricemath_verify.Error.InvalidInput { name, reason } => false, ricemath_verify.Error.NoValue { reason } => false, ricemath_verify.Error.Format { line, reason } => false, ricemath_verify.Error.Io { reason } => false }
         acc = acc.wrapping_add(if v { 1u64 } else { 0u64 })
     }
     acc
@@ -143,7 +143,7 @@ pub fn bench_first_passing(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     let tiers: [ricemath_verify.Tolerance<f64>] = [ricemath_verify.ulps(0), ricemath_verify.ulps(4)]
     while b.step() {
-        let v = (ricemath_verify.first_passing(tiers, 1.0f64, 1.0000000000000002f64) catch { e => .None }) ?? 9
+        let v = (ricemath_verify.first_passing(tiers, 1.0f64, 1.0000000000000002f64) catch { ricemath_verify.Error.InvalidInput { name, reason } => .None, ricemath_verify.Error.NoValue { reason } => .None, ricemath_verify.Error.Format { line, reason } => .None, ricemath_verify.Error.Io { reason } => .None }) ?? 9
         acc = acc.wrapping_add(v)
     }
     acc
@@ -152,7 +152,7 @@ pub fn bench_first_passing(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_min_abs(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.min_abs(1.0f64, 1.0000000000000002f64) catch { e => 0.0 }
+        let v = ricemath_verify.min_abs(1.0f64, 1.0000000000000002f64) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0, ricemath_verify.Error.NoValue { reason } => 0.0, ricemath_verify.Error.Format { line, reason } => 0.0, ricemath_verify.Error.Io { reason } => 0.0 }
         acc = acc.wrapping_add(std.f64.to_bits(v))
     }
     acc
@@ -161,7 +161,7 @@ pub fn bench_min_abs(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_min_rel(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.min_rel(1.0f64, 1.0000000000000002f64) catch { e => 0.0 }
+        let v = ricemath_verify.min_rel(1.0f64, 1.0000000000000002f64) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0, ricemath_verify.Error.NoValue { reason } => 0.0, ricemath_verify.Error.Format { line, reason } => 0.0, ricemath_verify.Error.Io { reason } => 0.0 }
         acc = acc.wrapping_add(std.f64.to_bits(v))
     }
     acc
@@ -170,7 +170,7 @@ pub fn bench_min_rel(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_min_abs_f32(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.min_abs_f32(1.0f32, 1.0000001f32) catch { e => 0.0f32 }
+        let v = ricemath_verify.min_abs_f32(1.0f32, 1.0000001f32) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0f32, ricemath_verify.Error.NoValue { reason } => 0.0f32, ricemath_verify.Error.Format { line, reason } => 0.0f32, ricemath_verify.Error.Io { reason } => 0.0f32 }
         acc = acc.wrapping_add(std.f32.to_bits(v).to_u64())
     }
     acc
@@ -180,7 +180,7 @@ pub fn bench_l1_norm(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     let x: [f64] = [3.0f64, -4.0f64, 0.5f64, 1.0f64]
     while b.step() {
-        let v = ricemath_verify.l1_norm(x) catch { e => 0.0 }
+        let v = ricemath_verify.l1_norm(x) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0, ricemath_verify.Error.NoValue { reason } => 0.0, ricemath_verify.Error.Format { line, reason } => 0.0, ricemath_verify.Error.Io { reason } => 0.0 }
         acc = acc.wrapping_add(std.f64.to_bits(v))
     }
     acc
@@ -190,7 +190,7 @@ pub fn bench_l2_norm(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     let x: [f64] = [3.0f64, -4.0f64, 0.5f64, 1.0f64]
     while b.step() {
-        let v = ricemath_verify.l2_norm(x) catch { e => 0.0 }
+        let v = ricemath_verify.l2_norm(x) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0, ricemath_verify.Error.NoValue { reason } => 0.0, ricemath_verify.Error.Format { line, reason } => 0.0, ricemath_verify.Error.Io { reason } => 0.0 }
         acc = acc.wrapping_add(std.f64.to_bits(v))
     }
     acc
@@ -200,7 +200,7 @@ pub fn bench_l1_norm_f32(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     let x: [f32] = [3.0f32, -4.0f32, 0.5f32, 1.0f32]
     while b.step() {
-        let v = ricemath_verify.l1_norm_f32(x) catch { e => 0.0f32 }
+        let v = ricemath_verify.l1_norm_f32(x) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0f32, ricemath_verify.Error.NoValue { reason } => 0.0f32, ricemath_verify.Error.Format { line, reason } => 0.0f32, ricemath_verify.Error.Io { reason } => 0.0f32 }
         acc = acc.wrapping_add(std.f32.to_bits(v).to_u64())
     }
     acc
@@ -210,7 +210,7 @@ pub fn bench_l2_norm_f32(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     let x: [f32] = [3.0f32, -4.0f32, 0.5f32, 1.0f32]
     while b.step() {
-        let v = ricemath_verify.l2_norm_f32(x) catch { e => 0.0f32 }
+        let v = ricemath_verify.l2_norm_f32(x) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0f32, ricemath_verify.Error.NoValue { reason } => 0.0f32, ricemath_verify.Error.Format { line, reason } => 0.0f32, ricemath_verify.Error.Io { reason } => 0.0f32 }
         acc = acc.wrapping_add(std.f32.to_bits(v).to_u64())
     }
     acc
@@ -221,7 +221,7 @@ pub fn bench_rel_l1_error(mut b: std.perf.Bencher) -> u64 {
     let x: [f64] = [3.0f64, -4.0f64, 0.5f64, 1.0f64]
     let y: [f64] = [3.0000000000000004f64, -4.0f64, 0.75f64, 1.0f64]
     while b.step() {
-        let v = ricemath_verify.rel_l1_error(x, y) catch { e => 0.0 }
+        let v = ricemath_verify.rel_l1_error(x, y) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0, ricemath_verify.Error.NoValue { reason } => 0.0, ricemath_verify.Error.Format { line, reason } => 0.0, ricemath_verify.Error.Io { reason } => 0.0 }
         acc = acc.wrapping_add(std.f64.to_bits(v))
     }
     acc
@@ -232,7 +232,7 @@ pub fn bench_rel_l2_error(mut b: std.perf.Bencher) -> u64 {
     let x: [f64] = [3.0f64, -4.0f64, 0.5f64, 1.0f64]
     let y: [f64] = [3.0000000000000004f64, -4.0f64, 0.75f64, 1.0f64]
     while b.step() {
-        let v = ricemath_verify.rel_l2_error(x, y) catch { e => 0.0 }
+        let v = ricemath_verify.rel_l2_error(x, y) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0, ricemath_verify.Error.NoValue { reason } => 0.0, ricemath_verify.Error.Format { line, reason } => 0.0, ricemath_verify.Error.Io { reason } => 0.0 }
         acc = acc.wrapping_add(std.f64.to_bits(v))
     }
     acc
@@ -243,7 +243,7 @@ pub fn bench_rel_max_error(mut b: std.perf.Bencher) -> u64 {
     let x: [f64] = [3.0f64, -4.0f64, 0.5f64, 1.0f64]
     let y: [f64] = [3.0000000000000004f64, -4.0f64, 0.75f64, 1.0f64]
     while b.step() {
-        let v = ricemath_verify.rel_max_error(x, y) catch { e => 0.0 }
+        let v = ricemath_verify.rel_max_error(x, y) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0, ricemath_verify.Error.NoValue { reason } => 0.0, ricemath_verify.Error.Format { line, reason } => 0.0, ricemath_verify.Error.Io { reason } => 0.0 }
         acc = acc.wrapping_add(std.f64.to_bits(v))
     }
     acc
@@ -254,7 +254,7 @@ pub fn bench_rel_l1_error_f32(mut b: std.perf.Bencher) -> u64 {
     let x: [f32] = [3.0f32, -4.0f32, 0.5f32, 1.0f32]
     let y: [f32] = [3.0000002f32, -4.0f32, 0.75f32, 1.0f32]
     while b.step() {
-        let v = ricemath_verify.rel_l1_error_f32(x, y) catch { e => 0.0f32 }
+        let v = ricemath_verify.rel_l1_error_f32(x, y) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0f32, ricemath_verify.Error.NoValue { reason } => 0.0f32, ricemath_verify.Error.Format { line, reason } => 0.0f32, ricemath_verify.Error.Io { reason } => 0.0f32 }
         acc = acc.wrapping_add(std.f32.to_bits(v).to_u64())
     }
     acc
@@ -265,7 +265,7 @@ pub fn bench_rel_l2_error_f32(mut b: std.perf.Bencher) -> u64 {
     let x: [f32] = [3.0f32, -4.0f32, 0.5f32, 1.0f32]
     let y: [f32] = [3.0000002f32, -4.0f32, 0.75f32, 1.0f32]
     while b.step() {
-        let v = ricemath_verify.rel_l2_error_f32(x, y) catch { e => 0.0f32 }
+        let v = ricemath_verify.rel_l2_error_f32(x, y) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0f32, ricemath_verify.Error.NoValue { reason } => 0.0f32, ricemath_verify.Error.Format { line, reason } => 0.0f32, ricemath_verify.Error.Io { reason } => 0.0f32 }
         acc = acc.wrapping_add(std.f32.to_bits(v).to_u64())
     }
     acc
@@ -276,7 +276,7 @@ pub fn bench_rel_max_error_f32(mut b: std.perf.Bencher) -> u64 {
     let x: [f32] = [3.0f32, -4.0f32, 0.5f32, 1.0f32]
     let y: [f32] = [3.0000002f32, -4.0f32, 0.75f32, 1.0f32]
     while b.step() {
-        let v = ricemath_verify.rel_max_error_f32(x, y) catch { e => 0.0f32 }
+        let v = ricemath_verify.rel_max_error_f32(x, y) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0f32, ricemath_verify.Error.NoValue { reason } => 0.0f32, ricemath_verify.Error.Format { line, reason } => 0.0f32, ricemath_verify.Error.Io { reason } => 0.0f32 }
         acc = acc.wrapping_add(std.f32.to_bits(v).to_u64())
     }
     acc
@@ -287,7 +287,7 @@ pub fn bench_max_abs_error(mut b: std.perf.Bencher) -> u64 {
     let x: [f64] = [3.0f64, -4.0f64, 0.5f64, 1.0f64]
     let y: [f64] = [3.0000000000000004f64, -4.0f64, 0.75f64, 1.0f64]
     while b.step() {
-        let v = ricemath_verify.max_abs_error(x, y) catch { e => (0.0f64, 0u64) }
+        let v = ricemath_verify.max_abs_error(x, y) catch { ricemath_verify.Error.InvalidInput { name, reason } => (0.0f64, 0u64), ricemath_verify.Error.NoValue { reason } => (0.0f64, 0u64), ricemath_verify.Error.Format { line, reason } => (0.0f64, 0u64), ricemath_verify.Error.Io { reason } => (0.0f64, 0u64) }
         acc = acc.wrapping_add(std.f64.to_bits(v.0).wrapping_add(v.1))
     }
     acc
@@ -298,7 +298,7 @@ pub fn bench_max_abs_error_f32(mut b: std.perf.Bencher) -> u64 {
     let x: [f32] = [3.0f32, -4.0f32, 0.5f32, 1.0f32]
     let y: [f32] = [3.0000002f32, -4.0f32, 0.75f32, 1.0f32]
     while b.step() {
-        let v = ricemath_verify.max_abs_error_f32(x, y) catch { e => (0.0f32, 0u64) }
+        let v = ricemath_verify.max_abs_error_f32(x, y) catch { ricemath_verify.Error.InvalidInput { name, reason } => (0.0f32, 0u64), ricemath_verify.Error.NoValue { reason } => (0.0f32, 0u64), ricemath_verify.Error.Format { line, reason } => (0.0f32, 0u64), ricemath_verify.Error.Io { reason } => (0.0f32, 0u64) }
         acc = acc.wrapping_add(std.f32.to_bits(v.0).to_u64().wrapping_add(v.1))
     }
     acc
@@ -309,7 +309,7 @@ pub fn bench_max_ulp_distance(mut b: std.perf.Bencher) -> u64 {
     let x: [f64] = [3.0f64, -4.0f64, 0.5f64, 1.0f64]
     let y: [f64] = [3.0000000000000004f64, -4.0f64, 0.75f64, 1.0f64]
     while b.step() {
-        let v = ricemath_verify.max_ulp_distance(x, y) catch { e => (0u64, 0u64) }
+        let v = ricemath_verify.max_ulp_distance(x, y) catch { ricemath_verify.Error.InvalidInput { name, reason } => (0u64, 0u64), ricemath_verify.Error.NoValue { reason } => (0u64, 0u64), ricemath_verify.Error.Format { line, reason } => (0u64, 0u64), ricemath_verify.Error.Io { reason } => (0u64, 0u64) }
         acc = acc.wrapping_add(v.0.wrapping_add(v.1))
     }
     acc
@@ -320,7 +320,7 @@ pub fn bench_max_ulp_distance_f32(mut b: std.perf.Bencher) -> u64 {
     let x: [f32] = [3.0f32, -4.0f32, 0.5f32, 1.0f32]
     let y: [f32] = [3.0000002f32, -4.0f32, 0.75f32, 1.0f32]
     while b.step() {
-        let v = ricemath_verify.max_ulp_distance_f32(x, y) catch { e => (0u64, 0u64) }
+        let v = ricemath_verify.max_ulp_distance_f32(x, y) catch { ricemath_verify.Error.InvalidInput { name, reason } => (0u64, 0u64), ricemath_verify.Error.NoValue { reason } => (0u64, 0u64), ricemath_verify.Error.Format { line, reason } => (0u64, 0u64), ricemath_verify.Error.Io { reason } => (0u64, 0u64) }
         acc = acc.wrapping_add(v.0.wrapping_add(v.1))
     }
     acc
@@ -331,7 +331,7 @@ pub fn bench_max_ulp_error(mut b: std.perf.Bencher) -> u64 {
     let x: [f64] = [3.0f64, -4.0f64, 0.5f64, 1.0f64]
     let y: [f64] = [3.0000000000000004f64, -4.0f64, 0.75f64, 1.0f64]
     while b.step() {
-        let v = ricemath_verify.max_ulp_error(x, y) catch { e => (0.0f64, 0u64) }
+        let v = ricemath_verify.max_ulp_error(x, y) catch { ricemath_verify.Error.InvalidInput { name, reason } => (0.0f64, 0u64), ricemath_verify.Error.NoValue { reason } => (0.0f64, 0u64), ricemath_verify.Error.Format { line, reason } => (0.0f64, 0u64), ricemath_verify.Error.Io { reason } => (0.0f64, 0u64) }
         acc = acc.wrapping_add(std.f64.to_bits(v.0).wrapping_add(v.1))
     }
     acc
@@ -342,7 +342,7 @@ pub fn bench_max_ulp_error_f32(mut b: std.perf.Bencher) -> u64 {
     let x: [f64] = [3.0f64, -4.0f64, 0.5f64, 1.0f64]
     let y: [f32] = [3.0000002f32, -4.0f32, 0.75f32, 1.0f32]
     while b.step() {
-        let v = ricemath_verify.max_ulp_error_f32(x, y) catch { e => (0.0f64, 0u64) }
+        let v = ricemath_verify.max_ulp_error_f32(x, y) catch { ricemath_verify.Error.InvalidInput { name, reason } => (0.0f64, 0u64), ricemath_verify.Error.NoValue { reason } => (0.0f64, 0u64), ricemath_verify.Error.Format { line, reason } => (0.0f64, 0u64), ricemath_verify.Error.Io { reason } => (0.0f64, 0u64) }
         acc = acc.wrapping_add(std.f64.to_bits(v.0).wrapping_add(v.1))
     }
     acc
@@ -351,7 +351,7 @@ pub fn bench_max_ulp_error_f32(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_parse_f64(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.parse_f64("0x3ff0000000000001") catch { e => 0.0 }
+        let v = ricemath_verify.parse_f64("0x3ff0000000000001") catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0, ricemath_verify.Error.NoValue { reason } => 0.0, ricemath_verify.Error.Format { line, reason } => 0.0, ricemath_verify.Error.Io { reason } => 0.0 }
         acc = acc.wrapping_add(std.f64.to_bits(v))
     }
     acc
@@ -360,7 +360,7 @@ pub fn bench_parse_f64(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_parse_f32(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.parse_f32("0x3f800001") catch { e => 0.0f32 }
+        let v = ricemath_verify.parse_f32("0x3f800001") catch { ricemath_verify.Error.InvalidInput { name, reason } => 0.0f32, ricemath_verify.Error.NoValue { reason } => 0.0f32, ricemath_verify.Error.Format { line, reason } => 0.0f32, ricemath_verify.Error.Io { reason } => 0.0f32 }
         acc = acc.wrapping_add(std.f32.to_bits(v).to_u64())
     }
     acc
@@ -370,7 +370,7 @@ pub fn bench_parse_table(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     let text = "# generator: x\n# columns: a b\nfunction\ttype\targs\nulp_size\tf64\t0x1\nulp_size\tf32\t0x2\n"
     while b.step() {
-        let v = ricemath_verify.parse_table(text) catch { e => ricemath_verify.parse_table("") catch { e2 => return 0 } }
+        let v = ricemath_verify.parse_table(text) catch { ricemath_verify.Error.InvalidInput { name, reason } => return 0u64, ricemath_verify.Error.NoValue { reason } => return 0u64, ricemath_verify.Error.Format { line, reason } => return 0u64, ricemath_verify.Error.Io { reason } => return 0u64 }
         acc = acc.wrapping_add(v.record_count())
     }
     acc
@@ -379,7 +379,7 @@ pub fn bench_parse_table(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_error_bin(mut b: std.perf.Bencher) -> u64 {
     let acc: u64 = 0u64
     while b.step() {
-        let v = ricemath_verify.error_bin(8, .Some(3)) catch { e => 0 }
+        let v = ricemath_verify.error_bin(8, .Some(3)) catch { ricemath_verify.Error.InvalidInput { name, reason } => 0, ricemath_verify.Error.NoValue { reason } => 0, ricemath_verify.Error.Format { line, reason } => 0, ricemath_verify.Error.Io { reason } => 0 }
         acc = acc.wrapping_add(v)
     }
     acc
@@ -390,7 +390,7 @@ pub fn bench_growth_fit(mut b: std.perf.Bencher) -> u64 {
     let n: [f64] = [1.0f64, 2.0f64, 4.0f64, 8.0f64]
     let err: [f64] = [1.0f64, 2.0f64, 4.0f64, 8.0f64]
     while b.step() {
-        let v = ricemath_verify.growth_fit(n, err) catch { e => (0.0f64, 0.0f64) }
+        let v = ricemath_verify.growth_fit(n, err) catch { ricemath_verify.Error.InvalidInput { name, reason } => (0.0f64, 0.0f64), ricemath_verify.Error.NoValue { reason } => (0.0f64, 0.0f64), ricemath_verify.Error.Format { line, reason } => (0.0f64, 0.0f64), ricemath_verify.Error.Io { reason } => (0.0f64, 0.0f64) }
         acc = acc.wrapping_add(std.f64.to_bits(v.0))
     }
     acc
