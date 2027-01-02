@@ -208,6 +208,14 @@ test('score port has native tests, explicit omissions and no foreign calls', { t
   assert.ok(!/\bextern\b/.test(source + tests));
   assert.equal((tests.match(/^test /gm) ?? []).length, (tests.match(/^@timeout\(ms: 1000\)/gm) ?? []).length);
 });
+test('report port has native tests, no foreign calls and no omission', { timeout: 1000 }, () => {
+  const source = readFileSync('blood/verify/report.blood', 'utf8');
+  const tests = readFileSync('blood/verify/report_tests.blood', 'utf8');
+  assert.ok(source.includes('pub fn write_markdown<W: Write>('));
+  assert.ok(source.includes('pub fn write_markdown_f32<W: Write>('));
+  assert.ok(!/\bextern\b/.test(source + tests));
+  assert.equal((tests.match(/^test /gm) ?? []).length, (tests.match(/^@timeout\(ms: 1000\)/gm) ?? []).length);
+});
 test('score change-log entry joins exactly once', { timeout: 1000 }, () => {
   const entry = readFileSync('CHANGELOG.d/blood-score.md', 'utf8').trim();
   assert.ok(entry.startsWith('- '));

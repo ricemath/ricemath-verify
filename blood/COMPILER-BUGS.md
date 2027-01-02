@@ -3,7 +3,37 @@
 This file records compiler faults found by this port for Blood developers.
 Each fault includes a standalone reproducer and the observed diagnostics.
 
-No compiler faults have been confirmed. No public function is omitted.
+One fault is confirmed (section below). No public function is omitted.
+
+## Shortest text of an f64 that is a tie between two 17 digit decimals
+
+`std.text.push_f64_shortest` writes `2.0265579223632812e-6` for the value with bits `0x3ec1000000000000`. The exact
+value is 2.02655792236328125e-06, half way between the two 17 digit decimals. The Rust standard library writes
+`2.0265579223632813e-06` (the same digits, the last one rounded up), so the markdown report of an f32 score whose
+largest error is this value differs from the Rust text in the last digit.
+
+```blood
+namespace tie
+pub fn main() needs { std.sys.Stdio } {
+    let text = ""
+    std.text.push_f64_shortest(mut text, std.f64.from_bits(0x3ec1000000000000))
+    std.sys.Stdio.eprintln(text)
+}
+```
+
+package.blood (with a workspace.blood `Workspace { members: ["."], toolchain: "0.0.25" }`):
+
+```blood
+Package { name: "tie", entry: "tie.main", deps: [], caps: [.Stdio] }
+```
+
+Commands: `BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 blood run`. `blood --version`: `blood 0.0.25 (store vintage #e480e909)`.
+System: Linux 7.0.0-44-generic, x86_64.
+
+Expected: `2.0265579223632813e-6` (as Rust `{:?}` of the f64, digits before the exponent mark). Actual: `2.0265579223632812e-6`.
+
+Workaround: the table has no `write_markdown_f32` line for that one score (`examples/blood_table/score.rs`, set 1 of the
+f32 cases); the other lines of both precisions match. Notes: all other markdown lines match bit for bit.
 
 ## Required parts of each fault section
 

@@ -1,0 +1,1 @@
+- **Blood verify report**: port `write_markdown` and `write_markdown_f32` to Blood with native tests and exact table replay.
