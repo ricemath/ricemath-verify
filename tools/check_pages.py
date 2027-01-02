@@ -16,7 +16,7 @@ LINKS = [
     ("C# and .NET", "csharp/README.md"), ("Excel", "docs/excel.md"),
     ("PHP", "php/README.md"), ("Swift", "swift/README.md"),
     ("Visual Basic", "vb/README.md"),
-    ("COBOL", "cobol/README.md"),
+    ("COBOL", "cobol/README.md"), ("Blood", "blood/README.md"),
 ]
 LANGUAGES = "**Languages:** " + " | ".join(f"[{n}]({BASE}{p})" for n, p in LINKS)
 FOOTER = (
@@ -37,6 +37,7 @@ PAGES = [
     "README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md",
     "fortran/README.md", "cobol/README.md", "java/README.md", "csharp/README.md",
     "kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md",
+    "blood/README.md",
 ]
 FUNCTIONS = "docs/pages/functions.md"
 SPECIAL = {FUNCTIONS, "docs/pages/under-construction.md"}
