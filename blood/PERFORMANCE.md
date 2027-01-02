@@ -86,3 +86,15 @@ Three runs. When the runs differ by more than 10 %, the range is written. Values
 - `growth_fit` (about 240 to 300 ns) and `min_rel` (about 160 to 300 ns) are the next slowest; the vector functions cost 30 to 100 ns for 4 values.
 
 No library code was changed for these measurements.
+
+## Tried changes
+
+Same computer as above, `ulimit -v 8388608`, `nice -n 10`. Line samples were not available (`perf_event_paranoid` is 4).
+
+| Change | Target | Before (ns) | After (ns) | Result |
+|---|---|---|---|---|
+| `parse_table`: count tab bytes with a private helper in place of `std.text.split(line, "\t").len()` in the record loop | `bench_parse_table` | 259.9, 258.7 | 260.6, 259.6 (one noisy run 307.7) | No gain; the split is not the cost on this input. Reverted. `blood test`: 82 of 82 passed. |
+
+Not changed: all other modules. The remaining cost of `parse_table` sits in `table_lines` and `std.text.split` (see Measured hotspots); a change there needs a different text API, and no change was made that is above tool noise. The public API, the replay table and the test count are unchanged (82 tests, 124 replay names, 3 existing `Not ported` entries). No signature changed, so no changelog part was added.
+
+Unchanged modules: every file under `blood/verify/`.
